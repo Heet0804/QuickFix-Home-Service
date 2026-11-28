@@ -229,3 +229,37 @@ Pending manual sign-off against `docs/VERIFICATION.md`.
 
 ### Status
 Complete, pending manual sign-off against an updated `docs/VERIFICATION.md`.
+
+## [Post-Phase-8] — Performance, Accessibility, Live ETA, Notifications and Demo Safety
+
+### Performance
+- Removed render-blocking resources on every page: fonts and Leaflet CSS now load without blocking first paint, Leaflet and Supabase scripts are deferred (with every dependent page script deferred too), and the Supabase library is pinned to a fixed version with integrity hashes.
+- Measured with Lighthouse (mobile, Slow 4G, deployed copy): `landing.html` 97 / 95 / 100 / 100 and `index.html` 99 / 95 / 100 / 100 for Performance / Accessibility / Best Practices / SEO (originally 51 / 90 / 100 / 90).
+
+### Accessibility and SEO
+- Added a `<main>` landmark to every page, accessible names to icon-only buttons, and crawlable links to the breadcrumb anchors.
+
+### Added
+- Notification sound (short two-tone beep) when a professional receives a new job and when a customer's booking is accepted. Browsers play it only after the first click or tap on the page.
+- Live, speed-based ETA in the customer's tracking panel: speed is measured from consecutive GPS fixes, smoothed, filtered for glitches, and falls back to the routing estimate when the professional is slow, stopped or data is missing. Distance Remaining now updates on every fix.
+- Prominent before/after photo cards (with preview and a clear "Photo added" state) in the professional's arrival and completion popups.
+- "Demo only — no real payments" notice in both payment popups and at the top of `README.md`.
+
+### Changed
+- All user-facing wording changed from "worker" to "professional" across the application and documentation. Database tables, columns, roles and stored status values keep their original names.
+- QuickCoins are now a random 2%–8% of the booking price (average 5%, minimum 5, maximum 200 coins), decided once per booking inside `award_quickcoins()`.
+- Demo QR codes now use a non-routable payment ID (`quickfix.demo@invalid`), so a real UPI app cannot send money to anyone.
+- `sql/functions.sql`, `sql/migrations.sql`, `sql/rollback.sql` and `sql/README.md` now record the live database definitions for sign-up and admin rules (`is_admin()`, `handle_new_user`, cross-role phone check, worker protection triggers, `award_quickcoins`, and the `workers` column permissions).
+
+### Fixed
+- The booking payment QR disappeared after about 12 ms because `PAYMENT_POLL_INTERVAL_MS` and `PAYMENT_POLL_MAX_ATTEMPTS` were never defined. They now exist, and the demo payment confirms after 8 seconds.
+- Professional GPS retry fired immediately after a temporary GPS error because `GPS_RETRY_DELAY_MS` was undefined; it now waits 5 seconds.
+- Professional sign-up crashed with a `ReferenceError` (a phone-number check ran before the database insert it depended on); the check now runs after the insert and shows a clear message.
+- A photo selected and then cancelled in the arrival or completion popup could upload to a different booking; the selection is now cleared each time the popup opens.
+- Removed debug logging of the full login profile.
+
+### Documentation
+- `README.md`, `docs/DATABASE.md`, `docs/ARCHITECTURE.md`, `docs/SRS.md`, `docs/TESTING.md` and this changelog updated to match the changes above.
+
+### Status
+Complete.
