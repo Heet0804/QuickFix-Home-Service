@@ -315,7 +315,7 @@ Ordinal position 45 does not correspond to a live column.
 |---|---|---|---|
 | workers_update | UPDATE | public | `true` (using + check) |
 | workers_own_insert | INSERT | public | check: `auth.uid() = id` |
-| workers_read_all | SELECT | public | `true` |
+| workers_read_all | SELECT | authenticated | `true` |
 | admins_can_update_any_worker (Phase 8) | UPDATE | public | admin exists in `admins` and `is_active = true` (using + check) |
 | admins_can_update_worker_verification (Phase 8) | UPDATE | public | admin exists in `admins` and `is_active = true` (using + check) — functionally overlapping with `admins_can_update_any_worker`; both were added independently during Phase 8 rather than consolidated into one policy |
 
@@ -378,11 +378,17 @@ Ordinal position 45 does not correspond to a live column.
 
 | Function | Type | Confirmed Usage |
 |---|---|---|
-| `is_admin()` | FUNCTION | Used in the `users` RLS policy "Admins read all users" |
+| `is_admin()` | FUNCTION | An admin is a signed-in user with an active row in `admins` linked through `admins.auth_user_id`. Used in the `users` RLS policy "Admins read all users" and in the protection triggers below |
 | `get_worker_stats` | FUNCTION | Not referenced by any RLS policy; presumed single-professional stats RPC |
 | `get_worker_stats_bulk` | FUNCTION | Not referenced by any RLS policy; presumed bulk-stats RPC |
 | `rls_auto_enable` | FUNCTION | Not referenced by any RLS policy; presumed RLS setup/maintenance routine |
-| `handle_new_user` | FUNCTION | Not referenced by any RLS policy; not bound to any trigger |
+| `handle_new_user` | FUNCTION (trigger) | Bound to `on_auth_user_created`, `AFTER INSERT ON auth.users`; marks every new account's email as confirmed immediately (demo setup, no confirmation step) |
+| `normalize_phone(p)` | FUNCTION | Removes every non-digit character from a phone number, so different spellings of one number compare equal |
+| `prevent_cross_role_phone_reuse()` | FUNCTION (trigger) | Bound to `trg_prevent_cross_role_phone_users` and `trg_prevent_cross_role_phone_workers`; rejects a phone number that already belongs to an account of the other role |
+| `prevent_admin_role_on_insert()` | FUNCTION (trigger) | Bound to `trg_prevent_admin_role_on_insert`; a browser sign-up can never create a user with `role = 'admin'` (the role is changed to `user`) |
+| `protect_worker_sensitive_columns()` | FUNCTION (trigger) | Bound to `trg_protect_worker_sensitive_columns`; new professional rows always start with `verification_status = 'pending'` and zeroed bonus and ban fields, and only admins may change those fields afterwards |
+| `prevent_worker_stat_tampering()` | FUNCTION (trigger) | Bound to `trg_prevent_worker_stat_tampering`; blocks changes to rating and job-count fields except by admins or the trusted server-side functions |
+| `award_quickcoins(p_booking_id)` | FUNCTION (RPC) | Called by `awardQuickCoins()` in `index.js`; credits a random 2%–8% of the booking price (average 5%, minimum 5, maximum 200 coins), once per booking |
 | `get_worker_positive_tags()` (Phase 8) | FUNCTION (RPC) | Called from `profile.js`; returns only aggregated positive-tag counts per professional, deliberately excluding rating, comment, and negative tags from what a professional can retrieve about their own reviews |
 | `handle_review_streak()` (Phase 8) | FUNCTION (trigger) | Bound to `trg_review_streak`, `AFTER INSERT ON reviews`; increments `workers.positive_streak` when the inserted row's `tags` contains no value from a fixed negative-tag list, resets it to 0 otherwise, and on every 5th consecutive positive streak value, credits `workers.bonus_balance` and inserts a row into `worker_bonuses` |
 
