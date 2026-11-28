@@ -220,11 +220,11 @@ Each module below is documented with Description, Inputs, Outputs, Processing, E
 
 **Outputs.** `users.quickcoins_balance`, `users.quickcoins_earned`, `users.total_completed_bookings` incremented; a reward modal shown with the animated count-up and confetti (a `MutationObserver` watches for `#rewardModal` gaining the `.on` class).
 
-**Processing.** `checkQuickCoinsRewards(all)` keeps two in-memory, per-page-load-only structures: `qcLastStatus` (last observed status per booking id) and `qcRewardedIds` (already-rewarded ids this session). The **first** time a booking is seen in a session, its status is only recorded as a baseline and never rewarded — even if it is already `Completed` — so a page refresh after completion cannot re-trigger the reward. A reward fires only when a booking previously seen as `Arrived` is subsequently observed as `Completed`. `awardQuickCoins()` computes `coins = round(basePrice * 0.05)`, preferring `base_price`/`basePrice` over the (possibly pass-discounted) `price` field, so a ₹0 pass-covered booking still earns coins on its true service value.
+**Processing.** `checkQuickCoinsRewards(all)` keeps two in-memory, per-page-load-only structures: `qcLastStatus` (last observed status per booking id) and `qcRewardedIds` (already-rewarded ids this session). The **first** time a booking is seen in a session, its status is only recorded as a baseline and never rewarded — even if it is already `Completed` — so a page refresh after completion cannot re-trigger the reward. A reward fires only when a booking previously seen as `Arrived` is subsequently observed as `Completed`. `awardQuickCoins()` sends only the booking id to the `award_quickcoins` RPC, which credits a random 2%–8% of the booking's stored `price` (average 5%, minimum 5, maximum 200 coins) once per booking. Because the RPC uses the stored `price`, a booking whose price a pass lowered earns less, down to the 5-coin minimum.
 
 **Error Handling.** Silently returns if no session; `qcRewardedIds` is marked **before** the awaiting database call completes, specifically to prevent an overlapping poll tick from double-crediting the same booking.
 
-**Dependencies.** `users`, `bookings` tables. Note: this crediting rate (5% of base price) is a concrete implementation value; PRD §10A.1 records the QuickCoins earning rate as an explicit open Product decision — the two should be reconciled.
+**Dependencies.** `users`, `bookings` tables. Note: this crediting rate (random 2%–8% of the stored booking price, average 5%) is a concrete implementation value; PRD §10A.1 records the QuickCoins earning rate as an explicit open Product decision — the two should be reconciled.
 
 ### 3.8 Wallet (`index.js: openQuickWallet`)
 
@@ -425,7 +425,7 @@ RPCs called: `get_worker_stats(p_worker_id)`, `get_worker_stats_bulk(p_worker_id
 - Emergency price = `round(fixedBasePrice * 1.5)`, applied identically in both the live price display and the stored booking price.
 
 ### 7.4 QuickCoins Rules
-- **Correction:** the coin computation is no longer verifiably client-side — `awardQuickCoins()` now sends only `p_booking_id` to the `award_quickcoins` RPC. The `round(basePrice*0.05)` formula may still hold, but it now executes server-side, in a body not part of the inspected client code.
+- **Correction:** the coin computation is no longer verifiably client-side — `awardQuickCoins()` now sends only `p_booking_id` to the `award_quickcoins` RPC. The reward is now a random 2%–8% of the stored booking price (minimum 5, maximum 200 coins), computed server-side; the function body is recorded in `sql/functions.sql`.
 - Crediting fires exactly once per booking per browser session, gated by the "first sighting = baseline only" pattern described in §3.7.
 - QuickCoins are explicitly non-withdrawable virtual points (`walletModal` copy in `index.html`); `quickcoins_redeemed` is read for display but never written anywhere in the client code — there is no redemption code path implemented.
 
