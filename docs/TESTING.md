@@ -141,7 +141,7 @@ There is no build tool, package manifest, or dev-server requirement in the proje
 
 | Test Case | Steps | Expected Result | Reference |
 |---|---|---|---|
-| Automatic crediting | Complete a booking (Completion OTP success) while the customer app is open and polling | `checkQuickCoinsRewards()` observes `Arrived → Completed`; `coins = round(basePrice*0.05)` credited; reward modal with count-up/confetti shown | `SRS.md` §3.7 |
+| Automatic crediting | Complete a booking (Completion OTP success) while the customer app is open and polling | `checkQuickCoinsRewards()` observes `Arrived → Completed`; a random 2%–8% of the booking price (minimum 5, maximum 200 coins) credited; reward modal with count-up/confetti shown | `SRS.md` §3.7 |
 | No double-credit on refresh | Complete a booking, then refresh the customer app | The completed booking is only recorded as a session baseline on first sighting post-refresh; no re-reward fires | `SRS.md` §3.7 |
 | No double-credit on overlapping poll | Force two overlapping polling ticks around a completion event | `qcRewardedIds` is marked before the DB call resolves, preventing a duplicate credit | `SRS.md` §3.7 |
 | Pass-covered booking still earns coins | Complete a ₹0, pass-covered booking | Coins computed from `base_price`, not the discounted `price` | `SRS.md` §3.7 |
@@ -354,7 +354,7 @@ The following are step-by-step end-to-end procedures for the four major workflow
 9. As the customer, confirm the "Track Professional" map appears showing a live route and ETA.
 10. As the professional, arrive and enter the Arrival OTP shown to the customer; confirm the tracking map collapses and a Completion OTP is generated.
 11. As the professional, enter the Completion OTP; confirm the professional is automatically set available again.
-12. As the customer, confirm QuickCoins are credited (`round(base_price*0.05)`) with the reward modal shown, and the review prompt appears.
+12. As the customer, confirm QuickCoins are credited (a random 2%–8% of the booking price, between 5 and 200 coins; completing several bookings of the same price should give different amounts) with the reward modal shown, and the review prompt appears.
 13. Submit a star rating and comment; confirm the `reviews` row and `bookings.rated` update both occur.
 
 ### 7.2 Professional: Signup Through First Completed Job
