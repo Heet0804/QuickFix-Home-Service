@@ -450,10 +450,13 @@ QuickFix/
 - ✅ Road-following route generation via the Geoapify Routing API (now proxied through a Supabase Edge Function), shared across both dashboards — always solid, blue and rounded, never a straight or dashed line
 - ✅ Destination building name resolved via Geoapify Reverse Geocoding, shown identically on both dashboards
 - ✅ Live route refresh as the professional moves — no map, marker, or polyline recreation
-- ✅ Live Distance Remaining & ETA, computed from the existing route response with zero extra network calls
+- ✅ Live Distance Remaining & ETA: the ETA uses the professional's measured speed (shown like "6 mins · 32 km/h") and falls back to the routing estimate when speed is unavailable
 - ✅ Automatic map fitBounds — no manual zooming required
 - ✅ OTP verification for arrival & completion — verified and written entirely server-side via RPC
-- ✅ QuickCoins wallet with lifetime coin tracking, credited server-side via `award_quickcoins()`
+- ✅ QuickCoins wallet with lifetime coin tracking, credited server-side via `award_quickcoins()` as a random 2%–8% of the booking price (minimum 5, maximum 200)
+- ✅ Notification sound for new jobs (professional) and accepted bookings (customer)
+- ✅ Prominent before/after photo cards with preview in the professional's arrival and completion popups
+- ✅ "Demo only — no real payments" notices in the payment popups
 - ✅ QuickCoins redemption with fixed tiers, independently recomputed and enforced server-side via `quickcoins_redemption_value()`
 - ✅ Service Passes with priority booking, including coin-only passes with a dedicated redemption flow
 - ✅ Offers system
