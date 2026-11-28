@@ -97,6 +97,18 @@ drop function if exists handle_review_streak();
 
 drop trigger if exists trg_prevent_past_scheduled_date on bookings;
 drop function if exists prevent_past_scheduled_date();
+drop trigger if exists on_auth_user_created on auth.users;
+drop trigger if exists trg_prevent_cross_role_phone_users on users;
+drop trigger if exists trg_prevent_cross_role_phone_workers on workers;
+drop trigger if exists trg_prevent_admin_role_on_insert on users;
+drop trigger if exists trg_protect_worker_sensitive_columns on workers;
+drop trigger if exists trg_prevent_worker_stat_tampering on workers;
+drop function if exists award_quickcoins(text);
+drop function if exists prevent_worker_stat_tampering();
+drop function if exists protect_worker_sensitive_columns();
+drop function if exists prevent_admin_role_on_insert();
+drop function if exists prevent_cross_role_phone_reuse();
+drop function if exists normalize_phone(text);
 drop trigger if exists trg_prevent_role_self_escalation on users;
 drop function if exists prevent_role_self_escalation();
 drop function if exists is_admin();
