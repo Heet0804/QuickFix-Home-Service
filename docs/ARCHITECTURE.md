@@ -298,10 +298,10 @@ Implemented in parallel on the customer side (`index.js`) and professional side 
 
 - **Trigger.** Client-observed, one-shot crediting the moment a booking transitions from `Arrived` to `Completed` while the customer app is open (`checkQuickCoinsRewards`, driven by `renderBookings()` polling — not a push event).
 - **Baseline pattern.** Two in-memory, per-page-load-only structures — `qcLastStatus` (last observed status per booking) and `qcRewardedIds` (already-rewarded ids this session) — ensure the **first** time a booking is seen in a session, its status is recorded as a baseline only and never rewarded, even if already `Completed`. A reward fires only on an observed `Arrived → Completed` transition.
-- **Calculation — correction.** `awardQuickCoins()` no longer computes the coin figure client-side; it calls `sb.rpc('award_quickcoins', { p_booking_id })`, passing only the booking id. The 5%-of-base-price formula appears to now live inside the RPC (body not part of the inspected client code), not in `index.js`.
+- **Calculation — correction.** `awardQuickCoins()` no longer computes the coin figure client-side; it calls `sb.rpc('award_quickcoins', { p_booking_id })`, passing only the booking id. The reward is chosen inside the RPC: a random 2%–8% of the stored booking price (average 5%), never below 5 or above 200 coins, rolled once per booking. The function body is recorded in `sql/functions.sql`.
 - **Double-credit prevention.** `qcRewardedIds` is marked **before** the awaiting database call completes, specifically to prevent an overlapping poll tick from double-crediting the same booking.
 - **Wallet.** A read-only modal (`openQuickWallet`) displays `quickcoins_balance`, `quickcoins_earned`, `quickcoins_redeemed`, `total_completed_bookings`, fetched fresh on every open. `quickcoins_redeemed` is read but never written anywhere in the client code — there is no redemption code path implemented (matches PRD §21.3/§24.3 — redemption is an explicit Phase 7 item).
-- **Open product decision.** The 5%-of-base-price rate is a concrete implementation value; PRD §10A.1 records the QuickCoins earning rate as an explicit open Product decision, and this discrepancy is not reconciled anywhere in the client code.
+- **Open product decision.** The earning rate (random 2%–8% of the stored booking price, average 5%) is a concrete implementation value; PRD §10A.1 still records the QuickCoins earning rate as an explicit open Product decision, and this discrepancy is not reconciled anywhere in the client code.
 
 ---
 
