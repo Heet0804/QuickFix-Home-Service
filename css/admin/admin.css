@@ -33,6 +33,11 @@ h1,h2,h3,h4{font-family:'Sora',sans-serif;letter-spacing:-.01em}
 .bo:hover{background:var(--brand-light);border-color:var(--brand-mid);color:var(--brand-dark);transform:translateY(-1px)}
 .bd{background:var(--surface);color:var(--danger);padding:7px 15px;font-size:.78rem;border:1.5px solid var(--danger-light)}
 .bd:hover{background:var(--danger-light);border-color:var(--danger);transform:translateY(-1px)}
+/* Dark mode: theme.css paints every .bd solid red (made for the customer app,
+   where the text is white). Here .bd is an outline button with red text, so
+   that fill left pale-red text on a red background. Restore the outline look. */
+[data-theme="dark"] .btn.bd{background:var(--surface);color:var(--danger);border:1.5px solid var(--danger)}
+[data-theme="dark"] .btn.bd:hover{background:var(--danger-light);border-color:var(--danger)}
 .bt{background:var(--surface);color:var(--teal);padding:7px 15px;font-size:.78rem;border:1.5px solid var(--teal-light)}
 .bt:hover{background:var(--teal-light);border-color:var(--teal);transform:translateY(-1px)}
 .bs{padding:6px 13px;font-size:.74rem;min-height:32px}
