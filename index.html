@@ -44,6 +44,7 @@
       <button class="nl" onclick="openAccount()" data-pg="account">👤 Profile</button>
       <button class="nl" onclick="openQuickWallet()">💰 Quick Wallet</button>
       <button class="nl ncta" onclick="goPage('services')">Book Now</button>
+      <button class="nl" onclick="signOutOtherDevices()">📱 Sign out other devices</button>
       <button class="nl nl-signout" onclick="signOut()" style="color:var(--danger)">Sign Out</button>
     </div>
     <div style="display:flex;align-items:center;gap:10px">
@@ -203,6 +204,7 @@
         <div class="cst">📋 Booking Details</div>
         <div id="bkWorkerInfo" style="margin-bottom:1.1rem"></div>
         <div class="fg"><label class="flabel">Select Service</label><select class="fselect" id="bkSvc" onchange="updatePrice()"></select></div>
+        <div class="fg" id="bkQtyGrp" style="display:none"><label class="flabel">Quantity</label><select class="fselect" id="bkQty" onchange="updatePrice()"></select></div>
         <div class="bk-date-time-row" style="display:grid;grid-template-columns:1fr 1fr;gap:.95rem">
           <div class="fg"><label class="flabel">Date <span id="bkDateAuto" style="display:none;font-weight:500;color:var(--text3)">(auto — emergency)</span></label><input type="date" class="finput" id="bkDate" onchange="onDateChange()"/></div>
           <div class="fg" id="bkTimeGrp"><label class="flabel">Time (8:30 AM – 8:30 PM)</label><select class="fselect" id="bkTime" onchange="onTimeChange()"><option value="">Select time…</option></select></div>
