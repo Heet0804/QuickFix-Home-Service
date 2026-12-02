@@ -247,12 +247,16 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);position:sti
 .bkico{width:44px;height:44px;background:var(--brand-light);border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0}
 .bkdet{flex:1;min-width:200px}
 .bktit{font-size:.9rem;font-weight:700;margin-bottom:2px}
-.bkmeta{font-size:.76rem;color:var(--text2);display:flex;gap:.65rem;flex-wrap:wrap;margin-top:2px}
-.bkmeta span::before{content:'·';margin-right:.3rem}
-.bkmeta span:first-child::before{display:none}
+.bkmeta{font-size:.74rem;color:var(--text2);display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.3rem;margin-bottom:.15rem}
+.bkmeta span{background:var(--surface2);border:1px solid var(--border);border-radius:50px;padding:2px 9px;line-height:1.5;white-space:nowrap}
+.bkmeta span:last-child{background:var(--brand-light);border-color:transparent;color:var(--brand);font-weight:700}
 .bkst{flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
 .bkacts{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;align-items:flex-start}
 .cbox{background:var(--teal-light);border:1.5px solid var(--teal);border-radius:var(--radius-sm);padding:.6rem .95rem;margin-top:.55rem;font-size:.79rem}
+/* keep the professional name whole; the Call button wraps below instead of squeezing it */
+.bkitem .cbox{gap:.5rem .6rem}
+.bkitem .cbox>span{flex:1 1 90px;min-width:90px;overflow-wrap:normal;word-break:normal}
+.bkitem .cbox .btn{margin-left:auto}
 
 /* ── BOOKING TIMELINE ─────────────────────────────────────── */
 .tl-toggle{display:inline-flex;align-items:center;gap:5px;margin-top:9px;padding:4px 11px;border-radius:50px;border:1px solid var(--border);background:var(--surface2);font-size:.72rem;font-weight:600;color:var(--text2);cursor:pointer;transition:var(--tr);line-height:1.4}
