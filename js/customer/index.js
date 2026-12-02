@@ -2787,8 +2787,8 @@ function toggleTimeline(id){
   wrap.classList.toggle('open', opening);
   btn.classList.toggle('open', opening);
   btn.innerHTML = opening
-    ? '▲ Hide Timeline <span class="tl-arr">▲</span>'
-    : '▼ View Timeline <span class="tl-arr">▼</span>';
+    ? 'Hide Timeline <span class="tl-arr">▼</span>'
+    : 'View Timeline <span class="tl-arr">▼</span>';
   if(opening && !wrap.dataset.built){
     /* Content injected on first open to avoid blocking initial render */
     wrap.dataset.built = '1';
@@ -3335,7 +3335,7 @@ const cancelBtn=canCancel
         <div class="bkmeta"><span>${escHtml(b.workerRole)}</span><span>${fmtDate(b.date)} · ${fmt12(b.time)}</span><span>₹${b.price}</span></div>
         ${schedNote}${contactHtml}${otpHtml}${payHtml}${photosHtml}
         <div class="bkacts">${trackBtn}${compBtn}${cancelBtn}${bookAgainBtn}${rateBtn}${disputeBtn}</div>
-        <button class="tl-toggle" id="tl-btn-${b.id}" onclick="toggleTimeline('${b.id}')">▼ View Timeline <span class="tl-arr">▼</span></button>
+        <button class="tl-toggle" id="tl-btn-${b.id}" onclick="toggleTimeline('${b.id}')">View Timeline <span class="tl-arr">▼</span></button>
         <div class="tl-wrap" id="tl-wrap-${b.id}">${buildTimeline(b)}</div>
         ${[CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.WORKER_ON_WAY].includes(b.status)?`
          <button class="trk-toggle" id="trk-btn-${b.id}" onclick="toggleTracking('${b.id}')">📍 Track Professional <span class="trk-arr">▼</span></button>
@@ -3361,7 +3361,7 @@ const cancelBtn=canCancel
     if(wrap&&btn){
       wrap.classList.add('open');
       btn.classList.add('open');
-      btn.innerHTML='▲ Hide Timeline <span class="tl-arr">▲</span>';
+      btn.innerHTML='Hide Timeline <span class="tl-arr">▼</span>';
     }
   });
   /* Restore open tracking panels after re-render.
