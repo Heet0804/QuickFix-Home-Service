@@ -2206,11 +2206,14 @@ async function _initiateBookingInner(){
      no second Nominatim lookup. Either failure blocks the payment
      popup with an inline message; no alert(). */
   const cleanedAddr=cleanAddressForGeocoding(addr);
-  const geo=await geocodeAddress(cleanedAddr);
+  let geo=await geocodeAddress(cleanedAddr);
   if(!geo){
-    if(addrAreaWarn) addrAreaWarn.textContent='⚠️ Unable to locate this address. Please include your building/society name, road and locality.';
-    markErr('bkAddr');
-    return;
+    /* The geocoder doesn't know this building/society name. The selected
+       area already has coordinates, and the next step is a map where the
+       customer drags the pin to their exact building, so start that map at
+       the area's centre instead of blocking the booking. */
+    geo={ lat:area.lat, lng:area.lng, locality:area.name };
+    showToast('📍 We couldn\'t pinpoint your building automatically. Please drag the pin to your exact location on the next screen.');
   }
   const areaMatches = geo.locality
     ? addressMatchesArea(geo.locality, area.name)
