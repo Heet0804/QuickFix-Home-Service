@@ -195,6 +195,7 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .jbtn-arrive:hover{background:var(--brand-dark)}
 .jbtn-complete{background:#1d4ed8;color:#fff}
 .jbtn-complete:hover{background:#1e3a8a}
+.bdg-size{background:var(--brand-light);color:var(--brand)}
 
 /* price block stays tidy on the right */
 .job-top>div:last-child{text-align:right;flex-shrink:0}
