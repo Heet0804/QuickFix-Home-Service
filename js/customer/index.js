@@ -54,6 +54,7 @@ sb.auth.onAuthStateChange(async (event, session)=>{
     return;
   }
 
+  await loadPricing();
   let {data:u,error}=await sb.from('users').select('*').eq('id',session.user.id).single();
   /* Self-heal: a session can exist with no matching public.users row if
      the account was created outside the app's own signup flow (e.g. added
@@ -119,6 +120,14 @@ async function signOut(){
   window.location.replace('auth.html');
 }
 window.signOut = signOut;
+
+/* Signs this account out of every OTHER device; this device stays signed in. */
+async function signOutOtherDevices(){
+  if(!confirm('Sign out of all your other devices? This device will stay signed in.')) return;
+  const {error}=await sb.auth.signOut({scope:'others'});
+  showToast(error ? '⚠️ Could not sign out other devices. Please try again.' : '✅ Signed out of all other devices');
+}
+window.signOutOtherDevices = signOutOtherDevices;
 
 /* ── DB: all reads/writes go to Supabase ── */
 function getLocalBookings(){
@@ -245,7 +254,7 @@ const DB = {
            the cause of "₹null" showing in the booking dropdown. */
         svcs: getCategorySections(w.skill)
                 .flatMap(sec=>sec.items)
-                .map(it=>({n:it.n, p:it.p})),
+                .map(it=>({n:it.n, p:it.p, x:it.x||0, m:it.m||1})),
         revs: []                       /* reviews fetched separately when needed */
       };
     });
@@ -297,6 +306,7 @@ const DB = {
       workerDist:    0,
       areaId:        b.area_id,
       basePrice:     b.base_price,
+      quantity:      b.quantity || 1,
       paymentMethod: b.payment_method,
       arrivalOtp:    b.arrival_otp,
       completionOtp: b.completion_otp,
@@ -370,7 +380,8 @@ const DB = {
       p_pass_id:        bk.passId || null,
       p_price:          bk.price,
       p_base_price:     bk.basePrice,
-      p_coins_redeemed: bk.coinsRedeemed || 0
+      p_coins_redeemed: bk.coinsRedeemed || 0,
+      p_quantity:       bk.quantity || 1
     });
 
     if(error || !result?.success){
@@ -564,6 +575,73 @@ const CAT_SECTIONS = {
 
 function getCategorySections(catId){
   return CAT_SECTIONS[catId] || [{ title:'Services', items:(CATS.find(c=>c.id===catId)?.items||[]).map(it=>({n:it.l,p:0})) }];
+}
+
+/* ── ADMIN-EDITABLE PRICING ──────────────────────────────────
+   Built-in CAT_SECTIONS prices are only a fallback. loadPricing()
+   overlays the live values from service_catalog / app_settings. */
+let PRICING = { feePct:0.10, feeMin:20, feeMax:50, emerg:1.5 };
+
+async function loadPricing(){
+  try{
+    const [cat,set] = await Promise.all([
+      sb.from('service_catalog').select('skill,service_name,base_price,extra_unit_price,max_qty,active'),
+      sb.from('app_settings').select('key,value')
+    ]);
+    if(set.data && set.data.length){
+      const m={}; set.data.forEach(r=>{ m[r.key]=Number(r.value); });
+      PRICING = {
+        feePct: m.fee_pct ?? PRICING.feePct,
+        feeMin: m.fee_min ?? PRICING.feeMin,
+        feeMax: m.fee_max ?? PRICING.feeMax,
+        emerg:  m.emergency_multiplier ?? PRICING.emerg
+      };
+    }
+    if(cat.data && cat.data.length){
+      const idx={};
+      cat.data.forEach(r=>{ idx[(r.skill+'|'+r.service_name).toLowerCase()]=r; });
+      Object.entries(CAT_SECTIONS).forEach(([skill,secs])=>secs.forEach(sec=>{
+        sec.items = sec.items.filter(it=>{
+          const r=idx[(skill+'|'+it.n).toLowerCase()];
+          if(!r) return true;
+          if(!r.active) return false;
+          it.p=r.base_price; it.x=r.extra_unit_price; it.m=r.max_qty;
+          return true;
+        });
+      }));
+    }
+  }catch(err){
+    console.error('loadPricing failed, using built-in prices:', err);
+  }
+}
+
+function calcBase(unit, extra, qty, isEmergency){
+  const raw = unit + extra*Math.max(0, qty-1);
+  return isEmergency ? Math.round(raw*PRICING.emerg) : raw;
+}
+function calcFee(base){
+  return base ? Math.min(PRICING.feeMax, Math.max(PRICING.feeMin, Math.round(base*PRICING.feePct))) : 0;
+}
+/* Shows the Quantity dropdown only for services that have an extra-unit price. */
+function syncQtyGroup(){
+  const sel=document.getElementById('bkSvc'), opt=sel.options[sel.selectedIndex];
+  const grp=document.getElementById('bkQtyGrp'), qs=document.getElementById('bkQty');
+  if(!grp||!qs) return;
+  const extra=parseInt(opt?.dataset.extra)||0, max=parseInt(opt?.dataset.max)||1;
+  const key=(opt?.dataset.sname||'')+'|'+max;
+  if(extra>0 && max>1){
+    grp.style.display='';
+    if(qs.dataset.key!==key){
+      qs.innerHTML=Array.from({length:max},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');
+      qs.dataset.key=key;
+    }
+  }else{
+    grp.style.display='none'; qs.innerHTML=''; qs.dataset.key='';
+  }
+}
+function getQty(){
+  const grp=document.getElementById('bkQtyGrp');
+  return (grp && grp.style.display!=='none') ? (parseInt(document.getElementById('bkQty').value)||1) : 1;
 }
 
 function renderCategoryPage(catId){
@@ -1677,7 +1755,7 @@ async function openBookingForRole(catId){
   curW={
     role: catId,
     emoji: emoji,
-    svcs: getCategorySections(catId).flatMap(sec=>sec.items).map(it=>({n:it.n,p:it.p}))
+    svcs: getCategorySections(catId).flatMap(sec=>sec.items).map(it=>({n:it.n,p:it.p,x:it.x||0,m:it.m||1}))
   };
   const e=isEmerg();
   document.getElementById('bkBread').textContent=label;
@@ -1691,7 +1769,7 @@ async function openBookingForRole(catId){
     </div>`;
 
   const sel=document.getElementById('bkSvc');
-  sel.innerHTML=curW.svcs.map(s=>`<option value="${s.p}" data-sname="${s.n}">${s.n} — ₹${s.p}</option>`).join('');
+  sel.innerHTML=curW.svcs.map(s=>`<option value="${s.p}" data-sname="${s.n}" data-extra="${s.x||0}" data-max="${s.m||1}">${s.n} — ₹${s.p}</option>`).join('');
   if(sst.item){
     const kw=sst.item.toLowerCase();
     let best=-1, bscore=-1;
@@ -1747,7 +1825,7 @@ async function openBooking(id){
     </div>`;
 
   const sel=document.getElementById('bkSvc');
-  sel.innerHTML=w.svcs.map(s=>`<option value="${s.p}" data-sname="${s.n}">${s.n} — ₹${s.p}</option>`).join('');
+  sel.innerHTML=w.svcs.map(s=>`<option value="${s.p}" data-sname="${s.n}" data-extra="${s.x||0}" data-max="${s.m||1}">${s.n} — ₹${s.p}</option>`).join('');
   if(sst.item){
     const kw=sst.item.toLowerCase();
     let best=-1, bscore=-1;
@@ -1920,13 +1998,15 @@ async function _checkActivePassForService(category){
 
 async function updatePrice(){
   const sel=document.getElementById('bkSvc'), opt=sel.options[sel.selectedIndex];
+  syncQtyGroup();
   const fixedBase=parseInt(sel.value)||0;
   const e=isEmerg();
-  /* Emergency = fixed price × 1.5, calculated once here for display.
-     The same formula is applied in initiateBooking() before storing. */
-  const base=e&&fixedBase?Math.round(fixedBase*1.5):fixedBase;
-  const fee=base?Math.min(50,Math.max(20,Math.round(base*.1))):0;
-  document.getElementById('pSvc').textContent=opt?opt.dataset.sname:'—';
+  const qty=getQty(), extraUnit=parseInt(opt?.dataset.extra)||0;
+  /* Same formula is applied in _initiateBookingInner() before storing,
+     and re-checked by the database against service_catalog. */
+  const base=fixedBase?calcBase(fixedBase,extraUnit,qty,e):0;
+  const fee=calcFee(base);
+  document.getElementById('pSvc').textContent=opt?opt.dataset.sname+(qty>1?` × ${qty}`:''):'—';
 
   activeServicePass = base ? await _checkActivePassForService(curW.role) : null;
 
@@ -1966,7 +2046,7 @@ async function updatePrice(){
     discountRow.style.display='none';
   }
 
-  document.getElementById('pBase').textContent=base?`₹${base}${e?' (incl. 1.5× emergency)':''}`:'—';
+  document.getElementById('pBase').textContent=base?`₹${base}${e?` (incl. ${PRICING.emerg}× emergency)`:''}`:'—';
   document.getElementById('pFee').textContent=base?`₹${fee}`:'—';
   document.getElementById('pTotal').textContent=base?`₹${total}`:'—';
 }
@@ -2166,11 +2246,13 @@ async function _initiateBookingInner(){
   const svcName=sel.options[sel.selectedIndex]?.dataset.sname||'';
   const fixedBase=parseInt(sel.value)||0;
   const e=isEmerg();
-  /* Price always comes from fixed service prices in the select options.
-     workers.price is never used. Emergency adds 1.5× multiplier once,
-     stored into booking.price — never recalculated after this point. */
-  const base=e&&fixedBase?Math.round(fixedBase*1.5):fixedBase;
-  const fee=base?Math.min(50,Math.max(20,Math.round(base*.1))):0;
+  const qty=getQty(), extraUnit=parseInt(sel.options[sel.selectedIndex]?.dataset.extra)||0;
+  /* Price comes from the live catalog (service_catalog) via the select
+     options. workers.price is never used. Emergency multiplier and fee
+     come from app_settings. Stored into booking.price — never recalculated
+     after this point. */
+  const base=fixedBase?calcBase(fixedBase,extraUnit,qty,e):0;
+  const fee=calcFee(base);
   const total=base+fee;
   let time=document.getElementById('bkTime').value;
   if(e) time=nowSlot();
@@ -2238,7 +2320,7 @@ async function _initiateBookingInner(){
   pendBk={
     workerId:curW.id, workerRole:curW.role, workerEmoji:curW.emoji,
     service:svcName, date, time, address:addr,
-    price:total, basePrice:base,
+    price:total, basePrice:base, quantity:qty,
     coinsRedeemed,
     notes:document.getElementById('bkNotes').value.trim(),
     isEmergency:e||!inWork(time),
@@ -2409,6 +2491,7 @@ async function startBroadcast(){
   customer_lng: pendBk.customerLng != null ? pendBk.customerLng : null,
   price:        pendBk.price,
     basePrice:    pendBk.basePrice,
+    quantity:     pendBk.quantity || 1,
     notes:        pendBk.notes,
     isEmergency:  pendBk.isEmergency,
     isAdvance:    advance,
@@ -3622,6 +3705,7 @@ async function createNextRecurringBooking(prevBooking){
     customer_lng: prevBooking.customer_lng,
     price: prevBooking.price,
     basePrice: prevBooking.basePrice,
+    quantity: prevBooking.quantity || 1,
     notes: prevBooking.notes,
     isEmergency: false,
     isAdvance: true,
