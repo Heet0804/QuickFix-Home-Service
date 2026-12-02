@@ -56,7 +56,7 @@ window.CONSTANTS = {
      unconditional SELECT * on bookings that often, regardless of
      whether realtime was working. 30s keeps the safety net without
      hammering the DB continuously. */
-  WORKER_BOOKING_POLL_INTERVAL_MS: 30000,
+  WORKER_BOOKING_POLL_INTERVAL_MS: 10000,
   /* Phase 6.5: was 4000. admin.js has no realtime channel at all —
      this interval is the ONLY sync mechanism and ran 2 full SELECT *
      queries every 4 seconds indefinitely, for the entire time
