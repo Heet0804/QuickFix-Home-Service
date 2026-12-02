@@ -196,6 +196,18 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .jbtn-complete{background:#1d4ed8;color:#fff}
 .jbtn-complete:hover{background:#1e3a8a}
 
+/* price block stays tidy on the right */
+.job-top>div:last-child{text-align:right;flex-shrink:0}
+.job-earn{white-space:nowrap}
+
+/* equal-width action buttons; an odd last button spans the full row */
+.job-acts{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
+.job-acts .jbtn{justify-content:center;width:100%;min-height:42px;text-decoration:none}
+.job-acts>:last-child:nth-child(odd){grid-column:1/-1}
+
+/* Track Customer toggle becomes a full-width, easy-to-tap pill */
+.job-card .trk-toggle{width:100%;justify-content:center;margin-top:.7rem;padding:.55rem .9rem;font-size:.78rem}
+
 /* Phase 4.1 — Track Customer panel (ported from index.html's trk- styles) */
 .trk-toggle{display:inline-flex;align-items:center;gap:5px;margin-top:6px;padding:4px 11px;border-radius:50px;border:1px solid var(--teal);background:var(--teal-light);font-size:.72rem;font-weight:600;color:var(--teal);cursor:pointer;transition:var(--tr);line-height:1.4}
 .trk-toggle:hover{background:#d5ecdf;border-color:#3a7a5e}
@@ -347,11 +359,18 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 
   /* Avatar + name stay side-by-side; only the stats row wraps below,
      via profile-card's existing flex-wrap (not touched here) */
-  .pc-stats{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem}
-  .pc-stat{flex:1;padding:.55rem .4rem;min-width:0}
+  /* 6-col grid: first row = 3 cards, second row = 2 wider cards, no empty slot */
+  .pc-stats{width:100%;display:grid;grid-template-columns:repeat(6,1fr);gap:.6rem}
+  .pc-stat{grid-column:span 2;padding:.7rem .4rem;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px}
+  .pc-stat:nth-child(n+4){grid-column:span 3}
+  .pc-stat strong{font-size:1.25rem}
+  .pc-stat span{font-size:.7rem;line-height:1.25}
 
   /* Perf grid: 2 columns on mobile */
   .perf-grid{grid-template-columns:repeat(2,1fr)}
+  /* an odd last card spans the full row instead of sitting alone */
+  .perf-grid>.perf-card:last-child:nth-child(odd){grid-column:1/-1}
+  .perf-card span{line-height:1.3}
   .earn-grid,.accept-row{grid-template-columns:repeat(3,1fr)}
 
   /* Tabs: full width, scroll if needed */
