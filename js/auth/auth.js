@@ -134,6 +134,13 @@ async function doLogin(){
     return;
   }
 
+  /* One active session per professional: revoke every OTHER device.
+     The old device notices via the check in worker/dashboard.js. */
+  if(authRole==='worker'){
+    try{ await sb.auth.signOut({scope:'others'}); }
+    catch(e){ console.error('single-session signOut(others) failed:', e); }
+  }
+
   const sess={
     id:    data.user.id,
     email: profile.email||email,
