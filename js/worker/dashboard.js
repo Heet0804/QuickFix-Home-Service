@@ -185,7 +185,7 @@ setInterval(async ()=>{
       sessionStorage.removeItem('qf_user');
       sessionStorage.removeItem('qf_role');
       sessionStorage.removeItem('qf_bookings_cache');
-      alert('You were signed out because this account signed in on another device.');
+      await showAlert('You were signed out because this account signed in on another device.',{title:'Signed out',okText:'Sign in again'});
       window.location.replace('auth.html');
     }
   }catch(e){ /* network blip: ignore, retry next tick */ }
@@ -641,7 +641,7 @@ function renderJobCard(b){
       <div class="job-left">
         <div class="job-ico ${b.is_emergency?'urg':''}">${b.is_emergency?'🚨':'🔧'}</div>
         <div style="min-width:0">
-          <div class="job-name">${escHtml(b.service||'Service')} ${b.is_emergency?'<span class="badge bdg-emerg">🚨 Emergency</span>':''}</div>
+          <div class="job-name">${escHtml(b.service||'Service')}${b.quantity>1?' × '+Number(b.quantity):''} ${b.job_size==='small'?'<span class="badge bdg-size">Small job</span>':b.job_size==='large'?'<span class="badge bdg-size">Large job</span>':''} ${b.is_emergency?'<span class="badge bdg-emerg">🚨 Emergency</span>':''}</div>
           <div class="job-meta">${statusBadge(b.status)}</div>
           ${b.address?`<div class="job-addr">📍 ${escHtml(b.address)}</div>`:''}
           ${b.notes?`<div class="job-notes">"${escHtml(b.notes)}"</div>`:''}
