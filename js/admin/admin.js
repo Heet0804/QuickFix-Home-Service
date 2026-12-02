@@ -74,8 +74,68 @@ async function adminLogout(){
   window.location.reload();
 }
 
+/* ── SERVICES & PRICES ─────────────────────────────────────── */
+let _svcRows = [], _settingRows = [];
+
+async function loadPricingAdmin(){
+  const [c,s] = await Promise.all([
+    sb.from('service_catalog').select('*').order('skill').order('service_name'),
+    sb.from('app_settings').select('*').order('key')
+  ]);
+  if(c.error || s.error){ console.error('loadPricingAdmin:', c.error?.message || s.error?.message); return; }
+  _svcRows = c.data || [];
+  _settingRows = s.data || [];
+  renderPricingAdmin();
+}
+
+function renderPricingAdmin(){
+  document.getElementById('settingsBody').innerHTML = _settingRows.map(r=>`
+    <tr>
+      <td>${escHtml(r.key)}</td>
+      <td><input class="finput" type="number" step="any" id="set_${escHtml(r.key)}" value="${Number(r.value)}" style="max-width:110px"/></td>
+      <td style="white-space:normal">${escHtml(r.description || '')}</td>
+      <td><button class="btn bo bs" onclick="saveSetting('${escHtml(r.key)}')">Save</button></td>
+    </tr>`).join('');
+
+  const q = (document.getElementById('svcSearch').value || '').trim().toLowerCase();
+  const rows = _svcRows.filter(r => !q || (r.skill + ' ' + r.service_name).toLowerCase().includes(q));
+  document.getElementById('svcBody').innerHTML = rows.map(r=>`
+    <tr>
+      <td>${escHtml(r.skill)}</td>
+      <td>${escHtml(r.service_name)}</td>
+      <td><input class="finput" type="number" min="0" id="sb_${r.id}" value="${r.base_price}" style="max-width:90px"/></td>
+      <td><input class="finput" type="number" min="0" id="se_${r.id}" value="${r.extra_unit_price}" style="max-width:90px"/></td>
+      <td><input class="finput" type="number" min="1" id="sm_${r.id}" value="${r.max_qty}" style="max-width:70px"/></td>
+      <td><input type="checkbox" id="sa_${r.id}" ${r.active ? 'checked' : ''}/></td>
+      <td><button class="btn bo bs" onclick="saveService(${r.id})">Save</button></td>
+    </tr>`).join('');
+}
+
+async function saveSetting(key){
+  const v = parseFloat(document.getElementById('set_'+key).value);
+  if(!(v >= 0)){ alert('Enter a valid number.'); return; }
+  if((key === 'fee_pct' || key === 'worker_share') && v > 1){ alert('This must be a fraction between 0 and 1 (e.g. 0.10).'); return; }
+  const {error} = await sb.from('app_settings').update({value:v}).eq('key', key);
+  if(error){ alert('Failed to save: ' + error.message); return; }
+  alert('Saved. Customers see the new value on their next page load.');
+  loadPricingAdmin();
+}
+
+async function saveService(id){
+  const g = n => document.getElementById(n + '_' + id);
+  const base = parseInt(g('sb').value), extra = parseInt(g('se').value) || 0, max = parseInt(g('sm').value) || 1;
+  if(!(base >= 0) || extra < 0 || max < 1){ alert('Enter valid numbers.'); return; }
+  const {error} = await sb.from('service_catalog')
+    .update({base_price:base, extra_unit_price:extra, max_qty:max, active:g('sa').checked, updated_at:new Date().toISOString()})
+    .eq('id', id);
+  if(error){ alert('Failed to save: ' + error.message); return; }
+  alert('Saved. Customers see the new price on their next page load.');
+  loadPricingAdmin();
+}
+
 /* ── APP INIT ──────────────────────────────────────────────── */
 async function initAdminApp(){
+  loadPricingAdmin();
   await Promise.all([loadCampaigns(), loadPasses(), loadReviews(), loadBannedWorkers(), loadUsers(), loadWorkersFull(), loadDisputes()]);
   renderCampaignsTable();
   renderPassesTable();
