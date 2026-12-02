@@ -15,15 +15,15 @@
 /* ── Dark tokens ── */
 :root[data-theme="dark"]{
   color-scheme:dark;
-  /* charcoal base with a faint warm tint; each layer a clear step lighter */
-  --bg:#0f0e0c;--surface:#181613;--surface2:#1e1b17;--surface3:#26221d;
-  --border:#34302a;--border2:#2a2621;
-  --text:#f5f0e8;--text2:#c4bcb0;--text3:#9a9183;
-  --brand:#c97526;--brand-light:#2b1d10;--brand-mid:#f0a45a;
-  --teal-light:#162a22;
-  --emerg:#ff8f8f;--emerg-light:#2a1414;--emerg-border:#5c2a2a;
-  --danger:#ff7a7a;--danger-light:#341a1a;
-  --online-light:#143021;--offline-light:#24211d;--offline:#a3a3ab;
+  /* cool blue-charcoal base, each layer a clear step lighter, warm amber accent */
+  --bg:#0c0f14;--surface:#141922;--surface2:#1a212c;--surface3:#222b38;
+  --border:#2b3544;--border2:#232c39;
+  --text:#eef2f7;--text2:#b6c0ce;--text3:#8591a3;
+  --brand:#dd8a2e;--brand-light:#2a2114;--brand-mid:#ffb56b;
+  --teal-light:#10291f;
+  --emerg:#ff8f8f;--emerg-light:#2c1517;--emerg-border:#5c2a30;
+  --danger:#ff7a7a;--danger-light:#341a1d;
+  --online-light:#10291f;--offline-light:#1d2430;--offline:#9aa4b2;
   --sh0:0 1px 3px rgba(0,0,0,.5);
   --sh1:0 4px 18px rgba(0,0,0,.55);
   --sh2:0 12px 40px rgba(0,0,0,.65);
@@ -195,3 +195,32 @@
 [data-theme="dark"] .accept-card,
 [data-theme="dark"] .timeline-wrap,
 [data-theme="dark"] .profile-card{border-color:#3a352d}
+
+/* ── Dark theme v2: replace the leftover warm-brown hard-coded colours ── */
+[data-theme="dark"] body{background:radial-gradient(900px 380px at 50% -140px,rgba(221,138,46,.08),rgba(221,138,46,0) 70%) no-repeat,var(--bg)}
+[data-theme="dark"] nav{background:rgba(20,25,34,.86)}
+[data-theme="dark"] .profile-card{background:linear-gradient(180deg,rgba(221,138,46,.07) 0%,rgba(221,138,46,0) 160px),var(--surface)}
+[data-theme="dark"] .pc-stat{background:var(--surface2);border-color:var(--border2)}
+[data-theme="dark"] .pc-av{background:linear-gradient(135deg,#2a2114,var(--surface2));border-color:var(--brand)}
+[data-theme="dark"] .perf-card,
+[data-theme="dark"] .earn-card,
+[data-theme="dark"] .accept-card,
+[data-theme="dark"] .timeline-wrap,
+[data-theme="dark"] .profile-card{border-color:var(--border)}
+[data-theme="dark"] .section-hdr{color:#f0b46e}
+[data-theme="dark"] .section-hdr::after{background:linear-gradient(90deg,#3a4556,rgba(58,69,86,0))}
+[data-theme="dark"] .hsrch{background:rgba(12,15,20,.82)}
+[data-theme="dark"] #campaignModal .modal.campaign-modal,
+[data-theme="dark"] .offer-card{background:linear-gradient(160deg,#2a2114 0%,var(--surface) 60%)}
+[data-theme="dark"] .campaign-unit{background:linear-gradient(160deg,var(--surface),#2a2114)}
+[data-theme="dark"] .path-user{background:linear-gradient(145deg,var(--surface) 0%,#231b10 100%)}
+[data-theme="dark"] .rank-bronze{background:var(--brand-light);color:var(--brand-mid)}
+[data-theme="dark"] .leaflet-container{background:#1a212c}
+[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.88) contrast(.95) saturate(.6)}
+[data-theme="dark"] .trk-toggle:hover{background:#163a2c;border-color:#3a7a5e}
+
+/* ── Tracking panel polish (customer + professional) ── */
+.trk-eta-panel{display:grid!important;grid-template-columns:1fr 1fr;gap:.6rem!important;margin-top:.7rem!important;text-align:center;line-height:1.35}
+.trk-eta-panel>span{background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:.55rem .4rem;font-size:.78rem}
+.trk-eta-panel b{display:block;font-size:1.05rem;color:var(--text);margin-top:2px}
+.trk-map>button{bottom:12px!important;padding:.35rem .85rem!important;font-size:.72rem!important;background:rgba(17,17,17,.78)!important;border:1px solid rgba(255,255,255,.18)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
