@@ -197,6 +197,12 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);position:sti
 @media(max-width:900px){.bklayout{grid-template-columns:1fr}}
 .fg{margin-bottom:1.1rem}
 .flabel{display:block;font-size:.82rem;font-weight:600;color:var(--text2);margin-bottom:.45rem}
+/* Job size: what each size means */
+.sz-help{margin-top:.55rem;display:flex;flex-direction:column;gap:4px}
+.sz-row{display:flex;gap:.6rem;align-items:baseline;font-size:.76rem;line-height:1.4;padding:.45rem .65rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface2);color:var(--text2)}
+.sz-row b{flex:0 0 66px;color:var(--text)}
+.sz-row.on{border-color:var(--brand);background:var(--brand-light)}
+.sz-row.on b{color:var(--brand)}
 .finput{width:100%;border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:.7rem .95rem;font-size:.875rem;color:var(--text);background:var(--surface2);outline:none;transition:var(--tr)}
 .finput:focus{border-color:var(--brand);background:#fff;box-shadow:0 0 0 3px rgba(181,101,29,.08)}
 .finput:disabled{opacity:.7;cursor:not-allowed}

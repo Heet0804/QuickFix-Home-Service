@@ -583,11 +583,12 @@ function getCategorySections(catId){
    Built-in CAT_SECTIONS prices are only a fallback. loadPricing()
    overlays the live values from service_catalog / app_settings. */
 let PRICING = { feePct:0.10, feeMin:20, feeMax:50, emerg:1.5, small:0.6, large:1.5 };
+let SIZE_DESC = {};   /* 'skill|service' (lower case) -> [small text, standard text, large text] */
 
 async function loadPricing(){
   try{
     const [cat,set] = await Promise.all([
-      sb.from('service_catalog').select('skill,service_name,base_price,extra_unit_price,max_qty,active,allow_sizes'),
+      sb.from('service_catalog').select('skill,service_name,base_price,extra_unit_price,max_qty,active,allow_sizes,std_desc,small_desc,large_desc'),
       sb.from('app_settings').select('key,value')
     ]);
     if(set.data && set.data.length){
@@ -604,6 +605,7 @@ async function loadPricing(){
     if(cat.data && cat.data.length){
       const idx={};
       cat.data.forEach(r=>{ idx[(r.skill+'|'+r.service_name).toLowerCase()]=r; });
+      cat.data.forEach(r=>{ SIZE_DESC[(r.skill+'|'+r.service_name).toLowerCase()]=[r.small_desc,r.std_desc,r.large_desc]; });
       Object.entries(CAT_SECTIONS).forEach(([skill,secs])=>secs.forEach(sec=>{
         sec.items = sec.items.filter(it=>{
           const r=idx[(skill+'|'+it.n).toLowerCase()];
@@ -655,16 +657,26 @@ function getQty(){
    and writes the live price into each option label. */
 function syncSizeGroup(){
   const sel=document.getElementById('bkSvc'), opt=sel.options[sel.selectedIndex];
-  const grp=document.getElementById('bkSizeGrp'), ss=document.getElementById('bkSize');
+  const grp=document.getElementById('bkSizeGrp'), ss=document.getElementById('bkSize'), help=document.getElementById('bkSizeHelp');
   if(!grp||!ss) return;
-  if(opt?.dataset.sizes!=='1'){ grp.style.display='none'; ss.value='standard'; return; }
+  if(opt?.dataset.sizes!=='1'){ grp.style.display='none'; ss.value='standard'; if(help) help.innerHTML=''; return; }
   grp.style.display='';
   const unit=parseInt(sel.value)||0, extra=parseInt(opt.dataset.extra)||0, qty=getQty(), e=isEmerg();
-  const labels={small:'Small — quick fix',standard:'Standard',large:'Large — big or long job'};
+  /* plain-words meaning of each size for THIS service (from the admin tab) */
+  const d=SIZE_DESC[(((curW&&curW.role)||'')+'|'+(opt.dataset.sname||'')).toLowerCase()]||[];
+  const info={
+    small:   {t:'Small',    d:d[0]||'One simple, quick task'},
+    standard:{t:'Standard', d:d[1]||'The usual job for this service'},
+    large:   {t:'Large',    d:d[2]||'A bigger or more complex job'}
+  };
+  const cur=ss.value||'standard';
   ['small','standard','large'].forEach(k=>{
     const o=ss.querySelector('option[value="'+k+'"]');
-    if(o) o.textContent=labels[k]+' — ₹'+calcBase(unit,extra,qty,e,k);
+    if(o) o.textContent=info[k].t+' — ₹'+calcBase(unit,extra,qty,e,k);
   });
+  if(help) help.innerHTML=['small','standard','large'].map(k=>
+    '<div class="sz-row'+(k===cur?' on':'')+'"><b>'+info[k].t+'</b><span>'+escHtml(info[k].d)+'</span></div>'
+  ).join('');
 }
 function getSize(){
   const grp=document.getElementById('bkSizeGrp');

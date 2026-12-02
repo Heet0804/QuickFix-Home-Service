@@ -107,6 +107,9 @@ function renderPricingAdmin(){
       <td><input class="finput" type="number" min="0" id="se_${r.id}" value="${r.extra_unit_price}" style="max-width:90px"/></td>
       <td><input class="finput" type="number" min="1" id="sm_${r.id}" value="${r.max_qty}" style="max-width:70px"/></td>
       <td><input type="checkbox" id="ss_${r.id}" ${r.allow_sizes ? 'checked' : ''}/></td>
+      <td><input class="finput" type="text" id="ds_${r.id}" value="${escHtml(r.small_desc || '')}" style="min-width:190px"/></td>
+      <td><input class="finput" type="text" id="dd_${r.id}" value="${escHtml(r.std_desc || '')}" style="min-width:190px"/></td>
+      <td><input class="finput" type="text" id="dl_${r.id}" value="${escHtml(r.large_desc || '')}" style="min-width:190px"/></td>
       <td><input type="checkbox" id="sa_${r.id}" ${r.active ? 'checked' : ''}/></td>
       <td><button class="btn bo bs" onclick="saveService(${r.id})">Save</button></td>
     </tr>`).join('');
@@ -127,7 +130,7 @@ async function saveService(id){
   const base = parseInt(g('sb').value), extra = parseInt(g('se').value) || 0, max = parseInt(g('sm').value) || 1;
   if(!(base >= 0) || extra < 0 || max < 1){ alert('Enter valid numbers.'); return; }
   const {error} = await sb.from('service_catalog')
-    .update({base_price:base, extra_unit_price:extra, max_qty:max, allow_sizes:g('ss').checked, active:g('sa').checked, updated_at:new Date().toISOString()})
+    .update({base_price:base, extra_unit_price:extra, max_qty:max, allow_sizes:g('ss').checked, small_desc:g('ds').value.trim()||null, std_desc:g('dd').value.trim()||null, large_desc:g('dl').value.trim()||null, active:g('sa').checked, updated_at:new Date().toISOString()})
     .eq('id', id);
   if(error){ alert('Failed to save: ' + error.message); return; }
   alert('Saved. Customers see the new price on their next page load.');
