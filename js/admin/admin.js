@@ -106,6 +106,7 @@ function renderPricingAdmin(){
       <td><input class="finput" type="number" min="0" id="sb_${r.id}" value="${r.base_price}" style="max-width:90px"/></td>
       <td><input class="finput" type="number" min="0" id="se_${r.id}" value="${r.extra_unit_price}" style="max-width:90px"/></td>
       <td><input class="finput" type="number" min="1" id="sm_${r.id}" value="${r.max_qty}" style="max-width:70px"/></td>
+      <td><input type="checkbox" id="ss_${r.id}" ${r.allow_sizes ? 'checked' : ''}/></td>
       <td><input type="checkbox" id="sa_${r.id}" ${r.active ? 'checked' : ''}/></td>
       <td><button class="btn bo bs" onclick="saveService(${r.id})">Save</button></td>
     </tr>`).join('');
@@ -126,7 +127,7 @@ async function saveService(id){
   const base = parseInt(g('sb').value), extra = parseInt(g('se').value) || 0, max = parseInt(g('sm').value) || 1;
   if(!(base >= 0) || extra < 0 || max < 1){ alert('Enter valid numbers.'); return; }
   const {error} = await sb.from('service_catalog')
-    .update({base_price:base, extra_unit_price:extra, max_qty:max, active:g('sa').checked, updated_at:new Date().toISOString()})
+    .update({base_price:base, extra_unit_price:extra, max_qty:max, allow_sizes:g('ss').checked, active:g('sa').checked, updated_at:new Date().toISOString()})
     .eq('id', id);
   if(error){ alert('Failed to save: ' + error.message); return; }
   alert('Saved. Customers see the new price on their next page load.');
@@ -633,7 +634,7 @@ async function toggleCampaignStatus(id, currentStatus){
 /* ── PART 8: DELETE ───────────────────────────────────────── */
 async function deleteCampaign(id){
   const c = _allCampaigns.find(x => String(x.id) === String(id));
-  if(!confirm(`Permanently delete "${c?.title || 'this campaign'}"? This cannot be undone.`)) return;
+  if(!(await showConfirm(`Permanently delete ${c?.title || 'this campaign'}? This cannot be undone.`,{title:'Delete campaign',okText:'Delete',danger:true}))) return;
 
   const {error} = await sb.from('campaigns').delete().eq('id', id);
   if(error){ alert('Delete failed: ' + error.message); return; }
