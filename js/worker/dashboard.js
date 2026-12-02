@@ -174,6 +174,23 @@ switchTab(
 tickClock();
 setInterval(tickClock,CONSTANTS.CLOCK_TICK_INTERVAL_MS);
 
+/* One-active-session rule: if this account signed in on another device,
+   the server revokes THIS session. Check every 60 s so the old device
+   finds out quickly instead of waiting for its token to expire. */
+setInterval(async ()=>{
+  try{
+    const {error}=await sb.auth.getUser();
+    if(error && (error.status===401 || error.status===403 || /session/i.test(error.message||''))){
+      try{ await sb.auth.signOut({scope:'local'}); }catch(e){}
+      sessionStorage.removeItem('qf_user');
+      sessionStorage.removeItem('qf_role');
+      sessionStorage.removeItem('qf_bookings_cache');
+      alert('You were signed out because this account signed in on another device.');
+      window.location.replace('auth.html');
+    }
+  }catch(e){ /* network blip: ignore, retry next tick */ }
+},60000);
+
 /* ---------- REALTIME BOOKING SYNC ---------- */
 
 sb.channel('worker-bookings-' + W.id)
