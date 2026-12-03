@@ -106,6 +106,12 @@ sb.auth.onAuthStateChange(async (event, session)=>{
      browser history — pressing Back after logout cannot re-show a
      bfcache'd authenticated page or restore the previous session. */
 async function signOut(){
+  stopPoll();
+  pendingQuotationCheckout=null;
+  pendBk=null;
+  document.getElementById('payModal')
+    ?.classList.remove('on');
+  stopCustomerQuotationRealtime();
   try{
     await sb.auth.signOut();
   }catch(err){
@@ -184,7 +190,15 @@ const DB = {
      fields as DB.workers()'s per-row mapping, computed for one row
      instead of all of them. */
   workerById: async (id) => {
-    const {data:w,error}=await sb.from('workers').select('*').eq('id',id).single();
+    const {data:workerRows,error}=await sb.rpc(
+      'get_customer_worker_profiles',
+      {
+        p_worker_ids:[id],
+        p_available_only:false
+      }
+    );
+
+    const w=workerRows?.[0];
     if(error||!w){ console.error('DB.workerById:',error?.message); return null; }
     const {data:statsRows,error:se}=await sb.rpc('get_worker_stats_bulk',{p_worker_ids:[w.id]});
     if(se){ console.error('get_worker_stats_bulk:',se.message); }
@@ -212,9 +226,13 @@ const DB = {
     /* workers table only — no worker_services table exists in this schema.
        Case-insensitive skill match via ilike(); only is_available=true
        workers are eligible. */
-    let q=sb.from('workers').select('*').eq('is_available',true);
-    if(role) q=q.ilike('skill',role);
-    const {data,error}=await q;
+    const {data,error}=await sb.rpc(
+      'get_customer_worker_profiles',
+      {
+        p_role:role||null,
+        p_available_only:true
+      }
+    );
     if(error){console.error('DB.workers:',error.message);return[];}
 
     /* Live stats for every returned worker in ONE call — same formula as
@@ -266,10 +284,10 @@ const DB = {
     const user=session?session.user:null;
     if(!user) return normalizeBookings(getLocalBookings());
     const {data,error}=await sb.from('bookings')
-  .select('*')
-  .eq('user_id',user.id)
-  .eq('hidden_by_user', false)
-  .order('created_at',{ascending:false});
+      .select('*')
+      .eq('user_id',user.id)
+      .eq('hidden_by_user', false)
+      .order('created_at',{ascending:false});
     if(error){console.error('DB.bookings:',error.message);return [];}
 
     /* Profile photos, name, and phone all live on `workers`, not
@@ -284,7 +302,13 @@ const DB = {
     const workerIds=[...new Set((data||[]).map(b=>b.worker_id).filter(Boolean))];
     let photoById={}, nameById={}, phoneById={};
     if(workerIds.length){
-      const {data:workerRows,error:pe}=await sb.from('workers').select('id,profile_photo_url,name,phone').in('id',workerIds);
+      const {data:workerRows,error:pe}=await sb.rpc(
+        'get_customer_worker_profiles',
+        {
+          p_worker_ids:workerIds,
+          p_available_only:false
+        }
+      );
       if(pe){ console.error('worker photo/name/phone fetch:',pe.message); }
       else {
         (workerRows||[]).forEach(w=>{
@@ -295,9 +319,29 @@ const DB = {
       }
     }
 
+    // Retrieve OTPs through the customer-only RPC.
+    const {data:otpRows,error:otpError} =
+      await sb.rpc('get_my_booking_otps');
+
+    if(otpError){
+      console.error('Secure booking OTP fetch:',otpError.message);
+    }
+
+    const otpByBookingId = new Map(
+      (otpError ? [] : (otpRows||[])).map(o=>[
+        String(o.booking_id),o
+      ])
+    );
+
     /* Normalise DB column names → JS camelCase the UI uses */
     return normalizeBookings((data||[]).map(b=>({
       ...b,
+
+      arrival_otp:
+        otpByBookingId.get(String(b.id))?.arrival_otp || null,
+
+      completion_otp:
+        otpByBookingId.get(String(b.id))?.completion_otp || null,
       workerName:    nameById[b.worker_id]  || b.worker_name  || '',
       workerPhone:   phoneById[b.worker_id] || b.worker_phone || '',
       workerRole:    b.worker_role,
@@ -309,8 +353,11 @@ const DB = {
       quantity:      b.quantity || 1,
       jobSize:       b.job_size || 'standard',
       paymentMethod: b.payment_method,
-      arrivalOtp:    b.arrival_otp,
-      completionOtp: b.completion_otp,
+      arrivalOtp:
+        otpByBookingId.get(String(b.id))?.arrival_otp || null,
+
+      completionOtp:
+        otpByBookingId.get(String(b.id))?.completion_otp || null,
       isEmergency:   b.is_emergency,
       isAdvance:     b.is_advance,
       createdAt:     b.created_at
@@ -318,20 +365,20 @@ const DB = {
   },
 
   clearAll: async () => {
-  const {data:{session}} = await sb.auth.getSession();
-  const user = session ? session.user : null;
+    const {data:{session}} = await sb.auth.getSession();
+    const user = session ? session.user : null;
 
-  if(user){
-    await sb
-      .from('bookings')
-      .update({ hidden_by_user: true })
-      .eq('user_id', user.id);
-  }
+    if(user){
+      await sb
+        .from('bookings')
+        .update({ hidden_by_user: true })
+        .eq('user_id', user.id);
+    }
 
-  setLocalBookings([]);
-  sessionStorage.removeItem('qf_bookings_cache');
-  return true;
-},
+    setLocalBookings([]);
+    sessionStorage.removeItem('qf_bookings_cache');
+    return true;
+  },
 
   /* Save a single booking object to Supabase.
      Booking creation is now enforced server-side via create_booking() —
@@ -426,31 +473,31 @@ const DB = {
   /* Save a review — writes rating and comment back to the booking row
    using bookings.review_rating and bookings.review_comment as required.
    Also inserts into reviews table, including selected tags. */
-saveReview: async (bkId, workerId, rating, comment, authorName, tags=[]) => {
-  const {data:{session}}=await sb.auth.getSession();
-  const user=session?session.user:null;
-  if(!user) return;
-  /* Write rating + comment into the booking row itself */
-  const {error:bkErr}=await sb.from('bookings').update({
-    rated:          true,
-    review_rating:  rating,
-    review_comment: comment||''
-  }).eq('id',String(bkId));
-  if(bkErr) console.error('DB.saveReview booking update:',bkErr.message);
-  /* Also insert into reviews table. tags array is stored as-is; the
-     'other' tag id is included so admin can see a comment was left
-     under "Other" without needing to cross-reference. */
-  const {error:revErr}=await sb.from('reviews').insert({
-    booking_id:  String(bkId),
-    user_id:     user.id,
-    worker_id:   workerId||null,
-    rating,
-    comment,
-    tags,
-    created_at:  new Date().toISOString()
-  });
-  if(revErr) console.error('DB.saveReview reviews insert:',revErr.message);
-},
+  saveReview: async (bkId, workerId, rating, comment, authorName, tags=[]) => {
+    const {data:{session}}=await sb.auth.getSession();
+    const user=session?session.user:null;
+    if(!user) return;
+    /* Write rating + comment into the booking row itself */
+    const {error:bkErr}=await sb.from('bookings').update({
+      rated:          true,
+      review_rating:  rating,
+      review_comment: comment||''
+    }).eq('id',String(bkId));
+    if(bkErr) console.error('DB.saveReview booking update:',bkErr.message);
+    /* Also insert into reviews table. tags array is stored as-is; the
+       'other' tag id is included so admin can see a comment was left
+       under "Other" without needing to cross-reference. */
+    const {error:revErr}=await sb.from('reviews').insert({
+      booking_id:  String(bkId),
+      user_id:     user.id,
+      worker_id:   workerId||null,
+      rating,
+      comment,
+      tags,
+      created_at:  new Date().toISOString()
+    });
+    if(revErr) console.error('DB.saveReview reviews insert:',revErr.message);
+  },
 
   /* Worker registration — saves to profiles table for now */
   saveReg: async (r) => {
@@ -709,7 +756,9 @@ function renderCategoryPage(catId){
     </div>`).join('');
 }
 
-function openCategory(catId){ renderCategoryPage(catId); goPage('category'); }
+function openCategory(catId){
+  return openBookingForRole(catId);
+}
 
 async function bookCategoryService(serviceName, catId){
   /* Phase 6.6: only checking that SOME worker exists in this category,
@@ -762,34 +811,49 @@ async function loadAreas(){
      3. Haversine distance from area coords to worker coords <= worker.radius
      4. Haversine distance <= MAX_ASSIGN_KM (hard cap)
    Sorted nearest-first. Each worker gets a `.kmDist` (actual computed km). */
-async function getEligibleWorkersForArea(role, area, opts={}){
+async function getEligibleWorkersForArea(role,area,opts={}){
+  if(!area || area.id==null) return [];
   const pool=await DB.workers(role);
-  const filtered=pool.filter(w=>opts.emergencyOnly ? w.ea : true);
-  if(!area || area.lat==null || area.lng==null){
-    /* No area selected / area missing coords — cannot validate distance,
-       so no worker is eligible. Server-side validation must not silently
-       fall back to "any worker". */
+  const {data,error}=await sb.rpc(
+    'get_customer_area_worker_distances',
+    {
+      p_area_id:area.id,
+      p_role:role,
+      p_emergency_only:Boolean(opts.emergencyOnly)
+    }
+  );
+
+  if(error){
+    console.error(
+      'Worker distance eligibility:',
+      error.message
+    );
+
     return [];
   }
-  return filtered
-    .map(w=>{
-      const wLat=w.lat, wLng=w.lng;
-      const km=haversineKm(area.lat, area.lng, wLat, wLng);
-      const workerRadius=Number(w.radius)||0;
-      return {...w, kmDist:km, withinOwnRadius: km<=workerRadius, withinMaxAssign: km<=MAX_ASSIGN_KM};
-    })
-    .filter(w=>w.withinOwnRadius && w.withinMaxAssign)
+
+  const distances=new Map(
+    (data||[]).map(row=>[
+      row.worker_id,
+      Number(row.distance_km)
+    ])
+  );
+
+  return pool
+    .filter(w=>distances.has(w.id))
+    .map(w=>({
+      ...w,
+      kmDist:distances.get(w.id),
+      withinOwnRadius:true,
+      withinMaxAssign:true
+    }))
     .sort((a,b)=>{
-      /* ── ASSIGNMENT PRIORITY ──────────────────────────────
-         1. Distance priority — nearer worker wins within a small band.
-         2. Worker score priority — among comparably-near workers,
-            prefer the higher worker_score so poor performers
-            gradually receive fewer bookings. */
       const distDiff=a.kmDist-b.kmDist;
-      if(Math.abs(distDiff)>0.5) return distDiff; /* clearly nearer wins outright */
-      const scoreA=Number(a.worker_score)||0, scoreB=Number(b.worker_score)||0;
-      if(scoreA!==scoreB) return scoreB-scoreA;    /* tie-break: higher score first */
-      return distDiff;                             /* final tie-break: raw distance */
+      if(Math.abs(distDiff)>0.5) return distDiff;
+      const scoreA=Number(a.worker_score)||0;
+      const scoreB=Number(b.worker_score)||0;
+      if(scoreA!==scoreB) return scoreB-scoreA;
+      return distDiff;
     });
 }
 
@@ -878,7 +942,6 @@ let revSelectedTags=new Set();
 /* Booking payment polling: one check per PAYMENT_POLL_INTERVAL_MS, giving up
    after PAYMENT_POLL_MAX_ATTEMPTS checks. Both values live in constants.js. */
 const POLL_MAX=CONSTANTS.PAYMENT_POLL_MAX_ATTEMPTS, POLL_MS=CONSTANTS.PAYMENT_POLL_INTERVAL_MS;
-
 setInterval(tickClock,CONSTANTS.CLOCK_TICK_INTERVAL_MS); tickClock();
 
 /* ── BROWSER NOTIFICATIONS ────────────────────────────────────
@@ -1151,9 +1214,7 @@ async function _onPaymentSuccess(){
 
   document.getElementById('paySection').style.display = 'none';
   document.getElementById('payOk').classList.add('on');
-
   await new Promise(r=>setTimeout(r, CONSTANTS.PASS_ACTIVATION_DELAY_MS));
-
   const ok = await activatePass(_paymentState.campaign);
   if(ok){
     showToast('🎉 Pass activated! Check My Passes.');
@@ -1240,9 +1301,7 @@ async function renderMyPasses(){
   const {data:campaignRows} = await sb.from('campaigns').select('id,title').in('id', campaignIds);
   const titleById = {};
   (campaignRows||[]).forEach(c=>{ titleById[c.id] = c.title; });
-
   const fmtDate = d => new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short'});
-
   grid.innerHTML = data.map(p => `
     <div class="offer-card">
       <h2 class="campaign-title">${titleById[p.campaign_id] || 'Service Pass'}</h2>
@@ -1395,17 +1454,20 @@ function goPage(id){
 
   const pg=document.getElementById('page-'+id);
   if(!pg) return;
-
   pg.classList.add('on');
-
   const b=document.querySelector(`.nl[data-pg="${id}"]`);
   if(b) b.classList.add('on');
-
   window.scrollTo({top:0,behavior:'smooth'});
-
   if(id==='services') renderServices();
   if(id==='home'){ renderHomeCats(); }
-  if(id==='bookings'){ renderBookings(); _ensureNotifPermission(); }
+  if(id==='bookings'){
+    renderBookings();
+    loadCustomerRequests();
+    startCustomerQuotationRealtime();
+    _ensureNotifPermission();
+  }else{
+    stopCustomerQuotationRealtime();
+  }
   if(id==='account') renderAccount();
   if(id==='househelp') renderHousehelp();
   if(id==='offers') renderOffers();
@@ -1416,28 +1478,27 @@ function goPage(id){
   }
 
   clearInterval(window._bookingPoll);
-
   if(id==='bookings'){
     window._bookingPoll = setInterval(async () => {
-  const all = normalizeBookings(await DB.bookings());
+      const all = normalizeBookings(await DB.bookings());
 
-  /* Update only the live tracking markers. */
-  updateTrackingMaps(all);
+      /* Update only the live tracking markers. */
+      updateTrackingMaps(all);
 
-  /* Re-render if booking count/status changed, OR if any advance
-     booking's reveal state flipped (e.g. crossed the 10-minute mark).
-     shouldReveal() is the existing single source of truth — reused
-     as-is, not reimplemented — this just makes it part of what the
-     poll compares so a state change is never missed without a
-     manual refresh. */
-  const snapshot = all.map(b => `${b.id}:${b.status}:${shouldReveal(b)}`).join('|');
+      /* Re-render if booking count/status changed, OR if any advance
+         booking's reveal state flipped (e.g. crossed the 10-minute mark).
+         shouldReveal() is the existing single source of truth — reused
+         as-is, not reimplemented — this just makes it part of what the
+         poll compares so a state change is never missed without a
+         manual refresh. */
+      const snapshot = all.map(b => `${b.id}:${b.status}:${shouldReveal(b)}`).join('|');
 
-  if (window._bookingSnapshot !== snapshot) {
-    window._bookingSnapshot = snapshot;
-    renderBookings();
-  }
-  _checkNotifiableTransitions(all);
-}, CONSTANTS.CUSTOMER_BOOKING_POLL_INTERVAL_MS);
+      if (window._bookingSnapshot !== snapshot) {
+        window._bookingSnapshot = snapshot;
+        renderBookings();
+      }
+      _checkNotifiableTransitions(all);
+    }, CONSTANTS.CUSTOMER_BOOKING_POLL_INTERVAL_MS);
   }
 }
 
@@ -1738,7 +1799,7 @@ async function renderAccount(){
       <div><strong>Saved Address:</strong> ${escHtml(u.saved_address||'—')}</div>`;
   }
   const acctUsernameEl=document.getElementById('acctUsername');
-  if(acctUsernameEl) acctUsernameEl.value = u?.email || session.user.email || ''; 
+  if(acctUsernameEl) acctUsernameEl.value = u?.email || session.user.email || '';
 
   const bc=document.getElementById('acctBookings');
   const all=await DB.bookings();
@@ -1812,33 +1873,23 @@ async function openBookingForRole(catId){
   curW={
     role: catId,
     emoji: emoji,
-    svcs: getCategorySections(catId).flatMap(sec=>sec.items).map(it=>({n:it.n,p:it.p,x:it.x||0,m:it.m||1,z:it.s?1:0}))
+    svcs: []
   };
   const e=isEmerg();
   document.getElementById('bkBread').textContent=label;
+  document.getElementById('bkCategory').value=label;
   document.getElementById('bkWorkerInfo').innerHTML=`
     <div style="display:flex;align-items:center;gap:11px;background:var(--surface2);border-radius:var(--radius-sm);padding:.95rem;border:1px solid var(--border)">
       <div style="width:44px;height:44px;border-radius:50%;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0">${emoji}</div>
       <div>
         <div style="font-weight:700;font-size:.9rem">${label} Service</div>
-        <div style="font-size:.76rem;color:var(--text2)">Your job will be sent to nearby available professionals — first to accept gets it</div>
+        <div style="font-size:.76rem;color:var(--text2)">Your request will be sent to nearby eligible professionals. Compare their quotations and choose the professional that suits you best.</div>
       </div>
     </div>`;
 
   const sel=document.getElementById('bkSvc');
-  sel.innerHTML=curW.svcs.map(s=>`<option value="${s.p}" data-sname="${s.n}" data-extra="${s.x||0}" data-max="${s.m||1}" data-sizes="${s.z||0}">${s.n} — ₹${s.p}</option>`).join('');
-  if(sst.item){
-    const kw=sst.item.toLowerCase();
-    let best=-1, bscore=-1;
-    for(let i=0;i<sel.options.length;i++){
-      const sn=sel.options[i].dataset.sname.toLowerCase();
-      const sc=sn===kw?4:sn.includes(kw)?3:sn.startsWith(kw)?2:sn.split(' ').some(w=>w.startsWith(kw))?1:0;
-      if(sc>bscore){bscore=sc;best=i;}
-    }
-    if(best>=0&&bscore>0) sel.selectedIndex=best;
-    if(sst.issue) document.getElementById('bkNotes').value=sst.issue;
-  } else { document.getElementById('bkNotes').value=''; }
-
+  sel.innerHTML='';
+  document.getElementById('bkNotes').value=sst.issue || '';
   const tg=document.getElementById('bkTimeGrp');
   if(e){ tg.style.display='none'; document.getElementById('bkTime').value=nowSlot(); }
   else { tg.style.display=''; buildSlots(); document.getElementById('bkTime').value=''; }
@@ -1853,12 +1904,17 @@ async function openBookingForRole(catId){
   document.getElementById('bkAddr').value='';
   await populateAreaDropdown();
   document.getElementById('bkAreaNote').textContent='';
-  document.getElementById('bkNotice').innerHTML=e?`<div class="hnotice emerg"><span class="hi">🚨</span><div><strong>Emergency Hours Active (8:30 PM – 8:30 AM IST)</strong><br/>Nearest available professional will be dispatched. Date and time are set to now automatically.</div></div>`:'';
+  document.getElementById('bkNotice').innerHTML=e?`<div class="hnotice emerg"><span class="hi">🚨</span><div><strong>Emergency Hours Active (8:30 PM – 8:30 AM IST)</strong><br/>Your request will be sent to nearby emergency-available professionals. A 1.5× emergency multiplier will apply to the final agreed service price. Date and time are set to now automatically.</div></div>`:'';
   setBkBtn(e); updatePrice(); goPage('booking');
 }
 
 /* ── BOOKING PAGE ─────────────────────────────────────────── */
 async function openBooking(id){
+  const w=await DB.workerById(id); if(!w) return;
+  return openBookingForRole(w.role);
+}
+
+async function openLegacyBooking(id){
   const w=await DB.workerById(id); if(!w) return;
   curW=w;
   const e=isEmerg();
@@ -1928,7 +1984,7 @@ function syncBkDate(e){
 
 function setBkBtn(e){
   const b=document.getElementById('bkBtn');
-  b.textContent=e?'🚨 Request Emergency Professional & Pay':'📡 Book & Pay';
+  b.textContent=e?'🚨 Request Emergency Quotations':'📡 Request Quotations';
   b.className=`btn ${e?'be':'bp'} bfull blg`;
 }
 
@@ -2054,6 +2110,23 @@ async function _checkActivePassForService(category){
 }
 
 async function updatePrice(){
+  document.getElementById('bkQtyGrp').style.display='none';
+  document.getElementById('bkSizeGrp').style.display='none';
+  document.getElementById('bkRedeemGrp').style.display='none';
+  document.getElementById('pDiscountRow').style.display='none';
+  document.getElementById('pPayMethodRow').style.display='none';
+
+  document.getElementById('pSvc').textContent=
+    document.getElementById('bkCategory').value || '—';
+
+  document.getElementById('pBase').textContent='Awaiting quotations';
+  document.getElementById('pFee').textContent='Calculated after quotation';
+  document.getElementById('pTotal').textContent='To be decided';
+
+  activeServicePass=null;
+}
+
+async function updateLegacyPrice(){
   const sel=document.getElementById('bkSvc'), opt=sel.options[sel.selectedIndex];
   syncQtyGroup();
   syncSizeGroup();
@@ -2065,9 +2138,7 @@ async function updatePrice(){
   const base=fixedBase?calcBase(fixedBase,extraUnit,qty,e,size):0;
   const fee=calcFee(base);
   document.getElementById('pSvc').textContent=opt?opt.dataset.sname+(qty>1?` × ${qty}`:'')+(size==='small'?' · Small job':size==='large'?' · Large job':''):'—';
-
   activeServicePass = base ? await _checkActivePassForService(curW.role) : null;
-
   const payRow = document.getElementById('pPayMethodRow');
   const payVal = document.getElementById('pPayMethod');
   const redeemGrp = document.getElementById('bkRedeemGrp');
@@ -2200,11 +2271,9 @@ async function geocodeAddress(cleanedAddr){
   }
   console.warn('[geocode] Nominatim returned zero results for every fallback attempt');
   return null;
-} 
+}
 
 /* Phase 5.3.6: _geoapifyReverseGeocode moved to js/common/maps.js */
-
-
 
 /* ── PHASE 4.6: PERMANENT CUSTOMER LOCATION PINNING ──────────
    Exact-string match against users.saved_address decides whether to
@@ -2286,6 +2355,20 @@ function _openPinPicker(addr, areaId, geo, saved){
 
 /* ── INITIATE BOOKING ─────────────────────────────────────── */
 async function initiateBooking(){
+  if(
+    _quotationCheckoutPreparing ||
+    _quotationBookingConfirming ||
+    document.getElementById('payModal')
+      ?.classList.contains('on')
+  ){
+    showToast(
+      '⚠️ Please complete or close your current checkout first.'
+    );
+
+    return;
+  }
+
+  pendingQuotationCheckout=null;
   const btn = document.getElementById('bkBtn');
   if(btn.disabled) return; /* guard against double-submit while the async flow below is in progress */
   btn.disabled = true;
@@ -2300,25 +2383,23 @@ async function _initiateBookingInner(){
   const date=isEmerg()?istDateStr():document.getElementById('bkDate').value;
   const addr=document.getElementById('bkAddr').value.trim();
   const areaId=document.getElementById('bkArea').value;
-  const sel=document.getElementById('bkSvc');
-  const svcName=sel.options[sel.selectedIndex]?.dataset.sname||'';
-  const fixedBase=parseInt(sel.value)||0;
   const e=isEmerg();
-  const qty=getQty(), extraUnit=parseInt(sel.options[sel.selectedIndex]?.dataset.extra)||0, size=getSize();
-  /* Price comes from the live catalog (service_catalog) via the select
-     options. workers.price is never used. Emergency multiplier and fee
-     come from app_settings. Stored into booking.price — never recalculated
-     after this point. */
-  const base=fixedBase?calcBase(fixedBase,extraUnit,qty,e,size):0;
-  const fee=calcFee(base);
-  const total=base+fee;
   let time=document.getElementById('bkTime').value;
   if(e) time=nowSlot();
+  const problemDescription=document.getElementById('bkNotes').value.trim();
+
   let ok=true;
   if(!date){markErr('bkDate');ok=false;}
   if(!time&&!e){markErr('bkTime');ok=false;}
   if(!addr){markErr('bkAddr');ok=false;}
   if(!areaId){markErr('bkArea');ok=false;}
+
+  if(problemDescription.length<5 || problemDescription.length>1000){
+    markErr('bkNotes');
+    showToast('⚠️ Please describe your problem in 5–1000 characters.');
+    return;
+  }
+
   if(!ok){showToast('⚠️ Please fill in all required fields');return;}
 
   /* Phase 4.2: clear any previous inline address/area warning before
@@ -2335,11 +2416,9 @@ async function _initiateBookingInner(){
     showToast('⚠️ Selected area has no coordinates — cannot validate assignment.');
     return;
   }
-  const eligible=await getEligibleWorkersForArea(curW.role, area, {emergencyOnly:e});
-  if(!eligible.length){
-    showToast(`⚠️ No ${curW.role} professionals available within ${MAX_ASSIGN_KM} km of ${area.name} right now.`);
-    return;
-  }
+  /* Requests can remain open while eligible professionals
+     become available and submit quotations. Worker eligibility
+     will be enforced by the quotation backend. */
 
   /* Phase 4.2: clean the address, then run ONE geocode call. Locality
      validation and coordinates both come from that same response —
@@ -2368,23 +2447,26 @@ async function _initiateBookingInner(){
      — by _resolveCustomerPin() below — from the customer's permanent
      building pin, not directly from the area-level geocode. geo is
      passed through only to seed the map picker's initial center. */
-  /* Phase 7: coinsRedeemed travels through pendBk -> bk -> DB.save() ->
-     create_booking()'s p_coins_redeemed. The server independently
-     recomputes and verifies this exact discount from coinsRedeemed via
-     quickcoins_redemption_value() — never trusted on its own. */
-  const redeemSel=document.getElementById('bkRedeem');
-  const coinsRedeemed=activeServicePass?0:(parseInt(redeemSel?.value)||0);
+  /* QuickCoins and QuickPass benefits will be applied
+     during final quotation confirmation. */
 
   pendBk={
-    workerId:curW.id, workerRole:curW.role, workerEmoji:curW.emoji,
-    service:svcName, date, time, address:addr,
-    price:total, basePrice:base, quantity:qty, jobSize:size,
-    coinsRedeemed,
+    isServiceRequest:true,
+    workerRole:curW.role,
+    workerEmoji:curW.emoji,
+    service:curW.role,
+    date,
+    time,
+    address:addr,
     notes:document.getElementById('bkNotes').value.trim(),
     isEmergency:e||!inWork(time),
-    areaId, areaName:area.name, areaLat:area.lat, areaLng:area.lng,
-    customerLat:null, customerLng:null,
-    recurrence: document.getElementById('bkRecurrence')?.value || null
+    areaId,
+    areaName:area.name,
+    areaLat:area.lat,
+    areaLng:area.lng,
+    customerLat:null,
+    customerLng:null,
+    recurrence:document.getElementById('bkRecurrence')?.value || null
   };
 
   await _resolveCustomerPin(addr, areaId, geo);
@@ -2394,6 +2476,9 @@ async function _initiateBookingInner(){
    immediately after pendBk was built — only WHEN it runs has moved,
    to after pendBk.customerLat/customerLng are set by the pin flow. */
 function _continueAfterPin(){
+  if(pendBk?.isServiceRequest){
+    return _submitServiceRequest();
+  }
   /* Phase 2D.1: pass-covered booking — skip the payment screen
      entirely and go straight to the existing broadcast flow.
      basePrice is left exactly as calculated above (the true service
@@ -2417,6 +2502,115 @@ function _continueAfterPin(){
   document.getElementById('gpayOk').classList.remove('on');
   document.getElementById('cashAmt').textContent=`₹${pendBk.price}`;
   document.getElementById('payModal').classList.add('on');
+}
+
+let _requestSubmitting=false;
+
+async function _submitServiceRequest(){
+  if(_requestSubmitting || !pendBk?.isServiceRequest) return;
+
+  const request=pendBk;
+  const btn=document.getElementById('bkBtn');
+
+  if(
+    request.customerLat==null ||
+    request.customerLng==null
+  ){
+    showToast('⚠️ Please confirm your location.');
+    return;
+  }
+
+  _requestSubmitting=true;
+  if(btn){
+    btn.disabled=true;
+    btn.textContent='Submitting request...';
+  }
+
+  try{
+    const {data:result,error}=await sb.rpc('post_request',{
+      p_category:request.workerRole,
+      p_description:request.notes,
+      p_date:request.date,
+      p_time:request.time,
+      p_address:request.address,
+      p_area_id:Number(request.areaId),
+      p_customer_lat:request.customerLat,
+      p_customer_lng:request.customerLng,
+      p_is_emergency:request.isEmergency,
+      p_payment_method:null
+    });
+
+    if(error){
+      throw error;
+    }
+
+    if(!result?.success){
+      throw new Error(
+        result?.error || 'Unable to submit service request.'
+      );
+    }
+
+    console.log('[QuickFix] Service request created:',result.id);
+
+    // Generate translations without blocking request submission.
+    if(result.id){
+      void (async()=>{
+        try{
+          const {data:translationResult,error:translationError}=
+            await sb.functions.invoke('translate-request',{
+              body:{
+                request_id:result.id
+              }
+            });
+
+          if(translationError){
+            throw translationError;
+          }
+
+          if(!translationResult?.success){
+            throw new Error(
+              translationResult?.error ||
+              'Translation generation failed.'
+            );
+          }
+
+          console.log(
+            '[QuickFix] Translations generated:',
+            translationResult.translated || []
+          );
+
+          if(translationResult.failed?.length){
+            console.warn(
+              '[QuickFix] Pending translations:',
+              translationResult.failed
+            );
+          }
+        }catch(translationErr){
+          console.warn(
+            '[QuickFix] Translation generation failed:',
+            translationErr
+          );
+        }
+      })();
+    }
+
+    pendBk=null;
+    showToast('✅ Request submitted successfully!');
+    document.getElementById('bkNotes').value='';
+    goPage('bookings');
+  }catch(err){
+    console.error('[QuickFix] Request submission failed:',err);
+    showToast(
+      '⚠️ '+(err.message || 'Unable to submit request.')
+    );
+  }finally{
+    _requestSubmitting=false;
+
+    if(btn){
+      btn.disabled=false;
+      setBkBtn(isEmerg());
+    }
+  }
 }
 
 /* ── PAYMENT ──────────────────────────────────────────────── */
@@ -2447,20 +2641,87 @@ function startPoll(){
     document.getElementById('qrCountdown').textContent=`${mn}:${String(sc).padStart(2,'0')}`;
     if(qrSecs<=0){ clearInterval(qrInt); stopPoll(); document.getElementById('qrExpiry').textContent='❌ QR expired — please try again'; }
   },1000);
-  pollInt=setInterval(async()=>{
+  const booking=pendBk;
+  const currentPoll=setInterval(async()=>{
+    if(
+      pollInt!==currentPoll ||
+      pendBk!==booking ||
+      paymentMethod!=='gpay' ||
+      !document.getElementById('payModal')
+        ?.classList.contains('on')
+    ){
+      clearInterval(currentPoll);
+      if(pollInt===currentPoll){
+        stopPoll();
+      }
+
+      return;
+    }
+
     pollCnt++;
-    if(pollCnt>POLL_MAX){ stopPoll(); showToast('⚠️ Payment timeout. Try again or choose Cash.'); return; }
-    if(await checkPayStatus()){ stopPoll(); onPayOk(); }
+    if(pollCnt>POLL_MAX){
+      stopPoll();
+      showToast(
+        '⚠️ Payment timeout. Try again or choose Cash.'
+      );
+
+      return;
+    }
+
+    const paid=await checkPayStatus();
+    if(
+      pollInt!==currentPoll ||
+      pendBk!==booking ||
+      paymentMethod!=='gpay' ||
+      !document.getElementById('payModal')
+        ?.classList.contains('on')
+    ) return;
+
+    if(paid){
+      stopPoll();
+      onPayOk();
+    }
   },POLL_MS);
+
+  pollInt=currentPoll;
 }
 
 function stopPoll(){ clearInterval(pollInt); pollInt=null; pollCnt=0; clearInterval(qrInt); qrInt=null; }
 async function checkPayStatus(){ return pollCnt*POLL_MS>=CONSTANTS.DEMO_BOOKING_PAYMENT_DELAY_MS; }
 function onPayOk(){
+  const booking=pendBk;
+  const modal=document.getElementById('payModal');
+  if(
+    !booking ||
+    !modal?.classList.contains('on') ||
+    paymentMethod!=='gpay'
+  ) return;
+
   document.getElementById('gpayOk').classList.add('on');
-  setTimeout(()=>{ closeModal('payModal'); startBroadcast(); },CONSTANTS.GPAY_CONFIRM_REDIRECT_DELAY_MS);
+  setTimeout(()=>{
+    if(
+      pendBk!==booking ||
+      !modal.classList.contains('on') ||
+      paymentMethod!=='gpay'
+    ) return;
+
+    closeModal('payModal');
+    startBroadcast();
+  },CONSTANTS.GPAY_CONFIRM_REDIRECT_DELAY_MS);
 }
-function onCashConfirm(){ stopPoll(); closeModal('payModal'); startBroadcast(); }
+
+function onCashConfirm(){
+  if(
+    !pendBk ||
+    paymentMethod!=='cash' ||
+    !document.getElementById('payModal')
+      ?.classList.contains('on')
+  ) return;
+
+  stopPoll();
+  closeModal('payModal');
+  startBroadcast();
+}
 
 function drawQR(amount){
   const url=`upi://pay?pa=quickfix.demo@invalid&pn=${encodeURIComponent('QuickFix')}&am=${amount}&cu=INR&tn=${encodeURIComponent('QuickFix Service Booking')}`;
@@ -2489,6 +2750,25 @@ function drawQR(amount){
 
 /* ── BROADCAST ────────────────────────────────────────────── */
 async function startBroadcast(){
+  if(pendBk?.isQuotationCheckout){
+    if(
+      !pendingQuotationCheckout ||
+      pendingQuotationCheckout.quoteId!==pendBk.quoteId ||
+      pendingQuotationCheckout.userId!==CURRENT_SESSION?.user?.id
+    ){
+      showToast(
+        '⚠️ Checkout expired. Please reopen your quotation.'
+      );
+
+      pendBk=null;
+      return;
+    }
+
+    await confirmQuotationBooking(paymentMethod);
+    return;
+  }
+
+  if(!pendBk) return;
   accLeft=CONSTANTS.WORKER_ACCEPT_TIMEOUT_SECONDS;
   clearInterval(accInt);
 
@@ -2498,36 +2778,35 @@ async function startBroadcast(){
   const advance = isAdv(pendBk.date, pendBk.time);
 
   navigator.geolocation.getCurrentPosition(
-  async (pos)=>{
+    async (pos)=>{
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
 
-    const lat = pos.coords.latitude;
-    const lng = pos.coords.longitude;
+      // Update current booking object immediately
+      bk.customer_lat = lat;
+      bk.customer_lng = lng;
 
-    // Update current booking object immediately
-    bk.customer_lat = lat;
-    bk.customer_lng = lng;
+      if(pendBk?._bk){
+        pendBk._bk.customer_lat = lat;
+        pendBk._bk.customer_lng = lng;
+      }
 
-    if(pendBk?._bk){
-      pendBk._bk.customer_lat = lat;
-      pendBk._bk.customer_lng = lng;
+      const { error } = await sb.from('bookings').update({
+        customer_lat: lat,
+        customer_lng: lng
+      }).eq('id', String(bkId));
+
+      if(error){
+        console.error('Customer GPS update:', error.message);
+      }
+    },
+    ()=>{},
+    {
+      enableHighAccuracy:true,
+      timeout:8000,
+      maximumAge:0
     }
-
-    const { error } = await sb.from('bookings').update({
-      customer_lat: lat,
-      customer_lng: lng
-    }).eq('id', String(bkId));
-
-    if(error){
-      console.error('Customer GPS update:', error.message);
-    }
-  },
-  ()=>{},
-  {
-    enableHighAccuracy:true,
-    timeout:8000,
-    maximumAge:0
-  }
-);
+  );
 
   /* Phase 4.2: geocoded address coordinates seed customer_lat/lng at
      creation time. The live-GPS callback above is unchanged and will
@@ -2545,9 +2824,9 @@ async function startBroadcast(){
     time:         pendBk.time,
     address:      pendBk.address,
     areaId:       pendBk.areaId||null,
-  customer_lat: pendBk.customerLat != null ? pendBk.customerLat : null,
-  customer_lng: pendBk.customerLng != null ? pendBk.customerLng : null,
-  price:        pendBk.price,
+    customer_lat: pendBk.customerLat != null ? pendBk.customerLat : null,
+    customer_lng: pendBk.customerLng != null ? pendBk.customerLng : null,
+    price:        pendBk.price,
     basePrice:    pendBk.basePrice,
     quantity:     pendBk.quantity || 1,
     jobSize:      pendBk.jobSize || 'standard',
@@ -2581,38 +2860,35 @@ async function startBroadcast(){
 
   document.getElementById('acceptModal').classList.add('on');
   updateAcc();
-
   accInt = setInterval(async ()=>{
+    try{
+      const all = await DB.bookings();
+      const current = all.find(x => String(x.id) === String(pendBkId));
 
-  try{
-    const all = await DB.bookings();
-    const current = all.find(x => String(x.id) === String(pendBkId));
+      if(current && current.status === CONSTANTS.BOOKING_STATUS.ACCEPTED){
+        clearInterval(accInt);
+        playNotifySound();
+        closeModal('acceptModal');
 
-    if(current && current.status === CONSTANTS.BOOKING_STATUS.ACCEPTED){
-      clearInterval(accInt);
-      playNotifySound();
-      closeModal('acceptModal');
+        // show confirmation modal immediately
+        pendBk._bk = current;
+        await onAccepted();
 
-      // show confirmation modal immediately
-      pendBk._bk = current;
-      await onAccepted();
-
-      return;
+        return;
+      }
+    }catch(err){
+      console.error(err);
     }
-  }catch(err){
-    console.error(err);
-  }
 
-  accLeft--;
-  updateAcc();
+    accLeft--;
+    updateAcc();
 
-  if(accLeft<=0){
-    clearInterval(accInt);
-    closeModal('acceptModal');
-    document.getElementById('noAcceptModal').classList.add('on');
-  }
-
-},1000);
+    if(accLeft<=0){
+      clearInterval(accInt);
+      closeModal('acceptModal');
+      document.getElementById('noAcceptModal').classList.add('on');
+    }
+  },1000);
 }
 function updateAcc(){
   const mn=Math.floor(accLeft/60), sc=accLeft%60;
@@ -2623,9 +2899,7 @@ function updateAcc(){
 /* ── ON ACCEPTED ──────────────────────────────────────────── */
 async function onAccepted(){
   try {
-
     const bkBase = pendBk._bk;
-
     const nearest = {
       id:        bkBase.worker_id    || bkBase.workerId,
       name:      bkBase.worker_name  || bkBase.workerName,
@@ -2649,22 +2923,20 @@ async function onAccepted(){
        onAccepted() now only READS bkBase (already fetched by the poll)
        to build the display object — it never writes to bookings. */
     const bk = {
-  ...bkBase,
-  workerId: nearest.id,
-  workerName: nearest.name,
-  workerPhone: nearest.phone,
-  workerRole: nearest.role,
-  workerEmoji: nearest.emoji,
-  workerDist: Number(nearest.kmDist || 0),
-  status: bkBase.status,
-  wStatus: bkBase.w_status || CONSTANTS.BOOKING_STATUS.ACCEPTED
-};
+      ...bkBase,
+      workerId: nearest.id,
+      workerName: nearest.name,
+      workerPhone: nearest.phone,
+      workerRole: nearest.role,
+      workerEmoji: nearest.emoji,
+      workerDist: Number(nearest.kmDist || 0),
+      status: bkBase.status,
+      wStatus: bkBase.w_status || CONSTANTS.BOOKING_STATUS.ACCEPTED
+    };
 
     const sf = fmt12(bk.time);
     const rf = revealAt(bk.time);
-
     const ico = document.getElementById('confIco');
-
     ico.textContent = advance ? '📅' : '✅';
     ico.style.background = advance ? '#fef3d0' : 'var(--teal-light)';
     ico.className = 'mico anim';
@@ -2793,9 +3065,7 @@ async function onAccepted(){
       `;
 
     document.getElementById('confirmModal').classList.add('on');
-
   } catch(err){
-
     console.error('onAccepted failed:', err);
 
     /* error details stay in the console above; customers never see a stack trace */
@@ -2860,9 +3130,7 @@ function buildTimeline(b){
 
   /* If rated, step 7 is done; if completed but not rated, step 7 pending */
   const effectiveIdx = b.rated ? 7 : activeIdx;
-
   let html = '<div class="tl-body">';
-
   for(let i=0;i<steps.length;i++){
     const s = steps[i];
     const isDone      = !cancelled && i < effectiveIdx;
@@ -3060,13 +3328,10 @@ async function _drawOrUpdateRoute(bkId, workerPt, customerPt){
   /* Requirement 8: worker hasn't moved since the last successful
      fetch — don't spend a Geoapify call on an identical route. */
   const unmoved = st.lastWorkerPt && _metersBetween(st.lastWorkerPt, workerPt) < 10;
-
   let latlngs = null;
-
   if(!throttled && !unmoved){
     st.lastRouteFetch = now;
     st.lastWorkerPt = workerPt;
-
     latlngs = await _fetchRoadRoute(workerPt, customerPt);
 
     // prevent race condition (map destroyed / re-init)
@@ -3088,9 +3353,7 @@ async function _drawOrUpdateRoute(bkId, workerPt, customerPt){
      map (or draw nothing yet) rather than ever rendering a straight
      or dashed line. */
   if(!latlngs) return;
-
   const isNewLine = !st.routeLine;
-
   if(isNewLine){
     st.routeLine = L.polyline(latlngs, {
       color: '#2563eb',
@@ -3148,7 +3411,7 @@ async function _buildTrackingMap(b){
   }
   const lat = b.worker_live_lat != null ? Number(b.worker_live_lat) : null;
   const lng = b.worker_live_lng != null ? Number(b.worker_live_lng) : null;
-  if(lat == null || lng == null || isNaN(lat) || isNaN(lng)) return;  
+  if(lat == null || lng == null || isNaN(lat) || isNaN(lng)) return;
 
   const slot = document.getElementById('trk-slot-'+b.id);
   if(!slot) return;
@@ -3290,7 +3553,6 @@ function updateTrackingMaps(bookingList){
      misses a booking that's just off the current tab. */
   const _activeTrkIds = new Set(
     bookingList.filter(b=>[CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.WORKER_ON_WAY].includes(b.status)).map(b=>String(b.id))
-
   );
   Object.keys(_trkState).forEach(id=>{
     if(!_activeTrkIds.has(String(id))) _destroyTrackingMap(id);
@@ -3312,11 +3574,11 @@ function updateTrackingMaps(bookingList){
     const isOpen = wrap?.classList.contains('open');
 
     if(!hasCoords){
-  if(msgEl) msgEl.textContent = 'Waiting for professional location...';
+      if(msgEl) msgEl.textContent = 'Waiting for professional location...';
 
-  // If panel is open, keep checking when location arrives
-  return;
-}
+      // If panel is open, keep checking when location arrives
+      return;
+    }
 
     if(_trkState[b.id]?.map){
       /* Map exists — move marker, never recreate */
@@ -3364,6 +3626,1976 @@ function updateTrackingMaps(bookingList){
 }
 
 /* ── MY BOOKINGS ──────────────────────────────────────────── */
+let customerRequests=[];
+let customerQuotes=[];
+let quotationWorkers=new Map();
+let quotationDistances=new Map();
+
+const quotationRouteCache=new Map();
+const quotationRouteLoading=new Set();
+const QUOTATION_ROUTE_CACHE_MS=5*60*1000;
+let _customerRequestsLoading=false;
+let _customerQuotationChannel=null;
+let _customerQuotationChannelUser=null;
+let _customerQuotationRefreshTimer=null;
+
+let _customerQuotationGeneration=0;
+let _customerQuotationRefreshing=false;
+
+function scheduleCustomerQuotationRefresh(){
+  if(!_customerQuotationChannel) return;
+  clearTimeout(_customerQuotationRefreshTimer);
+  const generation=_customerQuotationGeneration;
+  const userId=CURRENT_SESSION?.user?.id;
+
+  const isCurrent=()=>
+    generation===_customerQuotationGeneration &&
+    Boolean(userId) &&
+    CURRENT_SESSION?.user?.id===userId &&
+    Boolean(_customerQuotationChannel) &&
+    document.getElementById('page-bookings')
+      ?.classList.contains('on');
+  _customerQuotationRefreshTimer=setTimeout(async ()=>{
+    _customerQuotationRefreshTimer=null;
+    if(!isCurrent()) return;
+    if(
+      _customerQuotationRefreshing ||
+      _customerRequestsLoading ||
+      _customerCounterSubmitting ||
+      _customerQuoteActionPending
+    ){
+      scheduleCustomerQuotationRefresh();
+      return;
+    }
+
+    _customerQuotationRefreshing=true;
+    try{
+      const modal=document.getElementById(
+        'customerNegotiationModal'
+      );
+
+      const quoteId=modal?.classList.contains('on')
+        ? activeCustomerQuoteId
+        : null;
+      await loadCustomerRequests();
+      if(!isCurrent()) return;
+      if(
+        quoteId &&
+        activeCustomerQuoteId===quoteId &&
+        modal?.classList.contains('on')
+      ){
+        if(
+          _customerCounterSubmitting ||
+          _customerQuoteActionPending
+        ){
+          scheduleCustomerQuotationRefresh();
+          return;
+        }
+
+        await negotiateCustomerQuote(
+          quoteId,
+          null,
+          null,
+          true
+        );
+      }
+    }catch(err){
+      console.warn(
+        '[QuickFix] Customer quotation refresh:',
+        err
+      );
+    }finally{
+      _customerQuotationRefreshing=false;
+    }
+  },300);
+}
+function stopCustomerQuotationRealtime(){
+  quotationRouteCache.clear();
+  _customerQuotationGeneration++;
+  _customerNegotiationLoadVersion++;
+  activeCustomerQuoteId=null;
+  document.getElementById(
+    'customerNegotiationModal'
+  )?.classList.remove('on');
+
+  clearTimeout(_customerQuotationRefreshTimer);
+  _customerQuotationRefreshTimer=null;
+  const channel=_customerQuotationChannel;
+  _customerQuotationChannel=null;
+  _customerQuotationChannelUser=null;
+
+  if(channel){
+    sb.removeChannel(channel).catch(err=>{
+      console.warn(
+        '[QuickFix] Customer quotation unsubscribe:',
+        err
+      );
+    });
+  }
+}
+
+function startCustomerQuotationRealtime(){
+  const userId=CURRENT_SESSION?.user?.id;
+  if(!userId) return;
+  if(
+    _customerQuotationChannel &&
+    _customerQuotationChannelUser===userId
+  ) return;
+
+  stopCustomerQuotationRealtime();
+  _customerQuotationChannelUser=userId;
+  const channel=sb.channel(
+    'customer-quotations-'+userId+
+    '-'+_customerQuotationGeneration
+  );
+
+  _customerQuotationChannel=channel;
+  const onQuotationChange=()=>{
+    if(_customerQuotationChannel!==channel) return;
+    if(CURRENT_SESSION?.user?.id!==userId) return;
+    scheduleCustomerQuotationRefresh();
+  };
+
+  channel
+    .on(
+      'postgres_changes',
+      {
+        event:'INSERT',
+        schema:'public',
+        table:'quotes'
+      },
+      onQuotationChange
+    )
+    .on(
+      'postgres_changes',
+      {
+        event:'UPDATE',
+        schema:'public',
+        table:'quotes'
+      },
+      onQuotationChange
+    )
+    .on(
+      'postgres_changes',
+      {
+        event:'UPDATE',
+        schema:'public',
+        table:'service_requests',
+        filter:`user_id=eq.${userId}`
+      },
+      onQuotationChange
+    )
+    .subscribe(status=>{
+      if(status==='CLOSED'){
+        if(_customerQuotationChannel!==channel) return;
+        _customerQuotationChannel=null;
+        _customerQuotationChannelUser=null;
+        const generation=++_customerQuotationGeneration;
+        setTimeout(()=>{
+          if(generation!==_customerQuotationGeneration) return;
+          if(CURRENT_SESSION?.user?.id!==userId) return;
+          if(_customerQuotationChannel) return;
+          if(!document.getElementById('page-bookings')
+            ?.classList.contains('on')) return;
+          startCustomerQuotationRealtime();
+        },2000);
+
+        return;
+      }
+
+      if(_customerQuotationChannel!==channel) return;
+      if(status==='SUBSCRIBED'){
+        scheduleCustomerQuotationRefresh();
+      }else if(
+        status==='CHANNEL_ERROR' ||
+        status==='TIMED_OUT'
+      ){
+        console.warn(
+          '[QuickFix] Customer quotation realtime:',
+          status
+        );
+      }
+    });
+}
+
+async function loadCustomerRequests(){
+  const list=document.getElementById('customerRequestList');
+  if(!list || _customerRequestsLoading) return;
+  _customerRequestsLoading=true;
+  try{
+    const {data:{session}}=await sb.auth.getSession();
+
+    if(!session){
+      list.textContent='Please log in to view your requests.';
+      return;
+    }
+
+    const {data:requests,error:requestError}=await sb
+      .rpc('get_customer_requests');
+    if(requestError) throw requestError;
+    const now=Date.now();
+    customerRequests=(requests||[]).filter(r=>
+      r.status==='open' &&
+      new Date(r.expires_at).getTime()>now
+    );
+    customerQuotes=[];
+    quotationWorkers=new Map();
+    quotationDistances=new Map();
+
+    if(customerRequests.length){
+      const requestIds=customerRequests.map(r=>r.id);
+
+      const {data:quotes,error:quoteError}=await sb
+        .from('quotes')
+        .select('*')
+        .in('request_id',requestIds)
+        .in('status',['quoted','countered','agreed'])
+        .order('amount',{ascending:true});
+      if(quoteError) throw quoteError;
+      customerQuotes=quotes||[];
+      if(customerQuotes.length){
+        try{
+          const {data:distances,error:distanceError}=await sb.rpc(
+            'get_customer_quote_distances'
+          );
+
+          if(distanceError) throw distanceError;
+          quotationDistances=new Map(
+            (distances||[]).map(d=>[
+              d.quote_id,
+              d.distance_km
+            ])
+          );
+        }catch(err){
+          console.warn(
+            '[QuickFix] Quotation distances:',
+            err
+          );
+        }
+      }
+
+      const workerIds=[
+        ...new Set(customerQuotes.map(q=>q.worker_id))
+      ];
+
+      if(workerIds.length){
+        const {data:workers,error:workerError}=await sb.rpc(
+          'get_customer_worker_profiles',
+          {
+            p_worker_ids:workerIds,
+            p_available_only:false
+          }
+        );
+
+        if(workerError) throw workerError;
+        quotationWorkers=new Map(
+          (workers||[]).map(w=>[w.id,w])
+        );
+      }
+    }
+
+    renderCustomerRequests();
+  }catch(err){
+    console.error('[QuickFix] Customer requests:',err);
+
+    list.innerHTML=`
+      <div class="empty">
+        <h3>Unable to load service requests</h3>
+        <p>${escHtml(err.message||'Please try again.')}</p>
+      </div>`;
+  }finally{
+    _customerRequestsLoading=false;
+  }
+}
+
+function renderCustomerRequests(){
+  const list=document.getElementById('customerRequestList');
+  if(!list) return;
+  if(!customerRequests.length){
+    list.innerHTML=`
+      <div class="empty">
+        <div class="emptyico">📩</div>
+        <h3>No active service requests</h3>
+        <p>Your open requests will appear here.</p>
+      </div>`;
+    return;
+  }
+
+  list.innerHTML=customerRequests.map(r=>{
+    const quotes=customerQuotes.filter(
+      q=>q.request_id===r.id
+    );
+
+    return `
+      <div class="csec" style="margin-bottom:1rem">
+
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem">
+          <strong>${escHtml(r.category)}</strong>
+
+          <span style="color:var(--brand);font-size:.8rem">
+            ${r.is_emergency?'🚨 Emergency':'🟢 Open Request'}
+          </span>
+        </div>
+
+        <p style="white-space:pre-wrap;overflow-wrap:anywhere;margin:.75rem 0">${escHtml(r.description_original||'')}</p>
+
+        <p style="font-size:.8rem;color:var(--text2)">
+          📅 ${escHtml(r.scheduled_date||'—')}
+          · 🕒 ${escHtml(r.scheduled_time||'—')}
+        </p>
+
+        <div style="border-top:1px solid var(--border);margin-top:1rem;padding-top:1rem">
+
+          <strong>
+            Received Quotations (${quotes.length})
+          </strong>
+
+          ${quotes.length
+            ? quotes.map(q=>renderCustomerQuote(r,q)).join('')
+            : `
+              <div style="padding:1rem;text-align:center;color:var(--text2)">
+                ⏳ Waiting for professionals to submit quotations…
+              </div>
+            `
+          }
+
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderQuotationRouteDetails(quote){
+  const quoteId=escHtml(JSON.stringify(quote.id));
+  const cached=quotationRouteCache.get(quote.id);
+  const validCache=
+    cached &&
+    cached.userId===CURRENT_SESSION?.user?.id &&
+    Date.now()-cached.timestamp<QUOTATION_ROUTE_CACHE_MS;
+  if(validCache){
+    return `
+      <div class="quotation-route-details">
+
+        <div class="quotation-road-distance">
+          🛣️ Road distance:
+          ${_fmtDistance(cached.distance)}
+        </div>
+
+        <div class="quotation-eta">
+          ⏱️ Estimated travel time:
+          ${escHtml(_fmtDuration(cached.duration))}
+        </div>
+
+        <p class="quotation-route-note">
+          Estimate from the professional's registered location.
+          Actual arrival time may vary.
+        </p>
+
+      </div>
+    `;
+  }
+
+  const loading=quotationRouteLoading.has(quote.id);
+  return `
+    <div class="quotation-route-details">
+
+      <button
+        type="button"
+        class="btn quotation-route-btn"
+        ${loading?'disabled':''}
+        onclick="loadCustomerQuotationRoute(
+          ${quoteId},
+          this
+        )">
+
+        ${loading
+          ? '⏳ Calculating route...'
+          : '🛣️ Check Road Distance & ETA'}
+
+      </button>
+
+    </div>
+  `;
+}
+
+async function loadCustomerQuotationRoute(quoteId,btn){
+  const userId=CURRENT_SESSION?.user?.id;
+  if(!userId) return;
+  if(quotationRouteLoading.has(quoteId)) return;
+  const quote=customerQuotes.find(
+    q=>q.id===quoteId
+  );
+
+  if(
+    !quote ||
+    !['quoted','countered','agreed'].includes(quote.status)
+  ){
+    showToast('⚠️ Quotation no longer available.');
+    return;
+  }
+
+  const cached=quotationRouteCache.get(quoteId);
+  if(
+    cached &&
+    cached.userId===userId &&
+    Date.now()-cached.timestamp<QUOTATION_ROUTE_CACHE_MS
+  ){
+    renderCustomerRequests();
+    return;
+  }
+
+  quotationRouteLoading.add(quoteId);
+  if(btn){
+    btn.disabled=true;
+    btn.textContent='⏳ Calculating route...';
+  }
+
+  try{
+    const {
+      data:{session},
+      error:sessionError
+    }=await sb.auth.getSession();
+
+    if(sessionError) throw sessionError;
+    if(
+      !session?.access_token ||
+      session.user?.id!==userId ||
+      CURRENT_SESSION?.user?.id!==userId
+    ) return;
+
+    const routeUrl=
+      `${SUPABASE_URL}/functions/v1/geoapify-proxy`+
+      `?type=quotation-routing`+
+      `&quote_id=${encodeURIComponent(quoteId)}`;
+
+    const response=await fetch(
+      routeUrl,
+      {
+        headers:{
+          Authorization:`Bearer ${session.access_token}`
+        },
+        cache:'no-store'
+      }
+    );
+
+    if(!response.ok){
+      throw new Error(
+        'Quotation route is unavailable.'
+      );
+    }
+
+    const route=await response.json();
+    if(CURRENT_SESSION?.user?.id!==userId) return;
+    if(
+      !route ||
+      typeof route.distance!=='number' ||
+      typeof route.duration!=='number' ||
+      !Number.isFinite(route.distance) ||
+      !Number.isFinite(route.duration) ||
+      route.distance<0 ||
+      route.duration<0
+    ){
+      throw new Error(
+        'Road distance or travel time is unavailable.'
+      );
+    }
+
+    if(!customerQuotes.some(
+      q=>q.id===quoteId &&
+      ['quoted','countered','agreed'].includes(q.status)
+    )) return;
+
+    quotationRouteCache.set(
+      quoteId,
+      {
+        userId,
+        distance:route.distance,
+        duration:route.duration,
+        timestamp:Date.now()
+      }
+    );
+  }catch(err){
+    console.warn(
+      '[QuickFix] Quotation route:',
+      err
+    );
+
+    if(CURRENT_SESSION?.user?.id===userId){
+      showToast(
+        '⚠️ Route unavailable. Approximate distance is still available.'
+      );
+    }
+  }finally{
+    quotationRouteLoading.delete(quoteId);
+    if(btn){
+      btn.disabled=false;
+      btn.textContent='🛣️ Check Road Distance & ETA';
+    }
+
+    if(
+      CURRENT_SESSION?.user?.id===userId &&
+      document.getElementById('page-bookings')
+        ?.classList.contains('on')
+    ){
+      renderCustomerRequests();
+    }
+  }
+}
+
+function renderCustomerQuote(request,quote){
+  const worker=quotationWorkers.get(quote.worker_id)||{};
+
+  const quotedAmount=Number(
+    quote.status==='agreed'
+      ? quote.agreed_amount
+      : quote.amount
+  );
+
+  const base=calcBase(
+    quotedAmount,
+    0,
+    1,
+    request.is_emergency,
+    'standard'
+  );
+
+  const fee=calcFee(base);
+  const total=base+fee;
+
+  return `
+    <div style="border:1px solid var(--border);border-radius:12px;padding:1rem;margin-top:.75rem">
+
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem">
+        <strong>
+          ${escHtml(worker.name||'Professional')}
+        </strong>
+
+        <strong style="color:var(--brand);font-size:1.15rem">
+          ₹${quotedAmount}
+        </strong>
+      </div>
+
+      <div style="font-size:.8rem;color:var(--text2);margin-top:.4rem">
+        ⭐ ${escHtml(String(worker.rating??'Not rated'))}
+        · ${escHtml(String(worker.exp??'—'))} experience
+        · ${Number(worker.total_jobs||0)} jobs
+      </div>
+
+      <div class="quotation-distance">
+        📍 ${
+          quotationDistances.get(quote.id)!=null &&
+          Number.isFinite(
+            Number(quotationDistances.get(quote.id))
+          )
+            ? Number(
+                quotationDistances.get(quote.id)
+              ).toFixed(1)+' km away (approx.)'
+            : 'Distance unavailable'
+        }
+      </div>
+
+      ${renderQuotationRouteDetails(quote)}
+
+      <div style="font-size:.85rem;margin-top:1rem;line-height:1.9">
+
+        <div style="display:flex;justify-content:space-between">
+          <span>
+            ${quote.status==='agreed'
+              ? 'Agreed service price'
+              : 'Quoted service price'}
+          </span>
+          <strong>₹${quotedAmount}</strong>
+        </div>
+
+        ${request.is_emergency?`
+          <div style="display:flex;justify-content:space-between">
+            <span>Emergency multiplier</span>
+            <strong>1.5×</strong>
+          </div>
+
+          <div style="display:flex;justify-content:space-between">
+            <span>Adjusted service price</span>
+            <strong>₹${base}</strong>
+          </div>
+        `:''}
+
+        <div style="display:flex;justify-content:space-between">
+          <span>Platform fee</span>
+          <strong>₹${fee}</strong>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:.5rem;margin-top:.5rem">
+          <strong>Estimated total</strong>
+          <strong style="color:var(--brand)">
+            ₹${total}
+          </strong>
+        </div>
+
+        <p style="font-size:.72rem;color:var(--text3)">
+          Before applicable QuickPass and QuickCoins benefits
+          or milestone discounts.
+        </p>
+
+      </div>
+
+      <div style="font-size:.78rem;margin-top:.75rem;color:var(--text2)">
+        Status: ${escHtml(quote.status)}
+      </div>
+
+      ${quote.status==='agreed'?`
+        <div class="negotiation-agreed">
+
+          <strong>✓ Price Agreed</strong>
+
+          <p>
+            Agreed base price:
+            ₹${Number(quote.agreed_amount)}
+          </p>
+
+          <p>
+            Booking confirmation pending checkout.
+          </p>
+
+          <button
+            type="button"
+            class="btn bp quotation-checkout-btn"
+            onclick="openQuotationCheckout(
+              ${escHtml(JSON.stringify(quote.id))},
+              this
+            )">
+            Proceed to Checkout
+          </button>
+          
+          <button
+            type="button"
+            class="btn bp negotiation-view-btn"
+            onclick="negotiateCustomerQuote(
+              ${escHtml(JSON.stringify(quote.id))},
+              ${Number(quote.agreed_amount)},
+              this
+            )">
+            💬 View Negotiation
+          </button>
+
+          <button
+            type="button"
+            class="btn bo negotiation-decline-btn"
+            onclick="declineCustomerQuote(
+              ${escHtml(JSON.stringify(quote.id))},
+              this
+            )">
+            ✕ Decline
+          </button>
+
+        </div>
+      `:''}
+
+      ${quote.status==='countered'?`
+        <div class="negotiation-waiting">
+
+          <p>
+            Your counter offer:
+            <strong>₹${Number(quote.customer_offer)}</strong>
+          </p>
+
+          <p>
+            ⏳ Awaiting professional's response
+          </p>
+
+          <button
+            type="button"
+            class="btn bp negotiation-view-btn"
+            onclick="negotiateCustomerQuote(
+              ${escHtml(JSON.stringify(quote.id))},
+              ${Number(quote.amount)},
+              this
+            )">
+            💬 View Negotiation
+          </button>
+
+        </div>
+      `:''}
+
+      ${quote.status==='quoted'?`
+        <div style="display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.2rem">
+
+          <button
+            type="button"
+            style="flex:1;min-width:135px;padding:.85rem 1.2rem;background:#b56b20;color:#fff;border:1px solid #b56b20;border-radius:10px;font:inherit;font-weight:700;cursor:pointer"
+            onclick="acceptCustomerQuote(${escHtml(JSON.stringify(quote.id))},${Number(quote.amount)},this)">
+            ✓ Accept Quote
+          </button>
+
+          ${Number(quote.round)<3 && Number(quote.amount)>1?`
+            <button
+              type="button"
+              style="flex:1;min-width:135px;padding:.85rem 1.2rem;background:transparent;color:#b56b20;border:1.5px solid #b56b20;border-radius:10px;font:inherit;font-weight:700;cursor:pointer"
+              onclick="negotiateCustomerQuote(${escHtml(JSON.stringify(quote.id))},${Number(quote.amount)},this)">
+              💬 Negotiate
+            </button>
+          `:''}
+
+          <button
+            type="button"
+            style="flex:1;min-width:135px;padding:.85rem 1.2rem;background:transparent;color:#dc2626;border:1.5px solid #dc2626;border-radius:10px;font:inherit;font-weight:700;cursor:pointer"
+            onclick="declineCustomerQuote(${escHtml(JSON.stringify(quote.id))},this)">
+            ✕ Decline
+          </button>
+
+        </div>
+      `:''}
+
+    </div>`;
+}
+
+/* CUSTOMER QUOTATION NEGOTIATION */
+
+let _customerQuoteActionPending=false;
+let _quotationCheckoutPreparing=false;
+let pendingQuotationCheckout=null;
+let _quotationBookingConfirming=false;
+
+async function continueQuotationCheckout(checkout){
+  if(!checkout) return;
+  if(CURRENT_SESSION?.user?.id!==checkout.userId){
+    return;
+  }
+
+  if(_quotationBookingConfirming) return;
+  stopPoll();
+  closeModal('customerNegotiationModal');
+  activeCustomerQuoteId=null;
+  ++_customerNegotiationLoadVersion;
+  pendingQuotationCheckout=checkout;
+  if(checkout.price===0){
+    await confirmQuotationBooking(
+      checkout.passUsed
+        ? 'Service Pass'
+        : 'QuickCoins'
+    );
+
+    return;
+  }
+
+  pendBk={
+    ...checkout,
+    isQuotationCheckout:true,
+    isServiceRequest:false,
+    service:checkout.workerRole
+  };
+
+  paymentMethod='cash';
+  document.getElementById(
+    'gpayOk'
+  ).classList.remove('on');
+
+  document.getElementById(
+    'cashAmt'
+  ).textContent=`₹${checkout.price}`;
+
+  document.getElementById(
+    'payModal'
+  ).classList.add('on');
+
+  selectPay('cash');
+}
+
+async function confirmQuotationBooking(method){
+  if(_quotationBookingConfirming) return;
+  const checkout=pendingQuotationCheckout;
+  if(!checkout) return;
+  if(CURRENT_SESSION?.user?.id!==checkout.userId){
+    return;
+  }
+
+  _quotationBookingConfirming=true;
+  stopPoll();
+  try{
+    const {data:result,error}=await sb.rpc(
+      'confirm_quote_booking',
+      {
+        p_quote_id:checkout.quoteId,
+        p_expected_amount:checkout.agreedAmount,
+        p_payment_method:method,
+        p_expected_total:checkout.price,
+        p_pass_id:checkout.passId||null,
+        p_coins_redeemed:checkout.coinsRedeemed||0
+      }
+    );
+
+    if(error) throw error;
+    if(!result?.success){
+      throw new Error(
+        result?.error ||
+        'Unable to confirm booking.'
+      );
+    }
+
+    pendingQuotationCheckout=null;
+    pendBk=null;
+    quotationRouteCache.delete(checkout.quoteId);
+    activeCustomerQuoteId=null;
+    ++_customerNegotiationLoadVersion;
+
+    closeModal('payModal');
+    closeModal('customerNegotiationModal');
+
+    if(CURRENT_SESSION?.user?.id!==checkout.userId){
+      return;
+    }
+
+    customerRequests=customerRequests.filter(
+      r=>r.id!==checkout.requestId
+    );
+
+    customerQuotes=customerQuotes.filter(
+      q=>q.request_id!==checkout.requestId
+    );
+
+    showToast('✅ Booking confirmed successfully!');
+    goPage('bookings');
+    if(Number(result.milestone_discount||0)>0){
+      showToast(
+        '🎉 Loyalty discount: ₹'+
+        Number(result.milestone_discount)
+      );
+    }
+
+    console.info(
+      '[QuickFix] Quotation booking confirmed',
+      {
+        bookingId:result.booking_id,
+        finalPrice:result.final_price,
+        workerEarning:result.worker_earning
+      }
+    );
+  }catch(err){
+    console.error(
+      '[QuickFix] Confirm quotation booking:',
+      err
+    );
+
+    closeModal('payModal');
+    pendingQuotationCheckout=null;
+    pendBk=null;
+
+    showToast(
+      '⚠️ '+(
+        err.message ||
+        'Booking confirmation failed.'
+      )
+    );
+
+    if(CURRENT_SESSION?.user?.id===checkout.userId){
+      goPage('bookings');
+    }
+  }finally{
+    _quotationBookingConfirming=false;
+  }
+}
+
+async function getEligibleQuotationPass(checkout){
+  const {data:passes,error:passError}=await sb
+    .from('user_passes')
+    .select('*')
+    .eq('user_id',checkout.userId)
+    .eq('status','active')
+    .gt('visits_remaining',0)
+    .gt('expiry_date',new Date().toISOString())
+    .order('expiry_date',{ascending:true});
+  if(passError) throw passError;
+  if(!passes?.length) return null;
+  const campaignIds=[
+    ...new Set(passes.map(p=>p.campaign_id))
+  ];
+
+  const {data:campaigns,error:campaignError}=await sb
+    .from('campaigns')
+    .select('id,service')
+    .in('id',campaignIds);
+  if(campaignError) throw campaignError;
+  const campaignMap=new Map(
+    (campaigns||[]).map(c=>[c.id,c])
+  );
+
+  for(const pass of passes){
+    const campaign=campaignMap.get(pass.campaign_id);
+    if(!campaign) continue;
+    if(
+      String(campaign.service||'').toLowerCase()!==
+      String(checkout.workerRole||'').toLowerCase()
+    ) continue;
+
+    if(
+      checkout.isEmergency &&
+      !campaign.emergency_included
+    ) continue;
+
+    const {count,error:bookingError}=await sb
+      .from('bookings')
+      .select('id',{count:'exact',head:true})
+      .eq('user_id',checkout.userId)
+      .eq('pass_id',pass.id)
+      .not('status','in','("Cancelled","Rejected")');
+    if(bookingError) throw bookingError;
+    if(Number(count||0)>=Number(pass.visits_remaining)){
+      continue;
+    }
+
+    return {
+      ...pass,
+      priority_booking:Boolean(campaign.priority_booking)
+    };
+  }
+
+  return null;
+}
+
+async function prepareQuotationBenefits(checkout){
+  const pass=await getEligibleQuotationPass(checkout);
+  if(CURRENT_SESSION?.user?.id!==checkout.userId){
+    return null;
+  }
+
+  if(pass){
+    return {
+      ...checkout,
+      passUsed:true,
+      passId:pass.id,
+      priorityBooking:pass.priority_booking,
+      coinsRedeemed:0,
+      discountAmount:0,
+      price:0,
+      paymentMethod:'Service Pass'
+    };
+  }
+
+  const balance=await _getMyQuickCoinsBalance();
+  if(CURRENT_SESSION?.user?.id!==checkout.userId){
+    return null;
+  }
+
+  const eligibleTiers=REDEMPTION_TIERS.filter(
+    tier=>tier.coins<=balance &&
+    tier.discount<=checkout.subtotal
+  );
+
+  let selectedTier=null;
+  for(const tier of eligibleTiers){
+    const redeem=await showConfirm(
+      'Available QuickCoins: '+balance+
+      '\nRedeem '+tier.coins+' coins'+
+      ' for ₹'+tier.discount+' off?'+
+      '\nAmount after redemption: ₹'+
+      (checkout.subtotal-tier.discount),
+      {
+        title:'Redeem QuickCoins',
+        okText:'Redeem '+tier.coins+' Coins'
+      }
+    );
+
+    if(CURRENT_SESSION?.user?.id!==checkout.userId){
+      return null;
+    }
+
+    if(redeem){
+      selectedTier=tier;
+      break;
+    }
+  }
+
+  const coinsRedeemed=selectedTier?.coins||0;
+  const discountAmount=selectedTier?.discount||0;
+
+  return {
+    ...checkout,
+    passUsed:false,
+    passId:null,
+    priorityBooking:false,
+    coinsRedeemed,
+    discountAmount,
+    price:Math.max(
+      0,
+      checkout.subtotal-discountAmount
+    ),
+    paymentMethod:null
+  };
+}
+
+async function openQuotationCheckout(quoteId,btn){
+  if(
+    _quotationCheckoutPreparing ||
+    _quotationBookingConfirming ||
+    _customerQuoteActionPending ||
+    _customerCounterSubmitting ||
+    _requestSubmitting ||
+    document.getElementById('bkBtn')?.disabled ||
+    document.getElementById('pinLocationModal')
+      ?.classList.contains('on') ||
+    document.getElementById('reusePinModal')
+      ?.classList.contains('on') ||
+    document.getElementById('payModal')
+      ?.classList.contains('on')
+  ) return;
+
+  const userId=CURRENT_SESSION?.user?.id;
+  if(!userId) return;
+  _quotationCheckoutPreparing=true;
+  pendingQuotationCheckout=null;
+  if(btn) btn.disabled=true;
+  try{
+    const {data:quote,error:quoteError}=await sb
+      .from('quotes')
+      .select('*')
+      .eq('id',quoteId)
+      .single();
+    if(quoteError) throw quoteError;
+    if(
+      !quote ||
+      quote.status!=='agreed' ||
+      !Number.isInteger(Number(quote.agreed_amount)) ||
+      Number(quote.agreed_amount)<=0
+    ){
+      throw new Error(
+        'This quotation is no longer available for checkout.'
+      );
+    }
+
+    const {data:requests,error:requestError}=await sb.rpc(
+      'get_customer_requests'
+    );
+
+    if(requestError) throw requestError;
+    const request=(requests||[]).find(
+      r=>r.id===quote.request_id &&
+      r.user_id===userId &&
+      r.status==='open' &&
+      new Date(r.expires_at).getTime()>Date.now()
+    );
+
+    if(!request){
+      throw new Error(
+        'This service request has expired or is no longer open.'
+      );
+    }
+
+    if(CURRENT_SESSION?.user?.id!==userId) return;
+    const agreedAmount=Number(quote.agreed_amount);
+    const basePrice=calcBase(
+      agreedAmount,
+      0,
+      1,
+      request.is_emergency,
+      'standard'
+    );
+
+    const platformFee=calcFee(basePrice);
+    const worker=quotationWorkers.get(
+      quote.worker_id
+    )||{};
+
+    const checkout={
+      userId,
+      quoteId:quote.id,
+      requestId:request.id,
+      workerId:quote.worker_id,
+      workerName:worker.name||'Professional',
+      workerRole:request.category,
+      agreedAmount,
+      basePrice,
+      platformFee,
+      subtotal:basePrice+platformFee,
+      isEmergency:Boolean(request.is_emergency),
+      date:request.scheduled_date,
+      time:request.scheduled_time,
+      address:request.address,
+      notes:request.description_original,
+      areaId:request.area_id,
+      customerLat:request.customer_lat,
+      customerLng:request.customer_lng
+    };
+
+    const confirmed=await showConfirm(
+      'Professional: '+checkout.workerName+
+      '\nAgreed service price: ₹'+checkout.agreedAmount+
+      (checkout.isEmergency
+        ? '\nEmergency-adjusted price: ₹'+checkout.basePrice
+        : '')+
+      '\nPlatform fee: ₹'+checkout.platformFee+
+      '\nSubtotal before benefits: ₹'+checkout.subtotal,
+      {
+        title:'Review Agreed Quotation',
+        okText:'Continue'
+      }
+    );
+
+    if(!confirmed) return;
+    if(CURRENT_SESSION?.user?.id!==userId) return;
+    const prepared=await prepareQuotationBenefits(
+      checkout
+    );
+
+    if(!prepared) return;
+    if(CURRENT_SESSION?.user?.id!==userId) return;
+    const summary=[
+      'Professional: '+prepared.workerName,
+      'Agreed price: ₹'+prepared.agreedAmount
+    ];
+
+    if(prepared.isEmergency){
+      summary.push(
+        'Emergency-adjusted base: ₹'+
+        prepared.basePrice
+      );
+    }
+
+    summary.push(
+      'Platform fee: ₹'+prepared.platformFee
+    );
+
+    if(prepared.passUsed){
+      summary.push(
+        'QuickPass: Full booking coverage'
+      );
+    }else if(prepared.coinsRedeemed>0){
+      summary.push(
+        'QuickCoins redeemed: '+
+        prepared.coinsRedeemed
+      );
+
+      summary.push(
+        'QuickCoins discount: −₹'+
+        prepared.discountAmount
+      );
+    }
+
+    summary.push(
+      'Total payable: ₹'+prepared.price
+    );
+
+    const finalConfirmed=await showConfirm(
+      summary.join('\n'),
+      {
+        title:'Checkout Summary',
+        okText:'Continue'
+      }
+    );
+
+    if(!finalConfirmed) return;
+    if(CURRENT_SESSION?.user?.id!==userId) return;
+    pendingQuotationCheckout=prepared;
+    console.info(
+      '[QuickFix] Quotation checkout ready',
+      {
+        quoteId:prepared.quoteId,
+        agreedAmount:prepared.agreedAmount,
+        basePrice:prepared.basePrice,
+        platformFee:prepared.platformFee,
+        coinsRedeemed:prepared.coinsRedeemed,
+        discountAmount:prepared.discountAmount,
+        passUsed:prepared.passUsed,
+        price:prepared.price
+      }
+    );
+
+    await continueQuotationCheckout(prepared);
+  }catch(err){
+    console.error(
+      '[QuickFix] Prepare quotation checkout:',
+      err
+    );
+
+    showToast(
+      '⚠️ '+(
+        err.message ||
+        'Unable to prepare checkout.'
+      )
+    );
+
+    await loadCustomerRequests();
+  }finally{
+    _quotationCheckoutPreparing=false;
+    if(btn) btn.disabled=false;
+  }
+}
+
+async function acceptCustomerQuote(
+  quoteId,
+  expectedAmount,
+  btn
+){
+  if(
+    _customerQuoteActionPending ||
+    _customerCounterSubmitting
+  ) return;
+
+  const quote=customerQuotes.find(
+    q=>q.id===quoteId
+  );
+
+  if(!quote || quote.status!=='quoted'){
+    showToast('⚠️ Quotation no longer available.');
+    return;
+  }
+
+  _customerQuoteActionPending=true;
+  if(btn) btn.disabled=true;
+  try{
+    const confirmed=await showConfirm(
+      'Accept ₹'+expectedAmount+
+      ' as the base service price? Your booking will only be confirmed after checkout.',
+      {
+        title:'Accept Quotation',
+        okText:'Accept Quote'
+      }
+    );
+
+    if(!confirmed) return;
+    const {data:result,error}=await sb.rpc(
+      'accept_quote',{
+        p_quote_id:quoteId,
+        p_expected_amount:expectedAmount
+      }
+    );
+
+    if(error) throw error;
+    if(!result?.success){
+      throw new Error(
+        result?.error || 'Unable to accept quotation.'
+      );
+    }
+
+    customerQuotes=customerQuotes.map(q=>
+      q.id===quoteId
+        ? {
+            ...q,
+            status:'agreed',
+            agreed_amount:expectedAmount
+          }
+        : q
+    );
+
+    ++_customerNegotiationLoadVersion;
+    showToast(
+      '✅ Price agreed! Complete checkout to confirm your booking.'
+    );
+
+    renderCustomerRequests();
+    await loadCustomerRequests();
+    const modal=document.getElementById(
+      'customerNegotiationModal'
+    );
+
+    if(
+      activeCustomerQuoteId===quoteId &&
+      modal?.classList.contains('on')
+    ){
+      await negotiateCustomerQuote(
+        quoteId,
+        null,
+        null,
+        true
+      );
+    }
+
+    scheduleCustomerQuotationRefresh();
+  }catch(err){
+    console.error(
+      '[QuickFix] Accept quotation:',
+      err
+    );
+
+    showToast(
+      '⚠️ '+(err.message||'Unable to accept quotation.')
+    );
+
+    await loadCustomerRequests();
+  }finally{
+    _customerQuoteActionPending=false;
+    if(btn) btn.disabled=false;
+  }
+}
+
+async function declineCustomerQuote(quoteId,btn){
+  if(
+    _customerQuoteActionPending ||
+    _customerCounterSubmitting
+  ) return;
+
+  const quote=customerQuotes.find(
+    q=>q.id===quoteId
+  );
+
+  if(
+    !quote ||
+    !['quoted','countered','agreed'].includes(quote.status)
+  ){
+    showToast('⚠️ Quotation no longer available.');
+    return;
+  }
+
+  _customerQuoteActionPending=true;
+  if(btn) btn.disabled=true;
+  try{
+    const confirmed=await showConfirm(
+      'Decline this professional’s quotation? Other quotations for this request will remain unaffected.',
+      {
+        title:'Decline Quotation',
+        okText:'Decline'
+      }
+    );
+
+    if(!confirmed) return;
+    const {data:result,error}=await sb.rpc(
+      'customer_decline_quote',{
+        p_quote_id:quoteId
+      }
+    );
+
+    if(error) throw error;
+    if(!result?.success){
+      throw new Error(
+        result?.error || 'Unable to decline quotation.'
+      );
+    }
+
+    showToast('✅ Quotation declined.');
+    const modal=document.getElementById(
+      'customerNegotiationModal'
+    );
+
+    if(activeCustomerQuoteId===quoteId){
+      modal?.classList.remove('on');
+      activeCustomerQuoteId=null;
+      ++_customerNegotiationLoadVersion;
+    }
+
+    await loadCustomerRequests();
+  }catch(err){
+    console.error(
+      '[QuickFix] Decline quotation:',
+      err
+    );
+
+    showToast(
+      '⚠️ '+(err.message||'Unable to decline quotation.')
+    );
+
+    await loadCustomerRequests();
+  }finally{
+    _customerQuoteActionPending=false;
+    if(btn) btn.disabled=false;
+  }
+}
+
+let activeCustomerQuoteId=null;
+let _customerNegotiationLoadVersion=0;
+
+async function negotiateCustomerQuote(
+  quoteId,
+  amount,
+  btn,
+  liveRefresh=false
+){
+  const fetchVersion=++_customerNegotiationLoadVersion;
+  if(btn) btn.disabled=true;
+  let quote;
+  try{
+    const {data,error}=await sb
+      .from('quotes')
+      .select('*')
+      .eq('id',quoteId)
+      .single();
+    if(error) throw error;
+    if(fetchVersion!==_customerNegotiationLoadVersion){
+      return;
+    }
+
+    if(liveRefresh){
+      const currentModal=document.getElementById(
+        'customerNegotiationModal'
+      );
+
+      if(
+        activeCustomerQuoteId!==quoteId ||
+        !currentModal?.classList.contains('on')
+      ) return;
+    }
+
+    quote=data;
+    if(!quote){
+      throw new Error('Quotation no longer available.');
+    }
+
+    customerQuotes=customerQuotes.map(q=>
+      q.id===quoteId ? quote : q
+    );
+  }catch(err){
+    console.error(
+      '[QuickFix] Fetch negotiation quotation:',
+      err
+    );
+
+    if(
+      !liveRefresh &&
+      fetchVersion===_customerNegotiationLoadVersion
+    ){
+      showToast('⚠️ Quotation no longer available.');
+    }
+
+    return;
+  }finally{
+    if(btn) btn.disabled=false;
+  }
+
+  const modal=document.getElementById(
+    'customerNegotiationModal'
+  );
+
+  const history=document.getElementById(
+    'customerNegotiationHistory'
+  );
+
+  const actions=document.getElementById(
+    'customerNegotiationActions'
+  );
+
+  if(!modal || !history || !actions){
+    showToast('⚠️ Negotiation window unavailable.');
+    return;
+  }
+
+  activeCustomerQuoteId=quoteId;
+  const loadVersion=++_customerNegotiationLoadVersion;
+  const worker=quotationWorkers.get(quote.worker_id)||{};
+  document.getElementById(
+    'negotiationWorkerName'
+  ).textContent=worker.name||'Professional';
+
+  document.getElementById(
+    'negotiationWorkerSkill'
+  ).textContent=
+    (worker.skill||'Professional')+' · Price negotiation';
+
+  document.getElementById(
+    'negotiationCurrentAmount'
+  ).textContent='₹'+Number(
+    quote.agreed_amount ?? quote.amount
+  );
+
+  document.getElementById(
+    'negotiationRound'
+  ).textContent='Round '+Number(quote.round||0)+' / 3';
+
+  const statusLabels={
+    quoted:'Awaiting your response',
+    countered:'Awaiting professional response',
+    agreed:'Price agreed',
+    accepted:'Booking confirmed',
+    declined:'Quotation declined',
+    withdrawn:'Quotation withdrawn'
+  };
+
+  document.getElementById(
+    'negotiationStatus'
+  ).textContent=statusLabels[quote.status]||quote.status;
+
+  const previousInput=liveRefresh
+    ? document.getElementById('customerCounterAmount')
+    : null;
+  const previousDraft=previousInput?.value ?? null;
+  const previousMaximum=previousInput?.max ?? null;
+  if(!liveRefresh){
+    history.innerHTML=`
+      <div class="negotiation-loading">
+        ⏳ Loading negotiation history...
+      </div>`;
+
+    actions.innerHTML='';
+  }
+
+  modal.classList.add('on');
+  if(btn) btn.disabled=true;
+  try{
+    const {data:events,error}=await sb
+      .from('quote_negotiation_history')
+      .select('id,sender_role,action,amount,round,created_at')
+      .eq('quote_id',quoteId)
+      .order('id',{ascending:true});
+    if(error) throw error;
+    if(
+      loadVersion!==_customerNegotiationLoadVersion ||
+      activeCustomerQuoteId!==quoteId ||
+      !modal.classList.contains('on')
+    ) return;
+
+    renderCustomerNegotiationHistory(
+      events||[],
+      worker.name||'Professional'
+    );
+
+    renderCustomerNegotiationActions(quote);
+    if(liveRefresh && previousDraft!==null){
+      const input=document.getElementById(
+        'customerCounterAmount'
+      );
+
+      if(
+        input &&
+        input.max===previousMaximum &&
+        quote.status==='quoted'
+      ){
+        input.value=previousDraft;
+      }
+    }
+  }catch(err){
+    console.error(
+      '[QuickFix] Negotiation history:',
+      err
+    );
+
+    if(loadVersion!==_customerNegotiationLoadVersion){
+      return;
+    }
+
+    history.innerHTML=`
+      <div style="
+        text-align:center;
+        padding:1.5rem;
+        color:var(--danger)
+      ">
+        Unable to load negotiation history.
+
+        <p style="font-size:.8rem;margin-top:.5rem">
+          ${escHtml(err.message||'Please try again.')}
+        </p>
+      </div>`;
+  }finally{
+    if(btn) btn.disabled=false;
+  }
+}
+
+let _customerCounterSubmitting=false;
+
+function renderCustomerNegotiationActions(quote){
+  const actions=document.getElementById(
+    'customerNegotiationActions'
+  );
+
+  if(!actions) return;
+  const quoteId=escHtml(JSON.stringify(quote.id));
+  const amount=Number(quote.amount);
+  const round=Number(quote.round||0);
+
+  const declineButton=`
+    <button
+      type="button"
+      class="btn negotiation-decline-btn"
+      onclick="declineCustomerQuote(${quoteId},this)">
+      ✕ Decline Quotation
+    </button>`;
+
+  const acceptButton=`
+    <button
+      type="button"
+      class="btn bp negotiation-accept-btn"
+      onclick="acceptCustomerQuote(
+        ${quoteId},
+        ${amount},
+        this
+      )">
+      ✓ Accept ₹${amount}
+    </button>`;
+
+  if(quote.status==='countered'){
+    actions.innerHTML=`
+      <div class="negotiation-waiting">
+
+        <strong>
+          ⏳ Waiting for professional's response
+        </strong>
+
+        <p>
+          Your counter offer:
+          ₹${Number(quote.customer_offer)}
+        </p>
+
+        <p>
+          ${round>=3
+            ? 'Final round — The professional must accept or decline your offer.'
+            : 'The professional can accept, decline or revise the offer.'}
+        </p>
+
+      </div>
+
+      ${declineButton}`;
+
+    return;
+  }
+
+  if(quote.status==='agreed'){
+    actions.innerHTML=`
+      <div class="negotiation-agreed">
+
+        <strong>✓ Price agreed</strong>
+
+        <p>
+          Agreed base price:
+          ₹${Number(quote.agreed_amount)}
+        </p>
+
+        <p>
+          Complete checkout to confirm your booking.
+        </p>
+
+        <button
+          type="button"
+          class="btn bp quotation-checkout-btn"
+          onclick="openQuotationCheckout(
+            ${quoteId},
+            this
+          )">
+          Proceed to Checkout
+        </button>
+
+      </div>
+
+      ${declineButton}`;
+
+    return;
+  }
+
+  if(quote.status!=='quoted'){
+    actions.innerHTML=`
+      <p class="negotiation-closed">
+        This negotiation is no longer active.
+      </p>`;
+
+    return;
+  }
+
+  const maxOffer=amount-1;
+  const canCounter=
+    round<3 &&
+    maxOffer>=1;
+  actions.innerHTML=`
+
+    <div class="customer-negotiation-response">
+
+      ${acceptButton}
+
+      ${canCounter ? `
+
+        <form
+          class="negotiation-counter-form"
+          onsubmit="submitCustomerCounterOffer(
+            ${quoteId},
+            ${amount},
+            this
+          );return false;">
+
+          <div class="fg">
+
+            <label
+              class="flabel"
+              for="customerCounterAmount">
+              Your counter offer (₹)
+            </label>
+
+            <input
+              type="number"
+              class="finput negotiation-counter-input"
+              id="customerCounterAmount"
+              min="1"
+              max="${maxOffer}"
+              step="1"
+              placeholder="Enter your offer"
+              required
+            />
+
+          </div>
+
+          <button
+            type="submit"
+            class="btn bp negotiation-send-btn">
+            💬 Send Counter Offer
+          </button>
+
+        </form>
+
+      ` : `
+
+        <p class="negotiation-limit">
+          ${round>=3
+            ? 'Negotiation limit reached.'
+            : 'No lower counter offer is available.'}
+        </p>
+
+      `}
+
+      ${declineButton}
+
+    </div>`;
+}
+
+async function submitCustomerCounterOffer(
+  quoteId,
+  expectedAmount,
+  form
+){
+  if(
+    _customerCounterSubmitting ||
+    _customerQuoteActionPending
+  ) return;
+
+  if(activeCustomerQuoteId!==quoteId) return;
+  const quote=customerQuotes.find(
+    q=>q.id===quoteId
+  );
+
+  if(!quote || quote.status!=='quoted'){
+    showToast('⚠️ This quotation is no longer available.');
+    return;
+  }
+
+  if(Number(quote.round)>=3){
+    showToast('⚠️ Negotiation limit reached.');
+    return;
+  }
+
+  const input=form.querySelector(
+    '#customerCounterAmount'
+  );
+
+  const btn=form.querySelector(
+    'button[type="submit"]'
+  );
+
+  const offer=Number(input?.value);
+  if(
+    !Number.isInteger(offer) ||
+    offer<1 ||
+    offer>=expectedAmount
+  ){
+    showToast(
+      '⚠️ Enter a valid offer below ₹'+expectedAmount+'.'
+    );
+
+    return;
+  }
+
+  _customerCounterSubmitting=true;
+  if(btn){
+    btn.disabled=true;
+    btn.textContent='Sending...';
+  }
+
+  if(input) input.disabled=true;
+  try{
+    const {data:result,error}=await sb.rpc(
+      'counter_quote',{
+        p_quote_id:quoteId,
+        p_offer:offer,
+        p_expected_amount:expectedAmount
+      }
+    );
+
+    if(error) throw error;
+    if(!result?.success){
+      throw new Error(
+        result?.error || 'Unable to send counter offer.'
+      );
+    }
+
+    customerQuotes=customerQuotes.map(q=>
+      q.id===quoteId
+        ? {
+            ...q,
+            status:'countered',
+            customer_offer:offer,
+            agreed_amount:null,
+            round:Number(q.round||0)+1
+          }
+        : q
+    );
+
+    showToast('✅ Counter offer sent successfully!');
+    renderCustomerRequests();
+    const modal=document.getElementById(
+      'customerNegotiationModal'
+    );
+
+    if(
+      activeCustomerQuoteId===quoteId &&
+      modal?.classList.contains('on')
+    ){
+      await negotiateCustomerQuote(
+        quoteId,
+        expectedAmount,
+        null
+      );
+    }
+
+    await loadCustomerRequests();
+  }catch(err){
+    console.error(
+      '[QuickFix] Customer counter offer:',
+      err
+    );
+
+    showToast(
+      '⚠️ '+(err.message||'Unable to send counter offer.')
+    );
+  }finally{
+    _customerCounterSubmitting=false;
+    if(btn){
+      btn.disabled=false;
+      btn.textContent='💬 Send Counter Offer';
+    }
+
+    if(input) input.disabled=false;
+  }
+}
+
+function renderCustomerNegotiationHistory(events,workerName){
+  const history=document.getElementById(
+    'customerNegotiationHistory'
+  );
+
+  if(!history) return;
+  if(!events.length){
+    history.innerHTML=`
+      <div style="
+        text-align:center;
+        color:var(--text2);
+        padding:2rem 0;
+        font-size:.85rem
+      ">
+        No negotiation history yet.
+      </div>`;
+
+    return;
+  }
+
+  const actionLabels={
+    initial_quote:'Initial quotation',
+    updated_quote:'Updated quotation',
+    counter_offer:'Counter offer',
+    revised_quote:'Revised quotation',
+    offer_accepted:'Offer accepted',
+    offer_declined:'Offer declined',
+    quote_withdrawn:'Quotation withdrawn',
+    request_cancelled:'Request cancelled',
+    booking_confirmed:'Booking confirmed'
+  };
+
+  history.innerHTML=`
+    <div style="
+      text-align:center;
+      color:var(--text3);
+      font-size:.72rem;
+      margin-bottom:.25rem
+    ">
+      Negotiation started
+    </div>
+
+    ${events.map(event=>{
+      const isCustomer=event.sender_role==='customer';
+      const isSystem=event.sender_role==='system';
+
+      const sender=isCustomer
+        ? 'You'
+        : isSystem
+          ? 'QuickFix'
+          : workerName;
+      const label=actionLabels[event.action]||event.action;
+      const timestamp=new Date(
+        event.created_at
+      ).toLocaleString('en-IN',{
+        day:'numeric',
+        month:'short',
+        hour:'2-digit',
+        minute:'2-digit',
+        hour12:true,
+        timeZone:'Asia/Kolkata'
+      });
+
+      const isAccepted=
+        event.action==='offer_accepted' ||
+        event.action==='booking_confirmed';
+
+      const background=isAccepted
+        ? 'rgba(22,163,74,.10)'
+        : isCustomer
+          ? 'rgba(181,107,32,.12)'
+          : 'rgba(128,128,128,.08)';
+
+      return `
+        <div style="
+          display:flex;
+          justify-content:${
+            isSystem
+              ? 'center'
+              : isCustomer
+                ? 'flex-end'
+                : 'flex-start'
+          };
+        ">
+
+          <div style="
+            max-width:85%;
+            min-width:130px;
+            background:${background};
+            border:1px solid var(--border);
+            border-radius:14px;
+            padding:.8rem 1rem;
+            overflow-wrap:anywhere;
+          ">
+
+            <div style="
+              font-size:.72rem;
+              color:var(--text2);
+              font-weight:600;
+              margin-bottom:.35rem
+            ">
+              ${escHtml(sender)}
+            </div>
+
+            <div style="
+              font-size:.82rem;
+              font-weight:600;
+              color:${isAccepted?'#16a34a':'inherit'}
+            ">
+              ${isAccepted?'✓ ':''}${escHtml(label)}
+            </div>
+
+            ${event.amount!=null?`
+              <div style="
+                font-size:1.5rem;
+                font-weight:800;
+                margin:.3rem 0
+              ">
+                ₹${Number(event.amount)}
+              </div>
+            `:''}
+
+            <div style="
+              font-size:.65rem;
+              color:var(--text3);
+              margin-top:.35rem;
+              text-align:right
+            ">
+              ${escHtml(timestamp)}
+            </div>
+
+          </div>
+
+        </div>`;
+    }).join('')}
+  `;
+
+  history.scrollTop=history.scrollHeight;
+}
+
 async function renderBookings(){
   /* Remember which timelines are currently open so we can restore them
      after the list is rebuilt (polling wipes and recreates the DOM). */
@@ -3508,9 +5740,7 @@ const cancelBtn=canCancel
 openTrks.forEach(id=>{
   const wrap=document.getElementById('trk-wrap-'+id);
   const btn=document.getElementById('trk-btn-'+id);
-
   if(!wrap || !btn) return;
-
   wrap.classList.add('open');
   btn.classList.add('open');
   btn.innerHTML='📍 Track Professional <span class="trk-arr">▲</span>';
@@ -3620,7 +5850,6 @@ async function verifyOtp(){
     closeModal('otpModal');
     showToast('✅ Arrival confirmed!');
     await renderBookings();
-
   } else {
     const {data:result, error:rpcErr} = await sb.rpc('verify_completion_otp_customer', {
       p_booking_id: String(pendBkId),
@@ -3698,7 +5927,6 @@ async function awardQuickCoins(booking){
   }
 
   const coins = result.coins;
-
   const {data:u} = await sb.from('users').select('quickcoins_balance').eq('id',session.user.id).single();
   const newBalance = u?.quickcoins_balance ?? 0;
 
@@ -3742,9 +5970,7 @@ async function createNextRecurringBooking(prevBooking){
   if(prevBooking.recurrence==='weekly') nextDate.setDate(nextDate.getDate()+7);
   else if(prevBooking.recurrence==='monthly') nextDate.setMonth(nextDate.getMonth()+1);
   else return;
-
   const nextDateStr = `${nextDate.getFullYear()}-${String(nextDate.getMonth()+1).padStart(2,'0')}-${String(nextDate.getDate()).padStart(2,'0')}`;
-
   const bk = {
     id: Date.now(),
     workerId: null, /* re-broadcast fresh, same as any new booking */
@@ -3990,7 +6216,6 @@ async function submitReview(){
   }
 
   const all = await DB.bookings();
-
   const b = all.find(
     x => String(x.id) === String(revId)
   );
@@ -4008,9 +6233,7 @@ async function submitReview(){
     b.workerId ||
     b.worker_id ||
     null;
-
   const tagsChosen = [...revSelectedTags];
-
   await DB.saveReview(
     revId,
     workerId,
