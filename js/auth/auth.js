@@ -249,6 +249,7 @@ async function doSignup(role){
     const email=document.getElementById('suEmail').value.trim();
     const phone=document.getElementById('suPhone').value.trim();
     const pass =document.getElementById('suPass').value.trim();
+    const prefLang=document.getElementById('suLang').value||'en';
 
     if(!fname)markErr('suFname');
     if(!email)markErr('suEmail');
@@ -276,7 +277,8 @@ async function doSignup(role){
       email: email,
       name:  name,
       phone: phone,
-      role:  'user'
+      role:  'user',
+      preferred_language: prefLang
     });
     if(de){
       setBtn('signupUserBtn','suBtnTxt',false,'Create Account →');
@@ -300,6 +302,7 @@ async function doSignup(role){
     const areaId=document.getElementById('swArea').value;
     const expVal=document.getElementById('swExp').value.trim();
     const pass  =document.getElementById('swPass').value.trim();
+    const prefLang=document.getElementById('swLang').value||'en';
     const emergencyAvailable=(skill==='Electrician'||skill==='Plumber')&&document.getElementById('swEmerg').checked;
 
     if(!name)  markErr('swName');
@@ -328,7 +331,6 @@ async function doSignup(role){
     const photoInput=document.getElementById('swPhotoFile');
     const photoFile=photoInput&&photoInput.files[0]?photoInput.files[0]:null;
     if(!photoFile){showErr('Please upload a profile photo.');return;}
-
     setBtn('signupWorkerBtn','swBtnTxt',true,'Registering…');
 
     /* Phase 6.6: storage RLS policies on worker-documents and
@@ -410,7 +412,8 @@ async function doSignup(role){
       lng:          selectedArea.lng,
       document_url:  docUrl,
       document_name: docFileName,
-      profile_photo_url: photoUrl
+      profile_photo_url: photoUrl,
+      preferred_language: prefLang
     });
     if(we){
       setBtn('signupWorkerBtn','swBtnTxt',false,'Register as Professional →');
@@ -475,6 +478,14 @@ function showErr(msg){
   b.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function hideErr(){document.getElementById('errBanner').style.display='none';}
+
+/* Pre-select the signup language from the phone/browser language. */
+function setDefaultLang(){
+  const map={en:'en',hi:'hi',mr:'mr',gu:'gu',ta:'ta',te:'te',kn:'kn',ml:'ml',bn:'bn',pa:'pa',or:'od'};
+  const v=map[(navigator.language||'en').toLowerCase().split('-')[0]]||'en';
+  ['suLang','swLang'].forEach(id=>{const el=document.getElementById(id); if(el) el.value=v;});
+}
+setDefaultLang();
 
 document.querySelectorAll('.finput,.fselect').forEach(el=>{
   el.addEventListener('input', ()=>el.classList.remove('err'));
