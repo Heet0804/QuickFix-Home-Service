@@ -11,7 +11,6 @@
 -- constraints used are exactly as documented.
 -- ============================================================
 
-
 -- ------------------------------------------------------------
 -- 1. areas
 -- (id auto-generated via areas_id_seq; name/lat/lng are the documented columns)
@@ -23,7 +22,6 @@ insert into areas (name, lat, lng) values
     ('Dadar',         19.0176, 72.8478),
     ('Colaba',        18.9067, 72.8147)
 on conflict (name) do nothing;
-
 
 -- ------------------------------------------------------------
 -- 2. campaigns
@@ -88,7 +86,6 @@ insert into campaigns (
     )
 on conflict do nothing;
 
-
 -- ------------------------------------------------------------
 -- 3. demo admin
 -- (id auto-generated via admins_id_seq; auth_user_id left NULL since no
@@ -98,7 +95,6 @@ on conflict do nothing;
 insert into admins (auth_user_id, email, full_name, role, is_active) values
     (null, 'admin@quickfix.dev', 'Demo Admin', 'admin', true)
 on conflict (email) do nothing;
-
 
 -- ============================================================
 -- AUDIT RESULT
