@@ -104,3 +104,6 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .file-upload-main{font-size:.82rem;font-weight:600;color:var(--text2)}
 .file-upload-sub{font-size:.71rem;color:var(--text3)}
 .file-upload-name{font-size:.78rem;font-weight:600;color:#2d7a5f;word-break:break-all;text-align:center}
+
+/* ── Keyboard focus visibility (Phase 17 · Task 2) ── */
+a:focus-visible,button:focus-visible,summary:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
