@@ -175,3 +175,6 @@ footer a:hover{color:#fff}
   .stats-strip{flex-direction:column;gap:.6rem;align-items:center}
   .stat-div{display:none}
 }
+
+/* ── Keyboard focus visibility (Phase 17 · Task 2) ── */
+a:focus-visible,button:focus-visible,summary:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
