@@ -94,7 +94,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1.25rem 2rem;display
 .svc-pill:hover{border-color:var(--brand);background:var(--brand-light);transform:translateY(-2px);box-shadow:0 6px 16px rgba(181,101,29,.1)}
 .svc-pill-ico{font-size:1.5rem}
 .svc-pill-lbl{font-size:.72rem;font-weight:600;color:var(--text2)}
-footer{position:relative;z-index:1;background:var(--text);color:rgba(255,255,255,.45);padding:2rem;text-align:center;font-size:.8rem;}
+footer{position:relative;z-index:1;background:var(--text);color:rgba(255,255,255,.55);padding:1.25rem 1rem;text-align:center;font-size:.78rem;line-height:1.5;}
 footer strong{color:rgba(255,255,255,.85);font-family:'Sora',sans-serif}
 footer a{color:rgba(255,255,255,.55);text-decoration:none;margin:0 .75rem}
 footer a:hover{color:#fff}
@@ -107,14 +107,13 @@ footer a:hover{color:#fff}
   .steps-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .services-grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}
 
-  /* Hamburger nav */
-  .nav-toggle{display:flex}
-  .nav-right{position:fixed;top:0;left:0;height:100vh;height:100dvh;width:min(78vw,320px);background:var(--surface);flex-direction:column;align-items:stretch;justify-content:flex-start;gap:1rem;padding:5.5rem 1.5rem 2rem;box-shadow:4px 0 24px rgba(0,0,0,.15);transform:translateX(-100%);transition:transform .35s cubic-bezier(.4,0,.2,1);z-index:190;overflow-y:auto;}
-  .nav-right.open{transform:translateX(0)}
-  .nav-right .nav-dash,.nav-right .nav-cta{width:100%;justify-content:center;display:inline-flex;min-height:44px;white-space:normal;text-align:center;overflow-wrap:anywhere}
+  /* Direct-access navbar: the controls stay in the bar, so the hamburger (still in the DOM) is hidden */
+  .nav-toggle{display:none}
+  .nav-right{position:static;height:auto;width:auto;min-width:0;background:transparent;flex-direction:row;align-items:center;justify-content:flex-end;gap:.5rem;padding:0;box-shadow:none;transform:none;transition:none;overflow:visible;z-index:auto;}
+  .nav-right .nav-dash,.nav-right .nav-cta{width:auto;justify-content:center;display:inline-flex;min-height:40px;white-space:nowrap;text-align:center}
   .nav-right .nav-dash{display:none}
   .nav-right .nav-dash.show{display:inline-flex}
-  .nav-overlay{display:block}
+  nav .theme-toggle{width:40px;height:40px}
 
   /* Landscape phones/foldables: avoid overly tall hero */
   @media(orientation:landscape){
@@ -126,10 +125,13 @@ footer a:hover{color:#fff}
 /* ── MOBILE (max 600px) ───────────────────────────────────── */
 @media(max-width:600px){
   /* Nav */
-  nav{padding:.75rem 1rem;gap:.5rem;flex-wrap:nowrap}
-  .nav-right{gap:.5rem}
-  .nav-cta{padding:.5rem .9rem;font-size:.78rem}
-  .nav-dash{padding:.45rem .8rem;font-size:.75rem}
+  nav{padding:.6rem .75rem;gap:.5rem;flex-wrap:nowrap}
+  .logo{gap:8px;min-width:0}
+  .logo-mark{width:32px;height:32px;font-size:.95rem}
+  .logo-text{font-size:1rem;white-space:nowrap}
+  .nav-right{gap:.4rem;flex-shrink:0}
+  .nav-cta{padding:.5rem .8rem;font-size:.78rem}
+  .nav-dash{padding:.45rem .65rem;font-size:.72rem}
 
   /* Hero */
   .hero{padding:5.5rem 1rem 4rem;min-height:auto}
@@ -164,9 +166,9 @@ footer a:hover{color:#fff}
   .svc-pill-lbl{font-size:.67rem;max-width:100%;overflow-wrap:anywhere}
 
   /* Footer */
-  footer{padding:1.5rem 1rem}
-  footer p{line-height:1.8}
-  footer a{display:inline-block;margin:.25rem .5rem;min-height:44px;line-height:44px}
+  footer{padding:1rem}
+  footer p{line-height:1.6}
+  footer a{display:inline-block;margin:0 .5rem;min-height:44px;line-height:44px}
 }
 
 /* ── VERY SMALL (max 380px) ───────────────────────────────── */
@@ -183,5 +185,5 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role="button"]:focus
 
 /* ── Static styles moved from inline (Phase 17 · Task 3) ── */
 .section.section-flush{padding-top:0}
-.footer-brand{margin-bottom:.75rem}
-.footer-copy{margin-top:1rem}
+.footer-brand{margin-bottom:.3rem}
+.footer-copy{margin-top:.35rem}
