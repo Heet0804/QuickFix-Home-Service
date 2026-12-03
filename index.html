@@ -22,13 +22,6 @@
 </head>
 <body>
 
-<div class="ebar" id="emergBar">
-  <div class="epulse"></div>
-  <span>🚨 Emergency Hours — Only Electrician &amp; Plumber available</span>
-  <span class="elt" id="emergTime"></span>
-  <span class="qf-static-opacity-font-size">(8:30 PM – 8:30 AM IST)</span>
-</div>
-
 <nav>
   <div class="navi">
     <button class="hbg" onclick="toggleMenu()" aria-label="Open menu"><span></span><span></span><span></span></button>
@@ -59,6 +52,18 @@
     </div>
   </div>
 </nav>
+
+<div class="ebar" id="emergBar">
+  <div class="epulse"></div>
+  <div class="ebar-text">
+    <div class="ebar-row">
+      <span class="ebar-title">🚨 Emergency Hours Active</span>
+      <span class="ebar-hours qf-static-opacity-font-size">8:30 PM – 8:30 AM IST</span>
+    </div>
+    <span class="ebar-sub">Electrician &amp; Plumber only</span>
+  </div>
+  <span class="elt" id="emergTime"></span>
+</div>
 
 <main id="main">
 <!-- HOME -->
@@ -891,7 +896,7 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<footer><strong>QuickFix</strong> &nbsp;·&nbsp; Trusted local service booking &nbsp;·&nbsp; © 2026</footer>
+<footer><strong>QuickFix</strong><span>Trusted local service booking · © 2026</span></footer>
 
 <script defer src="js/common/supabase.js"></script>
 <script defer src="js/common/config.js"></script>
