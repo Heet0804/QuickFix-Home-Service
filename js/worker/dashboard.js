@@ -802,6 +802,9 @@ function updateWorkerTranslationDisplay(requestId){
   }
 }
 
+/* Presentation-only: which incoming request cards are expanded (survives auto-refresh). */
+const _expandedQuotationRequests=new Set();
+
 function renderQuotationRequests(){
   const grid=document.getElementById('quotationRequestGrid');
   if(!grid) return;
@@ -839,6 +842,22 @@ function renderQuotationRequests(){
       }
     });
 
+  // Compact expandable cards are used only when several requests are present.
+  const collapsible=quotationRequests.length>1;
+
+  grid.querySelectorAll('.qreq-collapse')
+    .forEach(details=>{
+      if(details.open){
+        _expandedQuotationRequests.add(details.dataset.requestId);
+      }else{
+        _expandedQuotationRequests.delete(details.dataset.requestId);
+      }
+    });
+
+  if(!collapsible){
+    quotationRequests.forEach(r=>_expandedQuotationRequests.add(r.id));
+  }
+
   grid.innerHTML=quotationRequests.map(r=>{
     const quote=workerQuotes.find(q=>q.request_id===r.id);
 
@@ -861,6 +880,38 @@ function renderQuotationRequests(){
     return `
       <div class="job-card qreq-card"
         data-request-id="${escHtml(r.id)}">
+        ${collapsible?`
+          <details class="qreq-collapse"
+            data-request-id="${escHtml(r.id)}"
+            ${_expandedQuotationRequests.has(r.id)?'open':''}>
+            <summary class="qreq-summary">
+              <span class="qreq-sum-main">
+                ${escHtml(r.category)}
+                ${r.is_emergency
+                  ? '<span class="badge bdg-emerg">🚨 Emergency</span>'
+                  : ''}
+              </span>
+              <span class="qreq-sum-meta">
+                <span>📍 ${
+                  r.distance_km!=null &&
+                  Number.isFinite(Number(r.distance_km))
+                    ? Number(r.distance_km).toFixed(1)+' km'
+                    : 'Distance unavailable'
+                }</span>
+                <span>📅 ${escHtml(r.scheduled_date||'—')}
+                  · 🕒 ${escHtml(r.scheduled_time||'—')}</span>
+              </span>
+              <span class="qreq-sum-status">${
+                !quote
+                  ? 'Needs quote'
+                  : quote.status==='agreed'
+                    ? '✓ Price agreed'
+                    : quote.status==='countered'
+                      ? '💬 Counter offer'
+                      : 'Quoted · ₹'+Number(quote.amount)
+              }</span>
+            </summary>
+        `:''}
         <div class="qreq-body">
 
           <div class="job-name">
@@ -870,14 +921,23 @@ function renderQuotationRequests(){
               : ''}
           </div>
 
-          <div class="quotation-distance">
-            📍 ${
-              r.distance_km!=null &&
-              Number.isFinite(Number(r.distance_km))
-                ? Number(r.distance_km).toFixed(1)+
-                  ' km away (approx.)'
-                : 'Distance unavailable'
-            }
+          <div class="qreq-meta">
+
+            <div class="quotation-distance">
+              📍 ${
+                r.distance_km!=null &&
+                Number.isFinite(Number(r.distance_km))
+                  ? Number(r.distance_km).toFixed(1)+
+                    ' km away (approx.)'
+                  : 'Distance unavailable'
+              }
+            </div>
+
+            <div class="qreq-sched">
+              📅 ${escHtml(r.scheduled_date||'—')}
+              · 🕒 ${escHtml(r.scheduled_time||'—')}
+            </div>
+
           </div>
 
           <div class="qreq-block">
@@ -891,15 +951,10 @@ function renderQuotationRequests(){
             </div>
           </div>
 
-          <div class="qreq-sched">
-            📅 ${escHtml(r.scheduled_date||'—')}
-            · 🕒 ${escHtml(r.scheduled_time||'—')}
-          </div>
-
           ${r.is_emergency ? `
             <p class="qreq-emerg">
               ${quotationPricing
-                ? `Emergency: ${quotationPricing.emergency}× multiplier applies to the agreed base price.`
+                ? `Emergency pricing: ${quotationPricing.emergency}× base price · Earnings: ${Math.round(quotationPricing.share*100)}% of adjusted price.`
                 : 'Emergency pricing applies.'}
             </p>
           ` : ''}
@@ -907,8 +962,11 @@ function renderQuotationRequests(){
           ${quote ? `
             <div class="worker-quotation-summary">
 
-              <strong>
-                Your quotation: ₹${Number(quote.amount)}
+              <strong class="worker-quote-heading">
+                ${quote.status==='agreed'
+                  ? 'Original quotation'
+                  : 'Your quotation'}:
+                ₹${Number(quote.amount)}
               </strong>
 
               ${quote.status==='countered' ? `
@@ -985,32 +1043,40 @@ function renderQuotationRequests(){
 
           ${canQuote ? `
             <div class="qreq-quote-form">
-              <label for="quote-${escHtml(r.id)}">
-                Your base service price (₹)
-              </label>
 
-              <input
-                type="number"
-                id="quote-${escHtml(r.id)}"
-                data-quote-request="${escHtml(r.id)}"
-                min="1"
-                max="100000"
-                step="1"
-                value="${escHtml(String(amount))}"
-                placeholder="Enter amount"
-                class="qreq-input"
-                oninput="updateQuotationEarnings(this)"
-              />
+              <div class="qreq-price-field">
+                <label for="quote-${escHtml(r.id)}">
+                  Base service price (₹)
+                </label>
 
-              <div class="qreq-earnings">
-                <span>Estimated earnings</span>
-                <strong
-                  id="quote-earnings-${escHtml(r.id)}"
-                  aria-live="polite">
-                  ${formatQuotationEarnings(
-                    earningsAmount,r.is_emergency
-                  )}
-                </strong>
+                <input
+                  type="number"
+                  id="quote-${escHtml(r.id)}"
+                  data-quote-request="${escHtml(r.id)}"
+                  min="1"
+                  max="100000"
+                  step="1"
+                  value="${escHtml(String(amount))}"
+                  placeholder="Enter amount"
+                  class="qreq-input"
+                  oninput="updateQuotationEarnings(this)"
+                />
+              </div>
+
+              <div class="qreq-earnings-field">
+                <span class="qreq-field-label">
+                  Estimated earnings
+                </span>
+
+                <div class="qreq-earnings">
+                  <strong
+                    id="quote-earnings-${escHtml(r.id)}"
+                    aria-live="polite">
+                    ${formatQuotationEarnings(
+                      earningsAmount,r.is_emergency
+                    )}
+                  </strong>
+                </div>
               </div>
 
               <button
@@ -1038,6 +1104,7 @@ function renderQuotationRequests(){
           `}
 
         </div>
+        ${collapsible?'</details>':''}
       </div>`;
   }).join('');
 
@@ -2073,6 +2140,11 @@ function showAchievementUnlockPopup(row){
   sessionStorage.setItem('qf_user',JSON.stringify(W));
 
   renderProfile();
+
+  /* Start GPS right away from the freshly fetched worker row. Location
+     publishing must not wait for (or depend on) the bookings load below. */
+  syncGPS();
+
   /* Phase 6.5: skip loadBookings()'s own worker-row refresh here —
      the fetch two lines above already got this exact row. */
   await loadBookings(true);
@@ -3317,9 +3389,25 @@ let _gpsLastFix = null;
 let _gpsLastWarningAt = 0;
 let _gpsPermissionDenied = false;
 let _gpsShuttingDown = false;
+let _gpsFixPending = false;
+let _gpsFixPendingSince = 0;
+let _gpsFixSeq = 0;
+let _gpsPublishSeq = 0;
+let _gpsPublishingSince = 0;
+let _gpsQueuedPublish = null;
+let _gpsPublishFailures = 0;
+let _gpsNextAttemptAt = 0;
 
-const GPS_PUBLISH_INTERVAL_MS = 30000;
-const GPS_MAX_FIX_AGE_MS = 60000;
+const GPS_PUBLISH_INTERVAL_MS = 15000;
+const GPS_HEARTBEAT_INTERVAL_MS = 5000;
+/* The server stamps the location row with the publish time, so a fix older
+   than this is never published (it would otherwise look fresh). */
+const GPS_MAX_FIX_AGE_MS = 30000;
+const GPS_HIGH_ACCURACY_TIMEOUT_MS = 7000;
+const GPS_NETWORK_TIMEOUT_MS = 8000;
+const GPS_FIX_PENDING_MAX_MS = 20000;
+const GPS_PUBLISH_STUCK_MS = 25000;
+const GPS_PUBLISH_BACKOFF_MAX_MS = 30000;
 
 const GPS_ACTIVE_STATUSES = [
   CONSTANTS.BOOKING_STATUS.ACCEPTED,
@@ -3396,6 +3484,15 @@ function _scheduleGPSRetry(
 function _stopGPS(){
   _gpsGeneration++;
   _gpsActive = false;
+  _gpsFixPending = false;
+  _gpsFixPendingSince = 0;
+  _gpsFixSeq++;
+  _gpsPublishSeq++;
+  _gpsPublishing = false;
+  _gpsPublishingSince = 0;
+  _gpsQueuedPublish = null;
+  _gpsPublishFailures = 0;
+  _gpsNextAttemptAt = 0;
 
   _clearGPSRetry();
   _clearGPSWatch();
@@ -3409,6 +3506,7 @@ function _isValidGPSFix(pos){
   const lat = pos?.coords?.latitude;
   const lng = pos?.coords?.longitude;
   const timestamp = pos?.timestamp;
+  const age = Date.now() - timestamp;
 
   return (
     Number.isFinite(lat) &&
@@ -3418,8 +3516,93 @@ function _isValidGPSFix(pos){
     lat <= 90 &&
     lng >= -180 &&
     lng <= 180 &&
-    Date.now() - timestamp <= GPS_MAX_FIX_AGE_MS
+    age >= -5000 &&
+    age <= GPS_MAX_FIX_AGE_MS
   );
+}
+
+/* True when a fresh fix should be requested and published now. */
+function _gpsNeedsPublish(){
+  const now = Date.now();
+
+  if(now < _gpsNextAttemptAt) return false;
+
+  return (
+    !_gpsLastPublishedAt ||
+    now - _gpsLastPublishedAt >= GPS_PUBLISH_INTERVAL_MS
+  );
+}
+
+/* A browser can leave a geolocation request unanswered (dismissed prompt,
+   frozen tab) and a network call can hang. Never let either flag block
+   GPS forever: release it and let a late callback be ignored. */
+function _gpsReleaseStuckLocks(){
+  const now = Date.now();
+
+  if(
+    _gpsFixPending &&
+    now - _gpsFixPendingSince >= GPS_FIX_PENDING_MAX_MS
+  ){
+    _gpsFixSeq++;
+    _gpsFixPending = false;
+    _gpsFixPendingSince = 0;
+  }
+
+  if(
+    _gpsPublishing &&
+    now - _gpsPublishingSince >= GPS_PUBLISH_STUCK_MS
+  ){
+    _gpsPublishSeq++;
+    _gpsPublishing = false;
+    _gpsPublishingSince = 0;
+  }
+}
+
+/* Exponential backoff (5s, 10s, 20s, 30s max) after a failed publish so a
+   bad connection never causes a burst of Supabase calls. */
+function _gpsRegisterPublishFailure(){
+  _gpsPublishFailures = Math.min(_gpsPublishFailures + 1, 6);
+
+  const delay = Math.min(
+    GPS_HEARTBEAT_INTERVAL_MS * 2 ** (_gpsPublishFailures - 1),
+    GPS_PUBLISH_BACKOFF_MAX_MS
+  );
+
+  _gpsNextAttemptAt = Date.now() + delay;
+}
+
+function _getFreshPosition(highAccuracy, timeout){
+  return new Promise((resolve, reject)=>{
+    navigator.geolocation.getCurrentPosition(
+      resolve,
+      reject,
+      {
+        enableHighAccuracy: highAccuracy,
+        maximumAge: 0,
+        timeout
+      }
+    );
+  });
+}
+
+/* Always a NEW fix (maximumAge: 0, never cached). Try high accuracy first;
+   if the device cannot deliver it in time (indoors, weak GPS, desktop),
+   fall back to a fresh network-based fix instead of publishing nothing.
+   Permission denial is never retried. */
+async function _getFreshFixWithFallback(){
+  try{
+    return await _getFreshPosition(
+      true,
+      GPS_HIGH_ACCURACY_TIMEOUT_MS
+    );
+  }catch(err){
+    if(err?.code === 1) throw err;
+
+    return await _getFreshPosition(
+      false,
+      GPS_NETWORK_TIMEOUT_MS
+    );
+  }
 }
 
 async function _publishGPS(
@@ -3431,7 +3614,21 @@ async function _publishGPS(
     return false;
   }
 
-  if(_gpsPublishing) return false;
+  _gpsReleaseStuckLocks();
+
+  /* A publish is already in flight: queue this fix instead of dropping it. */
+  if(_gpsPublishing){
+    _gpsQueuedPublish = {
+      pos,
+      force: force || Boolean(_gpsQueuedPublish?.force),
+      immediateBookingId:
+        immediateBookingId ||
+        _gpsQueuedPublish?.immediateBookingId ||
+        null
+    };
+
+    return false;
+  }
 
   const generation = _gpsGeneration;
   const workerId = W.id;
@@ -3459,7 +3656,10 @@ async function _publishGPS(
     return true;
   }
 
+  const token = ++_gpsPublishSeq;
+
   _gpsPublishing = true;
+  _gpsPublishingSince = Date.now();
 
   try{
     let locationSaved = true;
@@ -3471,10 +3671,11 @@ async function _publishGPS(
           p_lat: latitude,
           p_lng: longitude
         }
-      );
+      ).abortSignal(AbortSignal.timeout(10000));
 
       if(error){
         locationSaved = false;
+        _gpsRegisterPublishFailure();
 
         console.warn(
           'Current GPS publish error:',
@@ -3489,6 +3690,8 @@ async function _publishGPS(
         W?.id === workerId
       ){
         _gpsLastPublishedAt = Date.now();
+        _gpsPublishFailures = 0;
+        _gpsNextAttemptAt = 0;
       }
     }
 
@@ -3513,7 +3716,8 @@ async function _publishGPS(
         })
         .in('id', activeIds)
         .eq('worker_id', workerId)
-        .in('status', GPS_ACTIVE_STATUSES);
+        .in('status', GPS_ACTIVE_STATUSES)
+        .abortSignal(AbortSignal.timeout(10000));
 
       if(error){
         console.error(
@@ -3528,6 +3732,8 @@ async function _publishGPS(
   }catch(err){
     console.warn('GPS publishing failed:', err);
 
+    _gpsRegisterPublishFailure();
+
     _warnGPS(
       '⚠️ Location update failed. Retrying automatically.'
     );
@@ -3535,7 +3741,30 @@ async function _publishGPS(
     return false;
 
   }finally{
-    _gpsPublishing = false;
+    if(token === _gpsPublishSeq){
+      _gpsPublishing = false;
+      _gpsPublishingSince = 0;
+
+      const queued = _gpsQueuedPublish;
+      _gpsQueuedPublish = null;
+
+      /* Run the fix that arrived mid-publish (booking updates always;
+         routine fixes only once any failure backoff has elapsed). */
+      if(
+        queued &&
+        generation === _gpsGeneration &&
+        (
+          queued.immediateBookingId ||
+          Date.now() >= _gpsNextAttemptAt
+        )
+      ){
+        void _publishGPS(
+          queued.pos,
+          queued.force,
+          queued.immediateBookingId
+        );
+      }
+    }
   }
 }
 
@@ -3563,6 +3792,10 @@ function _handleGPSError(err){
 
   _clearGPSWatch();
   _scheduleGPSRetry();
+
+  /* Do not wait for the retry timer: get a fresh fix (with network
+     fallback) straight away. */
+  _requestGPSFix();
 }
 
 function _requestGPSFix(
@@ -3572,13 +3805,37 @@ function _requestGPSFix(
   if(
     !_shouldTrackGPS() ||
     !navigator.geolocation ||
-    _gpsPermissionDenied
+    _gpsPermissionDenied ||
+    !navigator.onLine
   ) return;
 
-  const generation = _gpsGeneration;
+  _gpsReleaseStuckLocks();
 
-  navigator.geolocation.getCurrentPosition(
+  /* Forced and booking-specific requests always run. Routine requests are
+     skipped only while another routine request is genuinely pending. */
+  const routine = !force && !immediateBookingId;
+
+  if(routine && _gpsFixPending) return;
+
+  const generation = _gpsGeneration;
+  const seq = routine ? ++_gpsFixSeq : 0;
+
+  if(routine){
+    _gpsFixPending = true;
+    _gpsFixPendingSince = Date.now();
+  }
+
+  const release = ()=>{
+    if(routine && seq === _gpsFixSeq){
+      _gpsFixPending = false;
+      _gpsFixPendingSince = 0;
+    }
+  };
+
+  _getFreshFixWithFallback().then(
     (pos)=>{
+      release();
+
       if(generation !== _gpsGeneration) return;
 
       void _publishGPS(
@@ -3588,21 +3845,23 @@ function _requestGPSFix(
       );
     },
     (err)=>{
+      release();
+
       if(generation !== _gpsGeneration) return;
 
-      if(err.code === 1){
+      if(err?.code === 1){
         _handleGPSError(err);
-      }else{
-        console.warn(
-          'GPS immediate fix failed:',
-          err.message
-        );
+        return;
       }
-    },
-    {
-      enableHighAccuracy: false,
-      maximumAge: 10000,
-      timeout: 15000
+
+      console.warn(
+        'GPS immediate fix failed:',
+        err?.message || err
+      );
+
+      _warnGPS(
+        '⚠️ Current location unavailable. Retrying automatically.'
+      );
     }
   );
 }
@@ -3620,7 +3879,19 @@ function _startGPS(){
     return;
   }
 
-  if(_gpsWatchId !== null) return;
+  _gpsReleaseStuckLocks();
+
+  if(_gpsWatchId !== null){
+    if(
+      !_gpsFixPending &&
+      !_gpsPublishing &&
+      _gpsNeedsPublish()
+    ){
+      _requestGPSFix();
+    }
+
+    return;
+  }
 
   _gpsActive = true;
   _clearGPSRetry();
@@ -3639,11 +3910,15 @@ function _startGPS(){
       _handleGPSError(err);
     },
     {
-      enableHighAccuracy: false,
+      enableHighAccuracy: true,
       maximumAge: 10000,
       timeout: 30000
     }
   );
+
+  /* Obtain an independent fresh fix immediately when
+     tracking starts or restarts. */
+  _requestGPSFix();
 
   /* Refresh stationary workers as well as moving workers.
      Never renew the server timestamp using an old cached fix. */
@@ -3654,15 +3929,30 @@ function _startGPS(){
         return;
       }
 
-      if(document.hidden || !navigator.onLine) return;
+      if(
+        !navigator.onLine ||
+        _gpsPermissionDenied
+      ) return;
+
+      _gpsReleaseStuckLocks();
 
       if(
-        Date.now() - _gpsLastPublishedAt >=
-        GPS_PUBLISH_INTERVAL_MS
+        _gpsFixPending ||
+        _gpsPublishing
+      ) return;
+
+      if(
+        _gpsWatchId === null &&
+        _gpsRetryTimer === null
       ){
+        _startGPS();
+        return;
+      }
+
+      if(_gpsNeedsPublish()){
         _requestGPSFix();
       }
-    }, GPS_PUBLISH_INTERVAL_MS);
+    }, GPS_HEARTBEAT_INTERVAL_MS);
   }
 }
 
@@ -3696,17 +3986,7 @@ async function _prepareOnlineGPS(){
   const generation = _gpsGeneration;
 
   try{
-    const pos = await new Promise((resolve, reject)=>{
-      navigator.geolocation.getCurrentPosition(
-        resolve,
-        reject,
-        {
-          enableHighAccuracy: false,
-          maximumAge: 0,
-          timeout: 15000
-        }
-      );
-    });
+    const pos = await _getFreshFixWithFallback();
 
     if(
       _gpsShuttingDown ||
@@ -3729,7 +4009,7 @@ async function _prepareOnlineGPS(){
         p_lat: latitude,
         p_lng: longitude
       }
-    );
+    ).abortSignal(AbortSignal.timeout(10000));
 
     if(error){
       console.warn(
@@ -3754,6 +4034,8 @@ async function _prepareOnlineGPS(){
 
     _gpsLastFix = pos;
     _gpsLastPublishedAt = Date.now();
+    _gpsPublishFailures = 0;
+    _gpsNextAttemptAt = 0;
 
     return true;
 
@@ -3786,11 +4068,17 @@ function _recoverWorkerGPS(){
 
   _gpsPermissionDenied = false;
 
+  /* Returning to the tab / regaining the network is a reason to retry now,
+     not after any publish-failure backoff. */
+  _gpsNextAttemptAt = 0;
+  _gpsReleaseStuckLocks();
+
   syncGPS();
 
   if(
-    Date.now() - _gpsLastPublishedAt >=
-    GPS_PUBLISH_INTERVAL_MS
+    !_gpsFixPending &&
+    !_gpsPublishing &&
+    _gpsNeedsPublish()
   ){
     _requestGPSFix();
   }
@@ -3798,6 +4086,11 @@ function _recoverWorkerGPS(){
 
 window.addEventListener('focus', _recoverWorkerGPS);
 window.addEventListener('online', _recoverWorkerGPS);
+
+/* Page restored from the back/forward cache (reload / back navigation). */
+window.addEventListener('pageshow', (e)=>{
+  if(e.persisted) _recoverWorkerGPS();
+});
 
 document.addEventListener(
   'visibilitychange',
