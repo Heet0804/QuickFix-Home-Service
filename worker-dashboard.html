@@ -151,12 +151,6 @@
           Review customer problems and submit your quotations.
         </div>
       </div>
-      <button
-        type="button"
-        class="jbtn jbtn-accept"
-        onclick="loadQuotationRequests()">
-        ↻ Refresh
-      </button>
     </div>
 
     <div class="job-grid" id="quotationRequestGrid">
@@ -344,7 +338,7 @@
 
 <!-- WORKER NEGOTIATION MODAL -->
 <div class="modal-bg" id="workerNegotiationModal">
-  <div class="modal negotiation-modal"
+  <div class="modal negotiation-modal negotiation-chat"
        role="dialog"
        aria-modal="true"
        aria-labelledby="workerNegotiationTitle">
@@ -368,32 +362,14 @@
       </button>
     </div>
 
-    <div class="negotiation-summary">
-      <div class="negotiation-summary-item">
-        <span>Your current quotation</span>
+    <div class="negotiation-chat-status">
+      <span id="workerNegotiationRound">
+        Round 0 / 3
+      </span>
 
-        <strong id="workerNegotiationAmount">
-          ₹0
-        </strong>
-      </div>
-
-      <div class="negotiation-summary-item">
-        <span>Customer's counter offer</span>
-
-        <strong id="workerNegotiationOffer">
-          —
-        </strong>
-      </div>
-
-      <div class="negotiation-summary-item">
-        <span id="workerNegotiationRound">
-          Round 0 / 3
-        </span>
-
-        <p id="workerNegotiationStatus">
-          Awaiting response
-        </p>
-      </div>
+      <span id="workerNegotiationStatus">
+        Awaiting response
+      </span>
     </div>
 
     <div
@@ -409,8 +385,7 @@
     </div>
 
     <p class="negotiation-privacy-note">
-      🔒 Private negotiation between you and this customer.
-      All offers represent base service prices before
+      🔒 Private negotiation · Base prices exclude
       applicable emergency charges and platform fees.
     </p>
   </div>

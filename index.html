@@ -38,9 +38,9 @@
       <button class="nav-close" onclick="toggleMenu()" aria-label="Close menu">✕</button>
       <button class="nl on" onclick="goPage('home')" data-pg="home">Home</button>
       <button class="nl" onclick="goPage('bookings')" data-pg="bookings">My Bookings</button>
+      <button class="nl" onclick="goPage('requests')" data-pg="requests">My Service Requests</button>
       <button class="nl" onclick="goPage('offers')" data-pg="offers">🎁 Offers</button>
       <button class="nl" onclick="goPage('passes')" data-pg="passes">🎫 My Passes</button>
-      <button class="nl ncta" onclick="goPage('services')">Book Now</button>
       <div class="nav-acct" id="navAcct">
         <button class="nl nav-acct-btn" id="navAcctBtn" onclick="toggleAcctMenu(event)" aria-haspopup="true" aria-expanded="false">👤 Account ▾</button>
         <div class="nav-acct-menu" id="navAcctMenu">
@@ -51,6 +51,7 @@
           <button class="nl nl-signout qf-static-color" onclick="signOut()">Sign Out</button>
         </div>
       </div>
+      <button class="nl ncta" onclick="goPage('services')">Book Now</button>
     </div>
     <div class="qf-static-display-align-items">
       <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme">🌙</button>
@@ -223,7 +224,7 @@
 </div>
         <div class="fg" id="bkQtyGrp" style="display:none"><label class="flabel">Quantity</label><select class="fselect" id="bkQty" onchange="updatePrice()"></select></div>
         <div class="fg" id="bkSizeGrp" style="display:none"><label class="flabel">Job size <span class="qf-static-font-weight-color">(pick what matches your problem)</span></label><select class="fselect" id="bkSize" onchange="updatePrice()"><option value="small">Small</option><option value="standard" selected>Standard</option><option value="large">Large</option></select><div id="bkSizeHelp" class="sz-help"></div></div>
-        <div class="bk-date-time-row" style="display:grid;grid-template-columns:1fr 1fr;gap:.95rem">
+        <div class="bk-date-time-row">
           <div class="fg"><label class="flabel">Date <span id="bkDateAuto" style="display:none;font-weight:500;color:var(--text3)">(auto — emergency)</span></label><input type="date" class="finput" id="bkDate" onchange="onDateChange()"/></div>
           <div class="fg" id="bkTimeGrp"><label class="flabel">Time (8:30 AM – 8:30 PM)</label><select class="fselect" id="bkTime" onchange="onTimeChange()"><option value="">Select time…</option></select></div>
         </div>
@@ -279,32 +280,6 @@
       <div><h2>My Bookings</h2><p>All bookings shown — including cancelled ones.</p></div>
       <button class="btn bd qf-static-font-size-padding-2" onclick="clearHistory()">🗑 Clear History</button>
     </div>
-    <!-- SERVICE REQUESTS AND QUOTATIONS -->
-    <section id="customerRequestsSection" class="qf-static-margin-bottom-3">
-      <div class="qf-static-display-align-items-3">
-        <div>
-          <h3>📩 My Service Requests</h3>
-          <p class="qf-static-font-size-color-5">
-            View and compare quotations from professionals.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          class="btn bp"
-          onclick="loadCustomerRequests()">
-          ↻ Refresh
-        </button>
-      </div>
-
-      <div id="customerRequestList">
-        <div class="empty">
-          <h3>Loading requests…</h3>
-        </div>
-      </div>
-    </section>
-
-    <h3 class="qf-static-margin-bottom-4">Confirmed Booking History</h3>
 
     <div class="bktabs">
       <button class="tab on" onclick="switchTab('all',this)">All</button>
@@ -313,6 +288,26 @@
       <button class="tab" onclick="switchTab('cancelled',this)">Cancelled</button>
     </div>
     <div id="bkList"></div>
+  </div>
+</div>
+
+<!-- MY SERVICE REQUESTS -->
+<div class="page" id="page-requests">
+  <div class="wrap">
+    <div class="pghdr qf-static-display-align-items-2">
+      <div>
+        <h2>My Service Requests</h2>
+        <p>View and compare quotations from professionals.</p>
+      </div>
+    </div>
+
+    <section id="customerRequestsSection" class="qf-static-margin-bottom-3">
+      <div id="customerRequestList">
+        <div class="empty">
+          <h3>Loading requests…</h3>
+        </div>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -810,7 +805,7 @@
 
 <!-- CUSTOMER QUOTATION NEGOTIATION MODAL -->
 <div class="overlay" id="customerNegotiationModal">
-  <div class="modal qf-static-width-max-width"
+  <div class="modal qf-static-width-max-width negotiation-chat"
        role="dialog"
        aria-modal="true"
        aria-labelledby="negotiationWorkerName">
