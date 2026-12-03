@@ -16,9 +16,1415 @@ let bookings=[];        /* raw bookings rows already assigned to this worker (an
    worker doesn't own them yet, RLS won't let a raw SELECT see them,
    only the RPC (SECURITY DEFINER) can. */
 let availableJobs=[];
+
+let quotationRequests=[];
+let workerQuotes=[];
+let _quotationLoading=false;
+let _quotationSubmitting=false;
+
+let _workerQuotationChannel=null;
+let _workerQuotationChannelUser=null;
+let _workerQuotationRefreshTimer=null;
+
+let _workerQuotationGeneration=0;
+let _workerQuotationRefreshing=false;
+
+function scheduleWorkerQuotationRefresh(){
+  if(!_workerQuotationChannel) return;
+  clearTimeout(_workerQuotationRefreshTimer);
+  const generation=_workerQuotationGeneration;
+  const workerId=W?.id;
+
+  const isCurrent=()=>
+    generation===_workerQuotationGeneration &&
+    Boolean(workerId) &&
+    W?.id===workerId &&
+    W.is_available &&
+    Boolean(_workerQuotationChannel);
+  _workerQuotationRefreshTimer=setTimeout(async ()=>{
+    _workerQuotationRefreshTimer=null;
+    if(!isCurrent()) return;
+    if(
+      _workerQuotationRefreshing ||
+      _quotationLoading ||
+      _quotationSubmitting ||
+      _workerNegotiationSubmitting
+    ){
+      scheduleWorkerQuotationRefresh();
+      return;
+    }
+
+    _workerQuotationRefreshing=true;
+    try{
+      const modal=document.getElementById(
+        'workerNegotiationModal'
+      );
+
+      const quoteId=modal?.classList.contains('on')
+        ? activeWorkerQuoteId
+        : null;
+      await loadQuotationRequests();
+      if(!isCurrent()) return;
+      if(
+        quoteId &&
+        activeWorkerQuoteId===quoteId &&
+        modal?.classList.contains('on')
+      ){
+        if(_workerNegotiationSubmitting){
+          scheduleWorkerQuotationRefresh();
+          return;
+        }
+
+        await openWorkerNegotiation(
+          quoteId,
+          null,
+          true
+        );
+      }
+    }catch(err){
+      console.warn(
+        '[QuickFix] Worker quotation refresh:',
+        err
+      );
+    }finally{
+      _workerQuotationRefreshing=false;
+    }
+  },300);
+}
+
+function stopWorkerQuotationRealtime(){
+  _workerQuotationGeneration++;
+  _workerNegotiationLoadVersion++;
+  activeWorkerQuoteId=null;
+  document.getElementById(
+    'workerNegotiationModal'
+  )?.classList.remove('on');
+
+  clearTimeout(_workerQuotationRefreshTimer);
+  _workerQuotationRefreshTimer=null;
+  const channel=_workerQuotationChannel;
+  _workerQuotationChannel=null;
+  _workerQuotationChannelUser=null;
+
+  if(channel){
+    sb.removeChannel(channel).catch(err=>{
+      console.warn(
+        '[QuickFix] Worker quotation unsubscribe:',
+        err
+      );
+    });
+  }
+}
+
+function startWorkerQuotationRealtime(){
+  const workerId=W?.id;
+  if(!workerId || !W.is_available) return;
+  if(
+    _workerQuotationChannel &&
+    _workerQuotationChannelUser===workerId
+  ) return;
+
+  stopWorkerQuotationRealtime();
+  _workerQuotationChannelUser=workerId;
+  const channel=sb.channel(
+    'worker-quotations-'+workerId+
+    '-'+_workerQuotationGeneration
+  );
+
+  _workerQuotationChannel=channel;
+  const onQuotationChange=()=>{
+    if(_workerQuotationChannel!==channel) return;
+    if(W?.id!==workerId || !W.is_available) return;
+    scheduleWorkerQuotationRefresh();
+  };
+
+  channel
+    .on(
+      'postgres_changes',
+      {
+        event:'INSERT',
+        schema:'public',
+        table:'quotes',
+        filter:`worker_id=eq.${workerId}`
+      },
+      onQuotationChange
+    )
+    .on(
+      'postgres_changes',
+      {
+        event:'UPDATE',
+        schema:'public',
+        table:'quotes',
+        filter:`worker_id=eq.${workerId}`
+      },
+      onQuotationChange
+    )
+    .subscribe(status=>{
+      if(status==='CLOSED'){
+        if(_workerQuotationChannel!==channel) return;
+        _workerQuotationChannel=null;
+        _workerQuotationChannelUser=null;
+        const generation=++_workerQuotationGeneration;
+        setTimeout(()=>{
+          if(generation!==_workerQuotationGeneration) return;
+          if(W?.id!==workerId || !W.is_available) return;
+          if(_workerQuotationChannel) return;
+          startWorkerQuotationRealtime();
+        },2000);
+
+        return;
+      }
+
+      if(_workerQuotationChannel!==channel) return;
+      if(status==='SUBSCRIBED'){
+        scheduleWorkerQuotationRefresh();
+      }else if(
+        status==='CHANNEL_ERROR' ||
+        status==='TIMED_OUT'
+      ){
+        console.warn(
+          '[QuickFix] Worker quotation realtime:',
+          status
+        );
+      }
+    });
+}
+
+let requestTranslations=new Map();
+const _translationAttempts=new Map();
+const _translationRetryMs=60000;
+
+async function loadRequestTranslations(){
+  requestTranslations=new Map();
+  if(!W?.id || !quotationRequests.length) return;
+  const lang=String(
+    W.preferred_language || 'en'
+  ).toLowerCase();
+
+  const requestIds=quotationRequests.map(r=>r.id);
+
+  async function fetchCachedTranslations(){
+    const {data,error}=await sb
+      .from('request_translations')
+      .select('request_id,translated_text')
+      .in('request_id',requestIds)
+      .eq('lang',lang)
+      .eq('translation_version',3);
+    if(error) throw error;
+    requestTranslations=new Map(
+      (data||[]).map(t=>[
+        t.request_id,
+        t.translated_text
+      ])
+    );
+  }
+
+  try{
+    await fetchCachedTranslations();
+
+    const missing=quotationRequests.filter(
+      r=>!requestTranslations.has(r.id)
+    );
+
+    const now=Date.now();
+    const pending=missing.filter(r=>{
+      const key=`${W.id}:${r.id}:${lang}`;
+      const lastAttempt=_translationAttempts.get(key)||0;
+
+      return now-lastAttempt>=_translationRetryMs;
+    });
+
+    // Limit simultaneous translation requests.
+    const batch=pending.slice(0,3);
+    if(!batch.length) return;
+    await Promise.allSettled(
+      batch.map(async r=>{
+        const key=`${W.id}:${r.id}:${lang}`;
+        _translationAttempts.set(key,Date.now());
+        try{
+          const {data,error}=await sb.functions.invoke(
+            'translate-request',{
+              body:{
+                request_id:r.id
+              }
+            }
+          );
+
+          if(error) throw error;
+          if(!data?.success){
+            throw new Error(
+              data?.error || 'Translation failed'
+            );
+          }
+
+          if(data.failed?.includes(lang)){
+            throw new Error(
+              'Preferred language translation failed'
+            );
+          }
+        }catch(err){
+          console.warn(
+            '[QuickFix] Worker translation:',
+            r.id,
+            err.message
+          );
+        }
+      })
+    );
+
+    await fetchCachedTranslations();
+  }catch(err){
+    console.warn(
+      '[QuickFix] Translation loading:',
+      err.message
+    );
+  }
+}
+
+setInterval(()=>{
+  if(!W?.id || !W.is_available) return;
+  if(
+    _quotationLoading ||
+    _quotationSubmitting ||
+    _workerNegotiationSubmitting
+  ) return;
+
+  if(!_workerQuotationChannel) return;
+  scheduleWorkerQuotationRefresh();
+},15000);
+
+async function loadQuotationRequests(){
+  if(!W?.id || _quotationLoading) return;
+
+  const grid=document.getElementById('quotationRequestGrid');
+  const count=document.getElementById('cntQuotationRequests');
+  if(!grid || !count) return;
+  if(!W.is_available){
+    quotationRequests=[];
+    count.textContent='0';
+    grid.innerHTML=`
+      <div class="empty">
+        <div class="empty-ico">💤</div>
+        <h3>You are offline</h3>
+        <p>Go online to receive quotation requests.</p>
+      </div>`;
+    return;
+  }
+
+  _quotationLoading=true;
+  try{
+    const {data:requests,error:requestError}=await sb
+      .rpc('get_worker_requests');
+    if(requestError) throw requestError;
+    const now=Date.now();
+    quotationRequests=(requests||[]).filter(r=>
+      r.status==='open' &&
+      new Date(r.expires_at).getTime()>now &&
+      (!r.is_emergency || W.emergency_available)
+    );
+
+    const {data:quotes,error:quoteError}=await sb
+      .from('quotes')
+      .select('*')
+      .eq('worker_id',W.id);
+    if(quoteError) throw quoteError;
+    workerQuotes=quotes||[];
+    count.textContent=String(quotationRequests.length);
+    await loadRequestTranslations();
+    renderQuotationRequests();
+  }catch(err){
+    console.error('[QuickFix] Quotation requests:',err);
+
+    grid.innerHTML=`
+      <div class="empty">
+        <h3>Unable to load requests</h3>
+        <p>${escHtml(err.message||'Please try again.')}</p>
+      </div>`;
+  }finally{
+    _quotationLoading=false;
+  }
+}
+
+function renderQuotationRequests(){
+  const grid=document.getElementById('quotationRequestGrid');
+  if(!grid) return;
+  if(!quotationRequests.length){
+    grid.innerHTML=`
+      <div class="empty">
+        <div class="empty-ico">📩</div>
+        <h3>No incoming requests</h3>
+        <p>Eligible customer requests will appear here.</p>
+      </div>`;
+    return;
+  }
+
+  // Preserve quotation drafts during dashboard refreshes.
+  const drafts=new Map();
+
+  grid.querySelectorAll('input[data-quote-request]')
+    .forEach(input=>{
+      drafts.set(input.dataset.quoteRequest,input.value);
+    });
+
+  grid.innerHTML=quotationRequests.map(r=>{
+    const quote=workerQuotes.find(q=>q.request_id===r.id);
+
+    const canQuote=!quote || (
+      ['quoted','withdrawn'].includes(quote.status) &&
+      Number(quote.round)===0
+    );
+
+    const amount=drafts.get(r.id) ??
+      (canQuote ? quote?.amount ?? '' : '');
+
+    return `
+      <div class="job-card">
+        <div style="padding:1rem">
+
+          <div class="job-name">
+            ${escHtml(r.category)}
+            ${r.is_emergency
+              ? '<span class="badge bdg-emerg">🚨 Emergency</span>'
+              : ''}
+          </div>
+
+          <div class="quotation-distance">
+            📍 ${
+              r.distance_km!=null &&
+              Number.isFinite(Number(r.distance_km))
+                ? Number(r.distance_km).toFixed(1)+
+                  ' km away (approx.)'
+                : 'Distance unavailable'
+            }
+          </div>
+
+          <div style="margin-top:.75rem">
+            <strong>Customer's problem</strong>
+
+            ${requestTranslations.has(r.id)
+              ? `
+                <div style="
+                  font-size:.75rem;
+                  color:#16a34a;
+                  margin-top:.3rem;
+                  font-weight:600;
+                ">
+                  ${requestTranslations.get(r.id) === r.description_original
+  ? '✓ Original description'
+  : '✓ Translated to ' + (
+      W.preferred_language === 'hinglish'
+        ? 'Hinglish'
+        : 'English'
+    )
+}
+                </div>
+
+                <p style="
+                  white-space:pre-wrap;
+                  overflow-wrap:anywhere;
+                  margin:.5rem 0;
+                  line-height:1.6;
+                ">${escHtml(requestTranslations.get(r.id))}</p>
+
+                ${requestTranslations.get(r.id) !== r.description_original
+  ? `
+    <details style="margin-top:.5rem">
+      <summary style="
+        cursor:pointer;
+        font-size:.8rem;
+        color:var(--text2);
+        font-weight:600;
+      ">View Original</summary>
+
+      <p style="
+        white-space:pre-wrap;
+        overflow-wrap:anywhere;
+        margin:.5rem 0;
+        line-height:1.6;
+        color:var(--text2);
+      ">${escHtml(r.description_original||'')}</p>
+    </details>
+  `
+  : ''
+}
+              `
+              : `
+                <div style="
+                  font-size:.75rem;
+                  color:#b7791f;
+                  margin-top:.3rem;
+                  font-weight:600;
+                ">
+                  Translation unavailable · Showing original
+                </div>
+
+                <p style="
+                  white-space:pre-wrap;
+                  overflow-wrap:anywhere;
+                  margin:.5rem 0;
+                  line-height:1.6;
+                ">${escHtml(r.description_original||'')}</p>
+              `
+            }
+          </div>
+
+          <div style="margin-top:.75rem;color:var(--text2)">
+            📅 ${escHtml(r.scheduled_date||'—')}
+            · 🕒 ${escHtml(r.scheduled_time||'—')}
+          </div>
+
+          ${r.is_emergency ? `
+            <p style="margin-top:.65rem">
+              Emergency: 1.5× multiplier will apply
+              to the agreed base price.
+            </p>
+          ` : ''}
+
+          ${quote ? `
+            <div class="worker-quotation-summary">
+
+              <strong>
+                Your quotation: ₹${Number(quote.amount)}
+              </strong>
+
+              <p>Status: ${escHtml(quote.status)}</p>
+
+              ${quote.status==='countered' ? `
+
+                <div class="negotiation-counter-received">
+
+                  <strong>
+                    💬 Customer's counter offer:
+                    ₹${Number(quote.customer_offer)}
+                  </strong>
+
+                  <p>
+                    Round ${Number(quote.round)} / 3
+                  </p>
+
+                  <p>
+                    ${Number(quote.round)>=3
+                      ? 'Final round — Accept or decline the offer.'
+                      : 'Customer is waiting for your response.'}
+                  </p>
+
+                </div>
+
+              ` : ''}
+
+              ${quote.status==='agreed' ? `
+
+                <div class="negotiation-agreed">
+
+                  <strong>
+                    ✓ Agreed price:
+                    ₹${Number(quote.agreed_amount)}
+                  </strong>
+
+                  <p>
+                    Awaiting customer checkout.
+                  </p>
+
+                </div>
+
+              ` : ''}
+
+              <button
+                type="button"
+                class="jbtn jbtn-accept negotiation-view-btn"
+                onclick="openWorkerNegotiation(
+                  ${escHtml(JSON.stringify(quote.id))},
+                  this
+                )">
+                💬 View Negotiation
+              </button>
+
+              ${
+                ['quoted','countered','agreed'].includes(quote.status) &&
+                !(
+                  quote.status==='countered' &&
+                  Number(quote.round)>=3
+                )
+                ? `
+                  <button
+                    type="button"
+                    class="jbtn negotiation-withdraw-btn"
+                    onclick="withdrawWorkerQuotation(
+                      ${escHtml(JSON.stringify(quote.id))},
+                      this
+                    )">
+                    ✕ Withdraw Quotation
+                  </button>
+                `
+                : ''}
+
+            </div>
+          ` : ''}
+
+          ${canQuote ? `
+            <div style="margin-top:1rem">
+              <label for="quote-${escHtml(r.id)}">
+                Your base service price (₹)
+              </label>
+
+              <input
+                type="number"
+                id="quote-${escHtml(r.id)}"
+                data-quote-request="${escHtml(r.id)}"
+                min="1"
+                max="100000"
+                step="1"
+                value="${escHtml(String(amount))}"
+                placeholder="Enter amount"
+                style="width:100%;padding:.7rem;margin:.5rem 0;border:1px solid var(--border);border-radius:8px"
+              />
+
+              <button
+                type="button"
+                class="jbtn jbtn-accept"
+                onclick="submitWorkerQuotation(${escHtml(JSON.stringify(r.id))},this)">
+                ${quote?.status==='quoted'
+                  ? 'Update Quotation'
+                  : 'Submit Quotation'}
+              </button>
+            </div>
+          ` : ''}
+
+        </div>
+      </div>`;
+  }).join('');
+}
 /* Jobs this worker dismissed ("Reject") without ever being assigned —
    purely a local, this-session-only hide. No DB write: the job stays
    fully visible/acceptable to every OTHER eligible worker. */
+async function submitWorkerQuotation(requestId,btn){
+  if(
+    _quotationSubmitting ||
+    _workerNegotiationSubmitting
+  ) return;
+
+  if(!W?.is_available){
+    showToast('⚠️ Please go online first.');
+    return;
+  }
+
+  const request=quotationRequests.find(r=>r.id===requestId);
+  if(!request){
+    showToast('⚠️ This request is no longer available.');
+    return;
+  }
+
+  if(request.is_emergency && !W.emergency_available){
+    showToast('⚠️ Enable emergency availability first.');
+    return;
+  }
+
+  const input=document.getElementById('quote-'+requestId);
+  const amount=Number(input?.value);
+
+  if(!Number.isInteger(amount) || amount<1 || amount>100000){
+    showToast('⚠️ Enter a valid amount between ₹1 and ₹100000.');
+    return;
+  }
+
+  _quotationSubmitting=true;
+  if(btn) btn.disabled=true;
+  try{
+    const {data:result,error}=await sb.rpc('submit_quote',{
+      p_request_id:requestId,
+      p_amount:amount
+    });
+
+    if(error) throw error;
+    if(!result?.success){
+      throw new Error(
+        result?.error || 'Unable to submit quotation.'
+      );
+    }
+
+    showToast('✅ Quotation submitted successfully!');
+    await loadQuotationRequests();
+  }catch(err){
+    console.error('[QuickFix] Submit quotation:',err);
+    showToast('⚠️ '+(err.message||'Quotation failed.'));
+  }finally{
+    _quotationSubmitting=false;
+
+    if(btn) btn.disabled=false;
+  }
+}
+
+let activeWorkerQuoteId=null;
+let _workerNegotiationLoadVersion=0;
+
+async function openWorkerNegotiation(
+  quoteId,
+  btn,
+  liveRefresh=false
+){
+  if(!W?.id) return;
+  const modal=document.getElementById(
+    'workerNegotiationModal'
+  );
+
+  const history=document.getElementById(
+    'workerNegotiationHistory'
+  );
+
+  const actions=document.getElementById(
+    'workerNegotiationActions'
+  );
+
+  if(!modal || !history || !actions){
+    showToast('⚠️ Negotiation window unavailable.');
+    return;
+  }
+
+  if(
+    liveRefresh &&
+    (
+      activeWorkerQuoteId!==quoteId ||
+      !modal.classList.contains('on')
+    )
+  ) return;
+
+  activeWorkerQuoteId=quoteId;
+  const loadVersion=++_workerNegotiationLoadVersion;
+  if(!liveRefresh){
+    history.innerHTML=`
+      <p class="negotiation-loading">
+        Loading negotiation history...
+      </p>
+    `;
+
+    actions.innerHTML='';
+    document.getElementById(
+      'workerNegotiationAmount'
+    ).textContent='—';
+
+    document.getElementById(
+      'workerNegotiationOffer'
+    ).textContent='—';
+
+    document.getElementById(
+      'workerNegotiationRound'
+    ).textContent='Loading...';
+
+    document.getElementById(
+      'workerNegotiationStatus'
+    ).textContent='';
+
+    document.getElementById(
+      'workerNegotiationCategory'
+    ).textContent='Service Request';
+
+    modal.classList.add('on');
+  }
+
+  if(btn) btn.disabled=true;
+  try{
+    const {data:quote,error:quoteError}=await sb
+      .from('quotes')
+      .select('*')
+      .eq('id',quoteId)
+      .eq('worker_id',W.id)
+      .single();
+    if(quoteError) throw quoteError;
+    const {data:events,error:historyError}=await sb
+      .from('quote_negotiation_history')
+      .select(
+        'id,sender_role,action,amount,round,created_at'
+      )
+      .eq('quote_id',quoteId)
+      .order('id',{ascending:true});
+    if(historyError) throw historyError;
+    if(
+      loadVersion!==_workerNegotiationLoadVersion ||
+      activeWorkerQuoteId!==quoteId ||
+      !modal.classList.contains('on')
+    ) return;
+
+    workerQuotes=workerQuotes.map(
+      q=>q.id===quoteId ? quote : q
+    );
+
+    const request=quotationRequests.find(
+      r=>r.id===quote.request_id
+    );
+
+    const statusLabels={
+      quoted:'Awaiting customer response',
+      countered:'Awaiting your response',
+      agreed:'Price agreed — Awaiting checkout',
+      accepted:'Booking confirmed',
+      declined:'Negotiation declined',
+      withdrawn:'Quotation withdrawn'
+    };
+
+    document.getElementById(
+      'workerNegotiationCategory'
+    ).textContent=
+      (request?.category || W.skill || 'Service Request')+
+      (request?.is_emergency
+        ? ' · Emergency request'
+        : '');
+
+    document.getElementById(
+      'workerNegotiationAmount'
+    ).textContent='₹'+Number(quote.amount);
+
+    document.getElementById(
+      'workerNegotiationOffer'
+    ).textContent=
+      quote.customer_offer!=null
+        ? '₹'+Number(quote.customer_offer)
+        : '—';
+
+    document.getElementById(
+      'workerNegotiationRound'
+    ).textContent=
+      'Round '+Number(quote.round||0)+' / 3';
+
+    document.getElementById(
+      'workerNegotiationStatus'
+    ).textContent=
+      statusLabels[quote.status] || quote.status;
+
+    if(liveRefresh && _workerNegotiationSubmitting){
+      scheduleWorkerQuotationRefresh();
+      return;
+    }
+
+    const previousInput=liveRefresh
+      ? document.getElementById('workerRevisedAmount')
+      : null;
+
+    const previousDraft=previousInput?.value ?? null;
+    const previousMinimum=previousInput?.min ?? null;
+    const previousMaximum=previousInput?.max ?? null;
+    renderWorkerNegotiationHistory(events||[]);
+    renderWorkerNegotiationActions(quote);
+    if(liveRefresh && previousDraft!==null){
+      const input=document.getElementById(
+        'workerRevisedAmount'
+      );
+
+      if(
+        input &&
+        quote.status==='countered' &&
+        input.min===previousMinimum &&
+        input.max===previousMaximum
+      ){
+        input.value=previousDraft;
+      }
+    }
+  }catch(err){
+    console.error(
+      '[QuickFix] Worker negotiation:',
+      err
+    );
+
+    if(
+      loadVersion!==_workerNegotiationLoadVersion ||
+      activeWorkerQuoteId!==quoteId ||
+      !modal.classList.contains('on')
+    ) return;
+
+    history.innerHTML=`
+      <p class="negotiation-error">
+        ${escHtml(
+          err.message ||
+          'Unable to load negotiation history.'
+        )}
+      </p>
+    `;
+  }finally{
+    if(btn) btn.disabled=false;
+  }
+}
+
+let _workerNegotiationSubmitting=false;
+
+async function withdrawWorkerQuotation(quoteId,btn){
+  if(
+    _workerNegotiationSubmitting ||
+    _quotationSubmitting
+  ) return;
+
+  if(!W?.id) return;
+  const quote=workerQuotes.find(
+    q=>q.id===quoteId
+  );
+
+  if(
+    !quote ||
+    !['quoted','countered','agreed'].includes(quote.status)
+  ){
+    showToast('⚠️ This quotation is no longer active.');
+    return;
+  }
+
+  if(
+    quote.status==='countered' &&
+    Number(quote.round)>=3
+  ){
+    showToast(
+      '⚠️ Final round. Please accept or decline the customer offer.'
+    );
+
+    return;
+  }
+
+  _workerNegotiationSubmitting=true;
+  if(btn) btn.disabled=true;
+  try{
+    const confirmed=await showConfirm(
+      'Withdraw your quotation? The customer will no longer be able to confirm a booking using this quotation.',
+      {
+        title:'Withdraw Quotation',
+        okText:'Withdraw'
+      }
+    );
+
+    if(!confirmed) return;
+    const {data:result,error}=await sb.rpc(
+      'withdraw_quote',
+      {
+        p_quote_id:quoteId
+      }
+    );
+
+    if(error) throw error;
+    if(!result?.success){
+      throw new Error(
+        result?.error ||
+        'Unable to withdraw quotation.'
+      );
+    }
+
+    ++_workerNegotiationLoadVersion;
+    workerQuotes=workerQuotes.map(q=>
+      q.id===quoteId
+        ? {...q,status:'withdrawn'}
+        : q
+    );
+
+    showToast('✅ Quotation withdrawn successfully.');
+    renderQuotationRequests();
+    await loadQuotationRequests();
+    const modal=document.getElementById(
+      'workerNegotiationModal'
+    );
+
+    if(
+      activeWorkerQuoteId===quoteId &&
+      modal?.classList.contains('on')
+    ){
+      await openWorkerNegotiation(
+        quoteId,
+        null
+      );
+    }
+  }catch(err){
+    console.error(
+      '[QuickFix] Withdraw quotation:',
+      err
+    );
+
+    showToast(
+      '⚠️ '+(
+        err.message ||
+        'Unable to withdraw quotation.'
+      )
+    );
+  }finally{
+    _workerNegotiationSubmitting=false;
+    if(btn) btn.disabled=false;
+    scheduleWorkerQuotationRefresh();
+  }
+}
+
+function renderWorkerNegotiationActions(quote){
+  const actions=document.getElementById(
+    'workerNegotiationActions'
+  );
+
+  if(!actions) return;
+  const withdrawButton=`
+    <button
+      type="button"
+      class="mbtn-secondary negotiation-withdraw-btn"
+      onclick="withdrawWorkerQuotation(
+        ${escHtml(JSON.stringify(quote.id))},
+        this
+      )">
+      ✕ Withdraw Quotation
+    </button>`;
+
+  if(quote.status==='quoted'){
+    actions.innerHTML=`
+
+      <div class="negotiation-waiting">
+
+        <strong>
+          ⏳ Waiting for customer's response
+        </strong>
+
+        <p>
+          Your current quotation:
+          ₹${Number(quote.amount)}
+        </p>
+
+      </div>
+
+      ${withdrawButton}
+
+    `;
+
+    return;
+  }
+
+  if(quote.status==='agreed'){
+    actions.innerHTML=`
+
+      <div class="negotiation-agreed">
+
+        <strong>
+          ✓ Price Agreed
+        </strong>
+
+        <p>
+          Agreed base price:
+          ₹${Number(quote.agreed_amount)}
+        </p>
+
+        <p>
+          Waiting for customer checkout.
+        </p>
+
+      </div>
+
+      ${withdrawButton}
+
+    `;
+
+    return;
+  }
+
+  if(quote.status!=='countered'){
+    actions.innerHTML=`
+
+      <p class="negotiation-closed">
+        This negotiation is no longer active.
+      </p>
+
+    `;
+
+    return;
+  }
+
+  const quoteId=escHtml(
+    JSON.stringify(quote.id)
+  );
+
+  const customerOffer=Number(
+    quote.customer_offer
+  );
+
+  const currentAmount=Number(
+    quote.amount
+  );
+
+  const round=Number(
+    quote.round||0
+  );
+
+  const minAmount=customerOffer+1;
+  const maxAmount=currentAmount-1;
+  const canRevise=
+    round<3 &&
+    minAmount<=maxAmount;
+  actions.innerHTML=`
+
+    <div class="worker-negotiation-response">
+
+      ${round>=3 ? `
+
+        <div class="negotiation-limit">
+
+          <strong>
+            Final Round — Decision Required
+          </strong>
+
+          <p>
+            All three negotiation rounds are complete.
+            Accept or decline the customer's final offer.
+          </p>
+
+        </div>
+
+      ` : ''}
+
+      <button
+        type="button"
+        class="mbtn-primary negotiation-accept-btn"
+        onclick="submitWorkerNegotiationResponse(
+          ${quoteId},
+          'accept',
+          ${customerOffer},
+          this
+        )">
+
+        ✓ Accept ₹${customerOffer}
+
+      </button>
+
+      ${canRevise ? `
+
+        <form
+          class="negotiation-counter-form"
+          onsubmit="submitWorkerNegotiationResponse(
+            ${quoteId},
+            'requote',
+            ${customerOffer},
+            this
+          );return false;">
+
+          <label for="workerRevisedAmount">
+
+            Your revised quotation (₹)
+
+          </label>
+
+          <input
+            type="number"
+            id="workerRevisedAmount"
+            class="negotiation-counter-input"
+            min="${minAmount}"
+            max="${maxAmount}"
+            step="1"
+            placeholder="Enter revised price"
+            required
+          />
+
+          <p class="negotiation-amount-hint">
+
+            Allowed amount:
+            ₹${minAmount}–₹${maxAmount}
+
+          </p>
+
+          <button
+            type="submit"
+            class="mbtn-primary negotiation-send-btn">
+
+            💬 Send Revised Quotation
+
+          </button>
+
+        </form>
+
+      ` : ''}
+
+      <button
+        type="button"
+        class="mbtn-secondary negotiation-decline-btn"
+        onclick="submitWorkerNegotiationResponse(
+          ${quoteId},
+          'decline',
+          ${customerOffer},
+          this
+        )">
+
+        ✕ Decline Offer
+
+      </button>
+
+      ${round<3 ? withdrawButton : ''}
+
+    </div>
+
+  `;
+}
+
+async function submitWorkerNegotiationResponse(
+  quoteId,
+  action,
+  expectedOffer,
+  source
+){
+  if(
+    _workerNegotiationSubmitting ||
+    _quotationSubmitting
+  ) return;
+
+  if(activeWorkerQuoteId!==quoteId) return;
+  if(!W?.id) return;
+  if(!['accept','decline','requote'].includes(action)){
+    return;
+  }
+
+  const quote=workerQuotes.find(
+    q=>q.id===quoteId
+  );
+
+  if(!quote || quote.status!=='countered'){
+    showToast(
+      '⚠️ This negotiation is no longer awaiting your response.'
+    );
+
+    return;
+  }
+
+  if(
+    Number(quote.customer_offer)!==expectedOffer
+  ){
+    showToast(
+      '⚠️ Customer offer has changed. Please review the latest offer.'
+    );
+
+    await openWorkerNegotiation(
+      quoteId,
+      null
+    );
+
+    return;
+  }
+
+  let newAmount=null;
+  if(action==='requote'){
+    if(Number(quote.round)>=3){
+      showToast(
+        '⚠️ Final round. Please accept or decline.'
+      );
+
+      return;
+    }
+
+    const input=source.querySelector(
+      '#workerRevisedAmount'
+    );
+
+    newAmount=Number(input?.value);
+    if(
+      !Number.isInteger(newAmount) ||
+      newAmount<=expectedOffer ||
+      newAmount>=Number(quote.amount)
+    ){
+      showToast(
+        '⚠️ Enter an amount between ₹'+
+        (expectedOffer+1)+
+        ' and ₹'+
+        (Number(quote.amount)-1)+'.'
+      );
+
+      return;
+    }
+  }
+
+  _workerNegotiationSubmitting=true;
+  const actions=document.getElementById(
+    'workerNegotiationActions'
+  );
+
+  const controls=actions
+    ? Array.from(
+        actions.querySelectorAll('button,input')
+      )
+    : [];
+
+  controls.forEach(
+    control=>control.disabled=true
+  );
+
+  try{
+    const {data:result,error}=await sb.rpc(
+      'worker_respond_quote',
+      {
+        p_quote_id:quoteId,
+        p_action:action,
+        p_expected_offer:expectedOffer,
+        p_new_amount:newAmount
+      }
+    );
+
+    if(error) throw error;
+    if(!result?.success){
+      throw new Error(
+        result?.error ||
+        'Unable to submit negotiation response.'
+      );
+    }
+
+    workerQuotes=workerQuotes.map(
+      q=>q.id===quoteId
+        ? {
+            ...q,
+            amount:result.amount,
+            customer_offer:result.customer_offer,
+            agreed_amount:result.agreed_amount,
+            status:result.status,
+            round:result.round,
+            updated_at:result.updated_at
+          }
+        : q
+    );
+
+    if(action==='accept'){
+      showToast(
+        '✅ Offer accepted! Awaiting customer checkout.'
+      );
+    }else if(action==='decline'){
+      showToast(
+        '✅ Negotiation declined.'
+      );
+    }else{
+      showToast(
+        '✅ Revised quotation sent successfully!'
+      );
+    }
+
+    const modal=document.getElementById(
+      'workerNegotiationModal'
+    );
+
+    if(
+      activeWorkerQuoteId===quoteId &&
+      modal?.classList.contains('on')
+    ){
+      await openWorkerNegotiation(
+        quoteId,
+        null
+      );
+    }
+
+    await loadQuotationRequests();
+  }catch(err){
+    console.error(
+      '[QuickFix] Worker negotiation response:',
+      err
+    );
+
+    showToast(
+      '⚠️ '+(
+        err.message ||
+        'Unable to submit response.'
+      )
+    );
+  }finally{
+    _workerNegotiationSubmitting=false;
+    controls.forEach(
+      control=>control.disabled=false
+    );
+  }
+}
+
+function renderWorkerNegotiationHistory(events){
+  const history=document.getElementById(
+    'workerNegotiationHistory'
+  );
+
+  if(!history) return;
+  if(!events.length){
+    history.innerHTML=`
+      <p class="negotiation-empty">
+        No negotiation history available.
+      </p>
+    `;
+
+    return;
+  }
+
+  const actionLabels={
+    initial_quote:'Initial quotation',
+    updated_quote:'Updated quotation',
+    counter_offer:'Counter offer',
+    revised_quote:'Revised quotation',
+    offer_accepted:'Offer accepted',
+    offer_declined:'Offer declined',
+    quote_withdrawn:'Quotation withdrawn',
+    request_cancelled:'Request cancelled',
+    booking_confirmed:'Booking confirmed'
+  };
+
+  history.innerHTML=`
+
+    <div class="negotiation-start">
+      Negotiation started
+    </div>
+
+    ${events.map(event=>{
+      const role=
+        event.sender_role==='worker'
+          ? 'worker'
+          : event.sender_role==='customer'
+            ? 'customer'
+            : 'system';
+
+      const sender=
+        role==='worker'
+          ? 'You'
+          : role==='customer'
+            ? 'Customer'
+            : 'QuickFix';
+
+      const action=
+        actionLabels[event.action] ||
+        event.action;
+
+      const timestamp=new Date(
+        event.created_at
+      ).toLocaleString('en-IN',{
+        timeZone:'Asia/Kolkata',
+        day:'numeric',
+        month:'short',
+        hour:'2-digit',
+        minute:'2-digit',
+        hour12:true
+      });
+
+      return `
+
+        <div class="negotiation-message negotiation-message-${role}">
+
+          <div class="negotiation-bubble">
+
+            <strong class="negotiation-sender">
+              ${escHtml(sender)}
+            </strong>
+
+            <p class="negotiation-message-action">
+              ${escHtml(action)}
+            </p>
+
+            ${event.amount!=null ? `
+
+              <strong class="negotiation-message-amount">
+                ₹${Number(event.amount)}
+              </strong>
+
+            ` : ''}
+
+            <div class="negotiation-message-round">
+              Round ${Number(event.round||0)} / 3
+            </div>
+
+            <div class="negotiation-message-time">
+              ${escHtml(timestamp)}
+            </div>
+
+          </div>
+
+        </div>
+
+      `;
+    }).join('')}
+
+  `;
+
+  history.scrollTop=history.scrollHeight;
+}
+
 let _dismissedJobIds=new Set();
 let curTab='pending';
 let pendAcceptId=null;
@@ -44,7 +1450,6 @@ async function loadStats(){
   const s=Array.isArray(data)?data[0]:data;
   if(!s) return;
   Stats={...s, has5Star: bookings.some(b=>b.status===CONSTANTS.BOOKING_STATUS.COMPLETED&&Number(b.review_rating)===5)};
-
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -80,9 +1485,7 @@ const ACHIEVEMENTS = [
   {id:'wsc-95',   category:'Professional Score', icon:'💎', name:'Platinum Professional',     desc:'Professional score ≥ 95.',               gate:30,  test:s=>s.worker_score>=95,      progress:s=>[s.worker_score,95]},
 ];
 function achievementUnlocked(a,stats){ return stats.completed_jobs>=a.gate && a.test(stats); }
-
 let UnlockedAchievements=[]; /* rows from worker_achievements — the persisted source of truth for "unlocked" */
-
 const ACHIEVEMENT_POPUP_DELAY_MS=3000; /* worker sees the OTP-verified confirmation first, then the unlock popup a few seconds later — not both at once */
 
 async function checkAndUnlockAchievements(){
@@ -166,93 +1569,88 @@ function showAchievementUnlockPopup(row){
      the fetch two lines above already got this exact row. */
   await loadBookings(true);
 
-switchTab(
-  'pending',
-  document.querySelector('.tab[data-tab="pending"]')
-);
+  switchTab(
+    'pending',
+    document.querySelector('.tab[data-tab="pending"]')
+  );
 
-tickClock();
-setInterval(tickClock,CONSTANTS.CLOCK_TICK_INTERVAL_MS);
+  tickClock();
+  setInterval(tickClock,CONSTANTS.CLOCK_TICK_INTERVAL_MS);
 
-/* One-active-session rule: if this account signed in on another device,
-   the server revokes THIS session. Check every 60 s so the old device
-   finds out quickly instead of waiting for its token to expire. */
-setInterval(async ()=>{
-  try{
-    const {error}=await sb.auth.getUser();
-    if(error && (error.status===401 || error.status===403 || /session/i.test(error.message||''))){
-      try{ await sb.auth.signOut({scope:'local'}); }catch(e){}
-      sessionStorage.removeItem('qf_user');
-      sessionStorage.removeItem('qf_role');
-      sessionStorage.removeItem('qf_bookings_cache');
-      await showAlert('You were signed out because this account signed in on another device.',{title:'Signed out',okText:'Sign in again'});
-      window.location.replace('auth.html');
+  /* One-active-session rule: if this account signed in on another device,
+     the server revokes THIS session. Check every 60 s so the old device
+     finds out quickly instead of waiting for its token to expire. */
+  setInterval(async ()=>{
+    try{
+      const {error}=await sb.auth.getUser();
+      if(error && (error.status===401 || error.status===403 || /session/i.test(error.message||''))){
+        try{ await sb.auth.signOut({scope:'local'}); }catch(e){}
+        sessionStorage.removeItem('qf_user');
+        sessionStorage.removeItem('qf_role');
+        sessionStorage.removeItem('qf_bookings_cache');
+        await showAlert('You were signed out because this account signed in on another device.',{title:'Signed out',okText:'Sign in again'});
+        window.location.replace('auth.html');
+      }
+    }catch(e){ /* network blip: ignore, retry next tick */ }
+  },60000);
+
+  /* ---------- REALTIME BOOKING SYNC ---------- */
+
+  sb.channel('worker-bookings-' + W.id)
+  .on(
+    'postgres_changes',
+    {
+      event: '*',
+      schema: 'public',
+      table: 'bookings',
+      filter: `worker_id=eq.${W.id}`
+    },
+    async () => {
+      await loadBookings();
     }
-  }catch(e){ /* network blip: ignore, retry next tick */ }
-},60000);
+  )
+  .subscribe();
 
-/* ---------- REALTIME BOOKING SYNC ---------- */
+  /* ---------- BAN ENFORCEMENT (real-time) ----------
+     If admin bans this worker while they're actively logged in, this
+     fires the moment the admin's update lands, and forces an immediate
+     logout — the worker is never left able to keep using an active
+     session after being banned. */
+  sb.channel('worker-selfrow-' + W.id)
+  .on(
+    'postgres_changes',
+    {
+      event: 'UPDATE',
+      schema: 'public',
+      table: 'workers',
+      filter: `id=eq.${W.id}`
+    },
+    (payload) => {
+      const newRow = payload.new;
+      if(newRow?.banned_until && new Date(newRow.banned_until) > new Date()){
+        _forceBanLogout(newRow.banned_until);
+      }
+    }
+  )
+  .subscribe();
 
-sb.channel('worker-bookings-' + W.id)
-
-.on(
-  'postgres_changes',
-  {
-    event: '*',
-    schema: 'public',
-    table: 'bookings',
-    filter: `worker_id=eq.${W.id}`
-  },
-  async () => {
-
+  /* ---------- FALLBACK SYNC (same strategy as index.html) ----------
+     postgres_changes only fires on row-level INSERT/UPDATE/DELETE.
+     It does NOT fire on TRUNCATE or certain bulk/dashboard resets, so
+     during dev testing the realtime event can simply never arrive.
+     index.html never has this problem because it re-fetches on a
+     timer regardless of whether an event fired. Mirroring that here
+     as a safety net — does not replace or alter the realtime channel
+     above, which still remains the primary way updates travel. */
+  clearInterval(window._workerBookingPoll);
+  /* Phase 5.6.1: was a hardcoded 5000 — now CONSTANTS.WORKER_BOOKING_POLL_INTERVAL_MS */
+  window._workerBookingPoll = setInterval(async () => {
     await loadBookings();
+  }, CONSTANTS.WORKER_BOOKING_POLL_INTERVAL_MS);
 
-  }
-)
-
-.subscribe();
-
-/* ---------- BAN ENFORCEMENT (real-time) ----------
-   If admin bans this worker while they're actively logged in, this
-   fires the moment the admin's update lands, and forces an immediate
-   logout — the worker is never left able to keep using an active
-   session after being banned. */
-sb.channel('worker-selfrow-' + W.id)
-.on(
-  'postgres_changes',
-  {
-    event: 'UPDATE',
-    schema: 'public',
-    table: 'workers',
-    filter: `id=eq.${W.id}`
-  },
-  (payload) => {
-    const newRow = payload.new;
-    if(newRow?.banned_until && new Date(newRow.banned_until) > new Date()){
-      _forceBanLogout(newRow.banned_until);
-    }
-  }
-)
-.subscribe();
-
-/* ---------- FALLBACK SYNC (same strategy as index.html) ----------
-   postgres_changes only fires on row-level INSERT/UPDATE/DELETE.
-   It does NOT fire on TRUNCATE or certain bulk/dashboard resets, so
-   during dev testing the realtime event can simply never arrive.
-   index.html never has this problem because it re-fetches on a
-   timer regardless of whether an event fired. Mirroring that here
-   as a safety net — does not replace or alter the realtime channel
-   above, which still remains the primary way updates travel. */
-clearInterval(window._workerBookingPoll);
-/* Phase 5.6.1: was a hardcoded 5000 — now CONSTANTS.WORKER_BOOKING_POLL_INTERVAL_MS */
-window._workerBookingPoll = setInterval(async () => {
-  await loadBookings();
-}, CONSTANTS.WORKER_BOOKING_POLL_INTERVAL_MS);
-
-window.addEventListener('focus', () => {
-  loadBookings();
-});
-
+  window.addEventListener('focus', () => {
+    loadBookings();
+  });
 })();
 
 /* ════════════════════════════════════════════════════════════
@@ -267,19 +1665,17 @@ function renderProfile(){
   W.phone ? `📞 ${W.phone}` : '📞 N/A';
   document.getElementById('pcRadius').textContent=(W.radius!=null?`📍 ${W.radius} km radius`:'');
   document.getElementById('pcArea').textContent=W.area?`🏙️ ${W.area}`:'';
-
   const dashboardRating = Stats?.rating != null ? Number(Stats.rating).toFixed(1) : "0.0";
-
-const dashboardTotalJobs =
+  const dashboardTotalJobs =
     bookings.filter(b =>
         ["Accepted","Arrived","Completed","Cancelled"]
         .includes(b.status)
     ).length;
 
-document.getElementById("statRating").textContent =
+  document.getElementById("statRating").textContent =
     dashboardRating;
 
-document.getElementById("statTotalJobs").textContent =
+  document.getElementById("statTotalJobs").textContent =
     dashboardTotalJobs;
 
   document.getElementById('statEarnings').textContent='₹'+Number(Stats?.total_earnings??0).toLocaleString('en-IN');
@@ -302,9 +1698,7 @@ document.getElementById("statTotalJobs").textContent =
   document.getElementById('pCompleted').textContent = completedJobs;
   document.getElementById('pCancelled').textContent = cancelledJobs;
   document.getElementById('pNoShow').textContent = noShows;
-
   renderCancellationWarning(cancelledJobs);
-
   const qualified = acceptedJobs >= CONFIG.RELIABILITY_MIN_ACCEPTED_JOBS;
   const relShown = rel == null ? null : (qualified ? rel : 0);
   const wscShown = qualified ? wsc : 0;
@@ -344,6 +1738,13 @@ function tagScoreCard(id,val){
 async function loadBookings(skipWorkerRefresh=false){
   if(!W||!W.id)return;
 
+  if(W.is_available){
+    startWorkerQuotationRealtime();
+  }else{
+    stopWorkerQuotationRealtime();
+  }
+
+  loadQuotationRequests();
   const {data,error}=await sb.from('bookings')
     .select('*')
     .eq('worker_id',W.id)
@@ -405,49 +1806,44 @@ async function loadBookings(skipWorkerRefresh=false){
    (boot) already fetched this exact row moments ago. Boot's own
    fetch still runs first and still handles the "worker record
    missing -> redirect to auth" case that this refresh does not. */
-if(!skipWorkerRefresh){
-  const {data:workerLive}=await sb
-    .from('workers')
-    .select('*')
-    .eq('id',W.id)
-    .single();
+  if(!skipWorkerRefresh){
+    const {data:workerLive}=await sb
+      .from('workers')
+      .select('*')
+      .eq('id',W.id)
+      .single();
 
-  if(workerLive){
-    /* Fallback ban check — the realtime channel above is the primary
-       path, this poll-driven refresh (already running every interval
-       for other reasons) catches it too in case a realtime event was
-       ever missed. */
-    if(workerLive.banned_until && new Date(workerLive.banned_until) > new Date()){
-      await _forceBanLogout(workerLive.banned_until);
-      return;
+    if(workerLive){
+      /* Fallback ban check — the realtime channel above is the primary
+         path, this poll-driven refresh (already running every interval
+         for other reasons) catches it too in case a realtime event was
+         ever missed. */
+      if(workerLive.banned_until && new Date(workerLive.banned_until) > new Date()){
+        await _forceBanLogout(workerLive.banned_until);
+        return;
+      }
+
+      W = {...W,...workerLive};
+      sessionStorage.setItem(
+        'qf_user',
+        JSON.stringify(W)
+      );
     }
-
-    W = {...W,...workerLive};
-
-    sessionStorage.setItem(
-      'qf_user',
-      JSON.stringify(W)
-    );
   }
-}
 
-await loadStats();
-await checkAndUnlockAchievements();
-
-updateTabCounts();
-
-renderJobs();
-
-renderProfile();
-renderWorkerRank();
-renderReliabilityPill();
-renderEarnings();
-renderAcceptanceRate();
-renderTimeline();
+  await loadStats();
+  await checkAndUnlockAchievements();
+  updateTabCounts();
+  renderJobs();
+  renderProfile();
+  renderWorkerRank();
+  renderReliabilityPill();
+  renderEarnings();
+  renderAcceptanceRate();
+  renderTimeline();
 }
 
 function bookingsByTab(tab){
-
   if(tab==='pending'){
     /* Phase 6.6: Pending = broadcast jobs not yet claimed by anyone,
        sourced from availableJobs (get_available_jobs RPC). An
@@ -477,7 +1873,6 @@ function bookingsByTab(tab){
   if(tab==='completed'){
     return bookings.filter(b=>
       b.status===CONSTANTS.BOOKING_STATUS.COMPLETED
-
     );
   }
 
@@ -598,7 +1993,6 @@ function renderJobCard(b){
         <button class="jbtn jbtn-reject" onclick="promptReject(${escHtml(JSON.stringify(b.id))})">✖ Reject</button>
       </div>`;
   } else if(b.status===CONSTANTS.BOOKING_STATUS.ACCEPTED){
-
     actions=`
       <div class="job-acts">
         <button class="jbtn jbtn-arrive" onclick="markArrived(${escHtml(JSON.stringify(b.id))})">📍 Mark Arrived</button>
@@ -606,7 +2000,6 @@ function renderJobCard(b){
         <button class="jbtn jbtn-reject" onclick="promptCancelAccepted(${escHtml(JSON.stringify(b.id))})">✖ Cancel Booking</button>
       </div>`;
   } else if(b.status===CONSTANTS.BOOKING_STATUS.ARRIVED){
-
     /* Arrival OTP already verified (arrival_otp is null in DB at this point).
        Only Completion OTP remains. */
     actions=`
@@ -982,6 +2375,14 @@ async function toggleAvailability(){
   W.is_available=checked;
   sessionStorage.setItem('qf_user',JSON.stringify(W));
   renderProfile();
+
+  if(checked){
+    startWorkerQuotationRealtime();
+  }else{
+    stopWorkerQuotationRealtime();
+  }
+
+  await loadQuotationRequests();
   showToast(checked?'🟢 You are now Online':'⚪ You are now Offline');
 }
 
@@ -995,8 +2396,15 @@ async function setWorkerAvailability(online){
   sessionStorage.setItem('qf_user',JSON.stringify(W));
   document.getElementById('availToggle').checked=online;
   renderProfile(); /* renderProfile reads W.is_available and syncs toggle, badge, offline banner */
-}
 
+  if(online){
+    startWorkerQuotationRealtime();
+  }else{
+    stopWorkerQuotationRealtime();
+  }
+
+  await loadQuotationRequests();
+}
 
 async function toggleEmergency(){
   const checked=document.getElementById('emergToggle').checked;
@@ -1076,6 +2484,8 @@ function tickClock(){
 /* showToast now comes from js/common/toast.js, loaded before this file. */
 
 async function logout(){
+  stopWorkerQuotationRealtime();
+
   await sb.auth.signOut();
   sessionStorage.removeItem('qf_user');
   sessionStorage.removeItem('qf_role');
@@ -1159,10 +2569,8 @@ function renderEarnings(){
    acceptance_rate = accepted / (accepted + rejected_total)
    ════════════════════════════════════════════════════════════ */
 function renderAcceptanceRate(){
-
   const accepted = bookings.filter(b =>
     [CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.ARRIVED,CONSTANTS.BOOKING_STATUS.COMPLETED].includes(b.status)
-
   ).length;
 
   const rejected = bookings.filter(b =>
@@ -1170,7 +2578,6 @@ function renderAcceptanceRate(){
   ).length;
 
   const total = accepted + rejected;
-
   const rate =
     total > 0
       ? Math.round((accepted / total) * 100)
@@ -1310,7 +2717,6 @@ renderProfile=function(){
 let _gpsWatchId   = null;   /* navigator.geolocation watch handle */
 let _gpsActive    = false;  /* whether the watcher is currently running */
 let _gpsRetryTimer = null;  /* retry timer for transient GPS failures */
-
 const GPS_ACTIVE_STATUSES = [CONSTANTS.BOOKING_STATUS.ACCEPTED, CONSTANTS.BOOKING_STATUS.WORKER_ON_WAY, CONSTANTS.BOOKING_STATUS.ARRIVED];
 
 function _getActiveBookingIds(){
@@ -1486,9 +2892,7 @@ async function _drawOrUpdateRouteW(bkId, workerPt, customerPt){
   const throttled = st.lastRouteFetch && (now - st.lastRouteFetch < 8000);
   /* Requirement 8: same "worker didn't move" skip as index.html. */
   const unmoved = st.lastWorkerPt && _metersBetweenW(st.lastWorkerPt, workerPt) < 10;
-
   let latlngs = null;
-
   if(!throttled && !unmoved){
     st.lastRouteFetch = now;
     st.lastWorkerPt = workerPt;
@@ -1578,9 +2982,7 @@ async function _buildCustomerTrackMap(b){
   const slot  = document.getElementById('trkc-slot-'+b.id);
   const msgEl = document.getElementById('trkc-eta-'+b.id);
   if(!slot) return;
-
   const customer = await _resolveCustomerLatLngW(b);
-
   if(wLat == null || wLng == null || isNaN(wLat) || isNaN(wLng)){
     if(msgEl) msgEl.textContent = 'Waiting for your location...';
     return;
@@ -1840,11 +3242,8 @@ function calFormatDateLabel(key){
 function renderCalendarBookingList(key){
   const listEl=document.getElementById('calBookingList');
   if(!key){ listEl.innerHTML=''; return; }
-
   document.getElementById('calListTitle').textContent=`Bookings for ${calFormatDateLabel(key)}`;
-
   const dayBookings=(bookings||[]).filter(b=> b.date && String(b.date).split('T')[0]===key);
-
   if(!dayBookings.length){
     listEl.innerHTML=`<div class="cal-empty-list">No bookings for this date.</div>`;
     return;
