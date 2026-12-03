@@ -66,7 +66,7 @@
     <div class="hero">
       <div class="hbadge"><div class="dot"></div> 500+ Verified Professionals</div>
       <h1>Trusted local repair<br/>crew, on demand</h1>
-      <p>Pick a category, describe your issue, and the nearest professional gets assigned in minutes.</p>
+      <p>Pick a category, describe your issue, receive quotations from nearby professionals, and choose the best offer for you.</p>
       <div class="hsrch">
         <input type="text" id="homeSearch" placeholder="Search for services…" onkeydown="if(event.key==='Enter')doSearch()"/>
         <button onclick="doSearch()"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>Search</button>
@@ -202,13 +202,25 @@
 <div class="page" id="page-booking">
   <div class="wrap">
     <div class="bc"><a href="#" onclick="goPage('services');return false;">Services</a> / <a href="#" onclick="goBack();return false;" id="bkBread">Professional</a> / <span>Book</span></div>
-    <div class="pghdr"><h2>Book a Service</h2><p>Fill details → Pay → Nearest professional gets the job automatically.</p></div>
+    <div class="pghdr"><h2>Request a Service</h2><p>Describe your problem → Receive quotations → Compare and negotiate → Confirm your booking.</p></div>
     <div id="bkNotice"></div>
     <div class="bklayout">
       <div class="csec">
         <div class="cst">📋 Booking Details</div>
         <div id="bkWorkerInfo" style="margin-bottom:1.1rem"></div>
-        <div class="fg"><label class="flabel">Select Service</label><select class="fselect" id="bkSvc" onchange="updatePrice()"></select></div>
+        <div class="fg">
+  <label class="flabel">Service Category</label>
+  <input
+    type="text"
+    class="finput"
+    id="bkCategory"
+    readonly
+  />
+  <select id="bkSvc" style="display:none"></select>
+  <div style="font-size:.74rem;color:var(--text3);margin-top:.35rem">
+    Professionals will provide quotations based on your problem description.
+  </div>
+</div>
         <div class="fg" id="bkQtyGrp" style="display:none"><label class="flabel">Quantity</label><select class="fselect" id="bkQty" onchange="updatePrice()"></select></div>
         <div class="fg" id="bkSizeGrp" style="display:none"><label class="flabel">Job size <span style="font-weight:400;color:var(--text3)">(pick what matches your problem)</span></label><select class="fselect" id="bkSize" onchange="updatePrice()"><option value="small">Small</option><option value="standard" selected>Standard</option><option value="large">Large</option></select><div id="bkSizeHelp" class="sz-help"></div></div>
         <div class="bk-date-time-row" style="display:grid;grid-template-columns:1fr 1fr;gap:.95rem">
@@ -217,7 +229,22 @@
         </div>
         <div class="fg"><label class="flabel">Your Address</label><input type="text" class="finput" id="bkAddr" placeholder="Enter your full address…"/><div id="bkAddrAreaWarn" style="font-size:.74rem;color:var(--danger);margin-top:.35rem"></div></div>
         <div class="fg"><label class="flabel">Service Area</label><select class="fselect" id="bkArea" onchange="onAreaChange()"><option value="">Select your area…</option></select><div id="bkAreaNote" style="font-size:.74rem;color:var(--text3);margin-top:.35rem"></div></div>
-        <div class="fg"><label class="flabel">Notes (Optional)</label><textarea class="finput" id="bkNotes" rows="3" placeholder="Describe the issue…" style="resize:vertical"></textarea></div>
+        <div class="fg">
+  <label class="flabel" for="bkNotes">Describe Your Problem *</label>
+  <textarea
+    class="finput"
+    id="bkNotes"
+    rows="4"
+    minlength="5"
+    maxlength="1000"
+    required
+    placeholder="Example: My ceiling fan runs at full speed, but the airflow is very low."
+    style="resize:vertical"
+  ></textarea>
+  <div style="font-size:.74rem;color:var(--text3);margin-top:.35rem">
+    Describe the issue in your own language. Your description will be translated into the professional's preferred language.
+  </div>
+</div>
         <div class="fg">
           <label class="flabel">🔁 Repeat this booking</label>
           <select class="fselect" id="bkRecurrence">
@@ -229,7 +256,7 @@
         <div class="fg" id="bkRedeemGrp"><label class="flabel">🪙 Redeem QuickCoins</label><select class="fselect" id="bkRedeem" onchange="updatePrice()"><option value="0">Don't redeem coins</option></select></div>      </div>
       <div>
         <div class="pricebox">
-          <div class="cst" style="border-bottom:1px solid var(--border);padding-bottom:.7rem;margin-bottom:.7rem">💳 Price Summary</div>
+          <div class="cst" style="border-bottom:1px solid var(--border);padding-bottom:.7rem;margin-bottom:.7rem">📋 Request Summary</div>
           <div class="prow"><span class="lb">Service</span><span class="vl" id="pSvc">—</span></div>
           <div class="prow"><span class="lb">Service Price</span><span class="vl" id="pBase">—</span></div>
           <div class="prow"><span class="lb">Handling Fee<span class="tip" data-tip="Covers platform support &amp; booking assistance"> ℹ️</span></span><span class="vl" id="pFee">—</span></div>
@@ -237,8 +264,8 @@
           <div class="prow" id="pPayMethodRow" style="display:none"><span class="lb">Payment Method</span><span class="vl" id="pPayMethod">—</span></div>
           <hr class="pdiv"/>
           <div class="prow ptotal"><span class="lb">Total</span><span class="vl" id="pTotal">—</span></div>
-          <div style="margin-top:1.1rem"><button class="btn bp bfull blg" id="bkBtn" onclick="initiateBooking()">📡 Book &amp; Pay</button></div>
-          <p style="font-size:.7rem;color:var(--text3);text-align:center;margin-top:.65rem">Nearest available professional gets the job</p>
+          <div style="margin-top:1.1rem"><button class="btn bp bfull blg" id="bkBtn" onclick="initiateBooking()">📡 Request Quotations</button></div>
+<p style="font-size:.7rem;color:var(--text3);text-align:center;margin-top:.65rem">No upfront payment. Compare quotations, negotiate and confirm your preferred professional.</p>
         </div>
       </div>
     </div>
@@ -252,6 +279,33 @@
       <div><h2>My Bookings</h2><p>All bookings shown — including cancelled ones.</p></div>
       <button class="btn bd" style="font-size:.78rem;padding:7px 14px;flex-shrink:0" onclick="clearHistory()">🗑 Clear History</button>
     </div>
+    <!-- SERVICE REQUESTS AND QUOTATIONS -->
+    <section id="customerRequestsSection" style="margin-bottom:1.5rem">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:1rem">
+        <div>
+          <h3>📩 My Service Requests</h3>
+          <p style="font-size:.8rem;color:var(--text2)">
+            View and compare quotations from professionals.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="btn bp"
+          onclick="loadCustomerRequests()">
+          ↻ Refresh
+        </button>
+      </div>
+
+      <div id="customerRequestList">
+        <div class="empty">
+          <h3>Loading requests…</h3>
+        </div>
+      </div>
+    </section>
+
+    <h3 style="margin-bottom:1rem">Confirmed Booking History</h3>
+
     <div class="bktabs">
       <button class="tab on" onclick="switchTab('all',this)">All</button>
       <button class="tab" onclick="switchTab('upcoming',this)">Upcoming</button>
@@ -690,8 +744,6 @@
   </div>
 </div>
 
-
-
 <!-- CAMPAIGN POPUP (Phase 2 - Part A). Hardcoded sample, no backend. -->
 <div class="overlay campaign-overlay" id="campaignModal">
   <div class="modal campaign-modal">
@@ -753,6 +805,156 @@
     <div class="gpayok" id="payOk"><div class="goi">✅</div><h3>Payment Successful</h3><p>Activating Pass...</p></div>
 
     <div style="margin-top:.75rem"><button class="btn bo bfull" onclick="closePaymentModal()">Close</button></div>
+  </div>
+</div>
+
+<!-- CUSTOMER QUOTATION NEGOTIATION MODAL -->
+<div class="overlay" id="customerNegotiationModal">
+  <div class="modal"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="negotiationWorkerName"
+       style="
+         width:94%;
+         max-width:520px;
+         max-height:90vh;
+         overflow-y:auto;
+         padding:1.25rem;
+       ">
+
+    <!-- CHAT HEADER -->
+    <div style="
+      display:flex;
+      align-items:center;
+      gap:.75rem;
+      padding-bottom:1rem;
+      border-bottom:1px solid var(--border);
+    ">
+
+      <div style="
+        width:46px;
+        height:46px;
+        border-radius:50%;
+        background:rgba(181,107,32,.12);
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        font-size:1.4rem;
+        flex-shrink:0;
+      ">🔧</div>
+
+      <div style="flex:1;min-width:0">
+        <h2 id="negotiationWorkerName"
+            style="margin:0;font-size:1.05rem">
+          Professional
+        </h2>
+
+        <div id="negotiationWorkerSkill"
+             style="font-size:.78rem;color:var(--text2)">
+          Price negotiation
+        </div>
+      </div>
+
+      <button
+        type="button"
+        aria-label="Close negotiation"
+        onclick="closeModal('customerNegotiationModal')"
+        style="
+          background:transparent;
+          border:0;
+          color:var(--text2);
+          font-size:1.3rem;
+          cursor:pointer;
+          padding:.5rem;
+        ">✕</button>
+
+    </div>
+
+    <!-- CURRENT QUOTATION SUMMARY -->
+    <div style="
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:1rem;
+      background:rgba(181,107,32,.08);
+      border:1px solid rgba(181,107,32,.2);
+      border-radius:12px;
+      padding:1rem;
+      margin-top:1rem;
+    ">
+
+      <div>
+        <div style="font-size:.75rem;color:var(--text2)">
+          Current base price
+        </div>
+
+        <strong id="negotiationCurrentAmount"
+                style="font-size:1.5rem;color:#b56b20">
+          ₹—
+        </strong>
+      </div>
+
+      <div style="text-align:right">
+        <div id="negotiationRound"
+             style="font-size:.78rem;font-weight:700">
+          Round 0 / 3
+        </div>
+
+        <div id="negotiationStatus"
+             style="font-size:.75rem;color:var(--text2)">
+          Loading...
+        </div>
+      </div>
+
+    </div>
+
+    <!-- CHAT HISTORY -->
+    <div id="customerNegotiationHistory"
+         role="log"
+         aria-live="polite"
+         style="
+           display:flex;
+           flex-direction:column;
+           gap:.85rem;
+           min-height:220px;
+           max-height:320px;
+           overflow-y:auto;
+           padding:1rem .25rem;
+           margin-top:.5rem;
+         ">
+
+      <div style="
+        text-align:center;
+        font-size:.8rem;
+        color:var(--text2);
+        padding:2rem 0;
+      ">
+        Loading negotiation history...
+      </div>
+
+    </div>
+
+    <!-- NEGOTIATION ACTIONS -->
+    <div id="customerNegotiationActions"
+         style="
+           border-top:1px solid var(--border);
+           padding-top:1rem;
+         ">
+    </div>
+
+    <!-- INFORMATION -->
+    <div style="
+      font-size:.72rem;
+      color:var(--text2);
+      line-height:1.6;
+      text-align:center;
+      margin-top:1rem;
+    ">
+      🔒 Private negotiation between you and this professional.
+      All offers represent base service prices before applicable
+      emergency charges, platform fees and benefits.
+    </div>
+
   </div>
 </div>
 
