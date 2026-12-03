@@ -689,3 +689,40 @@ footer strong{color:#fff;font-family:'Sora',sans-serif}
 @keyframes actionSuccessCheck{
   to{ stroke-dashoffset:0; }
 }
+
+/* ── Keyboard focus visibility (Phase 17 · Task 2) ── */
+a:focus-visible,button:focus-visible,summary:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.hsrch:focus-within{outline:2px solid var(--brand);outline-offset:2px}
+
+/* ── Quotation route / distance (Phase 17 · Task 2) ── */
+.quotation-distance{font-size:.8rem;color:var(--text2);margin-top:.4rem}
+.quotation-route-details{margin-top:.6rem}
+.quotation-road-distance,.quotation-eta{font-size:.82rem;font-weight:600;color:var(--text);margin-top:.3rem}
+.quotation-route-note{font-size:.72rem;line-height:1.5;color:var(--text3);margin-top:.4rem}
+.quotation-route-btn{padding:.5rem .9rem;font-size:.8rem;background:var(--surface3);color:var(--text);border:1px solid var(--border)}
+.quotation-route-btn:hover:not(:disabled){background:var(--brand-light);border-color:var(--brand-mid)}
+.quotation-route-btn:disabled{opacity:.65;cursor:progress}
+
+/* ── Negotiation status blocks ── */
+.negotiation-waiting,.negotiation-agreed,.negotiation-limit{text-align:left;margin-top:.75rem;padding:.75rem .9rem;background:var(--surface3);border:1px solid var(--border);border-left-width:4px;border-radius:var(--radius-sm);color:var(--text)}
+.negotiation-waiting{border-left-color:var(--amber)}
+.negotiation-agreed{background:var(--teal-light);border-color:var(--teal)}
+.negotiation-limit{background:var(--brand-light);border-color:var(--brand-mid)}
+.negotiation-waiting>strong,.negotiation-agreed>strong{display:block;font-size:.9rem;font-weight:700;color:var(--text)}
+.negotiation-waiting p,.negotiation-agreed p{font-size:.82rem;line-height:1.5;color:var(--text2);margin:.25rem 0 0}
+p.negotiation-limit{font-size:.82rem;line-height:1.5;margin-bottom:0}
+p.negotiation-closed{text-align:center;font-size:.82rem;color:var(--text3);margin-bottom:0}
+.negotiation-loading{text-align:center;font-size:.8rem;color:var(--text2);padding:2rem 0}
+
+/* ── Negotiation actions ── */
+.customer-negotiation-response{display:flex;flex-direction:column;gap:.7rem}
+.customer-negotiation-response .negotiation-limit{margin-top:0}
+.negotiation-counter-form{text-align:left;padding:.85rem;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm)}
+.negotiation-counter-form .fg{margin-bottom:.7rem}
+.negotiation-accept-btn,.negotiation-send-btn,.negotiation-view-btn,.negotiation-decline-btn{justify-content:center;padding:.65rem 1rem;font-size:.85rem;white-space:normal;text-align:center}
+.negotiation-view-btn,.negotiation-decline-btn{margin-top:.6rem}
+.customer-negotiation-response .negotiation-decline-btn{margin-top:0}
+.negotiation-decline-btn{background:transparent;color:var(--danger);border:1.5px solid var(--danger)}
+.negotiation-decline-btn:hover:not(:disabled){background:rgba(184,50,50,.1)}
+#customerNegotiationActions .negotiation-accept-btn,#customerNegotiationActions .negotiation-send-btn,#customerNegotiationActions .negotiation-decline-btn{width:100%}
+.negotiation-accept-btn:disabled,.negotiation-send-btn:disabled,.negotiation-view-btn:disabled,.negotiation-decline-btn:disabled{opacity:.6;cursor:not-allowed;transform:none;box-shadow:none}
