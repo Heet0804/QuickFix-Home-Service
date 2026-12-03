@@ -6,7 +6,6 @@
 -- (e.g. sequences implied by documented `nextval(...)` column defaults).
 -- ============================================================
 
-
 -- ============================================================
 -- PHASE 1: TABLES
 -- Dependency-safe creation order (referenced table before referencing table):
@@ -287,7 +286,6 @@ create table if not exists worker_achievements (
 );
 alter sequence worker_achievements_id_seq owned by worker_achievements.id;
 
-
 -- ============================================================
 -- PHASE 2: CONSTRAINTS
 -- Primary keys -> unique constraints -> foreign keys -> check constraints.
@@ -433,7 +431,6 @@ alter table workers
 -- CHECK constraint reviews_rating_check on reviews.rating
 -- Bounds unavailable in DATABASE.md
 
-
 -- ============================================================
 -- PHASE 3: INDEXES
 -- Only secondary (non-PK, non-unique-constraint) indexes documented in
@@ -444,7 +441,6 @@ alter table workers
 create index if not exists idx_bookings_worker on bookings (worker_id);
 create index if not exists idx_bookings_status on bookings (status);
 create index if not exists idx_worker_achievements_worker on worker_achievements (worker_id);
-
 
 -- ============================================================
 -- PHASE 4: RLS (Row Level Security)
@@ -835,7 +831,6 @@ for select
 to public
 using (true);
 
-
 -- ============================================================
 -- PHASE 5: STORAGE
 -- Buckets and storage.objects policies exactly as documented in
@@ -908,7 +903,6 @@ using (
     or is_admin()
   )
 );
-
 
 -- ============================================================
 -- PHASE 6: FUNCTIONS
@@ -1197,7 +1191,6 @@ GRANT SELECT (id, name, skill, radius, exp, price, bio, lat, lng, is_available,
   ON public.workers TO anon;
 GRANT SELECT ON public.workers TO authenticated;
 
-
 -- ============================================================
 -- PHASE 7: COMMENTS
 -- Captures only the architecture observations DATABASE.md itself documents
@@ -1368,7 +1361,6 @@ for each row execute function handle_review_streak();
 -- table/function/policy — recorded here for completeness):
 --   alter publication supabase_realtime add table reviews, users, workers;
 --   delete from users where email in (select email from admins);
-
 
 -- ============================================================
 -- AUDIT RESULT
