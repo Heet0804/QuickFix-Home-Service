@@ -61,6 +61,12 @@
       </div>
       <div class="fg"><label class="flabel">Email Address *</label><input type="email" class="finput" id="suEmail" placeholder="you@email.com"/></div>
       <div class="fg"><label class="flabel">Phone Number *</label><input type="tel" class="finput" id="suPhone" placeholder="+91 98765 43210"/></div>
+      <div class="fg"><label class="flabel">Your Language *</label>
+        <select class="fselect" id="suLang">
+  <option value="en">English</option>
+  <option value="hinglish">Hinglish (Hindi + English)</option>
+</select>
+      </div>
       <div class="fg"><label class="flabel">Password * <span style="font-size:.68rem;color:var(--text3)">(min 6 characters)</span></label><input type="password" class="finput" id="suPass" placeholder="Create a password"/></div>
       <button class="submit-btn" id="signupUserBtn" onclick="doSignup('user')"><span id="suBtnTxt">Create Account →</span></button>
     </div>
@@ -89,6 +95,12 @@
         </select>
       </div>
       <div class="fg"><label class="flabel">Years of Experience *</label><input type="number" class="finput" id="swExp" placeholder="e.g. 3" min="0"/></div>
+      <div class="fg"><label class="flabel">Language you read best *</label>
+        <select class="fselect" id="swLang">
+  <option value="en">English</option>
+  <option value="hinglish">Hinglish (Hindi + English)</option>
+</select>
+      </div>
       <div class="fg" id="swEmergGrp" style="display:none">
         <label style="display:flex;align-items:center;gap:10px;cursor:pointer;background:#fdfaf7;border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:.7rem .95rem">
           <input type="checkbox" id="swEmerg" style="width:16px;height:16px;flex-shrink:0;accent-color:var(--brand)"/>
