@@ -73,7 +73,7 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
   font-family:'Sora',sans-serif;font-weight:800;font-size:1.4rem;
   color:var(--brand);text-transform:uppercase;
 }
-.pc-info{flex:1;min-width:160px;position:relative;z-index:1}
+.pc-info{flex:1;min-width:min(160px,100%);position:relative;z-index:1;overflow-wrap:anywhere}
 .pc-name{font-size:1.25rem;font-weight:800;color:var(--text);letter-spacing:-.02em;margin-bottom:4px}
 .pc-skill-tag{
   display:inline-flex;align-items:center;gap:4px;
@@ -101,11 +101,11 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
   background:var(--surface2);border:1px solid var(--border2);
   border-radius:var(--radius-sm);padding:.65rem .75rem;
 }
-.pc-stat strong{display:block;font-family:'Sora',sans-serif;font-size:1.15rem;font-weight:800;color:var(--text);letter-spacing:-.02em}
-.pc-stat span{font-size:.67rem;color:var(--text3);font-weight:500}
+.pc-stat strong{display:block;font-family:'Sora',sans-serif;font-size:1.15rem;font-weight:800;color:var(--text);letter-spacing:-.02em;overflow-wrap:anywhere}
+.pc-stat span{font-size:.67rem;color:var(--text3);font-weight:500;overflow-wrap:anywhere}
 
 /* Edit action row */
-.pc-actions{display:flex;gap:.6rem;justify-content:flex-end;margin-top:1rem;padding-top:.875rem;border-top:1px solid var(--border2);position:relative;z-index:1}
+.pc-actions{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:flex-end;margin-top:1rem;padding-top:.875rem;border-top:1px solid var(--border2);position:relative;z-index:1}
 .btn-edit{
   display:inline-flex;align-items:center;gap:5px;
   background:var(--brand);color:#fff;border:none;
@@ -125,8 +125,8 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .btn-cancel:hover{border-color:var(--danger);color:var(--danger)}
 
 /* ── PERFORMANCE GRID (reusing exact dashboard style) ── */
-.perf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.75rem;margin-bottom:1.25rem}
-.perf-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.9rem 1rem;box-shadow:var(--sh0)}
+.perf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:.75rem;margin-bottom:1.25rem}
+.perf-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.9rem 1rem;box-shadow:var(--sh0);min-width:0;overflow-wrap:anywhere}
 .perf-card strong{display:block;font-family:'Sora',sans-serif;font-size:1.3rem;font-weight:800;color:var(--text)}
 .perf-card span{font-size:.7rem;color:var(--text3);font-weight:600}
 .perf-card.good strong{color:var(--teal)}
@@ -138,12 +138,12 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
   background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
   padding:1.25rem 1.35rem;box-shadow:var(--sh0);margin-bottom:1.25rem;
 }
-.sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;padding-bottom:.7rem;border-bottom:1px solid var(--border2)}
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem;padding-bottom:.7rem;border-bottom:1px solid var(--border2);overflow-wrap:anywhere}
 .sec-title{font-size:.92rem;font-weight:700;color:var(--text);display:flex;align-items:center;gap:.5rem}
 
 /* view mode */
-.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
-.irow{background:var(--surface2);border-radius:var(--radius-sm);padding:.65rem .9rem;border:1px solid var(--border2)}
+.info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+.irow{background:var(--surface2);border-radius:var(--radius-sm);padding:.65rem .9rem;border:1px solid var(--border2);min-width:0;overflow-wrap:anywhere}
 .irow.full{grid-column:1/-1}
 .ilbl{font-size:.65rem;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
 .ival{font-size:.875rem;font-weight:600;color:var(--text)}
@@ -152,12 +152,12 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .eform{display:none}
 .eform.on{display:block}
 .vmode.hide{display:none}
-.fg{margin-bottom:.875rem}
+.fg{margin-bottom:.875rem;min-width:0}
 .flabel{display:block;font-size:.75rem;font-weight:600;color:var(--text2);margin-bottom:.35rem}
 .finput{width:100%;border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:.65rem .9rem;font-size:.875rem;color:var(--text);background:var(--surface2);outline:none;transition:var(--tr)}
 .finput:focus{border-color:var(--brand);background:#fff;box-shadow:0 0 0 3px rgba(181,101,29,.08)}
 .finput.err{border-color:var(--danger)!important}
-.frow{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.frow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
 .fhint{font-size:.68rem;color:var(--text3);margin-top:.3rem}
 .fselect{
   width:100%;border:1.5px solid var(--border);border-radius:var(--radius-sm);
@@ -171,8 +171,8 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 /* ── BADGES SECTION ── */
 .badges-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem 1.35rem;box-shadow:var(--sh0);margin-bottom:1.25rem}
 .badges-hdr{font-size:.92rem;font-weight:700;color:var(--text);display:flex;align-items:center;gap:.5rem;margin-bottom:1rem}
-.badges-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.75rem}
-.badge-card{background:var(--surface2);border:1.5px solid var(--border2);border-radius:var(--radius-sm);padding:.85rem .95rem;text-align:center;transition:var(--tr)}
+.badges-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:.75rem}
+.badge-card{background:var(--surface2);border:1.5px solid var(--border2);border-radius:var(--radius-sm);padding:.85rem .95rem;text-align:center;transition:var(--tr);min-width:0;overflow-wrap:anywhere}
 .badge-card.earned{border-color:var(--teal);background:var(--teal-light)}
 .badge-ico{font-size:2rem;display:block;margin-bottom:.35rem;line-height:1}
 .badge-name{font-size:.78rem;font-weight:700;color:var(--text);margin-bottom:.25rem;display:block}
@@ -195,20 +195,20 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .badges-modal-close:hover{color:var(--text)}
 .badge-modal-item{background:var(--surface2);border:1.5px solid var(--teal);border-radius:var(--radius-sm);padding:.9rem;margin-bottom:.5rem;display:flex;align-items:flex-start;gap:.75rem}
 .badge-modal-ico{font-size:2rem;line-height:1;flex-shrink:0}
-.badge-modal-body{flex:1;min-width:0}
+.badge-modal-body{flex:1;min-width:0;overflow-wrap:anywhere}
 .badge-modal-name{font-size:.85rem;font-weight:700;color:var(--text);margin-bottom:2px}
 .badge-modal-desc{font-size:.76rem;color:var(--text2);margin-bottom:.4rem;line-height:1.4}
 .badge-modal-unlock{font-size:.7rem;color:var(--teal);font-weight:600}
 
 /* ── RECENT EARNINGS ── */
 .earn-list{display:flex;flex-direction:column;gap:.5rem}
-.earn-item{display:flex;align-items:center;justify-content:space-between;padding:.65rem .9rem;background:var(--surface2);border-radius:var(--radius-sm);border:1px solid var(--border2);transition:var(--tr)}
+.earn-item{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;padding:.65rem .9rem;background:var(--surface2);border-radius:var(--radius-sm);border:1px solid var(--border2);transition:var(--tr)}
 .earn-item:hover{border-color:var(--brand-mid);background:var(--brand-light)}
-.ei-left{display:flex;align-items:center;gap:.6rem}
+.ei-left{display:flex;align-items:center;gap:.6rem;min-width:0;overflow-wrap:anywhere}
 .ei-ico{font-size:1.05rem;flex-shrink:0}
 .ei-svc{font-size:.82rem;font-weight:600;color:var(--text)}
 .ei-date{font-size:.68rem;color:var(--text3);margin-top:1px}
-.ei-amt{font-family:'Sora',sans-serif;font-size:.92rem;font-weight:800;color:var(--teal)}
+.ei-amt{font-family:'Sora',sans-serif;font-size:.92rem;font-weight:800;color:var(--teal);max-width:100%;overflow-wrap:anywhere}
 
 /* ── TOAST ── */
 .toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--text);color:#fff;padding:.75rem 1.1rem;border-radius:var(--radius-sm);font-size:.845rem;font-weight:500;z-index:600;display:flex;align-items:center;gap:7px;box-shadow:0 6px 24px rgba(0,0,0,.22);transform:translateY(90px);opacity:0;transition:.3s cubic-bezier(.4,0,.2,1);max-width:320px}
@@ -249,25 +249,27 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
   /* Wrap */
   .wrap{padding:1rem .875rem 4.5rem}
 
-  /* Profile card: avatar + name/details stay side-by-side (row, not column) */
-  .pc-stats{gap:.5rem}
-  .pc-stat{padding:.55rem .5rem;min-width:calc(50% - .25rem);flex:unset}
+  /* Profile card: avatar + name/details stay side-by-side where space permits */
+  .profile-card{padding:1.25rem}
+  .pc-top{gap:.875rem}
+  .pc-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+  .pc-stat{padding:.55rem .5rem;min-width:0;flex:unset}
   .pc-actions{justify-content:stretch}
-  .btn-edit,.btn-cancel{flex:1;justify-content:center;min-height:44px}
+  .btn-edit,.btn-cancel{flex:1;justify-content:center;min-height:44px;min-width:0;text-align:center;overflow-wrap:anywhere}
 
   /* Section card */
   .section-card{padding:1rem}
 
   /* Info grid and form */
-  .info-grid,.frow{grid-template-columns:1fr}
+  .info-grid,.frow{grid-template-columns:minmax(0,1fr)}
   .irow.full{grid-column:1}
 
   /* Perf grid */
-  .perf-grid{grid-template-columns:repeat(2,1fr)}
+  .perf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 
   /* Badges */
-  .badges-grid{grid-template-columns:repeat(2,1fr)}
-  .badges-modal{max-width:100%;width:100%;max-height:85vh}
+  .badges-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .badges-modal{max-width:100%;width:100%;max-height:85vh;max-height:85dvh}
 
   /* Touch-friendly inputs */
   .finput,.fselect{min-height:48px;font-size:1rem}
@@ -278,9 +280,14 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 
 @media(max-width:400px){
   .wrap{padding:.875rem .75rem 4rem}
-  .pc-stat{min-width:calc(50% - .2rem)}
+  .profile-card{padding:1rem}
+  .pc-av{width:60px;height:60px}
+  .pc-info{min-width:0}
+  .pc-name{font-size:1.1rem}
   .perf-grid{gap:.5rem}
   .section-card{padding:.875rem}
+  .badges-modal{padding:1rem}
+  .btn-edit,.btn-cancel{padding:.55rem .65rem}
 }
 
 /* ── Keyboard focus visibility (Phase 17 · Task 2) ── */

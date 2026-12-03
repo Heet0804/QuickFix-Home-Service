@@ -172,7 +172,7 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);position:sti
 
 .profhero{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:1.75rem;box-shadow:var(--sh0);margin-bottom:1.25rem;display:flex;gap:1.5rem;align-items:flex-start;flex-wrap:wrap}
 .pav{width:90px;height:90px;border-radius:50%;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:2.5rem;border:3px solid var(--border);flex-shrink:0}
-.pinf{flex:1;min-width:180px}
+.pinf{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
 .pnm{font-size:1rem;font-style:italic;color:var(--text3);margin-bottom:4px}
 .prl{font-size:.9rem;color:var(--brand);font-weight:600;margin-bottom:8px}
 .pstats{display:flex;gap:1.25rem;flex-wrap:wrap;margin-top:.875rem}
@@ -193,8 +193,10 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);position:sti
 .revauth{font-size:.845rem;font-weight:600}
 .revtxt{font-size:.79rem;color:var(--text2);line-height:1.5}
 
-.bklayout{display:grid;grid-template-columns:1fr 320px;gap:1.4rem;align-items:start}
-@media(max-width:900px){.bklayout{grid-template-columns:1fr}}
+.bklayout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:1.4rem;align-items:start}
+.bk-date-time-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.95rem}
+.bk-date-time-row>.fg{min-width:0}
+@media(max-width:900px){.bklayout{grid-template-columns:minmax(0,1fr)}}
 .fg{margin-bottom:1.1rem}
 .flabel{display:block;font-size:.82rem;font-weight:600;color:var(--text2);margin-bottom:.45rem}
 /* Job size: what each size means */
@@ -258,17 +260,18 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);position:sti
 .bkitem{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:1.2rem 1.4rem;display:flex;align-items:flex-start;gap:.95rem;box-shadow:var(--sh0);transition:var(--tr);flex-wrap:wrap}
 .bkitem:hover{box-shadow:var(--sh1);border-color:var(--brand-mid)}
 .bkico{width:44px;height:44px;background:var(--brand-light);border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0}
-.bkdet{flex:1;min-width:200px}
+.bkdet{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
 .bktit{font-size:.9rem;font-weight:700;margin-bottom:2px}
 .bkmeta{font-size:.74rem;color:var(--text2);display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.3rem;margin-bottom:.15rem}
-.bkmeta span{background:var(--surface2);border:1px solid var(--border);border-radius:50px;padding:2px 9px;line-height:1.5;white-space:nowrap}
+.bkmeta span{background:var(--surface2);border:1px solid var(--border);border-radius:50px;padding:2px 9px;line-height:1.5;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .bkmeta span:last-child{background:var(--brand-light);border-color:transparent;color:var(--brand);font-weight:700}
 .bkst{flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
-.bkacts{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;align-items:flex-start}
+.bkacts{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;align-items:flex-start;max-width:100%}
+.bkacts>.btn{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
 .cbox{background:var(--teal-light);border:1.5px solid var(--teal);border-radius:var(--radius-sm);padding:.6rem .95rem;margin-top:.55rem;font-size:.79rem}
 /* keep the professional name whole; the Call button wraps below instead of squeezing it */
 .bkitem .cbox{gap:.5rem .6rem}
-.bkitem .cbox>span{flex:1 1 90px;min-width:90px;overflow-wrap:normal;word-break:normal}
+.bkitem .cbox>span{flex:1 1 90px;min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:normal}
 .bkitem .cbox .btn{margin-left:auto}
 
 /* ── BOOKING TIMELINE ─────────────────────────────────────── */
@@ -307,7 +310,7 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);position:sti
 .tl-ts{font-size:.67rem;color:var(--text3);margin-top:1px}
 .tl-ico{font-size:.65rem;line-height:1}
 .cbox strong{color:#266049}
-.otppair{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.55rem}
+.otppair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin-top:.55rem}
 .otpbox{background:var(--surface2);border:1.5px dashed var(--brand);border-radius:var(--radius-sm);padding:.6rem;text-align:center}
 .otpbox.c2{border-color:var(--teal)}
 .otplbl{font-size:.62rem;color:var(--text2);margin-bottom:2px;line-height:1.3}
@@ -349,7 +352,7 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);position:sti
 .starinput span.lit{color:var(--amber)}
 
 .revtags{display:flex;flex-wrap:wrap;gap:.45rem;justify-content:center;margin-bottom:.95rem}
-.revtag{background:var(--surface2);border:1.5px solid var(--border);border-radius:50px;padding:6px 13px;font-size:.76rem;font-weight:600;color:var(--text2);cursor:pointer;transition:var(--tr);white-space:nowrap}
+.revtag{background:var(--surface2);border:1.5px solid var(--border);border-radius:50px;padding:6px 13px;font-size:.76rem;font-weight:600;color:var(--text2);cursor:pointer;transition:var(--tr);max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
 .revtag:hover{border-color:var(--brand-mid)}
 .revtag.sel.positive{background:var(--teal-light);border-color:var(--teal);color:#266049}
 .revtag.sel.negative{background:#fce8e8;border-color:var(--danger);color:var(--danger)}
@@ -416,9 +419,9 @@ footer strong{color:#fff;font-family:'Sora',sans-serif}
   .igrid{grid-template-columns:repeat(auto-fill,minmax(108px,1fr))}
   .cotps,.otppair{grid-template-columns:1fr}
   .rg{grid-template-columns:1fr}
-  .hhgrid{grid-template-columns:1fr 1fr}
-  /* Worker grid: single column so cards never overflow */
-  .wgrid{grid-template-columns:1fr}
+  .hhgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* Worker grid: single column constrained to available width */
+  .wgrid{grid-template-columns:minmax(0,1fr)}
   /* Touch-friendly inputs and buttons */
   .finput,.fselect{min-height:48px;font-size:1rem}
   .btn.blg{min-height:48px;padding:12px 18px}
@@ -443,9 +446,7 @@ footer strong{color:#fff;font-family:'Sora',sans-serif}
   .wrap{padding:.875rem .75rem 4rem}
   .hero{padding:1.4rem .875rem}
   .hero h1{font-size:1.4rem}
-  /* Date/time inline grid (not class-based, target via booking form context) */
-  .bklayout .fg,
-  .bklayout > .csec > div[style*="grid-template-columns:1fr 1fr"]{
+  .bklayout .fg{
     display:flex;flex-direction:column
   }
   .modal{padding:1.25rem .875rem}
@@ -574,10 +575,10 @@ footer strong{color:#fff;font-family:'Sora',sans-serif}
 .offer-card .campaign-desc{font-size:.8rem;color:var(--text2);margin:-.4rem 0 .8rem}
 .offer-card .campaign-actions{margin-top:auto}
 @media(max-width:900px){
-  .offers-grid{grid-template-columns:repeat(2,1fr)}
+  .offers-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:640px){
-  .offers-grid{grid-template-columns:1fr}
+  .offers-grid{grid-template-columns:minmax(0,1fr)}
 }
 .offers-empty{
   display:none;flex-direction:column;align-items:center;justify-content:center;
@@ -695,6 +696,168 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role="button"]:focus
 .hsrch:focus-within{outline:2px solid var(--brand);outline-offset:2px}
 
 /* ── Quotation route / distance (Phase 17 · Task 2) ── */
+/* Vertical customer quotation cards */
+.quotation-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:stretch;
+  gap:1rem;
+  margin-top:1rem;
+}
+
+.quotation-card{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  padding:1.15rem;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  overflow-wrap:anywhere;
+}
+
+.quotation-card-header{
+  display:flex;
+  flex-direction:column;
+  gap:.35rem;
+  padding-bottom:.85rem;
+  border-bottom:1px solid var(--border);
+}
+
+.quotation-card-label{
+  font-size:.8rem;
+  font-weight:600;
+  color:var(--text2);
+}
+
+.quotation-card-price{
+  font-size:1.75rem;
+  font-weight:800;
+  line-height:1.2;
+  color:var(--brand);
+}
+
+.quotation-card-info{
+  display:flex;
+  flex-direction:column;
+  gap:.55rem;
+  padding:.9rem 0;
+  font-size:.85rem;
+  color:var(--text2);
+}
+
+.quotation-card .quotation-distance{
+  margin-top:0;
+  font-size:inherit;
+}
+
+.quotation-card .quotation-route-details{
+  margin-top:0;
+}
+
+.quotation-card .quotation-route-btn{
+  width:100%;
+  min-height:42px;
+  justify-content:center;
+  text-align:center;
+  white-space:normal;
+  line-height:1.4;
+  background:var(--surface2);
+  color:var(--brand);
+  border:1px solid var(--brand);
+}
+
+.quotation-cost-breakdown{
+  display:flex;
+  flex-direction:column;
+  gap:.55rem;
+  padding:.9rem 0;
+  border-top:1px solid var(--border);
+  font-size:.85rem;
+  line-height:1.5;
+}
+
+.quotation-cost-row{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:.35rem .65rem;
+}
+
+.quotation-cost-row>strong{
+  flex-shrink:0;
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+
+.quotation-cost-total{
+  margin-top:.3rem;
+  padding-top:.75rem;
+  border-top:1px solid var(--border);
+  align-items:center;
+}
+
+.quotation-cost-total>strong:last-child{
+  color:var(--brand);
+  font-size:1.15rem;
+}
+
+.quotation-card-actions{
+  display:flex;
+  flex-direction:column;
+  gap:.55rem;
+  margin-top:auto;
+  padding-top:.65rem;
+}
+
+.quotation-card-actions .btn{
+  width:100%;
+  min-height:44px;
+  justify-content:center;
+  text-align:center;
+  white-space:normal;
+  padding:.7rem .85rem;
+}
+
+.quotation-card-actions .quotation-decline-btn{
+  color:var(--danger);
+  border-color:var(--danger);
+}
+
+.quotation-card-actions .btn:disabled{
+  opacity:.65;
+  cursor:not-allowed;
+}
+
+.quotation-card .negotiation-agreed,
+.quotation-card .negotiation-waiting{
+  margin-top:auto;
+}
+
+.quotation-card .negotiation-agreed .btn,
+.quotation-card .negotiation-waiting .btn{
+  white-space:normal;
+  justify-content:center;
+  text-align:center;
+}
+
+@media(max-width:1024px){
+  .quotation-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+
+@media(max-width:640px){
+  .quotation-grid{
+    grid-template-columns:minmax(0,1fr);
+  }
+
+  .quotation-card{
+    padding:1rem;
+  }
+}
+
 .quotation-distance{font-size:.8rem;color:var(--text2);margin-top:.4rem}
 .quotation-route-details{margin-top:.6rem}
 .quotation-road-distance,.quotation-eta{font-size:.82rem;font-weight:600;color:var(--text);margin-top:.3rem}
@@ -895,3 +1058,381 @@ body img.qf-static-width-height-6{width:64px;height:64px;border-radius:8px;objec
 body div.qf-static-font-size-font-weight-11{font-size:.78rem;font-weight:600;color:var(--teal,#2f9e5c);text-align:center;margin-top:.3rem}
 body div.qf-static-display-gap-7.trk-eta-panel{display:flex;gap:1.5rem;justify-content:center;margin-top:.5rem;font-size:.85rem;color:var(--text2,#666)}
 body button.trk-recenter-btn{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);z-index:1000;display:none;background:#111;color:#fff;border:none;border-radius:20px;padding:.4rem .9rem;font-size:.78rem;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}
+
+/* ── Phase 17 · Task 4.8: Negotiation chat ── */
+
+#customerNegotiationModal .negotiation-chat,
+#workerNegotiationModal .negotiation-chat{
+  width:100%;
+  max-width:540px;
+  max-height:92vh;
+  max-height:92dvh;
+  display:flex;
+  flex-direction:column;
+  gap:.75rem;
+  padding:1.1rem;
+  overflow-y:auto;
+  text-align:left;
+}
+
+.negotiation-chat .negotiation-start{
+  text-align:center;
+  font-size:.72rem;
+  color:var(--text3);
+  padding:.25rem 0 .5rem;
+}
+
+.negotiation-chat .negotiation-message{
+  display:flex;
+  flex-shrink:0;
+  min-width:0;
+}
+
+.negotiation-chat .negotiation-message-own,
+.negotiation-chat .negotiation-message-worker{
+  justify-content:flex-end;
+}
+
+.negotiation-chat .negotiation-message-other,
+.negotiation-chat .negotiation-message-customer{
+  justify-content:flex-start;
+}
+
+.negotiation-chat .negotiation-message-system{
+  justify-content:center;
+}
+
+.negotiation-chat .negotiation-bubble{
+  width:fit-content;
+  max-width:85%;
+  min-width:min(140px,85%);
+  padding:.7rem .9rem;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px 14px 14px 4px;
+  overflow-wrap:anywhere;
+  text-align:left;
+}
+
+.negotiation-chat .negotiation-message-own .negotiation-bubble,
+.negotiation-chat .negotiation-message-worker .negotiation-bubble{
+  background:var(--brand-light);
+  border-color:var(--brand-mid);
+  border-radius:14px 14px 4px 14px;
+}
+
+.negotiation-chat .negotiation-message-system .negotiation-bubble{
+  background:var(--surface2);
+  border-style:dashed;
+  border-radius:12px;
+  text-align:center;
+}
+
+.negotiation-chat .negotiation-bubble.negotiation-latest{
+  border-color:var(--brand);
+  box-shadow:0 0 0 1px var(--brand);
+}
+
+.negotiation-chat .negotiation-bubble.negotiation-success{
+  background:var(--teal-light);
+  border-color:var(--teal);
+}
+
+.negotiation-chat .negotiation-sender{
+  display:block;
+  color:var(--text2);
+  font-size:.72rem;
+  font-weight:700;
+  margin:0 0 .15rem;
+}
+
+.negotiation-chat .negotiation-message-action{
+  color:var(--text2);
+  font-size:.78rem;
+  font-weight:500;
+  line-height:1.4;
+  margin:0 0 .2rem;
+}
+
+.negotiation-chat .negotiation-message-amount{
+  display:block;
+  color:var(--text);
+  font-family:'Sora',sans-serif;
+  font-size:1.25rem;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+  line-height:1.4;
+}
+
+.negotiation-chat .negotiation-latest .negotiation-message-amount{
+  font-size:1.45rem;
+}
+
+.negotiation-chat .negotiation-message-time{
+  color:var(--text3);
+  font-size:.65rem;
+  margin-top:.25rem;
+  text-align:right;
+}
+
+.negotiation-chat .negotiation-empty,
+.negotiation-chat .negotiation-loading{
+  text-align:center;
+  font-size:.8rem;
+  color:var(--text3);
+  margin:auto 0;
+  padding:1rem;
+}
+
+.negotiation-chat .negotiation-counter-form{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:start;
+  gap:.45rem .6rem;
+  padding:0;
+  background:transparent;
+  border:0;
+}
+
+.negotiation-chat .negotiation-counter-form label{
+  grid-column:1/-1;
+  display:block;
+  font-size:.78rem;
+  font-weight:600;
+  color:var(--text2);
+}
+
+.negotiation-chat .negotiation-counter-input{
+  width:100%;
+  min-width:0;
+  min-height:44px;
+  font-size:1rem;
+}
+
+.negotiation-chat .negotiation-send-btn{
+  width:auto;
+  min-height:44px;
+  align-self:start;
+  padding:.65rem .85rem;
+  white-space:nowrap;
+}
+
+.negotiation-chat .negotiation-decision-row{
+  display:grid;
+  grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);
+  gap:.6rem;
+}
+
+.negotiation-chat .negotiation-decision-row button{
+  width:100%;
+  min-width:0;
+  min-height:44px;
+  margin:0;
+  padding:.65rem .5rem;
+  white-space:normal;
+  text-align:center;
+  overflow-wrap:anywhere;
+}
+
+.negotiation-chat .negotiation-accept-btn{
+  background:var(--teal);
+  color:#fff;
+  border:1px solid var(--teal);
+}
+
+.negotiation-chat .negotiation-accept-btn:hover:not(:disabled){
+  filter:brightness(.92);
+}
+
+.negotiation-chat .negotiation-waiting,
+.negotiation-chat .negotiation-limit,
+.negotiation-chat .negotiation-agreed{
+  margin:0;
+  padding:.65rem .8rem;
+}
+
+.negotiation-chat button:focus-visible,
+.negotiation-chat input:focus-visible{
+  outline:2px solid var(--brand);
+  outline-offset:2px;
+}
+
+@media(max-width:480px){
+  #customerNegotiationModal .negotiation-chat,
+  #workerNegotiationModal .negotiation-chat{
+    padding:.85rem;
+    gap:.6rem;
+    border-radius:14px;
+  }
+
+  .negotiation-chat .negotiation-bubble{
+    max-width:90%;
+    padding:.6rem .75rem;
+  }
+
+  .negotiation-chat .negotiation-message-amount{
+    font-size:1.15rem;
+  }
+
+  .negotiation-chat .negotiation-latest .negotiation-message-amount{
+    font-size:1.3rem;
+  }
+
+  .negotiation-chat .negotiation-send-btn{
+    padding:.6rem .7rem;
+    font-size:.78rem;
+  }
+}
+
+/* Customer negotiation chat layout */
+
+#customerNegotiationModal .qf-static-display-align-items-4{
+  flex-shrink:0;
+  padding-bottom:.65rem;
+}
+
+#customerNegotiationModal .qf-static-display-justify-content-2{
+  flex-shrink:0;
+  margin:0;
+  padding:.6rem .8rem;
+  background:var(--surface2);
+  border-color:var(--border);
+}
+
+#negotiationCurrentAmount.qf-static-font-size-color-19{
+  color:var(--brand);
+  font-size:1.25rem;
+}
+
+#customerNegotiationHistory.qf-static-display-flex-direction-2{
+  flex:1 1 280px;
+  min-height:100px;
+  max-height:340px;
+  margin:0;
+  padding:.75rem;
+  gap:.6rem;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:12px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+
+#customerNegotiationHistory .negotiation-start{
+  flex-shrink:0;
+  padding:.15rem 0 .35rem;
+  font-size:.68rem;
+}
+
+#customerNegotiationHistory .negotiation-bubble{
+  width:fit-content;
+  min-width:min(180px,90%);
+  max-width:90%;
+  padding:.55rem .75rem;
+}
+
+#customerNegotiationHistory .negotiation-message-heading{
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:.2rem;
+  line-height:1.4;
+}
+
+#customerNegotiationHistory .negotiation-sender,
+#customerNegotiationHistory .negotiation-message-action{
+  display:inline;
+  margin:0;
+  font-size:.72rem;
+}
+
+#customerNegotiationHistory .negotiation-message-detail{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:.2rem .85rem;
+  margin-top:.2rem;
+}
+
+#customerNegotiationHistory .negotiation-message-amount{
+  font-size:1.2rem;
+  line-height:1.35;
+}
+
+#customerNegotiationHistory
+.negotiation-latest
+.negotiation-message-amount{
+  font-size:1.35rem;
+}
+
+#customerNegotiationHistory .negotiation-message-time{
+  margin:0 0 .1rem auto;
+  font-size:.62rem;
+  white-space:nowrap;
+}
+
+@media(max-width:480px){
+  #customerNegotiationHistory .negotiation-bubble{
+    min-width:min(160px,90%);
+    padding:.5rem .65rem;
+  }
+
+  #customerNegotiationHistory .negotiation-message-time{
+    font-size:.6rem;
+  }
+}
+
+#customerNegotiationActions.qf-static-border-top-padding-top{
+  flex-shrink:0;
+  padding-top:.75rem;
+}
+
+#customerNegotiationActions .negotiation-counter-form .fg{
+  display:contents;
+}
+
+#customerNegotiationActions .negotiation-counter-form label{
+  margin:0;
+}
+
+#customerNegotiationActions .negotiation-counter-input{
+  grid-column:1;
+  grid-row:2;
+}
+
+#customerNegotiationActions .negotiation-send-btn{
+  grid-column:2;
+  grid-row:2;
+  width:auto;
+  margin:0;
+}
+
+#customerCounterRange.negotiation-limit{
+  grid-column:1/-1;
+  grid-row:3;
+  background:transparent;
+  border:0;
+  padding:0;
+  margin:0;
+  color:var(--text3);
+  font-size:.72rem;
+}
+
+#customerNegotiationModal .qf-static-font-size-color-20{
+  flex-shrink:0;
+  margin:0;
+  font-size:.68rem;
+  line-height:1.45;
+}
+
+@media(max-width:480px){
+  #customerNegotiationHistory.qf-static-display-flex-direction-2{
+    padding:.6rem;
+    max-height:300px;
+  }
+
+  #customerNegotiationModal .qf-static-display-justify-content-2{
+    gap:.5rem;
+  }
+}
