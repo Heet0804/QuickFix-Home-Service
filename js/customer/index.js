@@ -176,6 +176,7 @@ function normalizeBookings(raw){
     /* Live tracking columns — worker GPS from bookings table only */
     worker_live_lat: b.worker_live_lat != null ? Number(b.worker_live_lat) : null,
     worker_live_lng: b.worker_live_lng != null ? Number(b.worker_live_lng) : null,
+    worker_last_seen: b.worker_last_seen || null,
     customer_lat: b.customer_lat != null ? Number(b.customer_lat) : null,
     customer_lng: b.customer_lng != null ? Number(b.customer_lng) : null,
     /* Customer destination — resolved later via AREAS_CACHE, never geocoded */
@@ -3401,6 +3402,35 @@ function _destroyTrackingMap(bkId){
   delete _trkState[bkId];
 }
 
+/* Validate booking GPS without falling back to registered location. */
+const TRACKING_GPS_MAX_AGE_MS = 120000;
+
+function _hasFreshWorkerGPS(b){
+  if(
+    !b ||
+    b.worker_live_lat == null ||
+    b.worker_live_lng == null ||
+    !b.worker_last_seen
+  ) return false;
+
+  const lat = Number(b.worker_live_lat);
+  const lng = Number(b.worker_live_lng);
+  const timestamp = Date.parse(b.worker_last_seen);
+  const age = Date.now() - timestamp;
+
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    Number.isFinite(timestamp) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180 &&
+    age >= -10000 &&
+    age <= TRACKING_GPS_MAX_AGE_MS
+  );
+}
+
 async function _buildTrackingMap(b){
   if(!b) return;
 
@@ -3417,9 +3447,20 @@ async function _buildTrackingMap(b){
     }catch(e){}
     return;
   }
-  const lat = b.worker_live_lat != null ? Number(b.worker_live_lat) : null;
-  const lng = b.worker_live_lng != null ? Number(b.worker_live_lng) : null;
-  if(lat == null || lng == null || isNaN(lat) || isNaN(lng)) return;
+  if(!_hasFreshWorkerGPS(b)){
+    const msgEl = document.getElementById('trk-eta-'+b.id);
+
+    if(msgEl){
+      msgEl.textContent = b.worker_last_seen
+        ? 'Waiting for updated professional location...'
+        : 'Waiting for professional location...';
+    }
+
+    return;
+  }
+
+  const lat = Number(b.worker_live_lat);
+  const lng = Number(b.worker_live_lng);
 
   const slot = document.getElementById('trk-slot-'+b.id);
   if(!slot) return;
@@ -3576,15 +3617,26 @@ function updateTrackingMaps(bookingList){
 
     const lat = b.worker_live_lat != null ? Number(b.worker_live_lat) : null;
     const lng = b.worker_live_lng != null ? Number(b.worker_live_lng) : null;
-    const hasCoords = lat != null && lng != null && !isNaN(lat) && !isNaN(lng);
+    const hasFreshGPS = _hasFreshWorkerGPS(b);
     const msgEl = document.getElementById('trk-eta-'+b.id);
     const wrap  = document.getElementById('trk-wrap-'+b.id);
     const isOpen = wrap?.classList.contains('open');
 
-    if(!hasCoords){
-      if(msgEl) msgEl.textContent = 'Waiting for professional location...';
+    if(!hasFreshGPS){
+      if(msgEl){
+        msgEl.textContent = b.worker_last_seen
+          ? '⚠️ Professional location outdated. Waiting for update...'
+          : 'Waiting for professional location...';
+      }
 
-      // If panel is open, keep checking when location arrives
+      const distEl = document.getElementById('trk-dist-'+b.id);
+      const timeEl = document.getElementById('trk-time-'+b.id);
+
+      if(distEl) distEl.textContent = '--';
+      if(timeEl) timeEl.textContent = '--';
+
+      // Keep the last known map position, but do not label it live.
+      // Resume normal tracking when a fresh GPS fix arrives.
       return;
     }
 
@@ -3712,7 +3764,7 @@ function stopCustomerNegotiationSounds(){
 
 const quotationRouteCache=new Map();
 const quotationRouteLoading=new Set();
-const QUOTATION_ROUTE_CACHE_MS=5*60*1000;
+const QUOTATION_ROUTE_CACHE_MS=60*1000;
 let _customerRequestsLoading=false;
 let _customerQuotationChannel=null;
 let _customerQuotationChannelUser=null;
@@ -4137,8 +4189,8 @@ function renderQuotationRouteDetails(quote){
         </div>
 
         <p class="quotation-route-note">
-          Estimate from the professional's registered location.
-          Actual arrival time may vary.
+          Estimate from the professional's location when checked.
+          Actual arrival time may vary as the professional moves.
         </p>
 
       </div>
