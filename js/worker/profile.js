@@ -14,28 +14,56 @@ let Stats=null;               /* get_worker_stats RPC result — same as dashboa
 let UnlockedAchievements=[];  /* worker_achievements rows — profile never decides, only reads */
 
 /* ════════════════════════════════════════════════════════════
-   BOOT — same dual-signal auth as worker-dashboard.html
+   BOOT — persistent Supabase authentication
    ════════════════════════════════════════════════════════════ */
 (async()=>{
-  const raw=sessionStorage.getItem('qf_user');
-  const role=sessionStorage.getItem('qf_role');
-  if(!raw||role!=='worker'){
-    window.location.href='auth.html?role=worker';
-    return;
-  }
-  let cached;
-  try{ cached=JSON.parse(raw); }catch(e){ window.location.href='auth.html?role=worker'; return; }
-  if(!cached||!cached.id){ window.location.href='auth.html?role=worker'; return; }
+  const {data:{session},error:sessionError}=await sb.auth.getSession();
 
-  /* Refetch live workers row — same pattern as dashboard */
-  const {data:wp,error:we}=await sb.from('workers').select('*').eq('id',cached.id).single();
-  if(we||!wp){
-    showToast('⚠️ Could not load profile. Please sign in again.');
-    setTimeout(()=>{ window.location.href='auth.html?role=worker'; },CONSTANTS.WORKER_PROFILE_LOAD_FAIL_REDIRECT_MS);
+  if(sessionError){
+    console.error('Failed to restore session:',sessionError.message);
+    showToast('⚠️ Could not restore your session. Please retry.');
     return;
   }
-  W={...cached,...wp};
+
+  if(!session?.user){
+    window.location.replace('auth.html?role=worker');
+    return;
+  }
+
+  const role=session.user.user_metadata?.role;
+
+  if(role!=='worker'){
+    window.location.replace(
+      role==='admin'?'admin.html':'index.html'
+    );
+    return;
+  }
+
+  const {data:wp,error:we}=await sb.from('workers')
+    .select('*')
+    .eq('id',session.user.id)
+    .single();
+
+  if(we||!wp){
+    console.error('Failed to load worker profile:',we?.message);
+    showToast('⚠️ Could not load profile. Please retry.');
+    return;
+  }
+
+  if(wp.banned_until && new Date(wp.banned_until)>new Date()){
+    window.location.replace('worker-dashboard.html');
+    return;
+  }
+
+  W={
+    id:session.user.id,
+    email:session.user.email,
+    role:'worker',
+    ...wp
+  };
+
   sessionStorage.setItem('qf_user',JSON.stringify(W));
+  sessionStorage.setItem('qf_role','worker');
 
   /* Load completed bookings — used ONLY for the "recent jobs" list in
      renderEarnings(). Every stat (accepted/completed/cancelled/no-show/

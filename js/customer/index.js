@@ -54,6 +54,11 @@ sb.auth.onAuthStateChange(async (event, session)=>{
     return;
   }
 
+  if(session.user.user_metadata?.role==='worker'){
+    window.location.replace('worker-dashboard.html');
+    return;
+  }
+
   await loadPricing();
   let {data:u,error}=await sb.from('users').select('*').eq('id',session.user.id).single();
   /* Self-heal: a session can exist with no matching public.users row if
@@ -79,6 +84,8 @@ sb.auth.onAuthStateChange(async (event, session)=>{
     : {id:session.user.id, email:session.user.email, name:'', phone:'', role:'user'};
   sessionStorage.setItem('qf_user', JSON.stringify(profile));
   sessionStorage.setItem('qf_role', profile.role);
+
+  startCustomerNegotiationSounds();
 
   /* Campaign popup (Phase 2A): show once per login session only, and
      only if an active campaign actually exists in the campaigns table.
@@ -112,6 +119,7 @@ async function signOut(){
   document.getElementById('payModal')
     ?.classList.remove('on');
   stopCustomerQuotationRealtime();
+  stopCustomerNegotiationSounds();
   try{
     await sb.auth.signOut();
   }catch(err){
@@ -1442,6 +1450,60 @@ function openPhotoLightbox(url){
 /* showToast now comes from js/common/toast.js, loaded before this file. */
 
 /* ── NAV ───────────────────────────────────────────────────── */
+let _customerBookingPollBusy=false;
+let _customerBookingPollLastRun=0;
+
+async function refreshCustomerBookings(force=false){
+  const userId=CURRENT_SESSION?.user?.id;
+
+  if(
+    !userId ||
+    !navigator.onLine ||
+    _customerBookingPollBusy ||
+    !document.getElementById('page-bookings')
+      ?.classList.contains('on')
+  ) return;
+
+  const interval=document.hidden
+    ? 15000
+    : CONSTANTS.CUSTOMER_BOOKING_POLL_INTERVAL_MS;
+
+  if(
+    !force &&
+    Date.now()-_customerBookingPollLastRun<interval
+  ) return;
+
+  _customerBookingPollBusy=true;
+  _customerBookingPollLastRun=Date.now();
+
+  try{
+    const all=normalizeBookings(await DB.bookings());
+
+    if(
+      CURRENT_SESSION?.user?.id!==userId ||
+      !document.getElementById('page-bookings')
+        ?.classList.contains('on')
+    ) return;
+
+    updateTrackingMaps(all);
+
+    const snapshot=all.map(
+      b=>`${b.id}:${b.status}:${shouldReveal(b)}`
+    ).join('|');
+
+    if(window._bookingSnapshot!==snapshot){
+      await renderBookings();
+      window._bookingSnapshot=snapshot;
+    }
+
+    _checkNotifiableTransitions(all);
+  }catch(err){
+    console.warn('[QuickFix] Customer booking refresh:',err);
+  }finally{
+    _customerBookingPollBusy=false;
+  }
+}
+
 function goPage(id){
   /* Phase 6.6: booking no longer lets a customer browse and pick an
      individual worker — jobs are broadcast to every eligible worker,
@@ -1462,6 +1524,9 @@ function goPage(id){
   if(id==='home'){ renderHomeCats(); }
   if(id==='bookings'){
     renderBookings();
+    _ensureNotifPermission();
+  }
+  if(id==='requests'){
     loadCustomerRequests();
     startCustomerQuotationRealtime();
     _ensureNotifPermission();
@@ -1478,27 +1543,15 @@ function goPage(id){
   }
 
   clearInterval(window._bookingPoll);
+  window._bookingPoll=null;
+
   if(id==='bookings'){
-    window._bookingPoll = setInterval(async () => {
-      const all = normalizeBookings(await DB.bookings());
+    _customerBookingPollLastRun=0;
 
-      /* Update only the live tracking markers. */
-      updateTrackingMaps(all);
-
-      /* Re-render if booking count/status changed, OR if any advance
-         booking's reveal state flipped (e.g. crossed the 10-minute mark).
-         shouldReveal() is the existing single source of truth — reused
-         as-is, not reimplemented — this just makes it part of what the
-         poll compares so a state change is never missed without a
-         manual refresh. */
-      const snapshot = all.map(b => `${b.id}:${b.status}:${shouldReveal(b)}`).join('|');
-
-      if (window._bookingSnapshot !== snapshot) {
-        window._bookingSnapshot = snapshot;
-        renderBookings();
-      }
-      _checkNotifiableTransitions(all);
-    }, CONSTANTS.CUSTOMER_BOOKING_POLL_INTERVAL_MS);
+    window._bookingPoll=setInterval(
+      refreshCustomerBookings,
+      CONSTANTS.CUSTOMER_BOOKING_POLL_INTERVAL_MS
+    );
   }
 }
 
@@ -1542,15 +1595,18 @@ document.addEventListener('click', function(e){
 });
 document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeAcctMenu(); });
 function toggleMenu(){
-  document.getElementById('navLinks').classList.toggle('open');
-  document.getElementById('navOverlay').classList.toggle('on');
+  const open=document.getElementById('navLinks').classList.toggle('open');
+  document.getElementById('navOverlay').classList.toggle('on',open);
+  if(!open) closeAcctMenu();
 }
 // Responsive-only addition: close the mobile hamburger menu after a nav item is tapped.
 // Does not alter navigation behavior, IDs, or any existing handler — purely closes the panel.
 document.querySelectorAll('#navLinks a, #navLinks button').forEach(function(el){
+  if(el.id==='navAcctBtn') return;
   el.addEventListener('click', function(){
     document.getElementById('navLinks').classList.remove('open');
     document.getElementById('navOverlay').classList.remove('on');
+    closeAcctMenu();
   });
 });
 function goBack(){ sst.catId?goPage('smart'):goPage('services'); }
@@ -2597,7 +2653,7 @@ async function _submitServiceRequest(){
     pendBk=null;
     showToast('✅ Request submitted successfully!');
     document.getElementById('bkNotes').value='';
-    goPage('bookings');
+    goPage('requests');
   }catch(err){
     console.error('[QuickFix] Request submission failed:',err);
     showToast(
@@ -3625,6 +3681,77 @@ let customerQuotes=[];
 let quotationWorkers=new Map();
 let quotationDistances=new Map();
 
+let _customerNegotiationSoundChannel=null;
+const _customerHeardNegotiationEvents=new Set();
+
+function startCustomerNegotiationSounds(){
+  const userId=CURRENT_SESSION?.user?.id;
+
+  if(!userId || _customerNegotiationSoundChannel) return;
+
+  const channel=sb.channel(
+    'customer-negotiation-sounds-'+userId
+  );
+
+  _customerNegotiationSoundChannel=channel;
+
+  channel.on(
+    'postgres_changes',
+    {
+      event:'INSERT',
+      schema:'public',
+      table:'quote_negotiation_history'
+    },
+    payload=>{
+      if(_customerNegotiationSoundChannel!==channel) return;
+      if(CURRENT_SESSION?.user?.id!==userId) return;
+
+      const event=payload.new;
+
+      if(event?.sender_role!=='worker') return;
+
+      if(![
+        'initial_quote',
+        'updated_quote',
+        'revised_quote',
+        'offer_accepted',
+        'offer_declined',
+        'quote_withdrawn'
+      ].includes(event.action)) return;
+
+      if(event.id==null) return;
+
+      const eventId=String(event.id);
+
+      if(_customerHeardNegotiationEvents.has(eventId)) return;
+
+      _customerHeardNegotiationEvents.add(eventId);
+
+      try{
+        playNotifySound();
+      }catch(err){
+        console.warn(
+          '[QuickFix] Negotiation sound:',err
+        );
+      }
+    }
+  ).subscribe();
+}
+
+function stopCustomerNegotiationSounds(){
+  const channel=_customerNegotiationSoundChannel;
+  _customerNegotiationSoundChannel=null;
+  _customerHeardNegotiationEvents.clear();
+
+  if(channel){
+    sb.removeChannel(channel).catch(err=>{
+      console.warn(
+        '[QuickFix] Negotiation sound unsubscribe:',err
+      );
+    });
+  }
+}
+
 const quotationRouteCache=new Map();
 const quotationRouteLoading=new Set();
 const QUOTATION_ROUTE_CACHE_MS=5*60*1000;
@@ -3632,12 +3759,36 @@ let _customerRequestsLoading=false;
 let _customerQuotationChannel=null;
 let _customerQuotationChannelUser=null;
 let _customerQuotationRefreshTimer=null;
+let _customerQuotationFallbackTimer=null;
 
 let _customerQuotationGeneration=0;
 let _customerQuotationRefreshing=false;
 
+function startCustomerQuotationFallback(){
+  if(_customerQuotationFallbackTimer!==null) return;
+
+  _customerQuotationFallbackTimer=setInterval(()=>{
+    if(
+      document.hidden ||
+      !navigator.onLine ||
+      !CURRENT_SESSION?.user?.id ||
+      !document.getElementById('page-requests')
+        ?.classList.contains('on')
+    ) return;
+
+    if(!_customerQuotationChannel){
+      startCustomerQuotationRealtime();
+    }
+
+    scheduleCustomerQuotationRefresh();
+  },30000);
+}
+
 function scheduleCustomerQuotationRefresh(){
-  if(!_customerQuotationChannel) return;
+  if(
+    !_customerQuotationChannel ||
+    !navigator.onLine
+  ) return;
   clearTimeout(_customerQuotationRefreshTimer);
   const generation=_customerQuotationGeneration;
   const userId=CURRENT_SESSION?.user?.id;
@@ -3647,7 +3798,7 @@ function scheduleCustomerQuotationRefresh(){
     Boolean(userId) &&
     CURRENT_SESSION?.user?.id===userId &&
     Boolean(_customerQuotationChannel) &&
-    document.getElementById('page-bookings')
+    document.getElementById('page-requests')
       ?.classList.contains('on');
   _customerQuotationRefreshTimer=setTimeout(async ()=>{
     _customerQuotationRefreshTimer=null;
@@ -3714,6 +3865,10 @@ function stopCustomerQuotationRealtime(){
 
   clearTimeout(_customerQuotationRefreshTimer);
   _customerQuotationRefreshTimer=null;
+
+  clearInterval(_customerQuotationFallbackTimer);
+  _customerQuotationFallbackTimer=null;
+
   const channel=_customerQuotationChannel;
   _customerQuotationChannel=null;
   _customerQuotationChannelUser=null;
@@ -3789,7 +3944,7 @@ function startCustomerQuotationRealtime(){
           if(generation!==_customerQuotationGeneration) return;
           if(CURRENT_SESSION?.user?.id!==userId) return;
           if(_customerQuotationChannel) return;
-          if(!document.getElementById('page-bookings')
+          if(!document.getElementById('page-requests')
             ?.classList.contains('on')) return;
           startCustomerQuotationRealtime();
         },2000);
@@ -3808,9 +3963,49 @@ function startCustomerQuotationRealtime(){
           '[QuickFix] Customer quotation realtime:',
           status
         );
+
+        scheduleCustomerQuotationRefresh();
       }
     });
+
+  startCustomerQuotationFallback();
 }
+
+function recoverCustomerDashboardSync(){
+  if(
+    document.hidden ||
+    !navigator.onLine ||
+    !CURRENT_SESSION?.user?.id
+  ) return;
+
+  if(
+    document.getElementById('page-requests')
+      ?.classList.contains('on')
+  ){
+    if(!_customerQuotationChannel){
+      startCustomerQuotationRealtime();
+    }
+
+    scheduleCustomerQuotationRefresh();
+  }
+
+  if(
+    document.getElementById('page-bookings')
+      ?.classList.contains('on')
+  ){
+    refreshCustomerBookings(true);
+  }
+}
+
+document.addEventListener(
+  'visibilitychange',
+  recoverCustomerDashboardSync
+);
+
+window.addEventListener(
+  'online',
+  recoverCustomerDashboardSync
+);
 
 async function loadCustomerRequests(){
   const list=document.getElementById('customerRequestList');
@@ -3945,7 +4140,11 @@ function renderCustomerRequests(){
           </strong>
 
           ${quotes.length
-            ? quotes.map(q=>renderCustomerQuote(r,q)).join('')
+            ? `
+              <div class="quotation-grid">
+                ${quotes.map((q,i)=>renderCustomerQuote(r,q,i+1)).join('')}
+              </div>
+            `
             : `
               <div class="qf-static-padding-text-align-2">
                 ⏳ Waiting for professionals to submit quotations…
@@ -4127,7 +4326,7 @@ async function loadCustomerQuotationRoute(quoteId,btn){
 
     if(
       CURRENT_SESSION?.user?.id===userId &&
-      document.getElementById('page-bookings')
+      document.getElementById('page-requests')
         ?.classList.contains('on')
     ){
       renderCustomerRequests();
@@ -4135,7 +4334,7 @@ async function loadCustomerQuotationRoute(quoteId,btn){
   }
 }
 
-function renderCustomerQuote(request,quote){
+function renderCustomerQuote(request,quote,position){
   const worker=quotationWorkers.get(quote.worker_id)||{};
 
   const quotedAmount=Number(
@@ -4156,42 +4355,56 @@ function renderCustomerQuote(request,quote){
   const total=base+fee;
 
   return `
-    <div class="qf-static-border-border-radius">
+    <div class="quotation-card">
 
-      <div class="qf-static-display-justify-content-4">
-        <strong>
-          ${escHtml(worker.name||'Professional')}
-        </strong>
+      <div class="quotation-card-header">
+        <span class="quotation-card-label">
+          Quotation ${position}
+        </span>
 
-        <strong class="qf-static-color-font-size-6">
+        <strong class="quotation-card-price">
           ₹${quotedAmount}
         </strong>
       </div>
 
-      <div class="qf-static-font-size-color-29">
-        ⭐ ${escHtml(String(worker.rating??'Not rated'))}
-        · ${escHtml(String(worker.exp??'—'))} experience
-        · ${Number(worker.total_jobs||0)} jobs
+      <div class="quotation-card-info">
+
+        <div>
+          ⭐ ${Number(worker.rating)>0
+            ? escHtml(String(worker.rating))+' / 5'
+            : 'Not rated'}
+        </div>
+
+        <div>
+          🛠️ ${worker.exp!=null && String(worker.exp).trim()
+            ? escHtml(
+                /^\d+(\.\d+)?$/.test(String(worker.exp).trim())
+                  ? String(worker.exp).trim()+' years'
+                  : String(worker.exp).trim()
+              )+' experience'
+            : 'Experience unavailable'}
+        </div>
+
+        <div class="quotation-distance">
+          📍 ${
+            quotationDistances.get(quote.id)!=null &&
+            Number.isFinite(
+              Number(quotationDistances.get(quote.id))
+            )
+              ? Number(
+                  quotationDistances.get(quote.id)
+                ).toFixed(1)+' km away (approx.)'
+              : 'Distance unavailable'
+          }
+        </div>
+
+        ${renderQuotationRouteDetails(quote)}
+
       </div>
 
-      <div class="quotation-distance">
-        📍 ${
-          quotationDistances.get(quote.id)!=null &&
-          Number.isFinite(
-            Number(quotationDistances.get(quote.id))
-          )
-            ? Number(
-                quotationDistances.get(quote.id)
-              ).toFixed(1)+' km away (approx.)'
-            : 'Distance unavailable'
-        }
-      </div>
+      <div class="quotation-cost-breakdown">
 
-      ${renderQuotationRouteDetails(quote)}
-
-      <div style="font-size:.85rem;margin-top:1rem;line-height:1.9">
-
-        <div style="display:flex;justify-content:space-between">
+        <div class="quotation-cost-row">
           <span>
             ${quote.status==='agreed'
               ? 'Agreed service price'
@@ -4201,38 +4414,27 @@ function renderCustomerQuote(request,quote){
         </div>
 
         ${request.is_emergency?`
-          <div style="display:flex;justify-content:space-between">
+          <div class="quotation-cost-row">
             <span>Emergency multiplier</span>
-            <strong>1.5×</strong>
+            <strong>${PRICING.emerg}×</strong>
           </div>
 
-          <div style="display:flex;justify-content:space-between">
+          <div class="quotation-cost-row">
             <span>Adjusted service price</span>
             <strong>₹${base}</strong>
           </div>
         `:''}
 
-        <div style="display:flex;justify-content:space-between">
+        <div class="quotation-cost-row">
           <span>Platform fee</span>
           <strong>₹${fee}</strong>
         </div>
 
-        <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:.5rem;margin-top:.5rem">
+        <div class="quotation-cost-row quotation-cost-total">
           <strong>Estimated total</strong>
-          <strong style="color:var(--brand)">
-            ₹${total}
-          </strong>
+          <strong>₹${total}</strong>
         </div>
 
-        <p style="font-size:.72rem;color:var(--text3)">
-          Before applicable QuickPass and QuickCoins benefits
-          or milestone discounts.
-        </p>
-
-      </div>
-
-      <div class="qf-static-font-size-margin-top">
-        Status: ${escHtml(quote.status)}
       </div>
 
       ${quote.status==='agreed'?`
@@ -4310,11 +4512,11 @@ function renderCustomerQuote(request,quote){
       `:''}
 
       ${quote.status==='quoted'?`
-        <div class="qf-static-display-flex-wrap">
+        <div class="quotation-card-actions">
 
           <button
             type="button"
-            class="qf-static-flex-min-width-2"
+            class="btn bp quotation-accept-btn"
             onclick="acceptCustomerQuote(${escHtml(JSON.stringify(quote.id))},${Number(quote.amount)},this)">
             ✓ Accept Quote
           </button>
@@ -4322,7 +4524,7 @@ function renderCustomerQuote(request,quote){
           ${Number(quote.round)<3 && Number(quote.amount)>1?`
             <button
               type="button"
-              class="qf-static-flex-min-width-3"
+              class="btn bo quotation-negotiate-btn"
               onclick="negotiateCustomerQuote(${escHtml(JSON.stringify(quote.id))},${Number(quote.amount)},this)">
               💬 Negotiate
             </button>
@@ -4330,7 +4532,7 @@ function renderCustomerQuote(request,quote){
 
           <button
             type="button"
-            class="qf-static-flex-min-width-4"
+            class="btn bo quotation-decline-btn"
             onclick="declineCustomerQuote(${escHtml(JSON.stringify(quote.id))},this)">
             ✕ Decline
           </button>
@@ -4692,7 +4894,7 @@ async function openQuotationCheckout(quoteId,btn){
       quoteId:quote.id,
       requestId:request.id,
       workerId:quote.worker_id,
-      workerName:worker.name||'Professional',
+      workerName:'Selected Professional',
       workerRole:request.category,
       agreedAmount,
       basePrice,
@@ -5063,7 +5265,7 @@ async function negotiateCustomerQuote(
   const worker=quotationWorkers.get(quote.worker_id)||{};
   document.getElementById(
     'negotiationWorkerName'
-  ).textContent=worker.name||'Professional';
+  ).textContent='Professional';
 
   document.getElementById(
     'negotiationWorkerSkill'
@@ -5098,6 +5300,7 @@ async function negotiateCustomerQuote(
     : null;
   const previousDraft=previousInput?.value ?? null;
   const previousMaximum=previousInput?.max ?? null;
+  const previousMinimum=previousInput?.min ?? null;
   if(!liveRefresh){
     history.innerHTML=`
       <div class="negotiation-loading">
@@ -5124,10 +5327,22 @@ async function negotiateCustomerQuote(
 
     renderCustomerNegotiationHistory(
       events||[],
-      worker.name||'Professional'
+      'Professional'
     );
 
-    renderCustomerNegotiationActions(quote);
+    const previousCustomerOffer=(events||[])
+      .slice()
+      .reverse()
+      .find(event=>
+        event.sender_role==='customer' &&
+        event.action==='counter_offer' &&
+        event.amount!==null
+      );
+
+    renderCustomerNegotiationActions(
+      quote,
+      Number(previousCustomerOffer?.amount ?? 1)
+    );
     if(liveRefresh && previousDraft!==null){
       const input=document.getElementById(
         'customerCounterAmount'
@@ -5136,6 +5351,7 @@ async function negotiateCustomerQuote(
       if(
         input &&
         input.max===previousMaximum &&
+        input.min===previousMinimum &&
         quote.status==='quoted'
       ){
         input.value=previousDraft;
@@ -5166,7 +5382,10 @@ async function negotiateCustomerQuote(
 
 let _customerCounterSubmitting=false;
 
-function renderCustomerNegotiationActions(quote){
+function renderCustomerNegotiationActions(
+  quote,
+  previousCustomerOffer=1
+){
   const actions=document.getElementById(
     'customerNegotiationActions'
   );
@@ -5263,15 +5482,14 @@ function renderCustomerNegotiationActions(quote){
     return;
   }
 
+  const minOffer=Math.max(1,previousCustomerOffer);
   const maxOffer=amount-1;
   const canCounter=
     round<3 &&
-    maxOffer>=1;
+    minOffer<=maxOffer;
   actions.innerHTML=`
 
     <div class="customer-negotiation-response">
-
-      ${acceptButton}
 
       ${canCounter ? `
 
@@ -5288,26 +5506,33 @@ function renderCustomerNegotiationActions(quote){
             <label
               class="flabel"
               for="customerCounterAmount">
-              Your counter offer (₹)
+              Your counteroffer (₹)
             </label>
 
             <input
               type="number"
               class="finput negotiation-counter-input"
               id="customerCounterAmount"
-              min="1"
+              min="${minOffer}"
               max="${maxOffer}"
               step="1"
               placeholder="Enter your offer"
+              aria-describedby="customerCounterRange"
               required
             />
+
+            <p
+              id="customerCounterRange"
+              class="negotiation-limit">
+              Allowed offer: ₹${minOffer} – ₹${maxOffer}
+            </p>
 
           </div>
 
           <button
             type="submit"
             class="btn bp negotiation-send-btn">
-            💬 Send Counter Offer
+            Send offer ➜
           </button>
 
         </form>
@@ -5322,7 +5547,10 @@ function renderCustomerNegotiationActions(quote){
 
       `}
 
-      ${declineButton}
+      <div class="negotiation-decision-row">
+        ${acceptButton}
+        ${declineButton}
+      </div>
 
     </div>`;
 }
@@ -5361,13 +5589,19 @@ async function submitCustomerCounterOffer(
   );
 
   const offer=Number(input?.value);
+  const minOffer=Number(input?.min || 1);
+  const maxOffer=expectedAmount-1;
+
   if(
     !Number.isInteger(offer) ||
-    offer<1 ||
-    offer>=expectedAmount
+    offer<minOffer ||
+    offer>maxOffer
   ){
     showToast(
-      '⚠️ Enter a valid offer below ₹'+expectedAmount+'.'
+      '⚠️ Enter an offer between ₹'+
+      minOffer+
+      ' and ₹'+
+      maxOffer+'.'
     );
 
     return;
@@ -5452,9 +5686,14 @@ function renderCustomerNegotiationHistory(events,workerName){
   );
 
   if(!history) return;
+
+  const previousScroll=history.scrollTop;
+  const nearBottom=
+    history.scrollHeight-history.clientHeight-history.scrollTop<60;
+
   if(!events.length){
     history.innerHTML=`
-      <div class="qf-static-text-align-color">
+      <div class="negotiation-empty">
         No negotiation history yet.
       </div>`;
 
@@ -5464,7 +5703,7 @@ function renderCustomerNegotiationHistory(events,workerName){
   const actionLabels={
     initial_quote:'Initial quotation',
     updated_quote:'Updated quotation',
-    counter_offer:'Counter offer',
+    counter_offer:'Counteroffer',
     revised_quote:'Revised quotation',
     offer_accepted:'Offer accepted',
     offer_declined:'Offer declined',
@@ -5474,11 +5713,11 @@ function renderCustomerNegotiationHistory(events,workerName){
   };
 
   history.innerHTML=`
-    <div class="qf-static-text-align-color-2">
+    <div class="negotiation-start">
       Negotiation started
     </div>
 
-    ${events.map(event=>{
+    ${events.map((event,index)=>{
       const isCustomer=event.sender_role==='customer';
       const isSystem=event.sender_role==='system';
 
@@ -5487,7 +5726,15 @@ function renderCustomerNegotiationHistory(events,workerName){
         : isSystem
           ? 'QuickFix'
           : workerName;
+
+      const role=isSystem
+        ? 'system'
+        : isCustomer
+          ? 'own'
+          : 'other';
+
       const label=actionLabels[event.action]||event.action;
+
       const timestamp=new Date(
         event.created_at
       ).toLocaleString('en-IN',{
@@ -5503,54 +5750,35 @@ function renderCustomerNegotiationHistory(events,workerName){
         event.action==='offer_accepted' ||
         event.action==='booking_confirmed';
 
-      const background=isAccepted
-        ? 'rgba(22,163,74,.10)'
-        : isCustomer
-          ? 'rgba(181,107,32,.12)'
-          : 'rgba(128,128,128,.08)';
+      const isLatest=index===events.length-1;
 
       return `
-        <div style="
-          display:flex;
-          justify-content:${
-            isSystem
-              ? 'center'
-              : isCustomer
-                ? 'flex-end'
-                : 'flex-start'
-          };
-        ">
+        <div class="negotiation-message negotiation-message-${role}">
 
-          <div style="
-            max-width:85%;
-            min-width:130px;
-            background:${background};
-            border:1px solid var(--border);
-            border-radius:14px;
-            padding:.8rem 1rem;
-            overflow-wrap:anywhere;
-          ">
+          <div class="negotiation-bubble${isLatest?' negotiation-latest':''}${isAccepted?' negotiation-success':''}">
 
-            <div class="qf-static-font-size-color-30">
-              ${escHtml(sender)}
+            <div class="negotiation-message-heading">
+              <strong class="negotiation-sender">
+                ${escHtml(sender)}
+              </strong>
+
+              <span class="negotiation-message-action">
+                · ${isAccepted?'✓ ':''}${escHtml(label)}
+              </span>
             </div>
 
-            <div style="
-              font-size:.82rem;
-              font-weight:600;
-              color:${isAccepted?'#16a34a':'inherit'}
-            ">
-              ${isAccepted?'✓ ':''}${escHtml(label)}
-            </div>
+            <div class="negotiation-message-detail">
 
-            ${event.amount!=null?`
-              <div class="qf-static-font-size-font-weight-10">
-                ₹${Number(event.amount)}
-              </div>
-            `:''}
+              ${event.amount!=null?`
+                <strong class="negotiation-message-amount">
+                  ₹${Number(event.amount)}
+                </strong>
+              `:''}
 
-            <div class="qf-static-font-size-color-31">
-              ${escHtml(timestamp)}
+              <span class="negotiation-message-time">
+                ${escHtml(timestamp)}
+              </span>
+
             </div>
 
           </div>
@@ -5559,7 +5787,9 @@ function renderCustomerNegotiationHistory(events,workerName){
     }).join('')}
   `;
 
-  history.scrollTop=history.scrollHeight;
+  history.scrollTop=nearBottom
+    ? history.scrollHeight
+    : previousScroll;
 }
 
 async function renderBookings(){

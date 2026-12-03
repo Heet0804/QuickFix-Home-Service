@@ -2,20 +2,21 @@
 
 /* sb now comes from js/common/supabase.js, loaded before this file. */
 
-/* If already logged in, show dashboard link */
+/* Restore an existing login and open the appropriate dashboard. */
 (async()=>{
-  const {data:{session}}=await sb.auth.getSession();
-  if(session){
-    const u=JSON.parse(sessionStorage.getItem('qf_user')||'null');
-    const role=u?.role||sessionStorage.getItem('qf_role');
-    const dash=document.getElementById('navDash');
-    if(dash){
-      dash.classList.add('show');
-      dash.style.display='inline-flex';
-      dash.href=role==='worker'?'worker-dashboard.html':'index.html';
-      dash.textContent=role==='worker'?'Professional Dashboard →':'My Dashboard →';
-    }
-  }
+  const {data:{session},error}=await sb.auth.getSession();
+
+  if(error || !session?.user) return;
+
+  const role=session.user.user_metadata?.role;
+
+  window.location.replace(
+    role==='worker'
+      ? 'worker-dashboard.html'
+      : role==='admin'
+        ? 'admin.html'
+        : 'index.html'
+  );
 })();
 
 const params=new URLSearchParams(location.search);

@@ -22,6 +22,74 @@ let workerQuotes=[];
 let _quotationLoading=false;
 let _quotationSubmitting=false;
 
+let _workerNegotiationSoundChannel=null;
+const _workerHeardNegotiationEvents=new Set();
+
+function startWorkerNegotiationSounds(){
+  const workerId=W?.id;
+
+  if(!workerId || _workerNegotiationSoundChannel) return;
+
+  const channel=sb.channel(
+    'worker-negotiation-sounds-'+workerId
+  );
+
+  _workerNegotiationSoundChannel=channel;
+
+  channel.on(
+    'postgres_changes',
+    {
+      event:'INSERT',
+      schema:'public',
+      table:'quote_negotiation_history'
+    },
+    payload=>{
+      if(_workerNegotiationSoundChannel!==channel) return;
+      if(W?.id!==workerId) return;
+
+      const event=payload.new;
+
+      if(event?.sender_role!=='customer') return;
+
+      if(![
+        'counter_offer',
+        'offer_accepted',
+        'offer_declined'
+      ].includes(event.action)) return;
+
+      if(event.id==null) return;
+
+      const eventId=String(event.id);
+
+      if(_workerHeardNegotiationEvents.has(eventId)) return;
+
+      _workerHeardNegotiationEvents.add(eventId);
+
+      try{
+        playNotifySound();
+      }catch(err){
+        console.warn(
+          '[QuickFix] Negotiation sound:',err
+        );
+      }
+    }
+  ).subscribe();
+}
+
+function stopWorkerNegotiationSounds(){
+  const channel=_workerNegotiationSoundChannel;
+  _workerNegotiationSoundChannel=null;
+  _workerHeardNegotiationEvents.clear();
+
+  if(channel){
+    sb.removeChannel(channel).catch(err=>{
+      console.warn(
+        '[QuickFix] Negotiation sound unsubscribe:',err
+      );
+    });
+  }
+}
+
 let _workerQuotationChannel=null;
 let _workerQuotationChannelUser=null;
 let _workerQuotationRefreshTimer=null;
@@ -30,7 +98,10 @@ let _workerQuotationGeneration=0;
 let _workerQuotationRefreshing=false;
 
 function scheduleWorkerQuotationRefresh(){
-  if(!_workerQuotationChannel) return;
+  if(
+    !_workerQuotationChannel ||
+    !navigator.onLine
+  ) return;
   clearTimeout(_workerQuotationRefreshTimer);
   const generation=_workerQuotationGeneration;
   const workerId=W?.id;
@@ -186,6 +257,8 @@ function startWorkerQuotationRealtime(){
           '[QuickFix] Worker quotation realtime:',
           status
         );
+
+        scheduleWorkerQuotationRefresh();
       }
     });
 }
@@ -281,17 +354,98 @@ async function loadRequestTranslations(){
   }
 }
 
-setInterval(()=>{
-  if(!W?.id || !W.is_available) return;
+let quotationPricing=null;
+let _quotationPricingLoadedAt=0;
+const _quotationPricingCacheMs=60000;
+
+async function loadQuotationPricing(){
   if(
-    _quotationLoading ||
-    _quotationSubmitting ||
-    _workerNegotiationSubmitting
+    quotationPricing &&
+    Date.now()-_quotationPricingLoadedAt<
+      _quotationPricingCacheMs
   ) return;
 
-  if(!_workerQuotationChannel) return;
-  scheduleWorkerQuotationRefresh();
-},15000);
+  try{
+    const {data,error}=await sb
+      .from('app_settings')
+      .select('key,value')
+      .in('key',[
+        'worker_share',
+        'emergency_multiplier'
+      ]);
+
+    if(error) throw error;
+
+    const settings=Object.fromEntries(
+      (data||[]).map(row=>[row.key,Number(row.value)])
+    );
+
+    const share=settings.worker_share;
+    const emergency=settings.emergency_multiplier;
+
+    if(
+      !Number.isFinite(share) ||
+      share<0 ||
+      share>1 ||
+      !Number.isFinite(emergency) ||
+      emergency<=0
+    ){
+      throw new Error('Invalid quotation pricing settings');
+    }
+
+    quotationPricing={share,emergency};
+    _quotationPricingLoadedAt=Date.now();
+  }catch(err){
+    quotationPricing=null;
+    _quotationPricingLoadedAt=0;
+    console.warn('[QuickFix] Quotation pricing:',err);
+  }
+}
+
+function calculateQuotationEarnings(amount,isEmergency){
+  const value=Number(amount);
+
+  if(
+    !quotationPricing ||
+    !Number.isInteger(value) ||
+    value<1 ||
+    value>100000
+  ) return null;
+
+  const base=Math.round(
+    value*(isEmergency?quotationPricing.emergency:1)
+  );
+
+  return Math.round(base*quotationPricing.share);
+}
+
+function formatQuotationEarnings(amount,isEmergency){
+  const earning=calculateQuotationEarnings(
+    amount,isEmergency
+  );
+
+  return earning===null
+    ? '—'
+    : '₹'+earning.toLocaleString('en-IN');
+}
+
+function updateQuotationEarnings(input){
+  const request=quotationRequests.find(
+    r=>r.id===input.dataset.quoteRequest
+  );
+
+  if(!request) return;
+
+  const output=document.getElementById(
+    'quote-earnings-'+request.id
+  );
+
+  if(output){
+    output.textContent=formatQuotationEarnings(
+      input.value,request.is_emergency
+    );
+  }
+}
 
 async function loadQuotationRequests(){
   if(!W?.id || _quotationLoading) return;
@@ -330,7 +484,10 @@ async function loadQuotationRequests(){
     if(quoteError) throw quoteError;
     workerQuotes=quotes||[];
     count.textContent=String(quotationRequests.length);
-    await loadRequestTranslations();
+    await Promise.all([
+      loadRequestTranslations(),
+      loadQuotationPricing()
+    ]);
     renderQuotationRequests();
   }catch(err){
     console.error('[QuickFix] Quotation requests:',err);
@@ -358,12 +515,28 @@ function renderQuotationRequests(){
     return;
   }
 
-  // Preserve quotation drafts during dashboard refreshes.
+  // Preserve quotation drafts and UI state during refreshes.
   const drafts=new Map();
+  const expandedDescriptions=new Set();
+
+  const activeInput=document.activeElement;
+  const focusedRequest=grid.contains(activeInput)
+    ? activeInput?.dataset?.quoteRequest
+    : null;
 
   grid.querySelectorAll('input[data-quote-request]')
     .forEach(input=>{
       drafts.set(input.dataset.quoteRequest,input.value);
+    });
+
+  grid.querySelectorAll('.qreq-orig[open]')
+    .forEach(details=>{
+      const requestId=details.closest('.qreq-card')
+        ?.dataset.requestId;
+
+      if(requestId){
+        expandedDescriptions.add(requestId);
+      }
     });
 
   grid.innerHTML=quotationRequests.map(r=>{
@@ -377,8 +550,17 @@ function renderQuotationRequests(){
     const amount=drafts.get(r.id) ??
       (canQuote ? quote?.amount ?? '' : '');
 
+    const earningsAmount=canQuote
+      ? amount
+      : quote?.status==='agreed'
+        ? quote.agreed_amount
+        : quote?.status==='countered'
+          ? quote.customer_offer
+          : quote?.amount;
+
     return `
-      <div class="job-card">
+      <div class="job-card qreq-card"
+        data-request-id="${escHtml(r.id)}">
         <div class="qreq-body">
 
           <div class="job-name">
@@ -418,7 +600,8 @@ function renderQuotationRequests(){
 
                 ${requestTranslations.get(r.id) !== r.description_original
   ? `
-    <details class="qreq-orig">
+    <details class="qreq-orig"
+      ${expandedDescriptions.has(r.id)?'open':''}>
       <summary>View Original</summary>
 
       <p class="qreq-desc qreq-desc-muted">${escHtml(r.description_original||'')}</p>
@@ -444,8 +627,9 @@ function renderQuotationRequests(){
 
           ${r.is_emergency ? `
             <p class="qreq-emerg">
-              Emergency: 1.5× multiplier will apply
-              to the agreed base price.
+              ${quotationPricing
+                ? `Emergency: ${quotationPricing.emergency}× multiplier applies to the agreed base price.`
+                : 'Emergency pricing applies.'}
             </p>
           ` : ''}
 
@@ -455,8 +639,6 @@ function renderQuotationRequests(){
               <strong>
                 Your quotation: ₹${Number(quote.amount)}
               </strong>
-
-              <p>Status: ${escHtml(quote.status)}</p>
 
               ${quote.status==='countered' ? `
 
@@ -546,7 +728,19 @@ function renderQuotationRequests(){
                 value="${escHtml(String(amount))}"
                 placeholder="Enter amount"
                 class="qreq-input"
+                oninput="updateQuotationEarnings(this)"
               />
+
+              <div class="qreq-earnings">
+                <span>Estimated earnings</span>
+                <strong
+                  id="quote-earnings-${escHtml(r.id)}"
+                  aria-live="polite">
+                  ${formatQuotationEarnings(
+                    earningsAmount,r.is_emergency
+                  )}
+                </strong>
+              </div>
 
               <button
                 type="button"
@@ -557,11 +751,34 @@ function renderQuotationRequests(){
                   : 'Submit Quotation'}
               </button>
             </div>
-          ` : ''}
+          ` : `
+            <div class="qreq-earnings">
+              <span>
+                ${quote?.status==='countered'
+                  ? 'Estimated earnings at counteroffer'
+                  : 'Estimated earnings'}
+              </span>
+              <strong>
+                ${formatQuotationEarnings(
+                  earningsAmount,r.is_emergency
+                )}
+              </strong>
+            </div>
+          `}
 
         </div>
       </div>`;
   }).join('');
+
+  if(focusedRequest && !document.hidden){
+    const input=document.getElementById(
+      'quote-'+focusedRequest
+    );
+
+    if(input && !input.disabled){
+      input.focus({preventScroll:true});
+    }
+  }
 }
 /* Jobs this worker dismissed ("Reject") without ever being assigned —
    purely a local, this-session-only hide. No DB write: the job stays
@@ -593,6 +810,21 @@ async function submitWorkerQuotation(requestId,btn){
 
   if(!Number.isInteger(amount) || amount<1 || amount>100000){
     showToast('⚠️ Enter a valid amount between ₹1 and ₹100000.');
+    return;
+  }
+
+  const existingQuote=workerQuotes.find(
+    q=>q.request_id===requestId
+  );
+
+  if(
+    existingQuote &&
+    amount>Number(existingQuote.amount)
+  ){
+    showToast(
+      '⚠️ Your quotation cannot exceed your previous price of ₹'+
+      Number(existingQuote.amount)+'.'
+    );
     return;
   }
 
@@ -667,13 +899,6 @@ async function openWorkerNegotiation(
     `;
 
     actions.innerHTML='';
-    document.getElementById(
-      'workerNegotiationAmount'
-    ).textContent='—';
-
-    document.getElementById(
-      'workerNegotiationOffer'
-    ).textContent='—';
 
     document.getElementById(
       'workerNegotiationRound'
@@ -739,17 +964,6 @@ async function openWorkerNegotiation(
         : '');
 
     document.getElementById(
-      'workerNegotiationAmount'
-    ).textContent='₹'+Number(quote.amount);
-
-    document.getElementById(
-      'workerNegotiationOffer'
-    ).textContent=
-      quote.customer_offer!=null
-        ? '₹'+Number(quote.customer_offer)
-        : '—';
-
-    document.getElementById(
       'workerNegotiationRound'
     ).textContent=
       'Round '+Number(quote.round||0)+' / 3';
@@ -771,8 +985,24 @@ async function openWorkerNegotiation(
     const previousDraft=previousInput?.value ?? null;
     const previousMinimum=previousInput?.min ?? null;
     const previousMaximum=previousInput?.max ?? null;
-    renderWorkerNegotiationHistory(events||[]);
+    renderWorkerNegotiationHistory(
+      events||[],
+      !liveRefresh
+    );
+
     renderWorkerNegotiationActions(quote);
+
+    if(!liveRefresh){
+      requestAnimationFrame(()=>{
+        if(
+          loadVersion===_workerNegotiationLoadVersion &&
+          activeWorkerQuoteId===quoteId &&
+          modal.classList.contains('on')
+        ){
+          history.scrollTop=history.scrollHeight;
+        }
+      });
+    }
     if(liveRefresh && previousDraft!==null){
       const input=document.getElementById(
         'workerRevisedAmount'
@@ -1009,7 +1239,7 @@ function renderWorkerNegotiationActions(quote){
   );
 
   const minAmount=customerOffer+1;
-  const maxAmount=currentAmount-1;
+  const maxAmount=currentAmount;
   const canRevise=
     round<3 &&
     minAmount<=maxAmount;
@@ -1034,20 +1264,6 @@ function renderWorkerNegotiationActions(quote){
 
       ` : ''}
 
-      <button
-        type="button"
-        class="mbtn-primary negotiation-accept-btn"
-        onclick="submitWorkerNegotiationResponse(
-          ${quoteId},
-          'accept',
-          ${customerOffer},
-          this
-        )">
-
-        ✓ Accept ₹${customerOffer}
-
-      </button>
-
       ${canRevise ? `
 
         <form
@@ -1059,11 +1275,19 @@ function renderWorkerNegotiationActions(quote){
             this
           );return false;">
 
-          <label for="workerRevisedAmount">
+          <div class="negotiation-input-heading">
 
-            Your revised quotation (₹)
+            <label for="workerRevisedAmount">
+              Your revised quotation
+            </label>
 
-          </label>
+            <span
+              id="workerRevisedRange"
+              class="negotiation-amount-hint">
+              ₹${minAmount}–₹${maxAmount}
+            </span>
+
+          </div>
 
           <input
             type="number"
@@ -1073,21 +1297,17 @@ function renderWorkerNegotiationActions(quote){
             max="${maxAmount}"
             step="1"
             placeholder="Enter revised price"
+            aria-describedby="workerRevisedRange"
             required
           />
 
-          <p class="negotiation-amount-hint">
-
-            Allowed amount:
-            ₹${minAmount}–₹${maxAmount}
-
-          </p>
-
           <button
             type="submit"
-            class="mbtn-primary negotiation-send-btn">
+            class="mbtn-primary negotiation-send-btn"
+            aria-label="Send revised quotation"
+            title="Send revised quotation">
 
-            💬 Send Revised Quotation
+            <span aria-hidden="true">➤</span>
 
           </button>
 
@@ -1095,19 +1315,37 @@ function renderWorkerNegotiationActions(quote){
 
       ` : ''}
 
-      <button
-        type="button"
-        class="mbtn-secondary negotiation-decline-btn"
-        onclick="submitWorkerNegotiationResponse(
-          ${quoteId},
-          'decline',
-          ${customerOffer},
-          this
-        )">
+      <div class="negotiation-decision-row">
 
-        ✕ Decline Offer
+        <button
+          type="button"
+          class="mbtn-primary negotiation-accept-btn"
+          onclick="submitWorkerNegotiationResponse(
+            ${quoteId},
+            'accept',
+            ${customerOffer},
+            this
+          )">
 
-      </button>
+          ✓ Accept ₹${customerOffer}
+
+        </button>
+
+        <button
+          type="button"
+          class="mbtn-secondary negotiation-decline-btn"
+          onclick="submitWorkerNegotiationResponse(
+            ${quoteId},
+            'decline',
+            ${customerOffer},
+            this
+          )">
+
+          ✕ Decline Offer
+
+        </button>
+
+      </div>
 
       ${round<3 ? withdrawButton : ''}
 
@@ -1178,13 +1416,13 @@ async function submitWorkerNegotiationResponse(
     if(
       !Number.isInteger(newAmount) ||
       newAmount<=expectedOffer ||
-      newAmount>=Number(quote.amount)
+      newAmount>Number(quote.amount)
     ){
       showToast(
         '⚠️ Enter an amount between ₹'+
         (expectedOffer+1)+
         ' and ₹'+
-        (Number(quote.amount)-1)+'.'
+        Number(quote.amount)+'.'
       );
 
       return;
@@ -1288,12 +1526,17 @@ async function submitWorkerNegotiationResponse(
   }
 }
 
-function renderWorkerNegotiationHistory(events){
+function renderWorkerNegotiationHistory(events,forceScroll=false){
   const history=document.getElementById(
     'workerNegotiationHistory'
   );
 
   if(!history) return;
+
+  const previousScroll=history.scrollTop;
+  const nearBottom=
+    history.scrollHeight-history.clientHeight-history.scrollTop<60;
+
   if(!events.length){
     history.innerHTML=`
       <p class="negotiation-empty">
@@ -1322,7 +1565,7 @@ function renderWorkerNegotiationHistory(events){
       Negotiation started
     </div>
 
-    ${events.map(event=>{
+    ${events.map((event,index)=>{
       const role=
         event.sender_role==='worker'
           ? 'worker'
@@ -1352,34 +1595,40 @@ function renderWorkerNegotiationHistory(events){
         hour12:true
       });
 
+      const isLatest=index===events.length-1;
+
+      const isAccepted=
+        event.action==='offer_accepted' ||
+        event.action==='booking_confirmed';
+
       return `
 
         <div class="negotiation-message negotiation-message-${role}">
 
-          <div class="negotiation-bubble">
+          <div class="negotiation-bubble${isLatest?' negotiation-latest':''}${isAccepted?' negotiation-success':''}">
 
-            <strong class="negotiation-sender">
-              ${escHtml(sender)}
-            </strong>
-
-            <p class="negotiation-message-action">
-              ${escHtml(action)}
-            </p>
-
-            ${event.amount!=null ? `
-
-              <strong class="negotiation-message-amount">
-                ₹${Number(event.amount)}
+            <div class="negotiation-message-heading">
+              <strong class="negotiation-sender">
+                ${escHtml(sender)}
               </strong>
 
-            ` : ''}
-
-            <div class="negotiation-message-round">
-              Round ${Number(event.round||0)} / 3
+              <span class="negotiation-message-action">
+                · ${escHtml(action)}
+              </span>
             </div>
 
-            <div class="negotiation-message-time">
-              ${escHtml(timestamp)}
+            <div class="negotiation-message-detail">
+
+              ${event.amount!=null ? `
+                <strong class="negotiation-message-amount">
+                  ₹${Number(event.amount)}
+                </strong>
+              ` : ''}
+
+              <span class="negotiation-message-time">
+                ${escHtml(timestamp)}
+              </span>
+
             </div>
 
           </div>
@@ -1391,7 +1640,9 @@ function renderWorkerNegotiationHistory(events){
 
   `;
 
-  history.scrollTop=history.scrollHeight;
+  history.scrollTop=forceScroll || nearBottom
+    ? history.scrollHeight
+    : previousScroll;
 }
 
 let _dismissedJobIds=new Set();
@@ -1491,35 +1742,52 @@ function showAchievementUnlockPopup(row){
 }
 
 /* ════════════════════════════════════════════════════════════
-   BOOT — dual-signal authentication
-   1. sessionStorage.qf_user / qf_role: fast identity check and
-      worker-profile cache written by auth.html at login. Ensures
-      only role==='worker' sessions can reach this page.
-   2. Supabase session (restored from localStorage via
-      persistSession:true above): provides a non-null auth.uid()
-      so RLS policies (workers_own_update etc.) allow writes.
-   Both signals must agree. If either is missing, redirect.
+   BOOT — persistent Supabase authentication
+   Restore the authenticated session and fetch the live worker
+   profile using the authenticated user's ID. Temporary profile
+   storage is rebuilt after successful profile verification.
    ════════════════════════════════════════════════════════════ */
 (async()=>{
-  const raw=sessionStorage.getItem('qf_user');
-  const role=sessionStorage.getItem('qf_role');
-  if(!raw||role!=='worker'){
-    window.location.href='auth.html?role=worker';
+  const {data:{session},error:sessionError}=await sb.auth.getSession();
+
+  if(sessionError){
+    console.error('Failed to restore session:',sessionError.message);
+    showToast('⚠️ Could not restore your session. Please retry.');
     return;
   }
-  let cached;
-  try{ cached=JSON.parse(raw); }catch(e){ window.location.href='auth.html?role=worker'; return; }
-  if(!cached||!cached.id){ window.location.href='auth.html?role=worker'; return; }
 
-  /* Always refetch the live workers row from Supabase — sessionStorage
-     can be stale (e.g. another tab/device updated availability/stats). */
-  const {data:wp,error:we}=await sb.from('workers').select('*').eq('id',cached.id).single();
+  if(!session?.user){
+    window.location.replace('auth.html?role=worker');
+    return;
+  }
+
+  const role=session.user.user_metadata?.role;
+
+  if(role!=='worker'){
+    window.location.replace(
+      role==='admin'?'admin.html':'index.html'
+    );
+    return;
+  }
+
+  const cached={
+    id:session.user.id,
+    email:session.user.email,
+    role:'worker'
+  };
+
+  const {data:wp,error:we}=await sb.from('workers')
+    .select('*')
+    .eq('id',session.user.id)
+    .single();
+
   if(we||!wp){
     console.error('Failed to load worker record:',we?.message);
-    showToast('⚠️ Could not load your professional profile. Please sign in again.');
-    setTimeout(()=>{ window.location.href='auth.html?role=worker'; },CONSTANTS.WORKER_PROFILE_LOAD_FAIL_REDIRECT_MS);
+    showToast('⚠️ Could not load your professional profile. Please retry.');
     return;
   }
+
+  sessionStorage.setItem('qf_role','worker');
 
   /* Already-banned worker landing here with a still-valid old session
      (e.g. reopening a bfcache'd tab) — same block as auth.js's login
@@ -1612,14 +1880,65 @@ function showAchievementUnlockPopup(row){
      as a safety net — does not replace or alter the realtime channel
      above, which still remains the primary way updates travel. */
   clearInterval(window._workerBookingPoll);
-  /* Phase 5.6.1: was a hardcoded 5000 — now CONSTANTS.WORKER_BOOKING_POLL_INTERVAL_MS */
-  window._workerBookingPoll = setInterval(async () => {
-    await loadBookings();
-  }, CONSTANTS.WORKER_BOOKING_POLL_INTERVAL_MS);
 
-  window.addEventListener('focus', () => {
-    loadBookings();
-  });
+  let automaticSyncBusy=false;
+  let automaticSyncLastRun=0;
+
+  async function syncWorkerDashboard(force=false){
+    if(
+      !W?.id ||
+      !navigator.onLine ||
+      automaticSyncBusy
+    ) return;
+
+    const interval=document.hidden
+      ? 30000
+      : CONSTANTS.WORKER_BOOKING_POLL_INTERVAL_MS;
+
+    if(
+      !force &&
+      Date.now()-automaticSyncLastRun<interval
+    ) return;
+
+    automaticSyncBusy=true;
+    automaticSyncLastRun=Date.now();
+
+    try{
+      await loadBookings();
+    }catch(err){
+      console.warn(
+        '[QuickFix] Worker dashboard sync:',
+        err
+      );
+    }finally{
+      automaticSyncBusy=false;
+    }
+  }
+
+  window._workerBookingPoll=setInterval(
+    syncWorkerDashboard,
+    CONSTANTS.WORKER_BOOKING_POLL_INTERVAL_MS
+  );
+
+  function recoverWorkerDashboardSync(){
+    if(document.hidden || !navigator.onLine) return;
+    syncWorkerDashboard(true);
+  }
+
+  window.addEventListener(
+    'focus',
+    recoverWorkerDashboardSync
+  );
+
+  window.addEventListener(
+    'online',
+    recoverWorkerDashboardSync
+  );
+
+  document.addEventListener(
+    'visibilitychange',
+    recoverWorkerDashboardSync
+  );
 })();
 
 /* ════════════════════════════════════════════════════════════
@@ -1707,13 +2026,15 @@ function tagScoreCard(id,val){
 async function loadBookings(skipWorkerRefresh=false){
   if(!W||!W.id)return;
 
+  startWorkerNegotiationSounds();
+
   if(W.is_available){
     startWorkerQuotationRealtime();
+    scheduleWorkerQuotationRefresh();
   }else{
     stopWorkerQuotationRealtime();
+    loadQuotationRequests();
   }
-
-  loadQuotationRequests();
   const {data,error}=await sb.from('bookings')
     .select('*')
     .eq('worker_id',W.id)
@@ -2453,6 +2774,7 @@ function tickClock(){
 /* showToast now comes from js/common/toast.js, loaded before this file. */
 
 async function logout(){
+  stopWorkerNegotiationSounds();
   stopWorkerQuotationRealtime();
 
   await sb.auth.signOut();

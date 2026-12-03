@@ -11,29 +11,18 @@ const LEFT_CONTENT={
 };
 
 /* ── AUTO-REDIRECT if already logged in ──────────────────────
-   getSession() now reads the real, persisted Supabase session (the
-   client above has persistSession:true, matching index.html). A
-   genuine logged-in visitor landing on auth.html (e.g. via back button
-   or a stale tab) gets redirected straight to their dashboard.
-   We additionally require sessionStorage.qf_user to be present before
-   redirecting, as a guard against acting on the Supabase session alone
-   without the app-level profile cache also agreeing the user is logged
-   in. After a real signOut() on index.html, both the Supabase session
-   AND qf_user are cleared, so this check correctly keeps the user on
-   auth.html. */
+   Restore the persisted Supabase session independently of the
+   temporary profile cache. Dashboard pages rebuild their own
+   profile cache from the authenticated account.
+   ────────────────────────────────────────────────────────── */
 (async()=>{
-  const {data:{session}}=await sb.auth.getSession();
-  const cachedUser=sessionStorage.getItem('qf_user');
+  const {data:{session},error}=await sb.auth.getSession();
 
-  if(session && cachedUser){
-    let cachedRole=null;
-    try{ cachedRole=JSON.parse(cachedUser).role; }catch(e){}
-    const role=cachedRole||session.user.user_metadata?.role;
+  if(error || !session?.user) return;
 
-    if(role){
-      redirect(role);
-    }
-  }
+  const role=session.user.user_metadata?.role||'user';
+
+  redirect(role);
 })();
 
 const params=new URLSearchParams(location.search);
@@ -479,11 +468,24 @@ function showErr(msg){
 }
 function hideErr(){document.getElementById('errBanner').style.display='none';}
 
-/* Pre-select the signup language from the phone/browser language. */
+/* Pre-select a supported signup language from the browser language. */
 function setDefaultLang(){
-  const map={en:'en',hi:'hi',mr:'mr',gu:'gu',ta:'ta',te:'te',kn:'kn',ml:'ml',bn:'bn',pa:'pa',or:'od'};
-  const v=map[(navigator.language||'en').toLowerCase().split('-')[0]]||'en';
-  ['suLang','swLang'].forEach(id=>{const el=document.getElementById(id); if(el) el.value=v;});
+  const lang=(navigator.language||'en')
+    .toLowerCase()
+    .split('-')[0];
+
+  const preferred=lang==='hi'?'hinglish':'en';
+
+  ['suLang','swLang'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(!el) return;
+
+    const supported=Array.from(el.options).some(
+      option=>option.value===preferred
+    );
+
+    el.value=supported?preferred:'en';
+  });
 }
 setDefaultLang();
 
