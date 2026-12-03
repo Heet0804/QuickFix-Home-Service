@@ -45,7 +45,7 @@ h1,h2,h3,h4{font-family:'Sora',sans-serif;letter-spacing:-.01em}
 
 /* ── Auth gate — split-screen, matching auth.html's dark hero + white
    form layout (same gradient/blob treatment, not a new style). ───── */
-#gate{min-height:100vh;display:grid;grid-template-columns:1fr 1fr;position:relative;background:var(--surface)}
+#gate{min-height:100vh;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:relative;background:var(--surface)}
 #gate::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 70% 70% at 0% 50%,rgba(196,107,29,.06),transparent 60%);pointer-events:none;z-index:0}
 #gate .left{position:relative;z-index:1;background:linear-gradient(160deg,#1a0f04 0%,#33200c 46%,#241407 100%);display:flex;flex-direction:column;justify-content:center;padding:4rem 3.5rem;overflow:hidden;color:#fff}
 #gate .left::before{content:'';position:absolute;top:-120px;right:-120px;width:440px;height:440px;border-radius:50%;background:radial-gradient(circle,rgba(196,107,29,.30),transparent 70%);pointer-events:none;animation:floatSlow 12s ease-in-out infinite}
@@ -68,15 +68,6 @@ h1,h2,h3,h4{font-family:'Sora',sans-serif;letter-spacing:-.01em}
 #gate .btn.bp{width:100%;justify-content:center;padding:12px 18px;font-size:.9rem;margin-top:.3rem}
 #gate .btn.bo{width:100%;justify-content:center;margin-top:.6rem;font-size:.8rem;opacity:.8}
 @media(max-width:860px){ #gate{grid-template-columns:1fr} #gate .left{display:none} #gate .right{padding:1.5rem} #gate .card{box-shadow:none;border:none;padding:1rem} }
-/* ── Admin nav → hamburger drawer (tablet & below); desktop nav unchanged ── */
-@media(max-width:860px){
-  .hbg{display:flex}
-  .navactions{position:fixed;top:0;left:0;bottom:0;background:var(--surface);flex-direction:column;align-items:stretch;gap:.6rem;width:78vw;max-width:280px;padding:4.5rem 1rem 2rem;z-index:499;transform:translateX(-100%);transition:transform .32s cubic-bezier(.4,0,.2,1);box-shadow:0 0 40px rgba(0,0,0,.25);overflow-y:auto}
-  .navactions.open{transform:translateX(0)}
-  .navactions .btn{width:100%;justify-content:center;min-height:46px}
-  .nav-overlay{display:block}
-  nav{padding:0 1.25rem}
-}
 
 /* ── App shell ─────────────────────────────────────────────── */
 #gate{display:none}
@@ -110,20 +101,20 @@ nav{background:rgba(255,255,255,.85);-webkit-backdrop-filter:saturate(180%) blur
 /* ── Filter bar ────────────────────────────────────────────── */
 .fbar{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1.3rem;align-items:center}
 .fbar input,.fbar select{padding:9px 13px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:.82rem;font-family:'DM Sans',sans-serif;background:var(--surface);transition:var(--tr);color:var(--text)}
-.fbar input{min-width:220px}
+.fbar input{min-width:min(220px,100%);max-width:100%}
+.fbar select{min-width:0;max-width:100%}
 .fbar input:hover,.fbar select:hover{border-color:var(--brand-mid)}
 .fbar input:focus,.fbar select:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 4px rgba(196,107,29,.1)}
 
 /* ── Tables ────────────────────────────────────────────────── */
-.tablewrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-sm)}
-.tablewrap{overflow-x:auto}
+.tablewrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);min-width:0;max-width:100%;overflow-x:auto;box-shadow:var(--shadow-sm)}
 table{width:100%;border-collapse:collapse;font-size:.83rem;min-width:900px}
 th{text-align:left;padding:13px 16px;background:var(--surface3);color:var(--text2);font-weight:700;font-size:.7rem;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;border-bottom:1px solid var(--border)}
 td{padding:13px 16px;border-top:1px solid var(--border);vertical-align:middle;color:var(--text)}
 tbody tr{transition:background var(--tr)}
 tbody tr:nth-child(even){background:rgba(247,243,236,.45)}
 tbody tr:hover td{background:var(--brand-light)}
-.td-wrap{white-space:normal}
+.td-wrap{white-space:normal;overflow-wrap:anywhere}
 .td-mw-220{max-width:220px}
 .td-mw-260{max-width:260px}
 .td-mw-340{max-width:340px}
@@ -141,11 +132,11 @@ tbody tr:hover td{background:var(--brand-light)}
 .actionrow{display:flex;gap:.45rem;flex-wrap:wrap}
 
 /* ── Stat cards ────────────────────────────────────────────── */
-.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.1rem;margin-bottom:1.8rem}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:1.1rem;margin-bottom:1.8rem}
 .statcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.4rem 1.5rem;box-shadow:var(--shadow-sm);transition:var(--tr)}
 .statcard:hover{box-shadow:var(--shadow-md);transform:translateY(-2px);border-color:var(--brand-mid)}
 .statcard .lb{font-size:.74rem;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
-.statcard .vl{font-family:'Sora',sans-serif;font-size:1.75rem;font-weight:800;color:var(--brand-dark);margin-top:.4rem}
+.statcard .vl{font-family:'Sora',sans-serif;font-size:1.75rem;font-weight:800;color:var(--brand-dark);margin-top:.4rem;overflow-wrap:anywhere}
 
 /* ── Empty state ───────────────────────────────────────────── */
 .empty{text-align:center;padding:4rem 1.5rem;color:var(--text2)}
@@ -164,11 +155,13 @@ tbody tr:hover td{background:var(--brand-light)}
 .fg input,.fg select,.fg textarea{width:100%;padding:10px 13px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:.85rem;font-family:'DM Sans',sans-serif;background:var(--surface2);transition:var(--tr);color:var(--text)}
 .fg input:hover,.fg select:hover,.fg textarea:hover{border-color:var(--brand-mid)}
 .fg input:focus,.fg select:focus,.fg textarea:focus{outline:none;border-color:var(--brand);background:var(--surface);box-shadow:0 0 0 4px rgba(196,107,29,.1)}
-.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 1.1rem}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1.1rem}
+.fgrid>.fg{min-width:0}
 .fchk{display:flex;align-items:center;gap:.55rem;font-size:.85rem;font-weight:600;color:var(--text);background:var(--surface3);padding:10px 13px;border-radius:var(--radius-sm);border:1.5px solid var(--border);cursor:pointer;transition:var(--tr)}
 .fchk:hover{border-color:var(--brand-mid);background:var(--brand-light)}
 .fchk input{width:auto !important;accent-color:var(--brand)}
-.modalfoot{display:flex;justify-content:flex-end;gap:.7rem;margin-top:1.3rem;padding-top:1.1rem;border-top:1px solid var(--border)}
+.modalfoot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.7rem;margin-top:1.3rem;padding-top:1.1rem;border-top:1px solid var(--border)}
+.modalfoot>.btn{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
 .modal.modal-verify-result{max-width:380px;text-align:center}
 .modal.modal-img-viewer{max-width:480px;padding:1rem;text-align:center}
 .modal.modal-ban-success{max-width:400px;text-align:center}
@@ -183,15 +176,26 @@ tbody tr:hover td{background:var(--brand-light)}
 .ban-hint{font-size:.72rem;color:var(--text3);margin-top:-.4rem;margin-bottom:.75rem}
 .sec-title{margin:.2rem 0 .6rem}
 .sec-title-spaced{margin:1.2rem 0 .6rem}
-.svc-search{max-width:320px;margin-bottom:.6rem}
+.svc-search{width:100%;max-width:320px;margin-bottom:.6rem}
 .err{color:var(--danger);font-size:.8rem;min-height:1.2em;margin-top:.35rem;font-weight:500}
 
+/* ── Admin nav → hamburger drawer (tablet & below); desktop nav unchanged ── */
+@media(max-width:860px){
+  .hbg{display:flex}
+  .navactions{position:fixed;top:0;left:0;bottom:0;background:var(--surface);flex-direction:column;align-items:stretch;gap:.6rem;width:78vw;max-width:280px;padding:4.5rem 1rem 2rem;z-index:499;transform:translateX(-100%);transition:transform .32s cubic-bezier(.4,0,.2,1);box-shadow:0 0 40px rgba(0,0,0,.25);overflow-y:auto}
+  .navactions.open{transform:translateX(0)}
+  .navactions .btn{width:100%;justify-content:center;min-height:46px}
+  .nav-overlay{display:block}
+  nav{padding:0 1.25rem}
+}
+
 @media(max-width:640px){
-  .fgrid{grid-template-columns:1fr}
+  .fgrid{grid-template-columns:minmax(0,1fr)}
   table{min-width:700px}
   .wrap{padding:1.4rem 1rem 3rem}
   .pghdr{flex-direction:column;align-items:flex-start}
-  .modal{padding:1.6rem 1.3rem}
+  .overlay{padding:.75rem}
+  .modal{padding:1.6rem 1.3rem;max-height:calc(100vh - 1.5rem);max-height:calc(100dvh - 1.5rem)}
   nav{padding:0 1rem}
   /* Tabs scroll within their own bar rather than wrapping/overflowing the page */
   .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
