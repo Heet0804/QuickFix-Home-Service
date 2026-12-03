@@ -1518,6 +1518,13 @@ function goPage(id){
   const pg=document.getElementById('page-'+id);
   if(!pg) return;
   pg.classList.add('on');
+
+  if(id==='booking'){
+    startAreaAvailabilityRefresh();
+  }else{
+    stopAreaAvailabilityRefresh();
+  }
+
   const b=document.querySelector(`.nl[data-pg="${id}"]`);
   if(b) b.classList.add('on');
   window.scrollTo({top:0,behavior:'smooth'});
@@ -2060,26 +2067,318 @@ async function populateAreaDropdown(){
   sel.value='';
 }
 
-async function onAreaChange(){
-  const sel=document.getElementById('bkArea');
-  const note=document.getElementById('bkAreaNote');
-  const areaId=sel.value;
-  if(!areaId){ note.textContent=''; return; }
-  const areas=await loadAreas();
-  const area=areas.find(a=>String(a.id)===String(areaId));
-  if(!area || area.lat==null || area.lng==null){
-    note.innerHTML='<span class="qf-static-color">⚠️ This area has no coordinates configured — booking cannot be matched.</span>';
-    return;
-  }
-  if(!curW || !curW.role){ note.textContent=''; return; }
-  const e=isEmerg();
-  const eligible=await getEligibleWorkersForArea(curW.role, area, {emergencyOnly:e});
-  if(!eligible.length){
-    note.innerHTML=`<span class="qf-static-color">⚠️ No ${curW.role} professionals available within ${MAX_ASSIGN_KM} km of ${area.name} right now.</span>`;
-  } else {
-    note.innerHTML=`<span class="qf-static-color-2">✔ ${eligible.length} professional${eligible.length>1?'s':''} available near ${area.name} (nearest ${eligible[0].kmDist.toFixed(1)} km)</span>`;
+let _areaAvailabilityTimer=null;
+let _areaAvailabilityVersion=0;
+let _areaAvailabilityPending=false;
+
+let _areaAvailabilityKey='';
+let _areaAvailabilityEmptyCount=0;
+let _areaAvailabilityEmptySince=null;
+
+let _areaAvailabilityPendingSince=0;
+let _areaAvailabilityLastStartAt=0;
+let _areaAvailabilityQuickTimer=null;
+
+const AREA_AVAILABILITY_REFRESH_MS=10000;
+const AREA_AVAILABILITY_CONFIRM_MS=30000;
+const AREA_AVAILABILITY_PENDING_MAX_MS=12000;
+const AREA_AVAILABILITY_MIN_GAP_MS=3000;
+const AREA_AVAILABILITY_EMPTY_RECHECK_MS=5000;
+const AREA_AVAILABILITY_EMPTY_FAST_WINDOW_MS=60000;
+
+function isBookingPageActive(){
+  return document.getElementById('page-booking')
+    ?.classList.contains('on')===true;
+}
+
+function _clearAreaAvailabilityQuickTimer(){
+  if(_areaAvailabilityQuickTimer!==null){
+    clearTimeout(_areaAvailabilityQuickTimer);
+    _areaAvailabilityQuickTimer=null;
   }
 }
+
+/* A request that never settles must not block refreshes forever. */
+function _isAreaAvailabilityPending(){
+  if(!_areaAvailabilityPending) return false;
+
+  if(
+    Date.now()-_areaAvailabilityPendingSince>=
+    AREA_AVAILABILITY_PENDING_MAX_MS
+  ){
+    _areaAvailabilityVersion++;
+    _areaAvailabilityPending=false;
+    _areaAvailabilityPendingSince=0;
+    return false;
+  }
+
+  return true;
+}
+
+/* While no professional is visible yet, recheck sooner than the regular
+   10 s cycle (for a bounded time) so availability turns green as soon as
+   a worker's fresh GPS is published. */
+function _scheduleAreaAvailabilityQuickRecheck(){
+  if(_areaAvailabilityQuickTimer!==null) return;
+
+  _areaAvailabilityQuickTimer=setTimeout(()=>{
+    _areaAvailabilityQuickTimer=null;
+
+    if(!isBookingPageActive() || document.hidden) return;
+
+    const sel=document.getElementById('bkArea');
+
+    if(sel?.value && curW?.role){
+      void onAreaChange(true);
+    }
+  },AREA_AVAILABILITY_EMPTY_RECHECK_MS);
+}
+
+function stopAreaAvailabilityRefresh(){
+  if(_areaAvailabilityTimer!==null){
+    clearInterval(_areaAvailabilityTimer);
+    _areaAvailabilityTimer=null;
+  }
+
+  _clearAreaAvailabilityQuickTimer();
+
+  _areaAvailabilityVersion++;
+  _areaAvailabilityPending=false;
+  _areaAvailabilityPendingSince=0;
+  _areaAvailabilityLastStartAt=0;
+
+  _areaAvailabilityKey='';
+  _areaAvailabilityEmptyCount=0;
+  _areaAvailabilityEmptySince=null;
+}
+
+function startAreaAvailabilityRefresh(){
+  stopAreaAvailabilityRefresh();
+
+  void onAreaChange();
+
+  _areaAvailabilityTimer=setInterval(()=>{
+    if(!isBookingPageActive()){
+      stopAreaAvailabilityRefresh();
+      return;
+    }
+
+    if(document.hidden || _isAreaAvailabilityPending()) return;
+
+    const sel=document.getElementById('bkArea');
+
+    if(sel?.value && curW?.role){
+      void onAreaChange(true);
+    }
+  },AREA_AVAILABILITY_REFRESH_MS);
+}
+
+async function onAreaChange(background=false){
+  const sel=document.getElementById('bkArea');
+  const note=document.getElementById('bkAreaNote');
+
+  if(!sel || !note || !isBookingPageActive()) return;
+
+  /* Availability text is intentionally not shown (distances are shown with
+     the quotations). Keep the note empty and skip the background RPC
+     polling. Set to true to bring the note and its rechecks back. */
+  const AREA_NOTE_ENABLED=false;
+
+  if(!AREA_NOTE_ENABLED){
+    note.textContent='';
+    return;
+  }
+
+  const areaId=sel.value;
+  const role=curW?.role;
+  const emergencyOnly=isEmerg();
+
+  const availabilityKey=JSON.stringify([
+    areaId,
+    role,
+    emergencyOnly
+  ]);
+
+  const contextChanged=
+    availabilityKey!==_areaAvailabilityKey;
+
+  /* Background refreshes (timer, focus, visibility, online) never overlap
+     an in-flight request and are de-duplicated when events arrive in a
+     burst. Only the availability note is ever written — the booking form
+     fields are never touched. */
+  if(background && !contextChanged){
+    if(_isAreaAvailabilityPending()) return;
+
+    if(
+      Date.now()-_areaAvailabilityLastStartAt<
+      AREA_AVAILABILITY_MIN_GAP_MS
+    ) return;
+  }
+
+  const version=++_areaAvailabilityVersion;
+
+  if(contextChanged){
+    _areaAvailabilityKey=availabilityKey;
+    _areaAvailabilityEmptyCount=0;
+    _areaAvailabilityEmptySince=null;
+    _clearAreaAvailabilityQuickTimer();
+  }
+
+  if(!areaId || !role){
+    _areaAvailabilityPending=false;
+    _areaAvailabilityPendingSince=0;
+    _areaAvailabilityEmptyCount=0;
+    _areaAvailabilityEmptySince=null;
+    note.textContent='';
+    return;
+  }
+
+  const isCurrent=()=>
+    version===_areaAvailabilityVersion &&
+    isBookingPageActive() &&
+    sel.value===areaId &&
+    curW?.role===role &&
+    isEmerg()===emergencyOnly;
+
+  _areaAvailabilityPending=true;
+  _areaAvailabilityPendingSince=Date.now();
+  _areaAvailabilityLastStartAt=Date.now();
+  _clearAreaAvailabilityQuickTimer();
+
+  if(!background || contextChanged || !note.textContent){
+    note.textContent='Finding nearby professionals…';
+  }
+
+  try{
+    const areas=await Promise.race([
+      loadAreas(),
+      new Promise((_,reject)=>setTimeout(
+        ()=>reject(new Error('Service areas request timed out')),
+        8000
+      ))
+    ]);
+
+    if(!isCurrent()) return;
+
+    const area=areas.find(
+      a=>String(a.id)===String(areaId)
+    );
+
+    if(!area || area.lat==null || area.lng==null){
+      _areaAvailabilityEmptyCount=0;
+      _areaAvailabilityEmptySince=null;
+
+      note.innerHTML='<span class="qf-static-color">⚠️ This area has no coordinates configured — booking cannot be matched.</span>';
+
+      return;
+    }
+
+    const {data,error}=await sb.rpc(
+      'get_customer_area_worker_distances',
+      {
+        p_area_id:area.id,
+        p_role:role,
+        p_emergency_only:emergencyOnly
+      }
+    ).abortSignal(AbortSignal.timeout(8000));
+
+    if(!isCurrent()) return;
+
+    if(error) throw error;
+
+    if(!Array.isArray(data)){
+      throw new Error('Invalid availability response');
+    }
+
+    const eligible=data
+      .filter(row=>row.distance_km!=null)
+      .map(row=>Number(row.distance_km))
+      .filter(km=>Number.isFinite(km) && km>=0)
+      .sort((a,b)=>a-b);
+
+    if(eligible.length){
+      _areaAvailabilityEmptyCount=0;
+      _areaAvailabilityEmptySince=null;
+
+      note.innerHTML=`<span class="qf-static-color-2">✔ ${eligible.length} professional${eligible.length>1?'s':''} available near ${escHtml(area.name)} (nearest ${eligible[0].toFixed(1)} km)</span>`;
+
+      return;
+    }
+
+    if(_areaAvailabilityEmptySince===null){
+      _areaAvailabilityEmptySince=Date.now();
+    }
+
+    _areaAvailabilityEmptyCount=Math.min(
+      _areaAvailabilityEmptyCount+1,
+      2
+    );
+
+    const emptyDuration=
+      Date.now()-_areaAvailabilityEmptySince;
+
+    /* Keep rechecking quickly (bounded) while nobody is visible, so a
+       worker whose GPS has just been published appears promptly. */
+    if(emptyDuration<AREA_AVAILABILITY_EMPTY_FAST_WINDOW_MS){
+      _scheduleAreaAvailabilityQuickRecheck();
+    }
+
+    if(
+      emptyDuration<AREA_AVAILABILITY_CONFIRM_MS ||
+      _areaAvailabilityEmptyCount<2
+    ){
+      note.textContent=
+        'Checking for available professionals. You can continue filling your request.';
+
+      return;
+    }
+
+    /* No blocking "unavailable" message: distances are shown with the
+       quotations. The background recheck keeps running silently. */
+    note.textContent='';
+
+  }catch(error){
+    if(!isCurrent()) return;
+
+    _areaAvailabilityEmptyCount=0;
+    _areaAvailabilityEmptySince=null;
+
+    console.error(
+      'Area availability check:',
+      error?.message||error
+    );
+
+    note.textContent=
+      'Unable to verify availability right now. Retrying automatically…';
+
+  }finally{
+    if(version===_areaAvailabilityVersion){
+      _areaAvailabilityPending=false;
+      _areaAvailabilityPendingSince=0;
+    }
+  }
+}
+
+function refreshAreaAvailabilityOnReturn(){
+  if(!document.hidden && isBookingPageActive()){
+    void onAreaChange(true);
+  }
+}
+
+document.addEventListener(
+  'visibilitychange',
+  refreshAreaAvailabilityOnReturn
+);
+
+window.addEventListener(
+  'focus',
+  refreshAreaAvailabilityOnReturn
+);
+
+window.addEventListener(
+  'online',
+  refreshAreaAvailabilityOnReturn
+);
 
 function buildSlots(){
   const sel=document.getElementById('bkTime');
@@ -4110,6 +4409,39 @@ async function loadCustomerRequests(){
 function renderCustomerRequests(){
   const list=document.getElementById('customerRequestList');
   if(!list) return;
+
+  const expandedQuotes=new Set(
+    [...list.querySelectorAll('.quotation-card[open]')]
+      .map(el=>el.dataset.quoteId)
+  );
+
+  const expandedBreakdowns=new Set(
+    [...list.querySelectorAll('.quotation-cost-breakdown[open]')]
+      .map(el=>el.closest('.quotation-card')?.dataset.quoteId)
+      .filter(Boolean)
+  );
+
+  const activeElement=document.activeElement;
+  const focusedQuote=list.contains(activeElement)
+    ? activeElement.closest('.quotation-card')?.dataset.quoteId
+    : null;
+
+  const focusedControl=focusedQuote
+    ? [...activeElement.classList].find(cls=>
+        [
+          'quotation-card-header',
+          'quotation-breakdown-toggle',
+          'quotation-route-btn',
+          'quotation-accept-btn',
+          'quotation-negotiate-btn',
+          'quotation-decline-btn',
+          'quotation-checkout-btn',
+          'negotiation-view-btn',
+          'negotiation-decline-btn'
+        ].includes(cls)
+      )
+    : null;
+
   if(!customerRequests.length){
     list.innerHTML=`
       <div class="empty">
@@ -4152,7 +4484,13 @@ function renderCustomerRequests(){
           ${quotes.length
             ? `
               <div class="quotation-grid">
-                ${quotes.map((q,i)=>renderCustomerQuote(r,q,i+1)).join('')}
+                ${quotes.map((q,i)=>renderCustomerQuote(
+                  r,
+                  q,
+                  i+1,
+                  expandedQuotes.has(String(q.id)),
+                  expandedBreakdowns.has(String(q.id))
+                )).join('')}
               </div>
             `
             : `
@@ -4165,6 +4503,17 @@ function renderCustomerRequests(){
         </div>
       </div>`;
   }).join('');
+
+  if(focusedQuote && focusedControl && !document.hidden){
+    const card=[...list.querySelectorAll('.quotation-card')]
+      .find(el=>el.dataset.quoteId===focusedQuote);
+
+    const control=card?.querySelector('.'+focusedControl);
+
+    if(control && !control.disabled){
+      control.focus({preventScroll:true});
+    }
+  }
 }
 
 function renderQuotationRouteDetails(quote){
@@ -4344,7 +4693,13 @@ async function loadCustomerQuotationRoute(quoteId,btn){
   }
 }
 
-function renderCustomerQuote(request,quote,position){
+function renderCustomerQuote(
+  request,
+  quote,
+  position,
+  expanded=false,
+  breakdownExpanded=false
+){
   const worker=quotationWorkers.get(quote.worker_id)||{};
 
   const quotedAmount=Number(
@@ -4364,20 +4719,37 @@ function renderCustomerQuote(request,quote,position){
   const fee=calcFee(base);
   const total=base+fee;
 
+  const quoteStatusLabel={
+    agreed:'✓ Price Agreed',
+    countered:'💬 Negotiating',
+    quoted:Number(quote.round)>0?'Revised Quote':'New Quote',
+    withdrawn:'Withdrawn',
+    declined:'Declined'
+  }[quote.status]||String(quote.status||'Quotation');
+
   return `
-    <div class="quotation-card">
+    <details
+      class="quotation-card"
+      data-quote-id="${escHtml(String(quote.id))}"
+      name="request-quotes-${escHtml(String(request.id))}"
+      ${expanded?'open':''}>
 
-      <div class="quotation-card-header">
-        <span class="quotation-card-label">
-          Quotation ${position}
-        </span>
+      <summary class="quotation-card-header">
 
-        <strong class="quotation-card-price">
-          ₹${quotedAmount}
-        </strong>
-      </div>
+        <div class="quotation-summary-top">
+          <span class="quotation-card-label">
+            Quotation ${position}
+          </span>
 
-      <div class="quotation-card-info">
+          <span class="quotation-summary-total">
+            <small>Estimated total</small>
+            <strong class="quotation-card-price">
+              ₹${total}
+            </strong>
+          </span>
+        </div>
+
+        <div class="quotation-summary-info">
 
         <div>
           ⭐ ${Number(worker.rating)>0
@@ -4408,11 +4780,37 @@ function renderCustomerQuote(request,quote,position){
           }
         </div>
 
-        ${renderQuotationRouteDetails(quote)}
+        </div>
 
-      </div>
+        <div class="quotation-summary-bottom">
+          <span class="quotation-summary-status ${
+            quote.status==='agreed'?'is-agreed':''
+          }">
+            ${escHtml(quoteStatusLabel)}
+          </span>
 
-      <div class="quotation-cost-breakdown">
+          <span class="quotation-expand-label">
+            Details
+          </span>
+        </div>
+
+      </summary>
+
+      <div class="quotation-expanded-content">
+
+        <div class="quotation-card-info">
+          ${renderQuotationRouteDetails(quote)}
+        </div>
+
+      <details
+        class="quotation-cost-breakdown"
+        ${breakdownExpanded?'open':''}>
+
+        <summary class="quotation-breakdown-toggle">
+          Price breakdown
+        </summary>
+
+        <div class="quotation-cost-content">
 
         <div class="quotation-cost-row">
           <span>
@@ -4445,20 +4843,20 @@ function renderCustomerQuote(request,quote,position){
           <strong>₹${total}</strong>
         </div>
 
-      </div>
+        </div>
+      </details>
 
       ${quote.status==='agreed'?`
         <div class="negotiation-agreed">
 
-          <strong>✓ Price Agreed</strong>
+          <div class="quotation-agreed-heading">
+            <strong>✓ Price Agreed</strong>
+            <span>₹${total}</span>
+          </div>
 
-          <p>
-            Agreed base price:
-            ₹${Number(quote.agreed_amount)}
-          </p>
-
-          <p>
-            Booking confirmation pending checkout.
+          <p class="quotation-agreed-note">
+            Agreed base price: ₹${Number(quote.agreed_amount)}
+            · Checkout pending
           </p>
 
           <button
@@ -4473,7 +4871,7 @@ function renderCustomerQuote(request,quote,position){
           
           <button
             type="button"
-            class="btn bp negotiation-view-btn"
+            class="btn bo negotiation-view-btn"
             onclick="negotiateCustomerQuote(
               ${escHtml(JSON.stringify(quote.id))},
               ${Number(quote.agreed_amount)},
@@ -4550,7 +4948,8 @@ function renderCustomerQuote(request,quote,position){
         </div>
       `:''}
 
-    </div>`;
+      </div>
+    </details>`;
 }
 
 /* CUSTOMER QUOTATION NEGOTIATION */
@@ -5872,7 +6271,7 @@ async function renderBookings(){
       }
             if([CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.CONFIRMED,CONSTANTS.BOOKING_STATUS.WORKER_ON_WAY].includes(b.status)&&b.arrival_otp){
         return `<div class="otppair qf-static-grid-template-columns">
-          <div class="otpbox"><div class="otplbl">🚗 Arrival OTP — Share with professional on arrival</div><div class="otpcode">${b.arrival_otp}</div></div></div>`;
+          <div class="otpbox"><div class="otplbl">🚗 Arrival OTP</div><div class="otpcode">${b.arrival_otp}</div><div class="otp-note">Share with professional on arrival</div></div></div>`;
       }
       return '';
    })():'';
@@ -5893,7 +6292,11 @@ const cancelBtn=canCancel
         ${b.completion_photo_url?`<div><div class="qf-static-font-size-color-36">After</div><img src="${escHtml(b.completion_photo_url)}" onclick="openPhotoLightbox(${escHtml(JSON.stringify(b.completion_photo_url))})" class="qf-static-width-height-6"></div>`:''}
       </div>` : '';
 
-    return `<div class="bkitem">
+    return `<div class="bkitem ${
+      b.status===CONSTANTS.BOOKING_STATUS.COMPLETED
+        ? 'bkitem-completed'
+        : ''
+    }">
       <div class="bkico">${b.workerEmoji}</div>
       <div class="bkdet">
         <div class="bktit">${escHtml(b.service)}
@@ -5901,13 +6304,33 @@ const cancelBtn=canCancel
           ${b.isAdvance&&b.status===CONSTANTS.BOOKING_STATUS.SCHEDULED?'&nbsp;<span class="bdg bgb">📅 Advance</span>':''}
 
         </div>
-        <div class="bkmeta"><span>${escHtml(b.workerRole)}</span><span>${fmtDate(b.date)} · ${fmt12(b.time)}</span><span>₹${b.price}</span></div>
-        ${schedNote}${contactHtml}${otpHtml}${payHtml}${photosHtml}
-        <div class="bkacts">${trackBtn}${compBtn}${cancelBtn}${bookAgainBtn}${rateBtn}${disputeBtn}</div>
-        <button class="tl-toggle" id="tl-btn-${b.id}" onclick="toggleTimeline('${b.id}')">View Timeline <span class="tl-arr">▼</span></button>
+        <div class="bkmeta">
+          ${String(b.workerRole||'').trim().toLowerCase()!==String(b.service||'').trim().toLowerCase()
+            ? `<span>${escHtml(b.workerRole)}</span>`
+            : ''}
+          <span>${fmtDate(b.date)} · ${fmt12(b.time)}</span>
+          <span class="bk-price">₹${b.price}</span>
+        </div>
+        ${schedNote}
+        ${contactHtml||otpHtml?`
+          <div class="bk-info-grid">
+            ${contactHtml}${otpHtml}
+          </div>
+        `:''}
+        ${payHtml}${photosHtml}
+        <div class="bk-action-row">
+          <div class="bkacts">${trackBtn}${compBtn}${cancelBtn}${bookAgainBtn}${rateBtn}${disputeBtn}</div>
+
+          <button class="tl-toggle" id="tl-btn-${b.id}" onclick="toggleTimeline('${b.id}')">View Timeline <span class="tl-arr">▼</span></button>
+
+          ${[CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.WORKER_ON_WAY].includes(b.status)?`
+            <button class="trk-toggle" id="trk-btn-${b.id}" onclick="toggleTracking('${b.id}')">📍 Track Professional <span class="trk-arr">▼</span></button>
+          `:''}
+        </div>
+
         <div class="tl-wrap" id="tl-wrap-${b.id}">${buildTimeline(b)}</div>
+
         ${[CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.WORKER_ON_WAY].includes(b.status)?`
-         <button class="trk-toggle" id="trk-btn-${b.id}" onclick="toggleTracking('${b.id}')">📍 Track Professional <span class="trk-arr">▼</span></button>
         <div class="trk-wrap" id="trk-wrap-${b.id}">
           <div class="trk-body">
             <div class="trk-map" id="trk-slot-${b.id}"></div>
