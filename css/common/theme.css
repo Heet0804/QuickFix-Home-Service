@@ -147,8 +147,8 @@
 [data-theme="dark"] #page-home .hero::after{content:'';position:absolute;right:34px;top:-34px;width:340px;height:340px;border-radius:50%;border:1.5px solid rgba(255,255,255,.08);pointer-events:none}
 [data-theme="dark"] .hsrch{background:rgba(15,14,12,.8);border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 30px rgba(0,0,0,.4)}
 [data-theme="dark"] .catc{box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
-[data-theme="dark"] .ebar{background:linear-gradient(90deg,#3a1313,#561a1a);border-bottom:1px solid #6b2525}
-[data-theme="dark"] .ebanner{background:linear-gradient(135deg,#3a1313,#5a1c1c);border:1px solid #6b2525}
+[data-theme="dark"] .ebar,
+[data-theme="dark"] .ebanner{background:var(--emerg-light);border:1px solid var(--emerg-border);color:var(--emerg)}
 [data-theme="dark"] ::selection{background:rgba(217,130,43,.4)}
 [data-theme="dark"] .bd{background:#c53d3d}
 [data-theme="dark"] .be{background:#b83232}
