@@ -1,237 +1,184 @@
--- ============================================================
--- rollback.sql
--- Generated strictly from DATABASE.md / migrations.sql.
--- Reverse dependency order: Policies -> Functions -> Indexes -> FKs
---                           -> Tables -> Storage
--- Only objects documented in DATABASE.md (and therefore created in
--- migrations.sql) are dropped. IF EXISTS used throughout.
--- ============================================================
+﻿-- QuickFix disposable development teardown only. Never run on production.
+-- Explicit opt-in in the same session: SET quickfix.allow_dev_teardown = 'yes';
+BEGIN;
+DO $$ BEGIN IF current_setting('quickfix.allow_dev_teardown', true) IS DISTINCT FROM 'yes' THEN RAISE EXCEPTION 'Development teardown not authorized'; END IF; END $$;
+SET LOCAL search_path = public, extensions, pg_catalog;
 
--- ============================================================
--- STEP 1: DROP POLICIES
--- (storage.objects policies first, then table RLS policies, in reverse
--- of the order they were created; tables listed in reverse creation order)
--- ============================================================
-
--- storage.objects policies
-drop policy if exists "admins_can_select_worker_documents" on storage.objects;
-drop policy if exists "allow_worker_photos_upload 15rstgp_1" on storage.objects;
-drop policy if exists "allow_worker_photos_upload 15rstgp_0" on storage.objects;
-drop policy if exists "public_upload_worker_docs" on storage.objects;
-drop policy if exists "allow_worker_photos_upload v5d3u8_0" on storage.objects;
-drop policy if exists "allow_worker_photos_upload v5d3u8_2" on storage.objects;
-drop policy if exists "allow_worker_photos_upload v5d3u8_1" on storage.objects;
-
--- worker_achievements
-drop policy if exists "worker_achievements_select" on worker_achievements;
-drop policy if exists "worker_achievements_insert" on worker_achievements;
-
--- worker_bonuses (Phase 8)
-drop policy if exists "workers_can_select_own_bonuses" on worker_bonuses;
-drop policy if exists "admins_can_select_worker_bonuses" on worker_bonuses;
-
--- worker_bans (Phase 8)
-drop policy if exists "admins_can_insert_worker_bans" on worker_bans;
-drop policy if exists "admins_can_select_worker_bans" on worker_bans;
-
--- workers
-drop policy if exists "admins_can_update_worker_verification" on workers;
-drop policy if exists "admins_can_update_any_worker" on workers;
-drop policy if exists "workers_read_all" on workers;
-drop policy if exists "workers_own_insert" on workers;
-drop policy if exists "workers_update" on workers;
-
--- users
-drop policy if exists "admins_can_select_all_users" on users;
-drop policy if exists "Admins read all users" on users;
-drop policy if exists "Users can read own row" on users;
-drop policy if exists "users_own" on users;
-drop policy if exists "Active admins can view all users" on users;
-
--- user_passes
-drop policy if exists "Users can update their own passes" on user_passes;
-drop policy if exists "Active admins can view all user passes" on user_passes;
-drop policy if exists "Users can view their own passes" on user_passes;
-drop policy if exists "Admins read all passes" on user_passes;
-drop policy if exists "Users can insert their own passes" on user_passes;
-
--- reviews
-drop policy if exists "reviews_read" on reviews;
-drop policy if exists "reviews_insert" on reviews;
-
--- campaigns
-drop policy if exists "Admins manage campaigns" on campaigns;
-drop policy if exists "Anyone can read active campaigns" on campaigns;
-drop policy if exists "Active admins can update campaigns" on campaigns;
-drop policy if exists "Active admins can view campaigns" on campaigns;
-drop policy if exists "Active admins can insert campaigns" on campaigns;
-drop policy if exists "Admins can insert campaigns" on campaigns;
-drop policy if exists "Active admins can delete campaigns" on campaigns;
-
--- bookings
-drop policy if exists "bookings_user_read" on bookings;
-drop policy if exists "bookings_update" on bookings;
-drop policy if exists "bookings_user_insert" on bookings;
-drop policy if exists "bookings_worker_read" on bookings;
-drop policy if exists "worker update own booking location" on bookings;
-
--- areas
-drop policy if exists "Allow public read areas" on areas;
-
--- admins
-drop policy if exists "Admins can read their own row" on admins;
-
--- ============================================================
--- STEP 2: DROP FUNCTIONS
--- DATABASE.md documents these functions by name only (no signature).
--- DROP FUNCTION IF EXISTS is used without an argument list, which succeeds
--- only if the name is unambiguous (no overloads) in the target database.
--- If overloaded, this statement will need the specific signature added.
--- ============================================================
-
--- Phase 8
-drop trigger if exists trg_review_streak on reviews;
-drop function if exists handle_review_streak();
-
-drop trigger if exists trg_prevent_past_scheduled_date on bookings;
-drop function if exists prevent_past_scheduled_date();
-drop trigger if exists on_auth_user_created on auth.users;
-drop trigger if exists trg_prevent_cross_role_phone_users on users;
-drop trigger if exists trg_prevent_cross_role_phone_workers on workers;
-drop trigger if exists trg_prevent_admin_role_on_insert on users;
-drop trigger if exists trg_protect_worker_sensitive_columns on workers;
-drop trigger if exists trg_prevent_worker_stat_tampering on workers;
-drop function if exists award_quickcoins(text);
-drop function if exists prevent_worker_stat_tampering();
-drop function if exists protect_worker_sensitive_columns();
-drop function if exists prevent_admin_role_on_insert();
-drop function if exists prevent_cross_role_phone_reuse();
-drop function if exists normalize_phone(text);
-drop trigger if exists trg_prevent_role_self_escalation on users;
-drop function if exists prevent_role_self_escalation();
-drop function if exists is_admin();
-drop function if exists get_worker_stats;
-drop function if exists get_worker_stats_bulk;
-drop function if exists rls_auto_enable;
-drop function if exists handle_new_user;
-
--- ============================================================
--- STEP 3: DROP INDEXES
--- Only the secondary indexes documented in DATABASE.md Section 5.
--- (PK/UNIQUE-backed indexes are dropped implicitly with their constraints
--- in Step 4, and fully removed when their tables are dropped in Step 5.)
--- ============================================================
-
--- Phase 8
-drop index if exists idx_worker_bonuses_worker;
-drop index if exists idx_worker_bans_worker;
-drop index if exists idx_workers_banned_until;
-
-drop index if exists idx_worker_achievements_worker;
-drop index if exists idx_bookings_status;
-drop index if exists idx_bookings_worker;
-
--- ============================================================
--- STEP 4: DROP FOREIGN KEYS (and other constraints)
--- Reverse of the order constraints were added in migrations.sql.
--- ============================================================
-
--- Foreign keys referencing auth.users
-alter table if exists workers drop constraint if exists workers_id_fkey;
-alter table if exists users drop constraint if exists users_id_fkey;
-alter table if exists admins drop constraint if exists admins_auth_user_id_fkey;
-
--- Internal foreign keys
-alter table if exists worker_achievements drop constraint if exists worker_achievements_worker_id_fkey;
-alter table if exists user_passes drop constraint if exists user_passes_user_id_fkey;
-alter table if exists user_passes drop constraint if exists user_passes_campaign_id_fkey;
-alter table if exists reviews drop constraint if exists reviews_user_id_fkey;
-alter table if exists reviews drop constraint if exists reviews_worker_id_fkey;
-alter table if exists reviews drop constraint if exists reviews_booking_id_fkey;
-alter table if exists bookings drop constraint if exists bookings_worker_id_fkey;
-alter table if exists bookings drop constraint if exists bookings_user_id_fkey;
-alter table if exists users drop constraint if exists users_saved_area_id_fkey;
-
--- Unique constraints
-alter table if exists worker_achievements drop constraint if exists worker_achievements_worker_id_achievement_id_key;
-alter table if exists admins drop constraint if exists admins_email_key;
-alter table if exists admins drop constraint if exists admins_auth_user_id_key;
-alter table if exists users drop constraint if exists users_email_key;
-alter table if exists areas drop constraint if exists areas_name_key;
-
--- Primary keys
-alter table if exists worker_achievements drop constraint if exists worker_achievements_pkey;
-alter table if exists user_passes drop constraint if exists user_passes_pkey;
-alter table if exists reviews drop constraint if exists reviews_pkey;
-alter table if exists bookings drop constraint if exists bookings_pkey;
-alter table if exists campaigns drop constraint if exists campaigns_pkey;
-alter table if exists workers drop constraint if exists workers_pkey;
-alter table if exists admins drop constraint if exists admins_pkey;
-alter table if exists users drop constraint if exists users_pkey;
-alter table if exists areas drop constraint if exists areas_pkey;
-
--- Note: campaigns_status_check, users_role_check, reviews_rating_check
--- were confirmed already live during the Phase 6.3 audit and were never
--- created by this package — not dropped here, since that would remove a
--- constraint this package did not create.
--- Phase 6.3 CHECK constraints (created by this package) are dropped
--- automatically when their tables are dropped in Step 5 below — Postgres
--- drops all constraints on DROP TABLE, so no separate DROP CONSTRAINT is
--- needed. Listed here for documentation completeness only: areas_lat_check,
--- areas_lng_check, users_quickcoins_balance_check, users_quickcoins_earned_check,
--- users_quickcoins_redeemed_check, users_saved_lat_check, users_saved_lng_check,
--- workers_radius_check, workers_price_check, workers_rating_check,
--- workers_lat_check, workers_lng_check, campaigns_price_check,
--- campaigns_visits_check, campaigns_validity_check, campaigns_date_order_check,
--- bookings_status_check, bookings_price_check, bookings_base_price_check,
--- bookings_customer_lat_check, bookings_customer_lng_check,
--- user_passes_visits_remaining_check, user_passes_total_visits_check,
--- user_passes_expiry_check.
-
--- ============================================================
--- STEP 5: DROP TABLES
--- Reverse of creation order (dependents dropped before their dependencies).
--- CASCADE is not required since all FKs were already dropped in Step 4,
--- but IF EXISTS is used throughout for safety.
--- ============================================================
-
--- Phase 8
-drop table if exists worker_bonuses;
-drop table if exists worker_bans;
-
-drop table if exists worker_achievements;
-drop table if exists user_passes;
-drop table if exists reviews;
-drop table if exists bookings;
-drop table if exists campaigns;
-drop table if exists workers;
-drop table if exists admins;
-drop table if exists users;
-drop table if exists areas;
-
--- Sequences implied by documented nextval(...) defaults (owned by their
--- respective columns; dropped here for completeness in case ownership
--- was not established or the table drop above did not cascade to them)
-drop sequence if exists worker_achievements_id_seq;
-drop sequence if exists campaigns_id_seq;
-drop sequence if exists admins_id_seq;
-drop sequence if exists areas_id_seq;
-
--- ============================================================
--- STEP 6: DROP STORAGE
--- Buckets documented in DATABASE.md Section 3. Objects within each bucket
--- are removed first so the bucket row itself can be deleted cleanly.
--- ============================================================
-
-delete from storage.objects where bucket_id = 'worker-documents';
-delete from storage.objects where bucket_id = 'worker-photos';
-
-delete from storage.buckets where id = 'worker-documents';
-delete from storage.buckets where id = 'worker-photos';
-
--- ============================================================
--- AUDIT RESULT
--- Rollback Order: Policies -> Functions -> Indexes -> FKs -> Tables -> Storage (6/6 steps present, in required reverse-dependency order)
--- Corrections Made: FK-drop step ordered so dependent tables' FKs (worker_achievements, user_passes, reviews, bookings) are dropped before the tables they reference are dropped in Step 5; storage.objects rows deleted before their parent storage.buckets rows to avoid FK-style violations; DROP FUNCTION statements use bare names (no invented signatures) per documented lack of signature detail, flagged as best-effort if overloaded
--- Final Status: PASS ✅
--- ============================================================
+DROP POLICY IF EXISTS "allow_worker_photos_upload v5d3u8_1" ON storage.objects;
+DROP POLICY IF EXISTS "allow_worker_photos_upload v5d3u8_2" ON storage.objects;
+DROP POLICY IF EXISTS "allow_worker_photos_upload v5d3u8_0" ON storage.objects;
+DROP POLICY IF EXISTS "public_upload_worker_docs" ON storage.objects;
+DROP POLICY IF EXISTS "allow_worker_photos_upload 15rstgp_0" ON storage.objects;
+DROP POLICY IF EXISTS "allow_worker_photos_upload 15rstgp_1" ON storage.objects;
+DROP POLICY IF EXISTS "admins_can_select_worker_documents" ON storage.objects;
+DROP POLICY IF EXISTS "anyone_can_view_booking_photos" ON storage.objects;
+DROP POLICY IF EXISTS "workers_can_upload_booking_photos" ON storage.objects;
+DROP POLICY IF EXISTS "Admins can read their own row" ON public."admins";
+DROP POLICY IF EXISTS "app_settings_admin_write" ON public."app_settings";
+DROP POLICY IF EXISTS "app_settings_read" ON public."app_settings";
+DROP POLICY IF EXISTS "Allow public read areas" ON public."areas";
+DROP POLICY IF EXISTS "Customers can update their own bookings" ON public."bookings";
+DROP POLICY IF EXISTS "Workers can update assigned bookings" ON public."bookings";
+DROP POLICY IF EXISTS "admins_can_select_all_bookings" ON public."bookings";
+DROP POLICY IF EXISTS "bookings_update" ON public."bookings";
+DROP POLICY IF EXISTS "bookings_user_insert" ON public."bookings";
+DROP POLICY IF EXISTS "bookings_user_read" ON public."bookings";
+DROP POLICY IF EXISTS "bookings_worker_read" ON public."bookings";
+DROP POLICY IF EXISTS "worker update own booking location" ON public."bookings";
+DROP POLICY IF EXISTS "Active admins can delete campaigns" ON public."campaigns";
+DROP POLICY IF EXISTS "Active admins can insert campaigns" ON public."campaigns";
+DROP POLICY IF EXISTS "Active admins can update campaigns" ON public."campaigns";
+DROP POLICY IF EXISTS "Active admins can view campaigns" ON public."campaigns";
+DROP POLICY IF EXISTS "Admins can delete campaigns" ON public."campaigns";
+DROP POLICY IF EXISTS "Admins can insert campaigns" ON public."campaigns";
+DROP POLICY IF EXISTS "Admins can update campaigns" ON public."campaigns";
+DROP POLICY IF EXISTS "Admins manage campaigns" ON public."campaigns";
+DROP POLICY IF EXISTS "Anyone can read active campaigns" ON public."campaigns";
+DROP POLICY IF EXISTS "admins_can_select_all_disputes" ON public."disputes";
+DROP POLICY IF EXISTS "admins_can_update_disputes" ON public."disputes";
+DROP POLICY IF EXISTS "users_can_insert_own_disputes" ON public."disputes";
+DROP POLICY IF EXISTS "users_can_select_own_disputes" ON public."disputes";
+DROP POLICY IF EXISTS "negotiation_history_read" ON public."quote_negotiation_history";
+DROP POLICY IF EXISTS "quotes_read" ON public."quotes";
+DROP POLICY IF EXISTS "rt_read" ON public."request_translations";
+DROP POLICY IF EXISTS "reviews_insert" ON public."reviews";
+DROP POLICY IF EXISTS "reviews_read" ON public."reviews";
+DROP POLICY IF EXISTS "reviews_select_own_or_admin" ON public."reviews";
+DROP POLICY IF EXISTS "service_catalog_admin_write" ON public."service_catalog";
+DROP POLICY IF EXISTS "service_catalog_read" ON public."service_catalog";
+DROP POLICY IF EXISTS "sr_read" ON public."service_requests";
+DROP POLICY IF EXISTS "Active admins can view all user passes" ON public."user_passes";
+DROP POLICY IF EXISTS "Admins read all passes" ON public."user_passes";
+DROP POLICY IF EXISTS "Prevent direct inserts - use activate_pass RPC" ON public."user_passes";
+DROP POLICY IF EXISTS "Users can update their own passes" ON public."user_passes";
+DROP POLICY IF EXISTS "Users can view own passes" ON public."user_passes";
+DROP POLICY IF EXISTS "Users can view their own passes" ON public."user_passes";
+DROP POLICY IF EXISTS "Active admins can view all users" ON public."users";
+DROP POLICY IF EXISTS "Admins read all users" ON public."users";
+DROP POLICY IF EXISTS "Users can insert own row" ON public."users";
+DROP POLICY IF EXISTS "Users can read own row" ON public."users";
+DROP POLICY IF EXISTS "Users can update own row" ON public."users";
+DROP POLICY IF EXISTS "admins_can_select_all_users" ON public."users";
+DROP POLICY IF EXISTS "workers_can_view_customer_phone_for_active_bookings" ON public."users";
+DROP POLICY IF EXISTS "worker_achievements_insert" ON public."worker_achievements";
+DROP POLICY IF EXISTS "worker_achievements_select" ON public."worker_achievements";
+DROP POLICY IF EXISTS "admins_can_insert_worker_bans" ON public."worker_bans";
+DROP POLICY IF EXISTS "admins_can_select_worker_bans" ON public."worker_bans";
+DROP POLICY IF EXISTS "admins_can_select_worker_bonuses" ON public."worker_bonuses";
+DROP POLICY IF EXISTS "workers_can_select_own_bonuses" ON public."worker_bonuses";
+DROP POLICY IF EXISTS "admins_can_update_any_worker" ON public."workers";
+DROP POLICY IF EXISTS "admins_can_update_worker_verification" ON public."workers";
+DROP POLICY IF EXISTS "workers_own_insert" ON public."workers";
+DROP POLICY IF EXISTS "workers_read_own_or_admin" ON public."workers";
+DROP POLICY IF EXISTS "workers_update" ON public."workers";
+DROP TRIGGER IF EXISTS trg_enforce_booking_insert_integrity ON public.bookings;
+DROP TRIGGER IF EXISTS trg_enforce_booking_insert_via_rpc ON public.bookings;
+DROP TRIGGER IF EXISTS trg_enforce_booking_update_boundaries ON public.bookings;
+DROP TRIGGER IF EXISTS trg_prevent_past_scheduled_date ON public.bookings;
+DROP TRIGGER IF EXISTS trg_protect_booking_immutable_fields ON public.bookings;
+DROP TRIGGER IF EXISTS trg_zz_store_booking_private_otps ON public.bookings;
+DROP TRIGGER IF EXISTS trg_enforce_quote_price_limits ON public.quotes;
+DROP TRIGGER IF EXISTS trg_record_quote_negotiation ON public.quotes;
+DROP TRIGGER IF EXISTS trg_review_streak ON public.reviews;
+DROP TRIGGER IF EXISTS trg_prevent_past_scheduled_date_sr ON public.service_requests;
+DROP TRIGGER IF EXISTS trg_prevent_direct_pass_tampering ON public.user_passes;
+DROP TRIGGER IF EXISTS trg_prevent_admin_role_on_insert ON public.users;
+DROP TRIGGER IF EXISTS trg_prevent_cross_role_phone_users ON public.users;
+DROP TRIGGER IF EXISTS trg_prevent_quickcoins_tampering ON public.users;
+DROP TRIGGER IF EXISTS trg_prevent_role_self_escalation ON public.users;
+DROP TRIGGER IF EXISTS trg_enforce_achievement_catalog ON public.worker_achievements;
+DROP TRIGGER IF EXISTS trg_prevent_cross_role_phone_workers ON public.workers;
+DROP TRIGGER IF EXISTS trg_prevent_worker_stat_tampering ON public.workers;
+DROP TRIGGER IF EXISTS trg_protect_worker_initial_stats ON public.workers;
+DROP TRIGGER IF EXISTS trg_protect_worker_sensitive_columns ON public.workers;
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+DROP FUNCTION IF EXISTS
+    public._haversine_km(lat1 double precision, lng1 double precision, lat2 double precision, lng2 double precision),
+    public.accept_booking(p_booking_id text),
+    public.accept_quote(p_quote_id uuid, p_expected_amount integer),
+    public.activate_pass(p_campaign_id bigint),
+    public.award_quickcoins(p_booking_id text),
+    public.can_read_quote_history(p_quote_id uuid),
+    public.can_read_request_translation(p_request_id uuid, p_lang text),
+    public.cancel_accepted_booking(p_booking_id text),
+    public.cancel_booking_by_customer(p_booking_id text),
+    public.cancel_request(p_request_id uuid),
+    public.check_booking_otp_attempt(p_booking_id text, p_otp_type text, p_correct boolean),
+    public.confirm_quote_booking(p_quote_id uuid, p_expected_amount integer, p_payment_method text, p_expected_total integer, p_pass_id bigint, p_coins_redeemed integer),
+    public.consume_pass_visit(p_booking_id text),
+    public.counter_quote(p_quote_id uuid, p_offer integer, p_expected_amount integer),
+    public.create_booking(p_id text, p_worker_id uuid, p_worker_role text, p_worker_emoji text, p_item_name text, p_is_emergency boolean, p_is_advance boolean, p_date text, p_time text, p_address text, p_notes text, p_area_id bigint, p_customer_lat double precision, p_customer_lng double precision, p_payment_method text, p_pass_id bigint, p_price integer, p_base_price integer, p_coins_redeemed integer, p_quantity integer, p_job_size text),
+    public.customer_decline_quote(p_quote_id uuid),
+    public.enforce_achievement_catalog(),
+    public.enforce_booking_insert_integrity(),
+    public.enforce_booking_insert_via_rpc(),
+    public.enforce_booking_update_boundaries(),
+    public.enforce_quote_price_limits(),
+    public.expected_base_price(p_skill text, p_service text, p_qty integer, p_emergency boolean, p_size text),
+    public.get_available_jobs(),
+    public.get_customer_area_worker_distances(p_area_id bigint, p_role text, p_emergency_only boolean),
+    public.get_customer_quote_distances(),
+    public.get_customer_quote_route_points(p_quote_id uuid),
+    public.get_customer_requests(),
+    public.get_customer_worker_profiles(p_worker_ids uuid[], p_role text, p_available_only boolean),
+    public.get_my_booking_otps(),
+    public.get_private_quote_route_points(p_quote_id uuid, p_customer_id uuid),
+    public.get_setting_num(p_key text, p_default numeric),
+    public.get_worker_positive_tags(),
+    public.get_worker_requests(),
+    public.get_worker_stats(p_worker_id uuid),
+    public.get_worker_stats_bulk(p_worker_ids uuid[]),
+    public.handle_new_user(),
+    public.handle_review_streak(),
+    public.is_admin(),
+    public.is_request_owner(p_request_id uuid),
+    public.normalize_phone(p text),
+    public.post_request(p_category text, p_description text, p_date text, p_time text, p_address text, p_area_id bigint, p_customer_lat double precision, p_customer_lng double precision, p_is_emergency boolean, p_payment_method text),
+    public.prevent_admin_role_on_insert(),
+    public.prevent_cross_role_phone_reuse(),
+    public.prevent_direct_pass_tampering(),
+    public.prevent_past_scheduled_date(),
+    public.prevent_quickcoins_tampering(),
+    public.prevent_role_self_escalation(),
+    public.prevent_worker_stat_tampering(),
+    public.protect_booking_immutable_fields(),
+    public.protect_worker_initial_stats(),
+    public.protect_worker_sensitive_columns(),
+    public.quickcoins_redemption_value(p_coins integer),
+    public.record_quote_negotiation(),
+    public.reject_booking(p_booking_id text),
+    public.store_booking_private_otps(),
+    public.submit_quote(p_request_id uuid, p_amount integer),
+    public.verify_arrival_otp(p_booking_id text, p_entered_otp text),
+    public.verify_arrival_otp_customer(p_booking_id text, p_entered_otp text),
+    public.verify_completion_otp(p_booking_id text, p_entered_otp text),
+    public.verify_completion_otp_customer(p_booking_id text, p_entered_otp text),
+    public.withdraw_quote(p_quote_id uuid),
+    public.worker_can_see_request(p_category text, p_lat double precision, p_lng double precision),
+    public.worker_has_quoted(p_request_id uuid),
+    public.worker_matches_category(p_category text),
+    public.worker_respond_quote(p_quote_id uuid, p_action text, p_expected_offer integer, p_new_amount integer);
+DROP TABLE IF EXISTS
+    public."admins",
+    public."app_settings",
+    public."areas",
+    public."booking_otp_attempts",
+    public."booking_private_otps",
+    public."bookings",
+    public."campaigns",
+    public."disputes",
+    public."quote_negotiation_history",
+    public."quotes",
+    public."request_translations",
+    public."reviews",
+    public."service_catalog",
+    public."service_catalog_old_backup",
+    public."service_requests",
+    public."user_passes",
+    public."users",
+    public."worker_achievements",
+    public."worker_bans",
+    public."worker_bonuses",
+    public."workers";
+-- Owned sequences are removed with their tables. Storage buckets and files retained.
+COMMIT;

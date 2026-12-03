@@ -1,6 +1,6 @@
 -- ============================================================
 -- storage.sql
--- Generated strictly from DATABASE.md Section 3: Storage (Supabase Storage)
+-- Synchronized with live Supabase Storage configuration (2026-12-03).
 -- Scope: bucket creation, bucket configuration, storage object policies only.
 -- No tables, indexes, table RLS policies, functions, migrations, or seed data.
 -- ============================================================
@@ -9,17 +9,28 @@
 -- 1. Storage Buckets
 -- ------------------------------------------------------------
 
--- Bucket: worker-photos (public, no file size limit, no MIME restriction)
+-- Bucket: worker-photos (public, 10 MB)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('worker-photos', 'worker-photos', true, null, null)
+values ('worker-photos', 'worker-photos', true, 10485760,
+        ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'])
 on conflict (id) do update
 set public = excluded.public,
     file_size_limit = excluded.file_size_limit,
     allowed_mime_types = excluded.allowed_mime_types;
 
--- Bucket: worker-documents (private, no file size limit, no MIME restriction)
+-- Bucket: worker-documents (private, 10 MB)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('worker-documents', 'worker-documents', false, null, null)
+values ('worker-documents', 'worker-documents', false, 10485760,
+        ARRAY['application/pdf', 'image/jpeg', 'image/png'])
+on conflict (id) do update
+set public = excluded.public,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+-- Bucket: booking-photos (public, 5 MB)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('booking-photos', 'booking-photos', true, 5242880,
+        ARRAY['image/jpeg', 'image/png'])
 on conflict (id) do update
 set public = excluded.public,
     file_size_limit = excluded.file_size_limit,
@@ -50,8 +61,14 @@ create policy "allow_worker_photos_upload v5d3u8_0"
 on storage.objects
 for update
 to authenticated
-using (bucket_id = 'worker-photos')
-with check (bucket_id = 'worker-photos');
+using (
+  bucket_id = 'worker-photos'
+  AND owner_id = auth.uid()::text
+)
+with check (
+  bucket_id = 'worker-photos'
+  AND owner_id = auth.uid()::text
+);
 
 -- Bucket: worker-documents
 
@@ -69,11 +86,11 @@ for update
 to authenticated
 using (
   bucket_id = 'worker-documents'
-  AND EXISTS (SELECT 1 FROM workers w WHERE w.id = auth.uid() AND w.document_name = storage.objects.name)
+  AND owner_id = auth.uid()::text
 )
 with check (
   bucket_id = 'worker-documents'
-  AND EXISTS (SELECT 1 FROM workers w WHERE w.id = auth.uid() AND w.document_name = storage.objects.name)
+  AND owner_id = auth.uid()::text
 );
 
 drop policy if exists "allow_worker_photos_upload 15rstgp_1" on storage.objects;
@@ -84,7 +101,7 @@ to authenticated
 using (
   bucket_id = 'worker-documents'
   AND (
-    EXISTS (SELECT 1 FROM workers w WHERE w.id = auth.uid() AND w.document_name = storage.objects.name)
+    owner_id = auth.uid()::text
     OR is_admin()
   )
 );
@@ -106,10 +123,30 @@ using (
   AND EXISTS (SELECT 1 FROM admins a WHERE a.email = auth.email() AND a.is_active = true)
 );
 
+-- Bucket: booking-photos
+
+drop policy if exists "anyone_can_view_booking_photos" on storage.objects;
+create policy "anyone_can_view_booking_photos"
+on storage.objects
+for select
+to public
+using (bucket_id = 'booking-photos');
+
+drop policy if exists "workers_can_upload_booking_photos" on storage.objects;
+create policy "workers_can_upload_booking_photos"
+on storage.objects
+for insert
+to public
+with check (
+  bucket_id = 'booking-photos'
+  AND auth.role() = 'authenticated'
+);
+
 -- ============================================================
--- AUDIT RESULT
--- Buckets Verified: worker-photos (public=true), worker-documents (public=false) — 2/2 match DATABASE.md Section 3
--- Policies Verified: allow_worker_photos_upload v5d3u8_1 (SELECT), allow_worker_photos_upload v5d3u8_2 (INSERT), allow_worker_photos_upload v5d3u8_0 (UPDATE), public_upload_worker_docs (INSERT), allow_worker_photos_upload 15rstgp_0 (UPDATE), allow_worker_photos_upload 15rstgp_1 (SELECT) — 6/6 match DATABASE.md Section 3
--- Corrections Made: None — for the two UPDATE policies (worker-photos v5d3u8_0, worker-documents 15rstgp_0), DATABASE.md lists a single Using/Check expression for an UPDATE command; both USING and WITH CHECK were set to that same documented expression, as UPDATE policies require both clauses and no divergent value was documented.
--- Final Status: PASS ✅
+-- Phase 17 — SQL synchronization (2026-12-03)
+-- Buckets: 3
+-- Storage object policies: 9
+-- Policy definitions synchronized with live database exports.
+-- Existing bucket visibility and upload permissions preserved.
+-- Fresh-install execution validation pending.
 -- ============================================================

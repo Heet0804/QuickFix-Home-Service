@@ -1,20 +1,7 @@
--- ============================================================
--- seed.sql
--- Safe development seed data, generated per DATABASE.md column definitions.
--- Scope limited to: areas, campaigns, demo admin.
--- No users, workers, bookings, or reviews are seeded.
---
--- Note: DATABASE.md documents column structure only for these tables, not
--- specific row values — area names/coordinates and campaign details below
--- are realistic Mumbai-context development seed data (as requested), not
--- values sourced from DATABASE.md itself. Column names, types, and
--- constraints used are exactly as documented.
--- ============================================================
-
--- ------------------------------------------------------------
--- 1. areas
--- (id auto-generated via areas_id_seq; name/lat/lng are the documented columns)
--- ------------------------------------------------------------
+-- Optional development fixtures only; run once, never production.
+-- Demo admin omitted: provision a real linked admin explicitly.
+BEGIN;
+SET LOCAL search_path = public, extensions, pg_catalog;
 insert into areas (name, lat, lng) values
     ('Bandra West',   19.0596, 72.8295),
     ('Andheri East',  19.1136, 72.8697),
@@ -86,20 +73,5 @@ insert into campaigns (
     )
 on conflict do nothing;
 
--- ------------------------------------------------------------
--- 3. demo admin
--- (id auto-generated via admins_id_seq; auth_user_id left NULL since no
--- corresponding auth.users row exists in this seed — admins_auth_user_id_fkey
--- is nullable per DATABASE.md, so this avoids an FK violation)
--- ------------------------------------------------------------
-insert into admins (auth_user_id, email, full_name, role, is_active) values
-    (null, 'admin@quickfix.dev', 'Demo Admin', 'admin', true)
-on conflict (email) do nothing;
 
--- ============================================================
--- AUDIT RESULT
--- Seed Tables: areas, campaigns, admins
--- Rows: areas = 5, campaigns = 3, admins = 1 (demo admin)
--- Corrections Made: auth_user_id left NULL for the demo admin to satisfy admins_auth_user_id_fkey (inferred FK to auth.users) without requiring a real auth user; used ON CONFLICT (name)/(email)/DO NOTHING to guard against duplicate-PK/unique-constraint reruns since ids are sequence-generated, not hardcoded
--- Final Status: PASS ✅
--- ============================================================
+COMMIT;

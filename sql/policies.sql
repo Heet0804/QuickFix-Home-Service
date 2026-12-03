@@ -1,458 +1,250 @@
--- =====================================================
--- QuickFix Database — Row Level Security Policies
--- Generated from DATABASE.md (source of truth)
--- Target: PostgreSQL / Supabase
--- =====================================================
+-- QuickFix live definition snapshot, 2026-12-03. Fresh Supabase only; NOT a production migration.
+BEGIN;
+SET LOCAL search_path = public, extensions, pg_catalog;
+-- QuickFix live definition snapshot, 2026-12-03. Fresh Supabase only; NOT a production migration.
+CREATE POLICY "Admins can read their own row" ON public."admins" AS PERMISSIVE FOR SELECT TO authenticated USING ((email = auth.email()));
+CREATE POLICY "app_settings_admin_write" ON public."app_settings" AS PERMISSIVE FOR ALL TO authenticated USING (is_admin()) WITH CHECK (is_admin());
+CREATE POLICY "app_settings_read" ON public."app_settings" AS PERMISSIVE FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Allow public read areas" ON public."areas" AS PERMISSIVE FOR SELECT TO public USING (true);
+CREATE POLICY "Customers can update their own bookings" ON public."bookings" AS PERMISSIVE FOR UPDATE TO authenticated USING ((auth.uid() = user_id)) WITH CHECK ((auth.uid() = user_id));
+CREATE POLICY "Workers can update assigned bookings" ON public."bookings" AS PERMISSIVE FOR UPDATE TO authenticated USING ((auth.uid() = worker_id)) WITH CHECK ((auth.uid() = worker_id));
+CREATE POLICY "admins_can_select_all_bookings" ON public."bookings" AS PERMISSIVE FOR SELECT TO public USING ((EXISTS ( SELECT 1
+   FROM admins
+  WHERE ((admins.email = auth.email()) AND (admins.is_active = true)))));
+CREATE POLICY "bookings_update" ON public."bookings" AS PERMISSIVE FOR UPDATE TO public USING (((auth.uid() = user_id) OR (auth.uid() = worker_id)));
+CREATE POLICY "bookings_user_insert" ON public."bookings" AS PERMISSIVE FOR INSERT TO public WITH CHECK (((auth.uid() = user_id) AND (status = 'Pending'::text) AND (current_setting('quickfix.trusted_write'::text, true) = 'true'::text)));
+CREATE POLICY "bookings_user_read" ON public."bookings" AS PERMISSIVE FOR SELECT TO public USING ((auth.uid() = user_id));
+CREATE POLICY "bookings_worker_read" ON public."bookings" AS PERMISSIVE FOR SELECT TO public USING ((auth.uid() = worker_id));
+CREATE POLICY "worker update own booking location" ON public."bookings" AS PERMISSIVE FOR UPDATE TO public USING (((auth.uid())::text = (worker_id)::text));
+CREATE POLICY "Active admins can delete campaigns" ON public."campaigns" AS PERMISSIVE FOR DELETE TO authenticated USING ((EXISTS ( SELECT 1
+   FROM admins
+  WHERE ((admins.email = (auth.jwt() ->> 'email'::text)) AND (admins.is_active = true)))));
+CREATE POLICY "Active admins can insert campaigns" ON public."campaigns" AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK ((EXISTS ( SELECT 1
+   FROM admins
+  WHERE ((admins.email = (auth.jwt() ->> 'email'::text)) AND (admins.is_active = true)))));
+CREATE POLICY "Active admins can update campaigns" ON public."campaigns" AS PERMISSIVE FOR UPDATE TO authenticated USING ((EXISTS ( SELECT 1
+   FROM admins
+  WHERE ((admins.email = (auth.jwt() ->> 'email'::text)) AND (admins.is_active = true))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM admins
+  WHERE ((admins.email = (auth.jwt() ->> 'email'::text)) AND (admins.is_active = true)))));
+CREATE POLICY "Active admins can view campaigns" ON public."campaigns" AS PERMISSIVE FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM admins
+  WHERE ((admins.email = (auth.jwt() ->> 'email'::text)) AND (admins.is_active = true)))));
+CREATE POLICY "Admins can delete campaigns" ON public."campaigns" AS PERMISSIVE FOR DELETE TO authenticated USING ((EXISTS ( SELECT 1
+   FROM admins a
+  WHERE ((a.email = auth.email()) AND (a.is_active = true)))));
+CREATE POLICY "Admins can insert campaigns" ON public."campaigns" AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK ((EXISTS ( SELECT 1
+   FROM admins a
+  WHERE ((a.email = auth.email()) AND (a.is_active = true)))));
+CREATE POLICY "Admins can update campaigns" ON public."campaigns" AS PERMISSIVE FOR UPDATE TO authenticated USING ((EXISTS ( SELECT 1
+   FROM admins a
+  WHERE ((a.email = auth.email()) AND (a.is_active = true))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM admins a
+  WHERE ((a.email = auth.email()) AND (a.is_active = true)))));
+CREATE POLICY "Admins manage campaigns" ON public."campaigns" AS PERMISSIVE FOR ALL TO authenticated USING ((EXISTS ( SELECT 1
+   FROM users
+  WHERE ((users.id = auth.uid()) AND (users.role = 'admin'::text))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM users
+  WHERE ((users.id = auth.uid()) AND (users.role = 'admin'::text)))));
+CREATE POLICY "Anyone can read active campaigns" ON public."campaigns" AS PERMISSIVE FOR SELECT TO public USING (true);
+CREATE POLICY "admins_can_select_all_disputes" ON public."disputes" AS PERMISSIVE FOR SELECT TO public USING ((EXISTS ( SELECT 1
+   FROM admins
+  WHERE ((admins.email = auth.email()) AND (admins.is_active = true)))));
+CREATE POLICY "admins_can_update_disputes" ON public."disputes" AS PERMISSIVE FOR UPDATE TO public USING ((EXISTS ( SELECT 1
+   FROM admins
+  WHERE ((admins.email = auth.email()) AND (admins.is_active = true))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM admins
+  WHERE ((admins.email = auth.email()) AND (admins.is_active = true)))));
+CREATE POLICY "users_can_insert_own_disputes" ON public."disputes" AS PERMISSIVE FOR INSERT TO public WITH CHECK ((auth.uid() = user_id));
+CREATE POLICY "users_can_select_own_disputes" ON public."disputes" AS PERMISSIVE FOR SELECT TO public USING ((auth.uid() = user_id));
+CREATE POLICY "negotiation_history_read" ON public."quote_negotiation_history" AS PERMISSIVE FOR SELECT TO authenticated USING (can_read_quote_history(quote_id));
+CREATE POLICY "quotes_read" ON public."quotes" AS PERMISSIVE FOR SELECT TO authenticated USING (((worker_id = auth.uid()) OR is_request_owner(request_id) OR is_admin()));
+CREATE POLICY "rt_read" ON public."request_translations" AS PERMISSIVE FOR SELECT TO authenticated USING (can_read_request_translation(request_id, lang));
+CREATE POLICY "reviews_insert" ON public."reviews" AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK (((auth.uid() = user_id) AND (EXISTS ( SELECT 1
+   FROM bookings b
+  WHERE ((b.id = reviews.booking_id) AND (b.user_id = auth.uid()) AND (b.worker_id = reviews.worker_id) AND (b.status = 'Completed'::text))))));
+CREATE POLICY "reviews_read" ON public."reviews" AS PERMISSIVE FOR SELECT TO authenticated USING (((auth.uid() = user_id) OR (auth.uid() = worker_id) OR is_admin()));
+CREATE POLICY "reviews_select_own_or_admin" ON public."reviews" AS PERMISSIVE FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR (EXISTS ( SELECT 1
+   FROM admins a
+  WHERE ((a.email = auth.email()) AND (a.is_active = true))))));
+CREATE POLICY "service_catalog_admin_write" ON public."service_catalog" AS PERMISSIVE FOR ALL TO authenticated USING (is_admin()) WITH CHECK (is_admin());
+CREATE POLICY "service_catalog_read" ON public."service_catalog" AS PERMISSIVE FOR SELECT TO authenticated USING (true);
+CREATE POLICY "sr_read" ON public."service_requests" AS PERMISSIVE FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR is_admin()));
+CREATE POLICY "Active admins can view all user passes" ON public."user_passes" AS PERMISSIVE FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM admins
+  WHERE ((admins.email = (auth.jwt() ->> 'email'::text)) AND (admins.is_active = true)))));
+CREATE POLICY "Admins read all passes" ON public."user_passes" AS PERMISSIVE FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM users
+  WHERE ((users.id = auth.uid()) AND (users.role = 'admin'::text)))));
+CREATE POLICY "Prevent direct inserts - use activate_pass RPC" ON public."user_passes" AS PERMISSIVE FOR INSERT TO public WITH CHECK (false);
+CREATE POLICY "Users can update their own passes" ON public."user_passes" AS PERMISSIVE FOR UPDATE TO public USING ((auth.uid() = user_id)) WITH CHECK ((auth.uid() = user_id));
+CREATE POLICY "Users can view own passes" ON public."user_passes" AS PERMISSIVE FOR SELECT TO public USING ((auth.uid() = user_id));
+CREATE POLICY "Users can view their own passes" ON public."user_passes" AS PERMISSIVE FOR SELECT TO authenticated USING ((auth.uid() = user_id));
+CREATE POLICY "Active admins can view all users" ON public."users" AS PERMISSIVE FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM admins
+  WHERE ((admins.email = (auth.jwt() ->> 'email'::text)) AND (admins.is_active = true)))));
+CREATE POLICY "Admins read all users" ON public."users" AS PERMISSIVE FOR SELECT TO authenticated USING (is_admin());
+CREATE POLICY "Users can insert own row" ON public."users" AS PERMISSIVE FOR INSERT TO public WITH CHECK (((auth.uid() = id) AND (role = 'user'::text)));
+CREATE POLICY "Users can read own row" ON public."users" AS PERMISSIVE FOR SELECT TO public USING ((auth.uid() = id));
+CREATE POLICY "Users can update own row" ON public."users" AS PERMISSIVE FOR UPDATE TO public USING ((auth.uid() = id)) WITH CHECK ((auth.uid() = id));
+CREATE POLICY "admins_can_select_all_users" ON public."users" AS PERMISSIVE FOR SELECT TO public USING ((EXISTS ( SELECT 1
+   FROM admins
+  WHERE ((admins.email = auth.email()) AND (admins.is_active = true)))));
+CREATE POLICY "workers_can_view_customer_phone_for_active_bookings" ON public."users" AS PERMISSIVE FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM bookings b
+  WHERE ((b.user_id = users.id) AND (b.worker_id = auth.uid()) AND (b.status = ANY (ARRAY['Accepted'::text, 'Scheduled'::text, 'Confirmed'::text, 'Worker on Way'::text, 'Arrived'::text]))))));
+CREATE POLICY "worker_achievements_insert" ON public."worker_achievements" AS PERMISSIVE FOR INSERT TO public WITH CHECK ((auth.uid() = worker_id));
+CREATE POLICY "worker_achievements_select" ON public."worker_achievements" AS PERMISSIVE FOR SELECT TO public USING (true);
+CREATE POLICY "admins_can_insert_worker_bans" ON public."worker_bans" AS PERMISSIVE FOR INSERT TO public WITH CHECK ((EXISTS ( SELECT 1
+   FROM admins
+  WHERE ((admins.email = auth.email()) AND (admins.is_active = true)))));
+CREATE POLICY "admins_can_select_worker_bans" ON public."worker_bans" AS PERMISSIVE FOR SELECT TO public USING ((EXISTS ( SELECT 1
+   FROM admins
+  WHERE ((admins.email = auth.email()) AND (admins.is_active = true)))));
+CREATE POLICY "admins_can_select_worker_bonuses" ON public."worker_bonuses" AS PERMISSIVE FOR SELECT TO public USING ((EXISTS ( SELECT 1
+   FROM admins
+  WHERE ((admins.email = auth.email()) AND (admins.is_active = true)))));
+CREATE POLICY "workers_can_select_own_bonuses" ON public."worker_bonuses" AS PERMISSIVE FOR SELECT TO public USING ((auth.uid() = worker_id));
+CREATE POLICY "admins_can_update_any_worker" ON public."workers" AS PERMISSIVE FOR UPDATE TO public USING ((EXISTS ( SELECT 1
+   FROM admins
+  WHERE ((admins.email = auth.email()) AND (admins.is_active = true))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM admins
+  WHERE ((admins.email = auth.email()) AND (admins.is_active = true)))));
+CREATE POLICY "admins_can_update_worker_verification" ON public."workers" AS PERMISSIVE FOR UPDATE TO public USING ((EXISTS ( SELECT 1
+   FROM admins
+  WHERE ((admins.email = auth.email()) AND (admins.is_active = true))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM admins
+  WHERE ((admins.email = auth.email()) AND (admins.is_active = true)))));
+CREATE POLICY "workers_own_insert" ON public."workers" AS PERMISSIVE FOR INSERT TO public WITH CHECK ((auth.uid() = id));
+CREATE POLICY "workers_read_own_or_admin" ON public."workers" AS PERMISSIVE FOR SELECT TO authenticated USING (((auth.uid() = id) OR is_admin()));
+CREATE POLICY "workers_update" ON public."workers" AS PERMISSIVE FOR UPDATE TO public USING ((auth.uid() = id)) WITH CHECK ((auth.uid() = id));
 
--- =====================================================
--- ADMINS
--- =====================================================
-
-ALTER TABLE admins ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Admins can read their own row"
-ON admins
-FOR SELECT
-TO authenticated
-USING (email = auth.email());
-
--- =====================================================
--- AREAS
--- =====================================================
-
-ALTER TABLE areas ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Allow public read areas"
-ON areas
-FOR SELECT
-TO public
-USING (true);
-
--- =====================================================
--- BOOKINGS
--- =====================================================
-
-ALTER TABLE bookings ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "worker update own booking location"
-ON bookings
-FOR UPDATE
-TO public
-USING (auth.uid()::text = worker_id::text)
-WITH CHECK (auth.uid()::text = worker_id::text);
-
--- Column-level protection cannot be expressed in RLS alone (WITH CHECK
--- only sees the NEW row, not OLD, so it can't say "this column may not
--- change"). Enforced instead via a BEFORE UPDATE trigger, added once
--- below and applied to both bookings_update and this policy.
-CREATE OR REPLACE FUNCTION enforce_booking_update_boundaries()
-RETURNS TRIGGER AS $$
-BEGIN
-  -- Admins bypass all restrictions below.
-  IF is_admin() THEN
-    RETURN NEW;
-  END IF;
-
-  -- Customer-owned update (auth.uid() = OLD.user_id).
-  IF auth.uid() = OLD.user_id THEN
-    -- Customers may only move status to 'Cancelled', and only from a
-    -- state that hasn't already left their hands. They may never set
-    -- 'Worker on Way' or is_no_show themselves (explicit product
-    -- decision — this is a worker/backend-owned transition, not a
-    -- customer one). No authoritative server-side no-show rule exists
-    -- yet, so no-show cannot be granted here either.
-    IF NEW.status IS DISTINCT FROM OLD.status THEN
-      IF NEW.status != 'Cancelled'
-         OR OLD.status IN ('Completed','Cancelled','Rejected') THEN
-        RAISE EXCEPTION 'Customers may only cancel a booking that has not already completed, been cancelled, or been rejected';
-      END IF;
-    END IF;
-    IF NEW.is_no_show IS DISTINCT FROM OLD.is_no_show THEN
-      RAISE EXCEPTION 'Customers cannot set is_no_show';
-    END IF;
-    -- Phase 6.3 — matches the already-established rule on the reviews
-    -- table's own INSERT policy (status must be 'Completed'). Without
-    -- this, a customer could write a "review" onto a booking that was
-    -- never completed by updating bookings.rated/review_rating directly,
-    -- bypassing the reviews table entirely.
-    IF (NEW.rated IS DISTINCT FROM OLD.rated
-        OR NEW.review_rating IS DISTINCT FROM OLD.review_rating
-        OR NEW.review_comment IS DISTINCT FROM OLD.review_comment)
-       AND OLD.status != 'Completed' THEN
-      RAISE EXCEPTION 'Customers can only review a Completed booking';
-    END IF;
-    IF NEW.worker_id IS DISTINCT FROM OLD.worker_id THEN
-      RAISE EXCEPTION 'Customers cannot reassign the worker on a booking';
-    END IF;
-    IF NEW.worker_live_lat IS DISTINCT FROM OLD.worker_live_lat
-       OR NEW.worker_live_lng IS DISTINCT FROM OLD.worker_live_lng
-       OR NEW.worker_last_seen IS DISTINCT FROM OLD.worker_last_seen THEN
-      RAISE EXCEPTION 'Customers cannot modify worker location fields';
-    END IF;
-    IF NEW.arrival_otp IS DISTINCT FROM OLD.arrival_otp
-       OR NEW.completion_otp IS DISTINCT FROM OLD.completion_otp THEN
-      RAISE EXCEPTION 'Customers cannot modify OTP fields';
-    END IF;
-    IF NEW.price IS DISTINCT FROM OLD.price
-       OR NEW.base_price IS DISTINCT FROM OLD.base_price THEN
-      RAISE EXCEPTION 'Customers cannot modify price fields';
-    END IF;
-  END IF;
-
-  -- Worker-owned update (auth.uid() = OLD.worker_id).
-  IF auth.uid() = OLD.worker_id THEN
-    IF NEW.user_id IS DISTINCT FROM OLD.user_id THEN
-      RAISE EXCEPTION 'Workers cannot reassign the customer on a booking';
-    END IF;
-    IF NEW.customer_lat IS DISTINCT FROM OLD.customer_lat
-       OR NEW.customer_lng IS DISTINCT FROM OLD.customer_lng
-       OR NEW.address IS DISTINCT FROM OLD.address THEN
-      RAISE EXCEPTION 'Workers cannot modify customer location/address fields';
-    END IF;
-    IF NEW.payment_method IS DISTINCT FROM OLD.payment_method THEN
-      RAISE EXCEPTION 'Workers cannot modify the payment method';
-    END IF;
-    IF NEW.rated IS DISTINCT FROM OLD.rated
-       OR NEW.review_rating IS DISTINCT FROM OLD.review_rating
-       OR NEW.review_comment IS DISTINCT FROM OLD.review_comment THEN
-      RAISE EXCEPTION 'Workers cannot modify review fields';
-    END IF;
-  END IF;
-
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
-
-CREATE TRIGGER trg_enforce_booking_update_boundaries
-BEFORE UPDATE ON bookings
-FOR EACH ROW
-EXECUTE FUNCTION enforce_booking_update_boundaries();
-
-CREATE POLICY bookings_update
-ON bookings
-FOR UPDATE
-TO public
-USING (auth.uid() = user_id OR auth.uid() = worker_id)
-WITH CHECK (auth.uid() = user_id OR auth.uid() = worker_id);
-
-CREATE POLICY bookings_worker_read
-ON bookings
-FOR SELECT
-TO public
-USING (auth.uid() = worker_id);
-
-CREATE POLICY bookings_user_insert
-ON bookings
-FOR INSERT
-TO public
-WITH CHECK (auth.uid() = user_id AND status = 'Pending');
-
-CREATE POLICY bookings_user_read
-ON bookings
-FOR SELECT
-TO public
-USING (auth.uid() = user_id);
-
--- =====================================================
--- CAMPAIGNS
--- =====================================================
-
-ALTER TABLE campaigns ENABLE ROW LEVEL SECURITY;
-
--- TODO: "Active admins can delete campaigns" (DELETE, authenticated)
--- DATABASE.md documents this predicate only in prose: "admin exists in
--- `admins` and `is_active = true`". No literal SQL expression is given,
--- so the exact EXISTS(...) subquery is not fabricated here.
--- CREATE POLICY "Active admins can delete campaigns"
--- ON campaigns
--- FOR DELETE
--- TO authenticated
--- USING ( -- exact predicate to be confirmed against live DB );
-
--- Phase 6.2, Finding 7 — was WITH CHECK (true): any authenticated user
--- (not just admins) could create arbitrary "active" campaigns. Confirmed
--- exploitable live, then fixed. Predicate matches admin.js's own
--- checkAdminRole logic (admins.email = auth.email() AND is_active = true).
-CREATE POLICY "Admins can insert campaigns"
-ON campaigns
-FOR INSERT
-TO authenticated
-WITH CHECK (
-  EXISTS (SELECT 1 FROM admins a WHERE a.email = auth.email() AND a.is_active = true)
-);
-
--- Phase 6.2, Finding 7 — previously missing entirely (RLS default-deny),
--- meaning even legitimate admins could not update or delete campaigns.
-CREATE POLICY "Admins can update campaigns"
-ON campaigns
-FOR UPDATE
-TO authenticated
-USING (
-  EXISTS (SELECT 1 FROM admins a WHERE a.email = auth.email() AND a.is_active = true)
-)
-WITH CHECK (
-  EXISTS (SELECT 1 FROM admins a WHERE a.email = auth.email() AND a.is_active = true)
-);
-
-CREATE POLICY "Admins can delete campaigns"
-ON campaigns
-FOR DELETE
-TO authenticated
-USING (
-  EXISTS (SELECT 1 FROM admins a WHERE a.email = auth.email() AND a.is_active = true)
-);
-
-CREATE POLICY "Anyone can read active campaigns"
-ON campaigns
-FOR SELECT
-TO public
-USING (true);
-
--- =====================================================
--- REVIEWS
--- =====================================================
-
-ALTER TABLE reviews ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY reviews_insert
-ON reviews
-FOR INSERT
-TO public
-WITH CHECK (
-  auth.uid() = user_id
-  AND EXISTS (
-    SELECT 1 FROM bookings b
-    WHERE b.id = reviews.booking_id
-      AND b.user_id = auth.uid()
-      AND b.status = 'Completed'
-  )
-);
-
-CREATE POLICY reviews_read
-ON reviews
-FOR SELECT
-TO public
-USING (true);
-
--- =====================================================
--- USER_PASSES
--- =====================================================
-
-ALTER TABLE user_passes ENABLE ROW LEVEL SECURITY;
-
--- Phase 6.4 — changed from TO authenticated to TO public. A SECURITY
--- DEFINER function (activate_pass) executes as the function owner's
--- role, not literally as "authenticated", so a TO authenticated-scoped
--- policy silently didn't apply inside that context, causing every
--- legitimate pass activation to fail with a false RLS violation. TO
--- public matches the pattern already used successfully by users_own
--- and every other policy touched by our Phase 6.4 functions.
-CREATE POLICY "Users can insert their own passes"
-ON user_passes
-FOR INSERT
-TO public
-WITH CHECK (auth.uid() = user_id);
-
--- Phase 6.2 — resolved using the same admins-table predicate confirmed
--- correct for campaigns (matches admin.js's own checkAdminRole logic:
--- admins.email = auth.email() AND admins.is_active = true).
-CREATE POLICY "Admins read all passes"
-ON user_passes
-FOR SELECT
-TO authenticated
-USING (
-  EXISTS (SELECT 1 FROM admins a WHERE a.email = auth.email() AND a.is_active = true)
-);
-
-CREATE POLICY "Users can view their own passes"
-ON user_passes
-FOR SELECT
-TO authenticated
-USING (auth.uid() = user_id);
-
--- Confirmed already live during Phase 6.2 audit (SELECT * FROM
--- pg_policies) — not a TODO, was already correctly enforced pre-audit.
-CREATE POLICY "Active admins can view all user passes"
-ON user_passes
-FOR SELECT
-TO authenticated
-USING (
-  EXISTS (SELECT 1 FROM admins a WHERE a.email = (auth.jwt() ->> 'email') AND a.is_active = true)
-);
-
-CREATE POLICY "Users can update their own passes"
-ON user_passes
-FOR UPDATE
-TO public
-USING (auth.uid() = user_id)
-WITH CHECK (auth.uid() = user_id);
-
--- =====================================================
--- USERS
--- =====================================================
-
-ALTER TABLE users ENABLE ROW LEVEL SECURITY;
-
--- Confirmed already live during Phase 6.2 audit (SELECT * FROM
--- pg_policies) — not a TODO, was already correctly enforced pre-audit.
-CREATE POLICY "Active admins can view all users"
-ON users
-FOR SELECT
-TO authenticated
-USING (
-  EXISTS (SELECT 1 FROM admins a WHERE a.email = (auth.jwt() ->> 'email') AND a.is_active = true)
-);
-
--- Phase 8, admin.js: loadUsers() — a second, functionally overlapping
--- admin-read policy added independently for the new Users tab; not
--- consolidated with "Active admins can view all users" above.
-CREATE POLICY admins_can_select_all_users
-ON users
-FOR SELECT
-TO public
-USING (
-  EXISTS (SELECT 1 FROM admins a WHERE a.email = auth.email() AND a.is_active = true)
-);
-
-CREATE POLICY users_own
-ON users
-FOR ALL
-TO public
-USING (auth.uid() = id)
-WITH CHECK (auth.uid() = id);
--- NOTE: Phase 6.2 — role-change protection is NOT enforced by this
--- policy. A WITH CHECK subquery back into `users` was tried and
--- caused infinite recursion (error 42P17). Protection is instead
--- enforced by the trg_prevent_role_self_escalation trigger (see
--- functions.sql), which runs independently of RLS and cannot recurse.
-
-CREATE POLICY "Users can read own row"
-ON users
-FOR SELECT
-TO public
-USING (auth.uid() = id);
-
-CREATE POLICY "Admins read all users"
-ON users
-FOR SELECT
-TO authenticated
-USING (is_admin());
-
--- =====================================================
--- WORKERS
--- =====================================================
-
-ALTER TABLE workers ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY workers_update
-ON workers
-FOR UPDATE
-TO public
-USING (auth.uid() = id)
-WITH CHECK (auth.uid() = id);
-
-CREATE POLICY workers_own_insert
-ON workers
-FOR INSERT
-TO public
-WITH CHECK (auth.uid() = id);
-
-CREATE POLICY workers_read_all
-ON workers
-FOR SELECT
-TO public
-USING (true);
-
--- Phase 8, live-confirmed fix — workers_update above only ever allowed
--- a worker to update their OWN row. Prior to this policy, an admin's
--- ban write (admin.js: confirmBanWorker()) matched zero rows under RLS
--- and returned no error, so admin.js reported a false "success" while
--- the database was never actually updated. Confirmed and fixed live.
-CREATE POLICY admins_can_update_any_worker
-ON workers
-FOR UPDATE
-TO public
-USING (
-  EXISTS (SELECT 1 FROM admins a WHERE a.email = auth.email() AND a.is_active = true)
-)
-WITH CHECK (
-  EXISTS (SELECT 1 FROM admins a WHERE a.email = auth.email() AND a.is_active = true)
-);
-
--- Phase 8 — added independently of admins_can_update_any_worker above
--- (both grant admins UPDATE on workers; not consolidated into one
--- policy — a known, documented redundancy, not a bug).
-CREATE POLICY admins_can_update_worker_verification
-ON workers
-FOR UPDATE
-TO public
-USING (
-  EXISTS (SELECT 1 FROM admins a WHERE a.email = auth.email() AND a.is_active = true)
-)
-WITH CHECK (
-  EXISTS (SELECT 1 FROM admins a WHERE a.email = auth.email() AND a.is_active = true)
-);
-
--- =====================================================
--- WORKER_BANS (Phase 8)
--- =====================================================
-
-ALTER TABLE worker_bans ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY admins_can_select_worker_bans
-ON worker_bans
-FOR SELECT
-TO public
-USING (
-  EXISTS (SELECT 1 FROM admins a WHERE a.email = auth.email() AND a.is_active = true)
-);
-
-CREATE POLICY admins_can_insert_worker_bans
-ON worker_bans
-FOR INSERT
-TO public
-WITH CHECK (
-  EXISTS (SELECT 1 FROM admins a WHERE a.email = auth.email() AND a.is_active = true)
-);
-
--- NOTE: no policy grants a worker SELECT on their own ban history.
--- Inconsistent with worker_bonuses below, which does grant self-access —
--- not reconciled, flagged as a known gap.
-
--- =====================================================
--- WORKER_BONUSES (Phase 8)
--- =====================================================
-
-ALTER TABLE worker_bonuses ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY admins_can_select_worker_bonuses
-ON worker_bonuses
-FOR SELECT
-TO public
-USING (
-  EXISTS (SELECT 1 FROM admins a WHERE a.email = auth.email() AND a.is_active = true)
-);
-
-CREATE POLICY workers_can_select_own_bonuses
-ON worker_bonuses
-FOR SELECT
-TO public
-USING (auth.uid() = worker_id);
-
--- =====================================================
--- WORKER_ACHIEVEMENTS
--- =====================================================
-
-ALTER TABLE worker_achievements ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY worker_achievements_insert
-ON worker_achievements
-FOR INSERT
-TO public
-WITH CHECK (auth.uid() = worker_id);
-
-CREATE POLICY worker_achievements_select
-ON worker_achievements
-FOR SELECT
-TO public
-USING (true);
+ALTER TABLE public."admins" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."admins" FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."admins" TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."admins" TO authenticated;
+GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."admins" TO service_role;
+ALTER TABLE public."app_settings" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."app_settings" FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."app_settings" TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."app_settings" TO authenticated;
+GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."app_settings" TO service_role;
+ALTER TABLE public."areas" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."areas" FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."areas" TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."areas" TO authenticated;
+GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."areas" TO service_role;
+ALTER TABLE public."booking_otp_attempts" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."booking_otp_attempts" FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."booking_otp_attempts" TO service_role;
+ALTER TABLE public."booking_private_otps" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."booking_private_otps" FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."booking_private_otps" TO service_role;
+ALTER TABLE public."bookings" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."bookings" FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE, SELECT, UPDATE ON TABLE public."bookings" TO anon;
+GRANT DELETE, SELECT, UPDATE ON TABLE public."bookings" TO authenticated;
+GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."bookings" TO service_role;
+ALTER TABLE public."campaigns" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."campaigns" FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."campaigns" TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."campaigns" TO authenticated;
+GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."campaigns" TO service_role;
+ALTER TABLE public."disputes" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."disputes" FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."disputes" TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."disputes" TO authenticated;
+GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."disputes" TO service_role;
+ALTER TABLE public."quote_negotiation_history" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."quote_negotiation_history" FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT ON TABLE public."quote_negotiation_history" TO authenticated;
+GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."quote_negotiation_history" TO service_role;
+ALTER TABLE public."quotes" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."quotes" FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT ON TABLE public."quotes" TO anon;
+GRANT SELECT ON TABLE public."quotes" TO authenticated;
+GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."quotes" TO service_role;
+ALTER TABLE public."request_translations" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."request_translations" FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT ON TABLE public."request_translations" TO anon;
+GRANT SELECT ON TABLE public."request_translations" TO authenticated;
+GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."request_translations" TO service_role;
+ALTER TABLE public."reviews" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."reviews" FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."reviews" TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."reviews" TO authenticated;
+GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."reviews" TO service_role;
+ALTER TABLE public."service_catalog" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."service_catalog" FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."service_catalog" TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."service_catalog" TO authenticated;
+GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."service_catalog" TO service_role;
+ALTER TABLE public."service_catalog_old_backup" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."service_catalog_old_backup" FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."service_catalog_old_backup" TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."service_catalog_old_backup" TO authenticated;
+GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."service_catalog_old_backup" TO service_role;
+ALTER TABLE public."service_requests" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."service_requests" FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT ON TABLE public."service_requests" TO anon;
+GRANT SELECT ON TABLE public."service_requests" TO authenticated;
+GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."service_requests" TO service_role;
+ALTER TABLE public."user_passes" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."user_passes" FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."user_passes" TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."user_passes" TO authenticated;
+GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."user_passes" TO service_role;
+ALTER TABLE public."users" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."users" FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."users" TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."users" TO authenticated;
+GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."users" TO service_role;
+ALTER TABLE public."worker_achievements" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."worker_achievements" FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."worker_achievements" TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."worker_achievements" TO authenticated;
+GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."worker_achievements" TO service_role;
+ALTER TABLE public."worker_bans" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."worker_bans" FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."worker_bans" TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."worker_bans" TO authenticated;
+GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."worker_bans" TO service_role;
+ALTER TABLE public."worker_bonuses" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."worker_bonuses" FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."worker_bonuses" TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."worker_bonuses" TO authenticated;
+GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."worker_bonuses" TO service_role;
+ALTER TABLE public."workers" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."workers" FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE, INSERT, UPDATE ON TABLE public."workers" TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."workers" TO authenticated;
+GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."workers" TO service_role;
+REVOKE ALL ON SEQUENCE public.admins_id_seq FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT, UPDATE, USAGE ON SEQUENCE public.admins_id_seq TO anon, authenticated, service_role;
+REVOKE ALL ON SEQUENCE public.areas_id_seq FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT, UPDATE, USAGE ON SEQUENCE public.areas_id_seq TO anon, authenticated, service_role;
+REVOKE ALL ON SEQUENCE public.campaigns_id_seq FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT, UPDATE, USAGE ON SEQUENCE public.campaigns_id_seq TO anon, authenticated, service_role;
+REVOKE ALL ON SEQUENCE public.quote_negotiation_history_id_seq FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT, UPDATE, USAGE ON SEQUENCE public.quote_negotiation_history_id_seq TO anon, authenticated, service_role;
+REVOKE ALL ON SEQUENCE public.service_catalog_id_seq FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT, UPDATE, USAGE ON SEQUENCE public.service_catalog_id_seq TO anon, authenticated, service_role;
+REVOKE ALL ON SEQUENCE public.user_passes_id_seq FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT, UPDATE, USAGE ON SEQUENCE public.user_passes_id_seq TO anon, authenticated, service_role;
+REVOKE ALL ON SEQUENCE public.worker_achievements_id_seq FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT, UPDATE, USAGE ON SEQUENCE public.worker_achievements_id_seq TO anon, authenticated, service_role;
+ALTER TABLE public.bookings REPLICA IDENTITY DEFAULT;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.bookings;
+ALTER TABLE public.disputes REPLICA IDENTITY DEFAULT;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.disputes;
+ALTER TABLE public.quote_negotiation_history REPLICA IDENTITY DEFAULT;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.quote_negotiation_history;
+ALTER TABLE public.quotes REPLICA IDENTITY DEFAULT;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.quotes;
+ALTER TABLE public.reviews REPLICA IDENTITY DEFAULT;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.reviews;
+ALTER TABLE public.service_requests REPLICA IDENTITY DEFAULT;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.service_requests;
+ALTER TABLE public.workers REPLICA IDENTITY DEFAULT;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.workers;
+COMMIT;

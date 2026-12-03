@@ -1,10 +1,9 @@
 -- =====================================================
 -- QuickFix Database — Secondary Indexes
--- Generated from DATABASE.md (source of truth)
+-- Phase 17 — SQL synchronization (2026-12-03)
 -- Target: PostgreSQL / Supabase
--- NOTE: PRIMARY KEY and UNIQUE constraint indexes are NOT
--- recreated here — they are created automatically by
--- schema.sql via the PK/UNIQUE constraints themselves.
+-- PRIMARY KEY and UNIQUE constraint indexes are created
+-- automatically by schema.sql.
 -- =====================================================
 
 -- =====================================================
@@ -12,49 +11,89 @@
 -- =====================================================
 
 CREATE INDEX idx_bookings_worker
-    ON bookings (worker_id);
+    ON public.bookings (worker_id);
 
 CREATE INDEX idx_bookings_status
-    ON bookings (status);
+    ON public.bookings (status);
+
+CREATE INDEX idx_bookings_user
+    ON public.bookings (user_id);
+
+CREATE INDEX idx_bookings_user_created
+    ON public.bookings (user_id, created_at DESC);
 
 -- =====================================================
--- WORKER_ACHIEVEMENTS
+-- CAMPAIGNS
+-- =====================================================
+
+CREATE INDEX idx_campaigns_active_window
+    ON public.campaigns (status, offer_start_date, offer_end_date);
+
+-- =====================================================
+-- QUOTE NEGOTIATION HISTORY
+-- =====================================================
+
+CREATE INDEX idx_negotiation_history_quote
+    ON public.quote_negotiation_history (quote_id, created_at, id);
+
+-- =====================================================
+-- QUOTES
+-- =====================================================
+
+CREATE INDEX idx_quotes_request
+    ON public.quotes (request_id);
+
+CREATE INDEX idx_quotes_worker
+    ON public.quotes (worker_id);
+
+-- =====================================================
+-- REVIEWS
+-- =====================================================
+
+CREATE INDEX idx_reviews_user
+    ON public.reviews (user_id);
+
+CREATE INDEX idx_reviews_worker
+    ON public.reviews (worker_id);
+
+-- =====================================================
+-- SERVICE REQUESTS
+-- =====================================================
+
+CREATE INDEX idx_service_requests_cat_stat
+    ON public.service_requests (category, status);
+
+CREATE INDEX idx_service_requests_user
+    ON public.service_requests (user_id);
+
+-- =====================================================
+-- USER PASSES
+-- =====================================================
+
+CREATE INDEX idx_user_passes_campaign
+    ON public.user_passes (campaign_id);
+
+CREATE INDEX idx_user_passes_user
+    ON public.user_passes (user_id);
+
+-- =====================================================
+-- WORKER ACHIEVEMENTS
 -- =====================================================
 
 CREATE INDEX idx_worker_achievements_worker
-    ON worker_achievements (worker_id);
+    ON public.worker_achievements (worker_id);
 
 -- =====================================================
--- WORKERS (Phase 8)
--- banned_until is read on every worker login attempt (auth.js) and
--- filtered on by the worker-selfrow realtime channel (dashboard.js);
--- previously had no supporting index.
+-- WORKERS
 -- =====================================================
 
-CREATE INDEX idx_workers_banned_until
-    ON workers (banned_until);
+CREATE INDEX idx_workers_available
+    ON public.workers (is_available);
+
+CREATE INDEX idx_workers_skill_lower
+    ON public.workers (lower(skill));
 
 -- =====================================================
--- WORKER_BANS (Phase 8)
+-- END OF SECONDARY INDEXES
+-- Fresh-install execution validation pending.
 -- =====================================================
-
-CREATE INDEX idx_worker_bans_worker
-    ON worker_bans (worker_id);
-
--- =====================================================
--- WORKER_BONUSES (Phase 8)
--- =====================================================
-
-CREATE INDEX idx_worker_bonuses_worker
-    ON worker_bonuses (worker_id);
-
--- =====================================================
--- NO SECONDARY INDEXES DOCUMENTED
--- (only PK / UNIQUE indexes exist — not recreated here)
--- =====================================================
--- admins
--- areas
--- campaigns
--- reviews
--- user_passes
--- users

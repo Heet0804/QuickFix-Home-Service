@@ -264,93 +264,278 @@ function startWorkerQuotationRealtime(){
 }
 
 let requestTranslations=new Map();
+
 const _translationAttempts=new Map();
-const _translationRetryMs=60000;
+const _translationPending=new Set();
+
+let _translationLoading=false;
+let _translationContext='';
+let _translationPausedUntil=0;
+let _translationSessionBlocked=false;
+
+const _translationRetryDelays=[
+  60000,
+  120000,
+  300000,
+  600000
+];
+
+function getWorkerTranslationLanguage(){
+  return String(
+    W?.preferred_language || 'en'
+  ).toLowerCase();
+}
+
+function syncWorkerTranslationContext(){
+  const context=`${W?.id||''}:${getWorkerTranslationLanguage()}`;
+
+  if(context!==_translationContext){
+    _translationContext=context;
+    requestTranslations.clear();
+    _translationAttempts.clear();
+    _translationPending.clear();
+    _translationPausedUntil=0;
+    _translationSessionBlocked=false;
+  }
+
+  const activeIds=new Set(
+    quotationRequests.map(r=>r.id)
+  );
+
+  for(const id of requestTranslations.keys()){
+    if(!activeIds.has(id)){
+      requestTranslations.delete(id);
+    }
+  }
+
+  for(const id of _translationAttempts.keys()){
+    if(!activeIds.has(id)){
+      _translationAttempts.delete(id);
+    }
+  }
+
+  for(const id of _translationPending){
+    if(!activeIds.has(id)){
+      _translationPending.delete(id);
+    }
+  }
+}
+
+function scheduleTranslationRetry(requestId,providerDelay=0){
+  const previous=_translationAttempts.get(requestId);
+  const failures=(previous?.failures||0)+1;
+
+  const delay=_translationRetryDelays[
+    Math.min(
+      failures-1,
+      _translationRetryDelays.length-1
+    )
+  ];
+
+  _translationAttempts.set(requestId,{
+    failures,
+    nextAttempt:Date.now()+Math.max(
+      delay,
+      providerDelay
+    )
+  });
+}
 
 async function loadRequestTranslations(){
-  requestTranslations=new Map();
-  if(!W?.id || !quotationRequests.length) return;
-  const lang=String(
-    W.preferred_language || 'en'
-  ).toLowerCase();
+  if(
+    _translationLoading ||
+    !W?.id ||
+    !W.is_available ||
+    !quotationRequests.length ||
+    navigator.onLine===false
+  ) return;
 
+  syncWorkerTranslationContext();
+
+  const lang=getWorkerTranslationLanguage();
+
+  if(!['en','hinglish'].includes(lang)) return;
+
+  const context=_translationContext;
   const requestIds=quotationRequests.map(r=>r.id);
 
+  const isCurrent=()=>(
+    W?.id &&
+    W.is_available &&
+    context===_translationContext &&
+    context===`${W.id}:${getWorkerTranslationLanguage()}`
+  );
+
+  const isActive=id=>(
+    isCurrent() &&
+    quotationRequests.some(r=>
+      r.id===id &&
+      r.status==='open' &&
+      new Date(r.expires_at).getTime()>Date.now()
+    )
+  );
+
   async function fetchCachedTranslations(){
+    const missingIds=requestIds.filter(id=>
+      isActive(id) &&
+      !requestTranslations.has(id)
+    );
+
+    if(!missingIds.length) return;
+
     const {data,error}=await sb
       .from('request_translations')
       .select('request_id,translated_text')
-      .in('request_id',requestIds)
+      .in('request_id',missingIds)
       .eq('lang',lang)
-      .eq('translation_version',3);
+      .eq('translation_version',3)
+      .abortSignal(AbortSignal.timeout(10000));
+
     if(error) throw error;
-    requestTranslations=new Map(
-      (data||[]).map(t=>[
-        t.request_id,
-        t.translated_text
-      ])
-    );
+    if(!isCurrent()) return;
+
+    for(const row of data||[]){
+      if(!isActive(row.request_id)) continue;
+
+      requestTranslations.set(
+        row.request_id,
+        row.translated_text
+      );
+
+      _translationAttempts.delete(row.request_id);
+      _translationPending.delete(row.request_id);
+
+      updateWorkerTranslationDisplay(row.request_id);
+    }
   }
+
+  _translationLoading=true;
 
   try{
     await fetchCachedTranslations();
 
-    const missing=quotationRequests.filter(
-      r=>!requestTranslations.has(r.id)
-    );
+    if(
+      !isCurrent() ||
+      _translationSessionBlocked ||
+      Date.now()<_translationPausedUntil
+    ) return;
 
-    const now=Date.now();
-    const pending=missing.filter(r=>{
-      const key=`${W.id}:${r.id}:${lang}`;
-      const lastAttempt=_translationAttempts.get(key)||0;
+    const pending=requestIds.filter(id=>{
+      if(
+        !isActive(id) ||
+        requestTranslations.has(id) ||
+        _translationPending.has(id)
+      ) return false;
 
-      return now-lastAttempt>=_translationRetryMs;
+      const attempt=_translationAttempts.get(id);
+
+      return !attempt ||
+        Date.now()>=attempt.nextAttempt;
     });
 
-    // Limit simultaneous translation requests.
-    const batch=pending.slice(0,3);
-    if(!batch.length) return;
-    await Promise.allSettled(
-      batch.map(async r=>{
-        const key=`${W.id}:${r.id}:${lang}`;
-        _translationAttempts.set(key,Date.now());
-        try{
-          const {data,error}=await sb.functions.invoke(
-            'translate-request',{
-              body:{
-                request_id:r.id
-              }
-            }
+    // Process at most three missing translations
+    // sequentially to avoid bursts of API calls.
+    for(const requestId of pending.slice(0,3)){
+      if(
+        !isCurrent() ||
+        _translationSessionBlocked ||
+        Date.now()<_translationPausedUntil ||
+        navigator.onLine===false
+      ) break;
+
+      if(!isActive(requestId)) continue;
+
+      _translationPending.add(requestId);
+      updateWorkerTranslationDisplay(requestId);
+
+      try{
+        const {data,error}=await sb.functions.invoke(
+          'translate-request',{
+            body:{
+              request_id:requestId
+            },
+            signal:AbortSignal.timeout(35000)
+          }
+        );
+
+        if(!isCurrent()) break;
+        if(error) throw error;
+
+        if(
+          !data?.success ||
+          data.failed?.includes(lang)
+        ){
+          const reason=data?.reason||'transient';
+
+          const retrySeconds=Math.max(
+            0,
+            Number(data?.retry_after_s)||0
           );
 
-          if(error) throw error;
-          if(!data?.success){
-            throw new Error(
-              data?.error || 'Translation failed'
-            );
+          const retryDelay=retrySeconds*1000;
+
+          if(
+            reason==='credits' ||
+            reason==='auth'
+          ){
+            _translationSessionBlocked=true;
+          }else if(reason==='rate_limit'){
+            _translationPausedUntil=
+              Date.now()+Math.max(
+                60000,
+                retryDelay
+              );
           }
 
-          if(data.failed?.includes(lang)){
-            throw new Error(
-              'Preferred language translation failed'
-            );
-          }
-        }catch(err){
+          scheduleTranslationRetry(
+            requestId,
+            retryDelay
+          );
+
           console.warn(
-            '[QuickFix] Worker translation:',
-            r.id,
-            err.message
+            '[QuickFix] Translation unavailable:',
+            reason
           );
-        }
-      })
-    );
 
-    await fetchCachedTranslations();
+          continue;
+        }
+
+        await fetchCachedTranslations();
+
+        if(
+          isActive(requestId) &&
+          !requestTranslations.has(requestId)
+        ){
+          scheduleTranslationRetry(requestId);
+        }
+      }catch(err){
+        if(isActive(requestId)){
+          scheduleTranslationRetry(requestId);
+        }
+
+        console.warn(
+          '[QuickFix] Worker translation unavailable'
+        );
+      }finally{
+        _translationPending.delete(requestId);
+
+        if(isCurrent()){
+          updateWorkerTranslationDisplay(requestId);
+        }
+      }
+    }
   }catch(err){
     console.warn(
-      '[QuickFix] Translation loading:',
-      err.message
+      '[QuickFix] Translation cache unavailable'
     );
+  }finally{
+    _translationLoading=false;
+
+    if(isCurrent()){
+      for(const requestId of requestIds){
+        updateWorkerTranslationDisplay(requestId);
+      }
+    }
   }
 }
 
@@ -484,11 +669,15 @@ async function loadQuotationRequests(){
     if(quoteError) throw quoteError;
     workerQuotes=quotes||[];
     count.textContent=String(quotationRequests.length);
-    await Promise.all([
-      loadRequestTranslations(),
-      loadQuotationPricing()
-    ]);
+
+    syncWorkerTranslationContext();
+
+    await loadQuotationPricing();
+
     renderQuotationRequests();
+
+    // Translation must never block quotation rendering.
+    void loadRequestTranslations();
   }catch(err){
     console.error('[QuickFix] Quotation requests:',err);
 
@@ -499,6 +688,117 @@ async function loadQuotationRequests(){
       </div>`;
   }finally{
     _quotationLoading=false;
+  }
+}
+
+function renderWorkerTranslationContent(
+  request,
+  originalExpanded=false
+){
+  const original=request.description_original||'';
+
+  if(requestTranslations.has(request.id)){
+    const translated=requestTranslations.get(request.id);
+    const isOriginal=translated===original;
+
+    const language=
+      getWorkerTranslationLanguage()==='hinglish'
+        ? 'Hinglish'
+        : 'English';
+
+    return `
+      <div class="qreq-trans-note">
+        ${isOriginal
+          ? '✓ Original description'
+          : '✓ Translated to '+language
+        }
+      </div>
+
+      <p class="qreq-desc">${escHtml(translated)}</p>
+
+      ${!isOriginal
+        ? `
+          <details class="qreq-orig"
+            ${originalExpanded?'open':''}>
+            <summary>View Original</summary>
+
+            <p class="qreq-desc qreq-desc-muted">${escHtml(original)}</p>
+          </details>
+        `
+        : ''
+      }
+    `;
+  }
+
+  const attempt=_translationAttempts.get(request.id);
+
+  const canTranslate=
+    !_translationSessionBlocked &&
+    Date.now()>=_translationPausedUntil &&
+    navigator.onLine!==false &&
+    ['en','hinglish'].includes(
+      getWorkerTranslationLanguage()
+    );
+
+  const isPending=
+    canTranslate &&
+    (
+      _translationPending.has(request.id) ||
+      !attempt ||
+      Date.now()>=attempt.nextAttempt
+    );
+
+  return `
+    <div class="qreq-trans-note ${
+      isPending?'':'is-unavailable'
+    }">
+      ${isPending
+        ? 'Translating… · Showing original'
+        : 'Translation unavailable · Showing original'
+      }
+    </div>
+
+    <p class="qreq-desc">${escHtml(original)}</p>
+  `;
+}
+
+function updateWorkerTranslationDisplay(requestId){
+  const grid=document.getElementById(
+    'quotationRequestGrid'
+  );
+
+  if(!grid) return;
+
+  const request=quotationRequests.find(
+    r=>r.id===requestId
+  );
+
+  if(!request) return;
+
+  const card=Array.from(
+    grid.querySelectorAll('.qreq-card')
+  ).find(
+    el=>el.dataset.requestId===requestId
+  );
+
+  const content=card?.querySelector(
+    '.qreq-translation-content'
+  );
+
+  if(!content) return;
+
+  const expanded=Boolean(
+    content.querySelector('.qreq-orig[open]')
+  );
+
+  const html=renderWorkerTranslationContent(
+    request,
+    expanded
+  );
+
+  if(content._translationMarkup!==html){
+    content.innerHTML=html;
+    content._translationMarkup=html;
   }
 }
 
@@ -583,41 +883,12 @@ function renderQuotationRequests(){
           <div class="qreq-block">
             <strong>Customer's problem</strong>
 
-            ${requestTranslations.has(r.id)
-              ? `
-                <div class="qreq-trans-note">
-                  ${requestTranslations.get(r.id) === r.description_original
-  ? '✓ Original description'
-  : '✓ Translated to ' + (
-      W.preferred_language === 'hinglish'
-        ? 'Hinglish'
-        : 'English'
-    )
-}
-                </div>
-
-                <p class="qreq-desc">${escHtml(requestTranslations.get(r.id))}</p>
-
-                ${requestTranslations.get(r.id) !== r.description_original
-  ? `
-    <details class="qreq-orig"
-      ${expandedDescriptions.has(r.id)?'open':''}>
-      <summary>View Original</summary>
-
-      <p class="qreq-desc qreq-desc-muted">${escHtml(r.description_original||'')}</p>
-    </details>
-  `
-  : ''
-}
-              `
-              : `
-                <div class="qreq-trans-note is-unavailable">
-                  Translation unavailable · Showing original
-                </div>
-
-                <p class="qreq-desc">${escHtml(r.description_original||'')}</p>
-              `
-            }
+            <div class="qreq-translation-content">
+              ${renderWorkerTranslationContent(
+                r,
+                expandedDescriptions.has(r.id)
+              )}
+            </div>
           </div>
 
           <div class="qreq-sched">

@@ -2608,48 +2608,6 @@ async function _submitServiceRequest(){
 
     console.log('[QuickFix] Service request created:',result.id);
 
-    // Generate translations without blocking request submission.
-    if(result.id){
-      void (async()=>{
-        try{
-          const {data:translationResult,error:translationError}=
-            await sb.functions.invoke('translate-request',{
-              body:{
-                request_id:result.id
-              }
-            });
-
-          if(translationError){
-            throw translationError;
-          }
-
-          if(!translationResult?.success){
-            throw new Error(
-              translationResult?.error ||
-              'Translation generation failed.'
-            );
-          }
-
-          console.log(
-            '[QuickFix] Translations generated:',
-            translationResult.translated || []
-          );
-
-          if(translationResult.failed?.length){
-            console.warn(
-              '[QuickFix] Pending translations:',
-              translationResult.failed
-            );
-          }
-        }catch(translationErr){
-          console.warn(
-            '[QuickFix] Translation generation failed:',
-            translationErr
-          );
-        }
-      })();
-    }
-
     pendBk=null;
     showToast('✅ Request submitted successfully!');
     document.getElementById('bkNotes').value='';
@@ -5842,7 +5800,7 @@ async function renderBookings(){
     <div class="cbox qf-static-display-align-items-7">
       ${b.workerPhotoUrl?`<img src="${escHtml(b.workerPhotoUrl)}" alt="Professional profile photo" onclick="openPhotoLightbox(${escHtml(JSON.stringify(b.workerPhotoUrl))})" class="qf-static-width-height-5">`:''}
       <span class="qf-static-flex">
-        <strong>👤 ${b.workerName}</strong>
+        <strong>👤 ${escHtml(b.workerName)}</strong>
       </span>
       ${canCallWorker ? `<a href="tel:${escHtml(b.workerPhone)}" class="btn bt qf-static-font-size-padding-3">📞 Call Professional</a>` : ''}
     </div>`

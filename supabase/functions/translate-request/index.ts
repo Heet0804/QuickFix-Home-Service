@@ -7,6 +7,100 @@ const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const TRANSLATION_VERSION = 3;
 type DetectedLanguage = 'en' | 'hinglish' | 'other' | 'und';
 
+type SarvamFailureReason =
+  | 'credits'
+  | 'auth'
+  | 'rate_limit'
+  | 'transient';
+
+class SarvamError extends Error {
+  constructor(
+    public reason: SarvamFailureReason,
+    public retryAfterSeconds: number
+  ) {
+    super(`Sarvam API unavailable: ${reason}`);
+    this.name = 'SarvamError';
+  }
+}
+
+let sarvamPausedUntil = 0;
+let sarvamPauseReason: SarvamFailureReason = 'transient';
+
+function checkSarvamAvailability(): void {
+  const remaining = Math.ceil(
+    (sarvamPausedUntil - Date.now()) / 1000
+  );
+
+  if (remaining > 0) {
+    throw new SarvamError(
+      sarvamPauseReason,
+      remaining
+    );
+  }
+}
+
+async function classifySarvamError(
+  response: Response
+): Promise<SarvamError> {
+  let code = '';
+
+  try {
+    const body = await response.json();
+    code = String(
+      body?.error?.code ?? body?.code ?? ''
+    ).toLowerCase();
+  } catch {
+    // HTTP status remains available.
+  }
+
+  let reason: SarvamFailureReason = 'transient';
+  let retryAfterSeconds = 60;
+
+  if (
+    response.status === 402 ||
+    code === 'insufficient_quota_error'
+  ) {
+    reason = 'credits';
+    retryAfterSeconds = 1800;
+  } else if (
+    response.status === 401 ||
+    response.status === 403
+  ) {
+    reason = 'auth';
+    retryAfterSeconds = 1800;
+  } else if (response.status === 429) {
+    reason = 'rate_limit';
+
+    const header = response.headers.get('Retry-After');
+    const seconds = Number(header);
+
+    if (header && Number.isFinite(seconds)) {
+      retryAfterSeconds = Math.max(60, Math.ceil(seconds));
+    } else if (header) {
+      const retryDate = Date.parse(header);
+
+      if (Number.isFinite(retryDate)) {
+        retryAfterSeconds = Math.max(
+          60,
+          Math.ceil((retryDate - Date.now()) / 1000)
+        );
+      }
+    }
+  }
+
+  if (reason !== 'transient') {
+    const pauseUntil =
+      Date.now() + retryAfterSeconds * 1000;
+
+    if (pauseUntil >= sarvamPausedUntil) {
+      sarvamPausedUntil = pauseUntil;
+      sarvamPauseReason = reason;
+    }
+  }
+
+  return new SarvamError(reason, retryAfterSeconds);
+}
+
 async function detectInputLanguage(
   text: string,
   apiKey: string
@@ -22,11 +116,15 @@ async function detectInputLanguage(
   );
 
   if (hasNonLatinLetters) return 'other';
+
+  checkSarvamAvailability();
+
   try {
     const response = await fetch(
       'https://api.sarvam.ai/text-lid',
       {
         method: 'POST',
+        signal: AbortSignal.timeout(8000),
         headers: {
           'Content-Type': 'application/json',
           'api-subscription-key': apiKey,
@@ -38,12 +136,7 @@ async function detectInputLanguage(
     );
 
     if (!response.ok) {
-      console.warn(
-        '[QuickFix] Language detection failed:',
-        response.status
-      );
-
-      return 'und';
+      throw await classifySarvamError(response);
     }
 
     const result = await response.json();
@@ -66,9 +159,14 @@ async function detectInputLanguage(
     }
 
     return 'und';
-  } catch {
+  } catch (error) {
+    if (error instanceof SarvamError) {
+      throw error;
+    }
+
     console.warn('[QuickFix] Language detection unavailable');
-    return 'und';
+
+    throw new SarvamError('transient', 60);
   }
 }
 
@@ -112,17 +210,24 @@ async function translate(text: string, t: Target): Promise<string> {
     numerals_format: 'international',
   };
   if (t.script) body.output_script = t.script;
-  const r = await fetch('https://api.sarvam.ai/translate', {
-    method: 'POST',
-    headers: { 'api-subscription-key': SARVAM_API_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!r.ok) {
-    console.error('Sarvam translation failed:', r.status);
 
-    throw new Error(
-      `Translation API failed with status ${r.status}`
-    );
+  checkSarvamAvailability();
+
+  let r: Response;
+
+  try {
+    r = await fetch('https://api.sarvam.ai/translate', {
+      method: 'POST',
+      signal: AbortSignal.timeout(12000),
+      headers: { 'api-subscription-key': SARVAM_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new SarvamError('transient', 60);
+  }
+
+  if (!r.ok) {
+    throw await classifySarvamError(r);
   }
 
   const result = await r.json();
@@ -176,25 +281,13 @@ Deno.serve(async (req) => {
 
   const isOwner = sr.user_id === user.id;
   let wanted: string[] = [];
+
   if (isOwner) {
-    // Customer: generate translations for category languages.
-    const { data: ws, error: workersErr } = await admin
-      .from('workers')
-      .select('preferred_language')
-      .ilike('skill', sr.category.trim())
-      .eq('verification_status', 'approved');
-
-    if (workersErr) {
-      return json({
-        error: 'Unable to load worker languages'
-      }, 500);
-    }
-
-    wanted = [...new Set(
-      (ws ?? []).map(
-        w => String(w.preferred_language || 'en')
-      )
-    )];
+    return json({
+      success: true,
+      translated: [],
+      failed: []
+    });
   } else {
     // Worker: verify access using the authenticated RPC.
     const { data: allowedRequests, error: accessErr } =
@@ -261,10 +354,24 @@ Deno.serve(async (req) => {
   // Detect only when a translation is needed
   // and the source language is still unknown.
   if (todo.length > 0 && sourceLanguage === 'und') {
-    sourceLanguage = await detectInputLanguage(
-      sr.description_original,
-      SARVAM_API_KEY
-    );
+    try {
+      sourceLanguage = await detectInputLanguage(
+        sr.description_original,
+        SARVAM_API_KEY
+      );
+    } catch (error) {
+      const failure = error instanceof SarvamError
+        ? error
+        : new SarvamError('transient', 60);
+
+      return json({
+        success: false,
+        translated: [],
+        failed: todo,
+        reason: failure.reason,
+        retry_after_s: failure.retryAfterSeconds
+      });
+    }
 
     // Save successful detection for future reuse.
     if (sourceLanguage !== 'und') {
@@ -313,6 +420,9 @@ Deno.serve(async (req) => {
     translation_version: number;
   }[] = [];
   const failed: string[] = [];
+  let failureReason: SarvamFailureReason | null = null;
+  let retryAfterSeconds = 0;
+
   results.forEach((r, i) => {
     if (r.status === 'fulfilled' && r.value.text) {
       rows.push({
@@ -323,15 +433,48 @@ Deno.serve(async (req) => {
       });
     } else {
       failed.push(todo[i]);
-      if (r.status === 'rejected') console.error('translate failed', todo[i], String(r.reason));
+
+      const failure =
+        r.status === 'rejected' &&
+        r.reason instanceof SarvamError
+          ? r.reason
+          : new SarvamError('transient', 60);
+
+      if (
+        failureReason === null ||
+        failure.retryAfterSeconds > retryAfterSeconds
+      ) {
+        failureReason = failure.reason;
+        retryAfterSeconds = failure.retryAfterSeconds;
+      }
+
+      console.warn(
+        '[QuickFix] Translation failed:',
+        todo[i],
+        failure.reason
+      );
     }
   });
 
   if (rows.length) {
     const { error: upErr } = await admin.from('request_translations')
       .upsert(rows, { onConflict: 'request_id,lang' });
-    if (upErr) return json({ error: upErr.message }, 500);
+    if (upErr) {
+      console.error(
+        '[QuickFix] Translation cache write failed'
+      );
+
+      return json({
+        error: 'Unable to save translation cache'
+      }, 500);
+    }
   }
 
-  return json({ success: true, translated: rows.map((r) => r.lang), failed });
+  return json({
+    success: failed.length === 0,
+    translated: rows.map((r) => r.lang),
+    failed,
+    reason: failureReason,
+    retry_after_s: retryAfterSeconds
+  });
 });

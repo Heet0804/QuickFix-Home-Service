@@ -1,549 +1,602 @@
--- =====================================================
--- QuickFix Database Schema
--- Generated from DATABASE.md (source of truth)
--- Target: PostgreSQL / Supabase
--- =====================================================
+-- QuickFix live schema snapshot (2026-12-03). Fresh Supabase only.
 
--- =====================================================
--- SEQUENCES
--- Implied by documented `nextval('<seq>'::regclass)` column defaults
--- in DATABASE.md Section 2. Created explicitly here (rather than via
--- GENERATED ... AS IDENTITY) so the column DEFAULT reproduces the exact
--- expression documented in DATABASE.md.
--- =====================================================
+-- Numeric precision/scale and sequence ownership inferred where not exported.
 
-CREATE SEQUENCE IF NOT EXISTS areas_id_seq;
-CREATE SEQUENCE IF NOT EXISTS campaigns_id_seq;
-CREATE SEQUENCE IF NOT EXISTS admins_id_seq;
-CREATE SEQUENCE IF NOT EXISTS worker_achievements_id_seq;
+BEGIN;
 
--- =====================================================
--- AREAS
--- =====================================================
+SET LOCAL search_path = public, extensions, pg_catalog;
 
-CREATE TABLE areas (
-    id  BIGINT NOT NULL DEFAULT nextval('areas_id_seq'::regclass),
-    name TEXT NOT NULL,
-    lat DOUBLE PRECISION NOT NULL,
-    lng DOUBLE PRECISION NOT NULL,
+CREATE SEQUENCE public.admins_id_seq AS bigint;
 
-    CONSTRAINT areas_pkey PRIMARY KEY (id),
-    CONSTRAINT areas_name_key UNIQUE (name),
-    CONSTRAINT areas_lat_check CHECK (lat >= -90 AND lat <= 90),
-    CONSTRAINT areas_lng_check CHECK (lng >= -180 AND lng <= 180)
+CREATE SEQUENCE public.areas_id_seq AS bigint;
+
+CREATE SEQUENCE public.campaigns_id_seq AS bigint;
+
+CREATE SEQUENCE public.worker_achievements_id_seq AS bigint;
+
+CREATE TABLE public."admins" (
+    "id" bigint DEFAULT nextval('admins_id_seq'::regclass) NOT NULL,
+    "auth_user_id" uuid,
+    "email" text NOT NULL,
+    "full_name" text,
+    "role" text DEFAULT 'admin'::text NOT NULL,
+    "is_active" boolean DEFAULT true NOT NULL,
+    "created_at" timestamp without time zone DEFAULT now()
 );
 
-ALTER SEQUENCE areas_id_seq OWNED BY areas.id;
+ALTER TABLE public."admins" ENABLE ROW LEVEL SECURITY;
 
--- =====================================================
--- USERS
--- =====================================================
-
--- NOTE: users_id_fkey (id -> auth.users.id) — DATABASE.md documents this
--- constraint by name but states its target is "not resolvable from public
--- schema constraint metadata"; implemented against auth.users(id) as the
--- standard Supabase auth-linking pattern DATABASE.md itself names, and
--- flagged as inferred below. Not fabricated beyond that documented hedge.
-
-CREATE TABLE users (
-    id                        UUID NOT NULL,
-    email                     TEXT NOT NULL,
-    name                      TEXT,
-    phone                     TEXT,
-    role                      TEXT DEFAULT 'user'::text,
-    created_at                TIMESTAMP WITH TIME ZONE DEFAULT now(),
-    saved_address             TEXT,
-    quickcoins_balance        INTEGER NOT NULL DEFAULT 0,
-    quickcoins_earned         INTEGER NOT NULL DEFAULT 0,
-    quickcoins_redeemed       INTEGER NOT NULL DEFAULT 0,
-    total_completed_bookings  INTEGER NOT NULL DEFAULT 0,
-    saved_area_id             BIGINT,
-    saved_lat                 DOUBLE PRECISION,
-    saved_lng                 DOUBLE PRECISION,
-
-    CONSTRAINT users_pkey PRIMARY KEY (id),
-    CONSTRAINT users_saved_lat_check CHECK (saved_lat IS NULL OR (saved_lat >= -90 AND saved_lat <= 90)),
-    CONSTRAINT users_saved_lng_check CHECK (saved_lng IS NULL OR (saved_lng >= -180 AND saved_lng <= 180)),
-    CONSTRAINT users_email_key UNIQUE (email),
-    CONSTRAINT users_saved_area_id_fkey FOREIGN KEY (saved_area_id)
-        REFERENCES areas (id),
-    -- INFERRED per DATABASE.md: id -> likely auth.users.id
-    CONSTRAINT users_id_fkey FOREIGN KEY (id)
-        REFERENCES auth.users (id),
-    -- users_role_check already exists live (confirmed via pg_constraint
-    -- during Phase 6.3 audit): CHECK (role IN ('user','worker','admin'))
-    -- Not recreated here to avoid a duplicate-constraint error.
-    -- Phase 6.3 — floors only. Does NOT stop a user writing an arbitrary
-    -- absolute balance (e.g. 999999) via users_own RLS, since the app
-    -- computes and writes a new total client-side rather than a
-    -- server-verified delta. That is a Phase 6.4 concern (same class as
-    -- the Finding 1 role-escalation fix: needs a SECURITY DEFINER path,
-    -- not a value-range check), not resolved by this constraint.
-    CONSTRAINT users_quickcoins_balance_check CHECK (quickcoins_balance >= 0),
-    CONSTRAINT users_quickcoins_earned_check CHECK (quickcoins_earned >= 0),
-    CONSTRAINT users_quickcoins_redeemed_check CHECK (quickcoins_redeemed >= 0)
+CREATE TABLE public."app_settings" (
+    "key" text NOT NULL,
+    "value" numeric NOT NULL,
+    "description" text
 );
 
--- =====================================================
--- PROFILES
--- Not among DATABASE.md's documented 9 tables, but confirmed required by
--- the client: index.js's in-app worker-registration path (DB.saveReg())
--- calls sb.from('profiles').upsert({ id, name, phone, role }) — a real,
--- live call. No CREATE TABLE for it existed anywhere in this SQL
--- package. Columns limited to exactly what the client writes; this does
--- NOT add the additional professional/verification fields the
--- registration form collects but never persists (API.md §3).
--- =====================================================
+ALTER TABLE public."app_settings" ENABLE ROW LEVEL SECURITY;
 
-CREATE TABLE profiles (
-    id     UUID NOT NULL,
-    name   TEXT,
-    phone  TEXT,
-    role   TEXT,
-
-    CONSTRAINT profiles_pkey PRIMARY KEY (id),
-    -- INFERRED, same auth-linking pattern used for users.id/workers.id.
-    CONSTRAINT profiles_id_fkey FOREIGN KEY (id)
-        REFERENCES auth.users (id)
+CREATE TABLE public."areas" (
+    "id" bigint DEFAULT nextval('areas_id_seq'::regclass) NOT NULL,
+    "name" text NOT NULL,
+    "lat" double precision NOT NULL,
+    "lng" double precision NOT NULL
 );
 
--- =====================================================
--- WORKERS
--- =====================================================
+ALTER TABLE public."areas" ENABLE ROW LEVEL SECURITY;
 
--- NOTE: workers_id_fkey (id -> auth.users.id) — DATABASE.md documents this
--- constraint by name but states its target is "not resolvable from public
--- schema constraint metadata"; implemented against auth.users(id) as the
--- standard Supabase auth-linking pattern DATABASE.md itself names, and
--- flagged as inferred below. Not fabricated beyond that documented hedge.
-
-CREATE TABLE workers (
-    id                     UUID NOT NULL,
-    name                   TEXT,
-    phone                  TEXT,
-    skill                  TEXT,
-    radius                 INTEGER DEFAULT 10,
-    exp                    TEXT,
-    price                  INTEGER,
-    bio                    TEXT,
-    lat                    DOUBLE PRECISION,
-    lng                    DOUBLE PRECISION,
-    is_available           BOOLEAN DEFAULT false,
-    rating                 DOUBLE PRECISION DEFAULT 0,
-    total_jobs             INTEGER DEFAULT 0,
-    emergency_available    BOOLEAN DEFAULT false,
-    area                   TEXT,
-    accepted_jobs          INTEGER DEFAULT 0,
-    completed_jobs         INTEGER DEFAULT 0,
-    cancelled_jobs         INTEGER DEFAULT 0,
-    no_show_count          INTEGER DEFAULT 0,
-    reliability_score      NUMERIC DEFAULT 0,
-    completion_rate        NUMERIC DEFAULT 100,
-    activity_score         NUMERIC DEFAULT 100,
-    worker_score           NUMERIC DEFAULT 100,
-    document_url           TEXT,
-    document_name          TEXT,
-    unlocked_achievements  JSONB DEFAULT '[]'::jsonb,
-    profile_photo_url      TEXT,
-    -- Phase 8 — worker ban escalation, verification, positive-streak
-    -- bonus rewards. banned_until is the CURRENT/LATEST ban only; full
-    -- history lives in worker_bans below. verification_status has no
-    -- CHECK constraint yet (client only ever writes 'pending'/'approved'/
-    -- 'rejected', not enforced at the DB layer — flagged as a gap).
-    banned_until               TIMESTAMPTZ,
-    ban_count                  INTEGER NOT NULL DEFAULT 0,
-    last_ban_duration_label    TEXT,
-    positive_streak            INTEGER NOT NULL DEFAULT 0,
-    bonus_balance              NUMERIC NOT NULL DEFAULT 0,
-    verification_status        TEXT NOT NULL DEFAULT 'pending'::text,
-
-    CONSTRAINT workers_pkey PRIMARY KEY (id),
-    CONSTRAINT workers_lat_check CHECK (lat IS NULL OR (lat >= -90 AND lat <= 90)),
-    CONSTRAINT workers_lng_check CHECK (lng IS NULL OR (lng >= -180 AND lng <= 180)),
-    -- INFERRED per DATABASE.md: id -> likely auth.users.id
-    CONSTRAINT workers_id_fkey FOREIGN KEY (id)
-        REFERENCES auth.users (id),
-    -- Phase 6.3 — matches profile.js's own client-side bound (radius<1
-    -- or >100 is rejected there); DB previously had no matching floor/ceiling.
-    CONSTRAINT workers_radius_check CHECK (radius IS NULL OR (radius >= 1 AND radius <= 100)),
-    CONSTRAINT workers_price_check CHECK (price IS NULL OR price >= 0),
-    CONSTRAINT workers_rating_check CHECK (rating IS NULL OR (rating >= 0 AND rating <= 5)),
-    -- Phase 8 — no DB-level enforcement existed for verification_status's
-    -- allowed values prior to this; added defensively even though the
-    -- column was introduced without one originally.
-    CONSTRAINT workers_verification_status_check CHECK (verification_status IN ('pending','approved','rejected')),
-    CONSTRAINT workers_ban_count_check CHECK (ban_count >= 0),
-    CONSTRAINT workers_positive_streak_check CHECK (positive_streak >= 0),
-    CONSTRAINT workers_bonus_balance_check CHECK (bonus_balance >= 0)
+CREATE TABLE public."booking_otp_attempts" (
+    "booking_id" text NOT NULL,
+    "otp_type" text NOT NULL,
+    "attempts" integer DEFAULT 0 NOT NULL,
+    "window_started_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
--- Phase 8 — required so a realtime UPDATE event's payload.new carries
--- every column (specifically banned_until) rather than just the primary
--- key; without this, dashboard.js's worker-selfrow ban-enforcement
--- channel cannot read the new ban state from the event payload.
-ALTER TABLE workers REPLICA IDENTITY FULL;
+ALTER TABLE public."booking_otp_attempts" ENABLE ROW LEVEL SECURITY;
 
--- =====================================================
--- CAMPAIGNS
--- =====================================================
-
-CREATE TABLE campaigns (
-    id                  BIGINT NOT NULL DEFAULT nextval('campaigns_id_seq'::regclass),
-    title               TEXT NOT NULL,
-    service             TEXT NOT NULL,
-    description         TEXT,
-    price               NUMERIC NOT NULL,
-    number_of_visits    INTEGER NOT NULL DEFAULT 1,
-    validity_days       INTEGER NOT NULL,
-    emergency_included  BOOLEAN NOT NULL DEFAULT false,
-    priority_booking    BOOLEAN NOT NULL DEFAULT false,
-    offer_start_date    TIMESTAMP WITHOUT TIME ZONE NOT NULL,
-    offer_end_date      TIMESTAMP WITHOUT TIME ZONE NOT NULL,
-    priority            INTEGER NOT NULL DEFAULT 1,
-    status              TEXT NOT NULL DEFAULT 'active'::text,
-    created_at          TIMESTAMP WITHOUT TIME ZONE DEFAULT now(),
-
-    CONSTRAINT campaigns_pkey PRIMARY KEY (id),
-    -- campaigns_status_check already exists live (confirmed via
-    -- pg_constraint during Phase 6.3 audit): CHECK (status IN ('active','inactive'))
-    -- Not recreated here to avoid a duplicate-constraint error; documented
-    -- for completeness only.
-    -- Phase 6.3 — admin.js validates these client-side only; no DB floor existed.
-    CONSTRAINT campaigns_price_check CHECK (price >= 0),
-    CONSTRAINT campaigns_visits_check CHECK (number_of_visits >= 1),
-    CONSTRAINT campaigns_validity_check CHECK (validity_days >= 1),
-    CONSTRAINT campaigns_date_order_check CHECK (offer_end_date > offer_start_date)
+CREATE TABLE public."booking_private_otps" (
+    "booking_id" text NOT NULL,
+    "arrival_otp" text,
+    "completion_otp" text
 );
 
-ALTER SEQUENCE campaigns_id_seq OWNED BY campaigns.id;
+ALTER TABLE public."booking_private_otps" ENABLE ROW LEVEL SECURITY;
 
--- =====================================================
--- BOOKINGS
--- =====================================================
-
-CREATE TABLE bookings (
-    id                  TEXT NOT NULL,
-    user_id             UUID,
-    worker_id           UUID,
-    worker_role         TEXT,
-    worker_emoji        TEXT,
-    service             TEXT,
-    date                TEXT,
-    time                TEXT,
-    address             TEXT,
-    notes               TEXT,
-    price               INTEGER,
-    base_price          INTEGER,
-    payment_method      TEXT,
-    status              TEXT DEFAULT 'Confirmed'::text
-        CHECK (status IN ('Pending','Scheduled','Confirmed','Accepted','Worker on Way','Arrived','Completed','Cancelled','Rejected')),
-    w_status            TEXT DEFAULT 'available'::text,
-    arrival_otp         TEXT,
-    completion_otp      TEXT,
-    is_emergency        BOOLEAN DEFAULT false,
-    is_advance          BOOLEAN DEFAULT false,
-    worker_name         TEXT,
-    worker_phone        TEXT,
-    worker_dist         DOUBLE PRECISION,
-    worker_earning      INTEGER,
-    rated               BOOLEAN DEFAULT false,
-    review_rating       INTEGER,
-    review_comment      TEXT,
-    created_at          TIMESTAMP WITH TIME ZONE DEFAULT now(),
-    completed_at        TIMESTAMP WITH TIME ZONE,
-    hidden_by_user      BOOLEAN DEFAULT false,
-    accepted_at         TIMESTAMP WITH TIME ZONE,
-    on_way_at           TIMESTAMP WITH TIME ZONE,
-    arrived_at          TIMESTAMP WITH TIME ZONE,
-    started_at          TIMESTAMP WITH TIME ZONE,
-    reviewed_at         TIMESTAMP WITH TIME ZONE,
-    worker_live_lat     DOUBLE PRECISION,
-    worker_live_lng     DOUBLE PRECISION,
-    worker_last_seen    TIMESTAMP WITH TIME ZONE,
-    area_id             BIGINT,
-    customer_lat        DOUBLE PRECISION,
-    customer_lng        DOUBLE PRECISION,
-    is_no_show          BOOLEAN NOT NULL DEFAULT false,
-    scheduled_date      DATE NOT NULL,
-    scheduled_time      TIME WITHOUT TIME ZONE,
-    -- Phase 6.3 — coordinates and scheduled_date had no validation anywhere,
-    -- client or DB. scheduled_date allows today or later at INSERT time;
-    -- deliberately not restricted on UPDATE, since legitimate lifecycle
-    -- updates (status changes etc.) must not be blocked by a stale date.
-    pass_used           BOOLEAN DEFAULT false,
-    priority_booking    BOOLEAN DEFAULT false,
-    pass_id             BIGINT,
-    route_distance_km   DOUBLE PRECISION,
-    eta_minutes         INTEGER,
-    address_verified    BOOLEAN DEFAULT false,
-
-    CONSTRAINT bookings_pkey PRIMARY KEY (id),
-    CONSTRAINT bookings_user_id_fkey FOREIGN KEY (user_id)
-        REFERENCES users (id),
-    CONSTRAINT bookings_worker_id_fkey FOREIGN KEY (worker_id)
-        REFERENCES workers (id),
-    -- Phase 6.3 — bookings.price/base_price are written by client-computed
-    -- JS with no DB-level floor. This CHECK stops negative prices; it does
-    -- NOT validate the price is correct for the service (that requires
-    -- server-side price computation, a Phase 6.4 concern, not fixed here).
-    CONSTRAINT bookings_price_check CHECK (price IS NULL OR price >= 0),
-    CONSTRAINT bookings_base_price_check CHECK (base_price IS NULL OR base_price >= 0),
-    CONSTRAINT bookings_customer_lat_check CHECK (customer_lat IS NULL OR (customer_lat >= -90 AND customer_lat <= 90)),
-    CONSTRAINT bookings_customer_lng_check CHECK (customer_lng IS NULL OR (customer_lng >= -180 AND customer_lng <= 180)),
-    -- Phase 6.3 — review_rating mirrors reviews.rating's already-live 1-5 range.
-    CONSTRAINT bookings_review_rating_check CHECK (review_rating IS NULL OR (review_rating >= 1 AND review_rating <= 5)),
-    -- Phase 6.3 — client-computed, physically non-negative measurement fields
-    -- that were missing the same floor already applied to price/base_price.
-    CONSTRAINT bookings_worker_earning_check CHECK (worker_earning IS NULL OR worker_earning >= 0),
-    CONSTRAINT bookings_eta_minutes_check CHECK (eta_minutes IS NULL OR eta_minutes >= 0),
-    CONSTRAINT bookings_route_distance_km_check CHECK (route_distance_km IS NULL OR route_distance_km >= 0),
-    CONSTRAINT bookings_worker_dist_check CHECK (worker_dist IS NULL OR worker_dist >= 0)
-    -- NOTE: area_id and pass_id have no enforced FK per DATABASE.md.
+CREATE TABLE public."bookings" (
+    "id" text NOT NULL,
+    "user_id" uuid,
+    "worker_id" uuid,
+    "worker_role" text,
+    "worker_emoji" text,
+    "service" text,
+    "date" text,
+    "time" text,
+    "address" text,
+    "notes" text,
+    "price" integer,
+    "base_price" integer,
+    "payment_method" text,
+    "status" text DEFAULT 'Confirmed'::text,
+    "w_status" text DEFAULT 'available'::text,
+    "arrival_otp" text,
+    "completion_otp" text,
+    "is_emergency" boolean DEFAULT false,
+    "is_advance" boolean DEFAULT false,
+    "worker_name" text,
+    "worker_phone" text,
+    "worker_dist" double precision,
+    "worker_earning" integer,
+    "rated" boolean DEFAULT false,
+    "review_rating" integer,
+    "review_comment" text,
+    "created_at" timestamp with time zone DEFAULT now(),
+    "completed_at" timestamp with time zone,
+    "hidden_by_user" boolean DEFAULT false,
+    "accepted_at" timestamp with time zone,
+    "on_way_at" timestamp with time zone,
+    "arrived_at" timestamp with time zone,
+    "started_at" timestamp with time zone,
+    "reviewed_at" timestamp with time zone,
+    "worker_live_lat" double precision,
+    "worker_live_lng" double precision,
+    "worker_last_seen" timestamp with time zone,
+    "area_id" bigint,
+    "customer_lat" double precision,
+    "customer_lng" double precision,
+    "is_no_show" boolean DEFAULT false NOT NULL,
+    "scheduled_date" date NOT NULL,
+    "scheduled_time" time without time zone,
+    "pass_used" boolean DEFAULT false,
+    "priority_booking" boolean DEFAULT false,
+    "pass_id" bigint,
+    "route_distance_km" double precision,
+    "eta_minutes" integer,
+    "address_verified" boolean DEFAULT false,
+    "quickcoins_awarded" boolean DEFAULT false NOT NULL,
+    "pass_visit_consumed" boolean DEFAULT false NOT NULL,
+    "pass_consumed" boolean DEFAULT false NOT NULL,
+    "coins_redeemed" integer DEFAULT 0 NOT NULL,
+    "discount_amount" integer DEFAULT 0 NOT NULL,
+    "milestone_discount" integer DEFAULT 0 NOT NULL,
+    "arrival_photo_url" text,
+    "completion_photo_url" text,
+    "recurrence" text,
+    "recurrence_parent_id" text,
+    "quantity" integer DEFAULT 1 NOT NULL,
+    "job_size" text DEFAULT 'standard'::text NOT NULL
 );
 
--- Phase 6.3 — scheduled_date had no protection against past dates. A
--- plain CHECK would incorrectly block legitimate status-update calls on
--- older bookings, so this is enforced via an INSERT-only trigger instead.
-CREATE OR REPLACE FUNCTION prevent_past_scheduled_date()
-RETURNS TRIGGER AS $$
-BEGIN
-  IF NEW.scheduled_date < CURRENT_DATE THEN
-    RAISE EXCEPTION 'scheduled_date cannot be in the past';
-  END IF;
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
+ALTER TABLE public."bookings" ENABLE ROW LEVEL SECURITY;
 
-CREATE TRIGGER trg_prevent_past_scheduled_date
-BEFORE INSERT ON bookings
-FOR EACH ROW
-EXECUTE FUNCTION prevent_past_scheduled_date();
-
--- NOTE: secondary indexes on bookings (idx_bookings_worker,
--- idx_bookings_status) are created in indexes.sql, not here, to avoid
--- creating the same index twice when schema.sql and indexes.sql are both
--- run in the documented installation order.
-
--- =====================================================
--- REVIEWS
--- =====================================================
-
-CREATE TABLE reviews (
-    id          UUID NOT NULL DEFAULT gen_random_uuid(),
-    booking_id  TEXT,
-    user_id     UUID,
-    worker_id   UUID,
-    rating      INTEGER,
-    comment     TEXT,
-    created_at  TIMESTAMP WITH TIME ZONE DEFAULT now(),
-    -- Phase 8 — customer feedback pill tags (index.js's REVIEW_TAGS
-    -- catalog: 8 positive, 6 negative, 1 'other'). No CHECK constraint
-    -- restricting values to that catalog — a client bypassing the UI
-    -- could insert any text array here.
-    tags        TEXT[],
-
-    CONSTRAINT reviews_pkey PRIMARY KEY (id),
-    CONSTRAINT reviews_booking_id_key UNIQUE (booking_id),
-    CONSTRAINT reviews_booking_id_fkey FOREIGN KEY (booking_id)
-        REFERENCES bookings (id),
-    CONSTRAINT reviews_worker_id_fkey FOREIGN KEY (worker_id)
-        REFERENCES workers (id),
-    CONSTRAINT reviews_user_id_fkey FOREIGN KEY (user_id)
-        REFERENCES users (id)
-    -- reviews_rating_check already exists live (confirmed via
-    -- pg_constraint, Phase 6.3 audit): CHECK (rating BETWEEN 1 AND 5).
-    -- Not recreated here to avoid a duplicate-constraint error.
-    -- TODO (superseded, kept for context): reviews_rating_check CHECK constraint on "rating" is
-    -- documented to exist but its bounds are not enumerated in
-    -- DATABASE.md. Not fabricated.
+CREATE TABLE public."campaigns" (
+    "id" bigint DEFAULT nextval('campaigns_id_seq'::regclass) NOT NULL,
+    "title" text NOT NULL,
+    "service" text NOT NULL,
+    "description" text,
+    "price" numeric NOT NULL,
+    "number_of_visits" integer DEFAULT 1 NOT NULL,
+    "validity_days" integer NOT NULL,
+    "emergency_included" boolean DEFAULT false NOT NULL,
+    "priority_booking" boolean DEFAULT false NOT NULL,
+    "offer_start_date" timestamp without time zone NOT NULL,
+    "offer_end_date" timestamp without time zone NOT NULL,
+    "priority" integer DEFAULT 1 NOT NULL,
+    "status" text DEFAULT 'active'::text NOT NULL,
+    "created_at" timestamp without time zone DEFAULT now(),
+    "purchase_method" text DEFAULT 'gpay'::text NOT NULL,
+    "coin_price" integer DEFAULT 0 NOT NULL
 );
 
--- Phase 8 — required so admin.js's realtime 'admin-reviews' channel
--- (INSERT events on reviews) actually fires.
--- (Run once: ALTER PUBLICATION supabase_realtime ADD TABLE reviews;)
+ALTER TABLE public."campaigns" ENABLE ROW LEVEL SECURITY;
 
--- =====================================================
--- WORKER_BANS (Phase 8)
--- Permanent, append-only ban history — independent of workers.banned_until,
--- which reflects only the current/latest ban.
--- =====================================================
-
-CREATE TABLE worker_bans (
-    id                  UUID NOT NULL DEFAULT gen_random_uuid(),
-    worker_id           UUID NOT NULL,
-    duration_label      TEXT NOT NULL,
-    banned_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
-    banned_until        TIMESTAMPTZ NOT NULL,
-    created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
-
-    CONSTRAINT worker_bans_pkey PRIMARY KEY (id),
-    CONSTRAINT worker_bans_worker_id_fkey FOREIGN KEY (worker_id)
-        REFERENCES workers (id),
-    CONSTRAINT worker_bans_until_after_at_check CHECK (banned_until > banned_at)
+CREATE TABLE public."disputes" (
+    "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+    "booking_id" text NOT NULL,
+    "user_id" uuid NOT NULL,
+    "worker_id" uuid,
+    "reason" text NOT NULL,
+    "description" text,
+    "status" text DEFAULT 'open'::text NOT NULL,
+    "admin_note" text,
+    "resolved_at" timestamp with time zone,
+    "created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
--- =====================================================
--- WORKER_BONUSES (Phase 8)
--- Permanent log of every positive-streak bonus credited. Written
--- exclusively by the handle_review_streak() trigger (functions.sql) —
--- no client INSERT path exists.
--- =====================================================
+ALTER TABLE public."disputes" ENABLE ROW LEVEL SECURITY;
 
-CREATE TABLE worker_bonuses (
-    id                  UUID NOT NULL DEFAULT gen_random_uuid(),
-    worker_id           UUID NOT NULL,
-    amount              NUMERIC NOT NULL,
-    streak_at_award     INTEGER NOT NULL,
-    created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
-
-    CONSTRAINT worker_bonuses_pkey PRIMARY KEY (id),
-    CONSTRAINT worker_bonuses_worker_id_fkey FOREIGN KEY (worker_id)
-        REFERENCES workers (id),
-    CONSTRAINT worker_bonuses_amount_check CHECK (amount > 0)
+CREATE TABLE public."quote_negotiation_history" (
+    "id" bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+    "quote_id" uuid NOT NULL,
+    "sender_role" text NOT NULL,
+    "sender_id" uuid,
+    "action" text NOT NULL,
+    "amount" integer,
+    "round" integer DEFAULT 0 NOT NULL,
+    "created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
--- =====================================================
--- WORKER_ACHIEVEMENTS
--- =====================================================
+ALTER TABLE public."quote_negotiation_history" ENABLE ROW LEVEL SECURITY;
 
-CREATE TABLE worker_achievements (
-    id              BIGINT NOT NULL DEFAULT nextval('worker_achievements_id_seq'::regclass),
-    worker_id       UUID NOT NULL,
-    achievement_id  TEXT NOT NULL,
-    unlocked_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-    created_at      TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-    category        TEXT NOT NULL,
-    name            TEXT NOT NULL,
-    description     TEXT NOT NULL,
-
-    CONSTRAINT worker_achievements_pkey PRIMARY KEY (id),
-    CONSTRAINT worker_achievements_worker_id_achievement_id_key
-        UNIQUE (worker_id, achievement_id),
-    CONSTRAINT worker_achievements_worker_id_fkey FOREIGN KEY (worker_id)
-        REFERENCES workers (id),
-    -- Phase 6.3 — restricts achievement_id to the exact 18-item catalog
-    -- already hardcoded client-side in dashboard.js's ACHIEVEMENTS array.
-    -- Prevents a direct API call from inserting a fabricated achievement_id.
-    CONSTRAINT worker_achievements_achievement_id_check CHECK (achievement_id IN (
-        'job-1','job-10','job-25','job-50','job-100',
-        'rate-5first','rate-45','rate-48','rate-50',
-        'rel-90','rel-95','rel-100',
-        'act-25','act-50','act-75',
-        'wsc-40','wsc-60','wsc-80','wsc-95'
-    ))
+CREATE TABLE public."quotes" (
+    "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+    "request_id" uuid NOT NULL,
+    "worker_id" uuid NOT NULL,
+    "amount" integer NOT NULL,
+    "customer_offer" integer,
+    "agreed_amount" integer,
+    "status" text DEFAULT 'quoted'::text NOT NULL,
+    "round" integer DEFAULT 0 NOT NULL,
+    "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
-ALTER SEQUENCE worker_achievements_id_seq OWNED BY worker_achievements.id;
+ALTER TABLE public."quotes" ENABLE ROW LEVEL SECURITY;
 
--- Phase 6.3 — the CHECK above only validates achievement_id in isolation.
--- This trigger validates that category/name/description exactly match
--- the canonical record for that ID too, so a real ID can't be paired
--- with fabricated display text.
-CREATE OR REPLACE FUNCTION enforce_achievement_catalog()
-RETURNS TRIGGER AS $$
-BEGIN
-  IF (NEW.achievement_id, NEW.category, NEW.name, NEW.description) NOT IN (
-    ('job-1','Jobs','First Job','Complete your very first job.'),
-    ('job-10','Jobs','10 Jobs Completed','A seasoned professional.'),
-    ('job-25','Jobs','25 Jobs Completed','Making your mark.'),
-    ('job-50','Jobs','50 Jobs Completed','Half a century of service!'),
-    ('job-100','Jobs','100 Jobs Completed','A true QuickFix veteran.'),
-    ('rate-5first','Rating','First 5★ Review','Earn your first perfect rating.'),
-    ('rate-45','Rating','4.5+ Rated','Consistently excellent service.'),
-    ('rate-48','Rating','4.8+ Rated','Near-perfect performance.'),
-    ('rate-50','Rating','Perfect 5.0 Rating','The gold standard.'),
-    ('rel-90','Reliability','Reliable Worker','Reliability score ≥ 90.'),
-    ('rel-95','Reliability','Trusted Worker','Reliability score ≥ 95.'),
-    ('rel-100','Reliability','Perfect Reliability','Reliability score of 100.'),
-    ('act-25','Activity','Active Worker','Activity score ≥ 25.'),
-    ('act-50','Activity','Super Active','Activity score ≥ 50.'),
-    ('act-75','Activity','Workaholic','Activity score ≥ 75.'),
-    ('wsc-40','Worker Score','Bronze Worker','Worker score ≥ 40.'),
-    ('wsc-60','Worker Score','Silver Worker','Worker score ≥ 60.'),
-    ('wsc-80','Worker Score','Gold Worker','Worker score ≥ 80.'),
-    ('wsc-95','Worker Score','Platinum Worker','Worker score ≥ 95.')
-  ) THEN
-    RAISE EXCEPTION 'achievement_id/category/name/description do not match the canonical achievement catalog';
-  END IF;
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
-
-CREATE TRIGGER trg_enforce_achievement_catalog
-BEFORE INSERT ON worker_achievements
-FOR EACH ROW
-EXECUTE FUNCTION enforce_achievement_catalog();
-
--- NOTE: secondary index idx_worker_achievements_worker is created in
--- indexes.sql, not here, to avoid creating the same index twice when
--- schema.sql and indexes.sql are both run in the documented installation
--- order.
-
--- =====================================================
--- USER_PASSES
--- =====================================================
-
--- NOTE: user_passes_user_id_fkey target is documented as "inferred"
--- (users.id), consistent with the equivalent pattern used in
--- bookings/reviews and RLS comparisons against auth.uid(). Implemented
--- as FK to users(id) per DATABASE.md's explicit relationship table.
-
-CREATE TABLE user_passes (
-    id                  BIGINT NOT NULL,
-    user_id             UUID NOT NULL,
-    campaign_id         BIGINT NOT NULL,
-    purchase_date       TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-    expiry_date         TIMESTAMP WITH TIME ZONE NOT NULL,
-    visits_remaining    INTEGER NOT NULL,
-    total_visits        INTEGER NOT NULL,
-    emergency_included  BOOLEAN NOT NULL DEFAULT false,
-    priority_booking    BOOLEAN NOT NULL DEFAULT false,
-    status              TEXT NOT NULL DEFAULT 'active'::text,
-
-    CONSTRAINT user_passes_pkey PRIMARY KEY (id),
-    CONSTRAINT user_passes_user_id_fkey FOREIGN KEY (user_id)
-        REFERENCES users (id),
-    CONSTRAINT user_passes_campaign_id_fkey FOREIGN KEY (campaign_id)
-        REFERENCES campaigns (id),
-    -- Phase 6.3 — visits_remaining/total_visits are written from a
-    -- client-held campaign object (index.js activatePass()), with no
-    -- server-side cross-check against the real campaigns row. This CHECK
-    -- stops negative/nonsensical values; it does NOT stop a client from
-    -- writing an inflated-but-still-valid visit count (that requires a
-    -- server-side lookup, a Phase 6.4 concern).
-    CONSTRAINT user_passes_visits_remaining_check CHECK (visits_remaining >= 0),
-    CONSTRAINT user_passes_total_visits_check CHECK (total_visits >= 1),
-    CONSTRAINT user_passes_expiry_check CHECK (expiry_date > purchase_date)
-);
--- NOTE: DATABASE.md documents no DEFAULT (e.g. sequence/identity) for
--- user_passes.id, unlike every other bigint PK in this schema. Reproduced
--- as documented, not fabricated.
-
--- =====================================================
--- ADMINS
--- =====================================================
-
--- NOTE: admins_auth_user_id_fkey (auth_user_id -> auth.users.id) —
--- DATABASE.md documents this constraint by name but states its target is
--- "not resolvable from public schema constraint metadata"; implemented
--- against auth.users(id) as the standard Supabase auth-linking pattern
--- DATABASE.md itself names, and flagged as inferred below.
-
-CREATE TABLE admins (
-    id             BIGINT NOT NULL DEFAULT nextval('admins_id_seq'::regclass),
-    auth_user_id   UUID,
-    email          TEXT NOT NULL,
-    full_name      TEXT,
-    role           TEXT NOT NULL DEFAULT 'admin'::text,
-    is_active      BOOLEAN NOT NULL DEFAULT true,
-    created_at     TIMESTAMP WITHOUT TIME ZONE DEFAULT now(),
-
-    CONSTRAINT admins_pkey PRIMARY KEY (id),
-    CONSTRAINT admins_auth_user_id_key UNIQUE (auth_user_id),
-    CONSTRAINT admins_email_key UNIQUE (email),
-    -- INFERRED per DATABASE.md: auth_user_id -> likely auth.users.id
-    CONSTRAINT admins_auth_user_id_fkey FOREIGN KEY (auth_user_id)
-        REFERENCES auth.users (id)
+CREATE TABLE public."request_translations" (
+    "request_id" uuid NOT NULL,
+    "lang" text NOT NULL,
+    "translated_text" text NOT NULL,
+    "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+    "translation_version" integer DEFAULT 1 NOT NULL
 );
 
-ALTER SEQUENCE admins_id_seq OWNED BY admins.id;
+ALTER TABLE public."request_translations" ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE public."reviews" (
+    "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+    "booking_id" text,
+    "user_id" uuid,
+    "worker_id" uuid,
+    "rating" integer,
+    "comment" text,
+    "created_at" timestamp with time zone DEFAULT now(),
+    "tags" text[] DEFAULT '{}'::text[]
+);
+
+ALTER TABLE public."reviews" ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE public."service_catalog" (
+    "id" bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+    "skill" text NOT NULL,
+    "service_name" text NOT NULL,
+    "base_price" integer NOT NULL,
+    "extra_unit_price" integer DEFAULT 0 NOT NULL,
+    "max_qty" integer DEFAULT 1 NOT NULL,
+    "active" boolean DEFAULT true NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+    "allow_sizes" boolean DEFAULT true NOT NULL,
+    "std_desc" text,
+    "small_desc" text,
+    "large_desc" text
+);
+
+ALTER TABLE public."service_catalog" ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE public."service_catalog_old_backup" (
+    "skill" text NOT NULL,
+    "service_name" text NOT NULL,
+    "base_price" integer NOT NULL
+);
+
+ALTER TABLE public."service_catalog_old_backup" ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE public."service_requests" (
+    "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+    "user_id" uuid NOT NULL,
+    "category" text NOT NULL,
+    "description_original" text NOT NULL,
+    "description_lang" text DEFAULT 'und'::text NOT NULL,
+    "address" text,
+    "area_id" bigint,
+    "customer_lat" double precision,
+    "customer_lng" double precision,
+    "scheduled_date" date NOT NULL,
+    "scheduled_time" time without time zone,
+    "is_emergency" boolean DEFAULT false NOT NULL,
+    "status" text DEFAULT 'open'::text NOT NULL,
+    "accepted_quote_id" uuid,
+    "booking_id" text,
+    "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+    "expires_at" timestamp with time zone DEFAULT (now() + '24:00:00'::interval) NOT NULL,
+    "payment_method" text
+);
+
+ALTER TABLE public."service_requests" ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE public."user_passes" (
+    "id" bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+    "user_id" uuid NOT NULL,
+    "campaign_id" bigint NOT NULL,
+    "purchase_date" timestamp with time zone DEFAULT now() NOT NULL,
+    "expiry_date" timestamp with time zone NOT NULL,
+    "visits_remaining" integer NOT NULL,
+    "total_visits" integer NOT NULL,
+    "emergency_included" boolean DEFAULT false NOT NULL,
+    "priority_booking" boolean DEFAULT false NOT NULL,
+    "status" text DEFAULT 'active'::text NOT NULL
+);
+
+ALTER TABLE public."user_passes" ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE public."users" (
+    "id" uuid NOT NULL,
+    "email" text NOT NULL,
+    "name" text,
+    "phone" text,
+    "role" text DEFAULT 'user'::text,
+    "created_at" timestamp with time zone DEFAULT now(),
+    "saved_address" text,
+    "quickcoins_balance" integer DEFAULT 0 NOT NULL,
+    "quickcoins_earned" integer DEFAULT 0 NOT NULL,
+    "quickcoins_redeemed" integer DEFAULT 0 NOT NULL,
+    "total_completed_bookings" integer DEFAULT 0 NOT NULL,
+    "saved_area_id" bigint,
+    "saved_lat" double precision,
+    "saved_lng" double precision,
+    "preferred_language" text DEFAULT 'en'::text NOT NULL
+);
+
+ALTER TABLE public."users" ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE public."worker_achievements" (
+    "id" bigint DEFAULT nextval('worker_achievements_id_seq'::regclass) NOT NULL,
+    "worker_id" uuid NOT NULL,
+    "achievement_id" text NOT NULL,
+    "unlocked_at" timestamp with time zone DEFAULT now() NOT NULL,
+    "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+    "category" text NOT NULL,
+    "name" text NOT NULL,
+    "description" text NOT NULL
+);
+
+ALTER TABLE public."worker_achievements" ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE public."worker_bans" (
+    "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+    "worker_id" uuid NOT NULL,
+    "duration_label" text NOT NULL,
+    "banned_at" timestamp with time zone DEFAULT now() NOT NULL,
+    "banned_until" timestamp with time zone NOT NULL,
+    "created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+ALTER TABLE public."worker_bans" ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE public."worker_bonuses" (
+    "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+    "worker_id" uuid NOT NULL,
+    "amount" numeric NOT NULL,
+    "streak_at_award" integer NOT NULL,
+    "created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+ALTER TABLE public."worker_bonuses" ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE public."workers" (
+    "id" uuid NOT NULL,
+    "name" text,
+    "phone" text,
+    "skill" text,
+    "radius" integer DEFAULT 10,
+    "exp" text,
+    "price" integer,
+    "bio" text,
+    "lat" double precision,
+    "lng" double precision,
+    "is_available" boolean DEFAULT false,
+    "rating" double precision DEFAULT 0,
+    "total_jobs" integer DEFAULT 0,
+    "emergency_available" boolean DEFAULT false,
+    "area" text,
+    "accepted_jobs" integer DEFAULT 0,
+    "completed_jobs" integer DEFAULT 0,
+    "cancelled_jobs" integer DEFAULT 0,
+    "no_show_count" integer DEFAULT 0,
+    "reliability_score" numeric DEFAULT 0,
+    "completion_rate" numeric DEFAULT 100,
+    "activity_score" numeric DEFAULT 100,
+    "worker_score" numeric DEFAULT 100,
+    "document_url" text,
+    "document_name" text,
+    "unlocked_achievements" jsonb DEFAULT '[]'::jsonb,
+    "profile_photo_url" text,
+    "banned_until" timestamp with time zone,
+    "ban_count" integer DEFAULT 0 NOT NULL,
+    "last_ban_duration_label" text,
+    "positive_streak" integer DEFAULT 0 NOT NULL,
+    "bonus_balance" numeric DEFAULT 0 NOT NULL,
+    "verification_status" text DEFAULT 'pending'::text NOT NULL,
+    "preferred_language" text DEFAULT 'en'::text NOT NULL
+);
+
+ALTER TABLE public."workers" ENABLE ROW LEVEL SECURITY;
+
+ALTER SEQUENCE public.admins_id_seq OWNED BY public.admins.id;
+
+ALTER SEQUENCE public.areas_id_seq OWNED BY public.areas.id;
+
+ALTER SEQUENCE public.campaigns_id_seq OWNED BY public.campaigns.id;
+
+ALTER SEQUENCE public.worker_achievements_id_seq OWNED BY public.worker_achievements.id;
+
+ALTER TABLE public."admins" ADD CONSTRAINT "admins_auth_user_id_key" UNIQUE (auth_user_id);
+
+ALTER TABLE public."admins" ADD CONSTRAINT "admins_email_key" UNIQUE (email);
+
+ALTER TABLE public."admins" ADD CONSTRAINT "admins_pkey" PRIMARY KEY (id);
+
+ALTER TABLE public."app_settings" ADD CONSTRAINT "app_settings_pkey" PRIMARY KEY (key);
+
+ALTER TABLE public."areas" ADD CONSTRAINT "areas_lat_check" CHECK (((lat >= ('-90'::integer)::double precision) AND (lat <= (90)::double precision)));
+
+ALTER TABLE public."areas" ADD CONSTRAINT "areas_lng_check" CHECK (((lng >= ('-180'::integer)::double precision) AND (lng <= (180)::double precision)));
+
+ALTER TABLE public."areas" ADD CONSTRAINT "areas_name_key" UNIQUE (name);
+
+ALTER TABLE public."areas" ADD CONSTRAINT "areas_pkey" PRIMARY KEY (id);
+
+ALTER TABLE public."booking_otp_attempts" ADD CONSTRAINT "booking_otp_attempts_attempts_check" CHECK ((attempts >= 0));
+
+ALTER TABLE public."booking_otp_attempts" ADD CONSTRAINT "booking_otp_attempts_otp_type_check" CHECK ((otp_type = ANY (ARRAY['arrival'::text, 'completion'::text])));
+
+ALTER TABLE public."booking_otp_attempts" ADD CONSTRAINT "booking_otp_attempts_pkey" PRIMARY KEY (booking_id, otp_type);
+
+ALTER TABLE public."booking_private_otps" ADD CONSTRAINT "booking_private_otps_pkey" PRIMARY KEY (booking_id);
+
+ALTER TABLE public."bookings" ADD CONSTRAINT "booking_public_otps_must_be_null" CHECK (((arrival_otp IS NULL) AND (completion_otp IS NULL)));
+
+ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_base_price_check" CHECK (((base_price IS NULL) OR (base_price >= 0)));
+
+ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_customer_lat_check" CHECK (((customer_lat IS NULL) OR ((customer_lat >= ('-90'::integer)::double precision) AND (customer_lat <= (90)::double precision))));
+
+ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_customer_lng_check" CHECK (((customer_lng IS NULL) OR ((customer_lng >= ('-180'::integer)::double precision) AND (customer_lng <= (180)::double precision))));
+
+ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_eta_minutes_check" CHECK (((eta_minutes IS NULL) OR (eta_minutes >= 0)));
+
+ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_job_size_check" CHECK ((job_size = ANY (ARRAY['small'::text, 'standard'::text, 'large'::text])));
+
+ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_pkey" PRIMARY KEY (id);
+
+ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_price_check" CHECK (((price IS NULL) OR (price >= 0)));
+
+ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_quantity_check" CHECK (((quantity >= 1) AND (quantity <= 20)));
+
+ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_review_rating_check" CHECK (((review_rating IS NULL) OR ((review_rating >= 1) AND (review_rating <= 5))));
+
+ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_route_distance_km_check" CHECK (((route_distance_km IS NULL) OR (route_distance_km >= (0)::double precision)));
+
+ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_status_check" CHECK ((status = ANY (ARRAY['Pending'::text, 'Scheduled'::text, 'Confirmed'::text, 'Accepted'::text, 'Worker on Way'::text, 'Arrived'::text, 'Completed'::text, 'Cancelled'::text, 'Rejected'::text])));
+
+ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_worker_dist_check" CHECK (((worker_dist IS NULL) OR (worker_dist >= (0)::double precision)));
+
+ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_worker_earning_check" CHECK (((worker_earning IS NULL) OR (worker_earning >= 0)));
+
+ALTER TABLE public."campaigns" ADD CONSTRAINT "campaigns_date_order_check" CHECK ((offer_end_date > offer_start_date));
+
+ALTER TABLE public."campaigns" ADD CONSTRAINT "campaigns_pkey" PRIMARY KEY (id);
+
+ALTER TABLE public."campaigns" ADD CONSTRAINT "campaigns_price_check" CHECK ((price >= (0)::numeric));
+
+ALTER TABLE public."campaigns" ADD CONSTRAINT "campaigns_purchase_method_check" CHECK ((purchase_method = ANY (ARRAY['gpay'::text, 'coins'::text])));
+
+ALTER TABLE public."campaigns" ADD CONSTRAINT "campaigns_status_check" CHECK ((status = ANY (ARRAY['active'::text, 'inactive'::text])));
+
+ALTER TABLE public."campaigns" ADD CONSTRAINT "campaigns_validity_check" CHECK ((validity_days >= 1));
+
+ALTER TABLE public."campaigns" ADD CONSTRAINT "campaigns_visits_check" CHECK ((number_of_visits >= 1));
+
+ALTER TABLE public."disputes" ADD CONSTRAINT "disputes_pkey" PRIMARY KEY (id);
+
+ALTER TABLE public."quote_negotiation_history" ADD CONSTRAINT "negotiation_sender_check" CHECK ((((sender_role = 'system'::text) AND (sender_id IS NULL)) OR ((sender_role = ANY (ARRAY['customer'::text, 'worker'::text])) AND (sender_id IS NOT NULL))));
+
+ALTER TABLE public."quote_negotiation_history" ADD CONSTRAINT "quote_negotiation_history_action_check" CHECK ((action = ANY (ARRAY['initial_quote'::text, 'updated_quote'::text, 'counter_offer'::text, 'revised_quote'::text, 'offer_accepted'::text, 'offer_declined'::text, 'quote_withdrawn'::text, 'request_cancelled'::text, 'booking_confirmed'::text])));
+
+ALTER TABLE public."quote_negotiation_history" ADD CONSTRAINT "quote_negotiation_history_amount_check" CHECK (((amount IS NULL) OR (amount > 0)));
+
+ALTER TABLE public."quote_negotiation_history" ADD CONSTRAINT "quote_negotiation_history_pkey" PRIMARY KEY (id);
+
+ALTER TABLE public."quote_negotiation_history" ADD CONSTRAINT "quote_negotiation_history_round_check" CHECK (((round >= 0) AND (round <= 3)));
+
+ALTER TABLE public."quote_negotiation_history" ADD CONSTRAINT "quote_negotiation_history_sender_role_check" CHECK ((sender_role = ANY (ARRAY['customer'::text, 'worker'::text, 'system'::text])));
+
+ALTER TABLE public."quotes" ADD CONSTRAINT "quotes_agreed_check" CHECK (((agreed_amount IS NULL) OR (agreed_amount > 0)));
+
+ALTER TABLE public."quotes" ADD CONSTRAINT "quotes_amount_check" CHECK ((amount > 0));
+
+ALTER TABLE public."quotes" ADD CONSTRAINT "quotes_offer_check" CHECK (((customer_offer IS NULL) OR (customer_offer > 0)));
+
+ALTER TABLE public."quotes" ADD CONSTRAINT "quotes_one_per_worker" UNIQUE (request_id, worker_id);
+
+ALTER TABLE public."quotes" ADD CONSTRAINT "quotes_pkey" PRIMARY KEY (id);
+
+ALTER TABLE public."quotes" ADD CONSTRAINT "quotes_round_check" CHECK (((round >= 0) AND (round <= 3)));
+
+ALTER TABLE public."quotes" ADD CONSTRAINT "quotes_status_check" CHECK ((status = ANY (ARRAY['quoted'::text, 'countered'::text, 'agreed'::text, 'accepted'::text, 'declined'::text, 'withdrawn'::text])));
+
+ALTER TABLE public."request_translations" ADD CONSTRAINT "request_translations_pkey" PRIMARY KEY (request_id, lang);
+
+ALTER TABLE public."reviews" ADD CONSTRAINT "reviews_booking_id_key" UNIQUE (booking_id);
+
+ALTER TABLE public."reviews" ADD CONSTRAINT "reviews_pkey" PRIMARY KEY (id);
+
+ALTER TABLE public."reviews" ADD CONSTRAINT "reviews_rating_check" CHECK (((rating >= 1) AND (rating <= 5)));
+
+ALTER TABLE public."service_catalog" ADD CONSTRAINT "service_catalog_base_price_check" CHECK ((base_price >= 0));
+
+ALTER TABLE public."service_catalog" ADD CONSTRAINT "service_catalog_extra_unit_price_check" CHECK ((extra_unit_price >= 0));
+
+ALTER TABLE public."service_catalog" ADD CONSTRAINT "service_catalog_max_qty_check" CHECK ((max_qty >= 1));
+
+ALTER TABLE public."service_catalog" ADD CONSTRAINT "service_catalog_v2_pkey" PRIMARY KEY (id);
+
+ALTER TABLE public."service_catalog" ADD CONSTRAINT "service_catalog_v2_uniq" UNIQUE (skill, service_name);
+
+ALTER TABLE public."service_catalog_old_backup" ADD CONSTRAINT "service_catalog_pkey" PRIMARY KEY (skill, service_name);
+
+ALTER TABLE public."service_requests" ADD CONSTRAINT "service_requests_desc_len_check" CHECK (((char_length(description_original) >= 5) AND (char_length(description_original) <= 1000)));
+
+ALTER TABLE public."service_requests" ADD CONSTRAINT "service_requests_lat_check" CHECK (((customer_lat IS NULL) OR ((customer_lat >= ('-90'::integer)::double precision) AND (customer_lat <= (90)::double precision))));
+
+ALTER TABLE public."service_requests" ADD CONSTRAINT "service_requests_lng_check" CHECK (((customer_lng IS NULL) OR ((customer_lng >= ('-180'::integer)::double precision) AND (customer_lng <= (180)::double precision))));
+
+ALTER TABLE public."service_requests" ADD CONSTRAINT "service_requests_pkey" PRIMARY KEY (id);
+
+ALTER TABLE public."service_requests" ADD CONSTRAINT "service_requests_status_check" CHECK ((status = ANY (ARRAY['open'::text, 'booked'::text, 'cancelled'::text, 'expired'::text])));
+
+ALTER TABLE public."user_passes" ADD CONSTRAINT "user_passes_expiry_check" CHECK ((expiry_date > purchase_date));
+
+ALTER TABLE public."user_passes" ADD CONSTRAINT "user_passes_pkey" PRIMARY KEY (id);
+
+ALTER TABLE public."user_passes" ADD CONSTRAINT "user_passes_total_visits_check" CHECK ((total_visits >= 1));
+
+ALTER TABLE public."user_passes" ADD CONSTRAINT "user_passes_visits_remaining_check" CHECK ((visits_remaining >= 0));
+
+ALTER TABLE public."users" ADD CONSTRAINT "users_email_key" UNIQUE (email);
+
+ALTER TABLE public."users" ADD CONSTRAINT "users_pkey" PRIMARY KEY (id);
+
+ALTER TABLE public."users" ADD CONSTRAINT "users_preferred_language_check" CHECK ((preferred_language = ANY (ARRAY['en'::text, 'hinglish'::text])));
+
+ALTER TABLE public."users" ADD CONSTRAINT "users_quickcoins_balance_check" CHECK ((quickcoins_balance >= 0));
+
+ALTER TABLE public."users" ADD CONSTRAINT "users_quickcoins_earned_check" CHECK ((quickcoins_earned >= 0));
+
+ALTER TABLE public."users" ADD CONSTRAINT "users_quickcoins_redeemed_check" CHECK ((quickcoins_redeemed >= 0));
+
+ALTER TABLE public."users" ADD CONSTRAINT "users_role_check" CHECK ((role = ANY (ARRAY['user'::text, 'worker'::text, 'admin'::text])));
+
+ALTER TABLE public."users" ADD CONSTRAINT "users_saved_lat_check" CHECK (((saved_lat IS NULL) OR ((saved_lat >= ('-90'::integer)::double precision) AND (saved_lat <= (90)::double precision))));
+
+ALTER TABLE public."users" ADD CONSTRAINT "users_saved_lng_check" CHECK (((saved_lng IS NULL) OR ((saved_lng >= ('-180'::integer)::double precision) AND (saved_lng <= (180)::double precision))));
+
+ALTER TABLE public."worker_achievements" ADD CONSTRAINT "worker_achievements_achievement_id_check" CHECK ((achievement_id = ANY (ARRAY['job-1'::text, 'job-10'::text, 'job-25'::text, 'job-50'::text, 'job-100'::text, 'rate-5first'::text, 'rate-45'::text, 'rate-48'::text, 'rate-50'::text, 'rel-90'::text, 'rel-95'::text, 'rel-100'::text, 'act-25'::text, 'act-50'::text, 'act-75'::text, 'wsc-40'::text, 'wsc-60'::text, 'wsc-80'::text, 'wsc-95'::text])));
+
+ALTER TABLE public."worker_achievements" ADD CONSTRAINT "worker_achievements_pkey" PRIMARY KEY (id);
+
+ALTER TABLE public."worker_achievements" ADD CONSTRAINT "worker_achievements_worker_id_achievement_id_key" UNIQUE (worker_id, achievement_id);
+
+ALTER TABLE public."worker_bans" ADD CONSTRAINT "worker_bans_pkey" PRIMARY KEY (id);
+
+ALTER TABLE public."worker_bonuses" ADD CONSTRAINT "worker_bonuses_pkey" PRIMARY KEY (id);
+
+ALTER TABLE public."workers" ADD CONSTRAINT "workers_lat_check" CHECK (((lat IS NULL) OR ((lat >= ('-90'::integer)::double precision) AND (lat <= (90)::double precision))));
+
+ALTER TABLE public."workers" ADD CONSTRAINT "workers_lng_check" CHECK (((lng IS NULL) OR ((lng >= ('-180'::integer)::double precision) AND (lng <= (180)::double precision))));
+
+ALTER TABLE public."workers" ADD CONSTRAINT "workers_pkey" PRIMARY KEY (id);
+
+ALTER TABLE public."workers" ADD CONSTRAINT "workers_preferred_language_check" CHECK ((preferred_language = ANY (ARRAY['en'::text, 'hinglish'::text])));
+
+ALTER TABLE public."workers" ADD CONSTRAINT "workers_price_check" CHECK (((price IS NULL) OR (price >= 0)));
+
+ALTER TABLE public."workers" ADD CONSTRAINT "workers_radius_check" CHECK (((radius IS NULL) OR ((radius >= 1) AND (radius <= 100))));
+
+ALTER TABLE public."workers" ADD CONSTRAINT "workers_rating_check" CHECK (((rating IS NULL) OR ((rating >= (0)::double precision) AND (rating <= (5)::double precision))));
+
+ALTER TABLE public."admins" ADD CONSTRAINT "admins_auth_user_id_fkey" FOREIGN KEY (auth_user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+ALTER TABLE public."booking_otp_attempts" ADD CONSTRAINT "booking_otp_attempts_booking_id_fkey" FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE;
+
+ALTER TABLE public."booking_private_otps" ADD CONSTRAINT "booking_private_otps_booking_id_fkey" FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED;
+
+ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id);
+
+ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_worker_id_fkey" FOREIGN KEY (worker_id) REFERENCES workers(id);
+
+ALTER TABLE public."disputes" ADD CONSTRAINT "disputes_booking_id_fkey" FOREIGN KEY (booking_id) REFERENCES bookings(id);
+
+ALTER TABLE public."disputes" ADD CONSTRAINT "disputes_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id);
+
+ALTER TABLE public."disputes" ADD CONSTRAINT "disputes_worker_id_fkey" FOREIGN KEY (worker_id) REFERENCES workers(id);
+
+ALTER TABLE public."quote_negotiation_history" ADD CONSTRAINT "quote_negotiation_history_quote_id_fkey" FOREIGN KEY (quote_id) REFERENCES quotes(id) ON DELETE CASCADE;
+
+ALTER TABLE public."quotes" ADD CONSTRAINT "quotes_request_fkey" FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE;
+
+ALTER TABLE public."quotes" ADD CONSTRAINT "quotes_worker_fkey" FOREIGN KEY (worker_id) REFERENCES workers(id);
+
+ALTER TABLE public."request_translations" ADD CONSTRAINT "request_translations_req_fkey" FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE;
+
+ALTER TABLE public."reviews" ADD CONSTRAINT "reviews_booking_id_fkey" FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE;
+
+ALTER TABLE public."reviews" ADD CONSTRAINT "reviews_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id);
+
+ALTER TABLE public."reviews" ADD CONSTRAINT "reviews_worker_id_fkey" FOREIGN KEY (worker_id) REFERENCES workers(id);
+
+ALTER TABLE public."service_requests" ADD CONSTRAINT "service_requests_user_fkey" FOREIGN KEY (user_id) REFERENCES users(id);
+
+ALTER TABLE public."user_passes" ADD CONSTRAINT "user_passes_campaign_id_fkey" FOREIGN KEY (campaign_id) REFERENCES campaigns(id);
+
+ALTER TABLE public."user_passes" ADD CONSTRAINT "user_passes_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id);
+
+ALTER TABLE public."users" ADD CONSTRAINT "users_id_fkey" FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+ALTER TABLE public."users" ADD CONSTRAINT "users_saved_area_id_fkey" FOREIGN KEY (saved_area_id) REFERENCES areas(id);
+
+ALTER TABLE public."worker_achievements" ADD CONSTRAINT "worker_achievements_worker_id_fkey" FOREIGN KEY (worker_id) REFERENCES workers(id) ON DELETE CASCADE;
+
+ALTER TABLE public."worker_bans" ADD CONSTRAINT "worker_bans_worker_id_fkey" FOREIGN KEY (worker_id) REFERENCES workers(id);
+
+ALTER TABLE public."worker_bonuses" ADD CONSTRAINT "worker_bonuses_worker_id_fkey" FOREIGN KEY (worker_id) REFERENCES workers(id);
+
+ALTER TABLE public."workers" ADD CONSTRAINT "workers_id_fkey" FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+COMMIT;
