@@ -2925,7 +2925,26 @@ async function submitCompletionOtp(){
    AVAILABILITY / EMERGENCY TOGGLES
    ════════════════════════════════════════════════════════════ */
 async function toggleAvailability(){
-  const checked=document.getElementById('availToggle').checked;
+  const toggle = document.getElementById('availToggle');
+  const checked = toggle.checked;
+
+  if(checked){
+    toggle.disabled = true;
+
+    let locationReady = false;
+
+    try{
+      locationReady = await _prepareOnlineGPS();
+    }finally{
+      toggle.disabled = false;
+    }
+
+    if(!locationReady){
+      toggle.checked = Boolean(W.is_available);
+      return;
+    }
+  }
+
   const {error}=await sb.from('workers').update({is_available:checked}).eq('id',W.id);
   if(error){
     console.error('toggleAvailability:',error.message);
@@ -2936,6 +2955,8 @@ async function toggleAvailability(){
   W.is_available=checked;
   sessionStorage.setItem('qf_user',JSON.stringify(W));
   renderProfile();
+
+  syncGPS();
 
   if(checked){
     startWorkerQuotationRealtime();
@@ -2958,8 +2979,11 @@ async function setWorkerAvailability(online){
   document.getElementById('availToggle').checked=online;
   renderProfile(); /* renderProfile reads W.is_available and syncs toggle, badge, offline banner */
 
+  syncGPS();
+
   if(online){
     startWorkerQuotationRealtime();
+    _requestGPSFix(true);
   }else{
     stopWorkerQuotationRealtime();
   }
@@ -3045,6 +3069,9 @@ function tickClock(){
 /* showToast now comes from js/common/toast.js, loaded before this file. */
 
 async function logout(){
+  _gpsShuttingDown = true;
+  _stopGPS();
+
   stopWorkerNegotiationSounds();
   stopWorkerQuotationRealtime();
 
@@ -3058,6 +3085,9 @@ async function logout(){
 /* Forces a banned worker out of an active session — used by both the
    realtime channel above and the poll fallback in loadBookings(). */
 async function _forceBanLogout(bannedUntil){
+  _gpsShuttingDown = true;
+  _stopGPS();
+
   const until=new Date(bannedUntil).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'});
   try{ await sb.auth.signOut(); }catch(e){ console.error('_forceBanLogout signOut:',e); }
   sessionStorage.removeItem('qf_user');
@@ -3272,20 +3302,58 @@ renderProfile=function(){
 };
 
 /* ── LIVE GPS PUBLISHING ──────────────────────────────────────
-   One watchPosition watcher, one active booking at a time.
-   Starts automatically on boot if an active booking exists,
-   restarts when a new booking becomes active, stops when the
-   booking completes/cancels or the worker goes offline. */
-let _gpsWatchId   = null;   /* navigator.geolocation watch handle */
-let _gpsActive    = false;  /* whether the watcher is currently running */
-let _gpsRetryTimer = null;  /* retry timer for transient GPS failures */
-const GPS_ACTIVE_STATUSES = [CONSTANTS.BOOKING_STATUS.ACCEPTED, CONSTANTS.BOOKING_STATUS.WORKER_ON_WAY, CONSTANTS.BOOKING_STATUS.ARRIVED];
+   Track current worker location while online or assigned to
+   an active booking. Registered location remains unchanged.
+   Use one watcher and throttled current-location publishing. */
+
+let _gpsWatchId = null;
+let _gpsActive = false;
+let _gpsRetryTimer = null;
+let _gpsHeartbeatTimer = null;
+let _gpsGeneration = 0;
+let _gpsPublishing = false;
+let _gpsLastPublishedAt = 0;
+let _gpsLastFix = null;
+let _gpsLastWarningAt = 0;
+let _gpsPermissionDenied = false;
+let _gpsShuttingDown = false;
+
+const GPS_PUBLISH_INTERVAL_MS = 30000;
+const GPS_MAX_FIX_AGE_MS = 60000;
+
+const GPS_ACTIVE_STATUSES = [
+  CONSTANTS.BOOKING_STATUS.ACCEPTED,
+  CONSTANTS.BOOKING_STATUS.WORKER_ON_WAY,
+  CONSTANTS.BOOKING_STATUS.ARRIVED
+];
 
 function _getActiveBookingIds(){
-  /* bookings is the module-level array kept by loadBookings() */
-  return (bookings||[])
+  return (bookings || [])
     .filter(b => GPS_ACTIVE_STATUSES.includes(b.status))
     .map(b => b.id);
+}
+
+function _shouldTrackGPS(){
+  return Boolean(
+    !_gpsShuttingDown &&
+    W?.id &&
+    (
+      W.is_available === true ||
+      _getActiveBookingIds().length > 0
+    )
+  );
+}
+
+function _warnGPS(message){
+  const now = Date.now();
+
+  if(
+    _gpsLastWarningAt &&
+    now - _gpsLastWarningAt < 60000
+  ) return;
+
+  _gpsLastWarningAt = now;
+  showToast(message);
 }
 
 function _clearGPSRetry(){
@@ -3302,93 +3370,441 @@ function _clearGPSWatch(){
   }
 }
 
-/* Waits GPS_RETRY_DELAY_MS (constants.js) before restarting tracking after a
-   temporary GPS error, so a failing GPS cannot cause a rapid retry loop. */
-function _scheduleGPSRetry(delay=CONSTANTS.GPS_RETRY_DELAY_MS){
+function _clearGPSHeartbeat(){
+  if(_gpsHeartbeatTimer !== null){
+    clearInterval(_gpsHeartbeatTimer);
+    _gpsHeartbeatTimer = null;
+  }
+}
+
+function _scheduleGPSRetry(
+  delay = CONSTANTS.GPS_RETRY_DELAY_MS
+){
   _clearGPSRetry();
+
+  if(!_shouldTrackGPS() || _gpsPermissionDenied) return;
+
   _gpsRetryTimer = setTimeout(()=>{
     _gpsRetryTimer = null;
-    if(_gpsActive) _startGPS();
+
+    if(_shouldTrackGPS()){
+      _startGPS();
+    }
   }, delay);
 }
 
 function _stopGPS(){
+  _gpsGeneration++;
+  _gpsActive = false;
+
   _clearGPSRetry();
   _clearGPSWatch();
-  _gpsActive = false;
+  _clearGPSHeartbeat();
+
+  _gpsLastFix = null;
+  _gpsLastPublishedAt = 0;
 }
 
-function _startGPS(){
-  /* Never create a duplicate watcher */
-  if(_gpsWatchId !== null) return;
-  if(!navigator.geolocation){
-    console.warn('GPS: geolocation not supported by this browser');
-    showToast('Enable location permission');
-    return;
-  }
-  _gpsActive = true;
-  _clearGPSRetry();
-  _gpsWatchId   = navigator.geolocation.watchPosition(
-    async (pos)=>{
-      const { latitude, longitude } = pos.coords;
-      /* Recompute the active booking list on every fix, so a newly
-         accepted booking starts receiving GPS on the very next update
-         without needing a new watcher. */
-      const activeIds = _getActiveBookingIds();
-      if(!activeIds.length){ _stopGPS(); return; }
-      const { error } = await sb.from('bookings').update({
-        worker_live_lat:  latitude,
-        worker_live_lng:  longitude,
-        worker_last_seen: new Date().toISOString()
-      }).in('id', activeIds);
-      if(error) console.error('GPS publish error:', error.message);
-    },
-    (err)=>{
-      _clearGPSWatch();
-      if(err.code === 1){
-        console.warn('GPS permission denied:', err.message);
-        showToast('Enable location permission');
-        _stopGPS();
-        return;
-      }
-      console.warn('GPS error:', err.message, '(code', err.code, ')');
-      _scheduleGPSRetry();
-    },
-    { enableHighAccuracy: false, maximumAge: 10000, timeout: 30000 }
+function _isValidGPSFix(pos){
+  const lat = pos?.coords?.latitude;
+  const lng = pos?.coords?.longitude;
+  const timestamp = pos?.timestamp;
+
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    Number.isFinite(timestamp) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180 &&
+    Date.now() - timestamp <= GPS_MAX_FIX_AGE_MS
   );
 }
 
-function syncGPS(immediateBookingId){
-  const activeIds = _getActiveBookingIds();
-  if(!activeIds.length){
-    _stopGPS();
-    return;
+async function _publishGPS(
+  pos,
+  force = false,
+  immediateBookingId = null
+){
+  if(!_shouldTrackGPS() || !_isValidGPSFix(pos)){
+    return false;
   }
-  _startGPS();
 
-  /* If a specific booking just became active and the watcher was already
-     running (Booking #2, #3 …), the next watchPosition callback could be
-     up to maximumAge/timeout away. Push current coordinates immediately
-     so the customer map appears without delay. */
-  if(immediateBookingId && navigator.geolocation){
-    navigator.geolocation.getCurrentPosition(
-      async (pos)=>{
-        const { latitude, longitude } = pos.coords;
-        const { error } = await sb.from('bookings').update({
-          worker_live_lat:  latitude,
-          worker_live_lng:  longitude,
-          worker_last_seen: new Date().toISOString()
-        }).eq('id', immediateBookingId);
-        if(error) console.error('GPS immediate publish error:', error.message);
-      },
-      (err)=>{ console.warn('GPS immediate fix failed:', err.message); },
-      { enableHighAccuracy: false, maximumAge: 10000, timeout: 10000 }
+  if(_gpsPublishing) return false;
+
+  const generation = _gpsGeneration;
+  const workerId = W.id;
+  const now = Date.now();
+
+  const {latitude, longitude} = pos.coords;
+
+  _gpsLastFix = pos;
+
+  const publishCurrentLocation =
+    force ||
+    !_gpsLastPublishedAt ||
+    now - _gpsLastPublishedAt >= GPS_PUBLISH_INTERVAL_MS;
+
+  let activeIds = _getActiveBookingIds();
+
+  if(immediateBookingId){
+    activeIds = [...new Set([
+      ...activeIds,
+      immediateBookingId
+    ])];
+  }
+
+  if(!publishCurrentLocation && !activeIds.length){
+    return true;
+  }
+
+  _gpsPublishing = true;
+
+  try{
+    let locationSaved = true;
+
+    if(publishCurrentLocation){
+      const {error} = await sb.rpc(
+        'update_worker_location',
+        {
+          p_lat: latitude,
+          p_lng: longitude
+        }
+      );
+
+      if(error){
+        locationSaved = false;
+
+        console.warn(
+          'Current GPS publish error:',
+          error.message
+        );
+
+        _warnGPS(
+          '⚠️ Could not update current location. Please check your connection.'
+        );
+      }else if(
+        generation === _gpsGeneration &&
+        W?.id === workerId
+      ){
+        _gpsLastPublishedAt = Date.now();
+      }
+    }
+
+    if(
+      generation !== _gpsGeneration ||
+      W?.id !== workerId ||
+      !_shouldTrackGPS()
+    ){
+      return false;
+    }
+
+    /* Preserve existing active-booking live tracking. */
+    if(activeIds.length){
+      const {error} = await sb
+        .from('bookings')
+        .update({
+          worker_live_lat: latitude,
+          worker_live_lng: longitude,
+          worker_last_seen: new Date(
+            pos.timestamp
+          ).toISOString()
+        })
+        .in('id', activeIds)
+        .eq('worker_id', workerId)
+        .in('status', GPS_ACTIVE_STATUSES);
+
+      if(error){
+        console.error(
+          'Booking GPS publish error:',
+          error.message
+        );
+      }
+    }
+
+    return locationSaved;
+
+  }catch(err){
+    console.warn('GPS publishing failed:', err);
+
+    _warnGPS(
+      '⚠️ Location update failed. Retrying automatically.'
     );
+
+    return false;
+
+  }finally{
+    _gpsPublishing = false;
   }
 }
 
-/* ══════════════════════════════════════════════════════════════
-   PHASE 4.1 — TRACK CUSTOMER (worker's view of the SAME live
+function _handleGPSError(err){
+  console.warn(
+    'GPS error:',
+    err.message,
+    '(code', err.code, ')'
+  );
+
+  if(err.code === 1){
+    _gpsPermissionDenied = true;
+    _stopGPS();
+
+    _warnGPS(
+      '⚠️ Enable location permission to receive nearby jobs.'
+    );
+
+    return;
+  }
+
+  _warnGPS(
+    '⚠️ Current location unavailable. Retrying automatically.'
+  );
+
+  _clearGPSWatch();
+  _scheduleGPSRetry();
+}
+
+function _requestGPSFix(
+  force = false,
+  immediateBookingId = null
+){
+  if(
+    !_shouldTrackGPS() ||
+    !navigator.geolocation ||
+    _gpsPermissionDenied
+  ) return;
+
+  const generation = _gpsGeneration;
+
+  navigator.geolocation.getCurrentPosition(
+    (pos)=>{
+      if(generation !== _gpsGeneration) return;
+
+      void _publishGPS(
+        pos,
+        force,
+        immediateBookingId
+      );
+    },
+    (err)=>{
+      if(generation !== _gpsGeneration) return;
+
+      if(err.code === 1){
+        _handleGPSError(err);
+      }else{
+        console.warn(
+          'GPS immediate fix failed:',
+          err.message
+        );
+      }
+    },
+    {
+      enableHighAccuracy: false,
+      maximumAge: 10000,
+      timeout: 15000
+    }
+  );
+}
+
+function _startGPS(){
+  if(
+    !_shouldTrackGPS() ||
+    _gpsPermissionDenied
+  ) return;
+
+  if(!navigator.geolocation){
+    _warnGPS(
+      '⚠️ This browser does not support location tracking.'
+    );
+    return;
+  }
+
+  if(_gpsWatchId !== null) return;
+
+  _gpsActive = true;
+  _clearGPSRetry();
+
+  const generation = _gpsGeneration;
+
+  _gpsWatchId = navigator.geolocation.watchPosition(
+    (pos)=>{
+      if(generation !== _gpsGeneration) return;
+
+      void _publishGPS(pos);
+    },
+    (err)=>{
+      if(generation !== _gpsGeneration) return;
+
+      _handleGPSError(err);
+    },
+    {
+      enableHighAccuracy: false,
+      maximumAge: 10000,
+      timeout: 30000
+    }
+  );
+
+  /* Refresh stationary workers as well as moving workers.
+     Never renew the server timestamp using an old cached fix. */
+  if(_gpsHeartbeatTimer === null){
+    _gpsHeartbeatTimer = setInterval(()=>{
+      if(!_shouldTrackGPS()){
+        _stopGPS();
+        return;
+      }
+
+      if(document.hidden || !navigator.onLine) return;
+
+      if(
+        Date.now() - _gpsLastPublishedAt >=
+        GPS_PUBLISH_INTERVAL_MS
+      ){
+        _requestGPSFix();
+      }
+    }, GPS_PUBLISH_INTERVAL_MS);
+  }
+}
+
+function syncGPS(immediateBookingId){
+  if(!_shouldTrackGPS()){
+    _stopGPS();
+    return;
+  }
+
+  _startGPS();
+
+  if(immediateBookingId){
+    _requestGPSFix(true, immediateBookingId);
+  }
+}
+
+/* Capture and publish a fresh location before going online. */
+async function _prepareOnlineGPS(){
+  if(
+    _gpsShuttingDown ||
+    !W?.id ||
+    !navigator.geolocation
+  ){
+    showToast('⚠️ Location tracking is unavailable.');
+    return false;
+  }
+
+  _gpsPermissionDenied = false;
+
+  const workerId = W.id;
+  const generation = _gpsGeneration;
+
+  try{
+    const pos = await new Promise((resolve, reject)=>{
+      navigator.geolocation.getCurrentPosition(
+        resolve,
+        reject,
+        {
+          enableHighAccuracy: false,
+          maximumAge: 0,
+          timeout: 15000
+        }
+      );
+    });
+
+    if(
+      _gpsShuttingDown ||
+      W?.id !== workerId ||
+      generation !== _gpsGeneration
+    ){
+      return false;
+    }
+
+    if(!_isValidGPSFix(pos)){
+      showToast('⚠️ Could not obtain a valid current location.');
+      return false;
+    }
+
+    const {latitude, longitude} = pos.coords;
+
+    const {error} = await sb.rpc(
+      'update_worker_location',
+      {
+        p_lat: latitude,
+        p_lng: longitude
+      }
+    );
+
+    if(error){
+      console.warn(
+        'Online GPS preparation failed:',
+        error.message
+      );
+
+      showToast(
+        '⚠️ Could not save your current location. Please try again.'
+      );
+
+      return false;
+    }
+
+    if(
+      _gpsShuttingDown ||
+      W?.id !== workerId ||
+      generation !== _gpsGeneration
+    ){
+      return false;
+    }
+
+    _gpsLastFix = pos;
+    _gpsLastPublishedAt = Date.now();
+
+    return true;
+
+  }catch(err){
+    console.warn('Online GPS fix failed:', err);
+
+    if(err.code === 1){
+      _gpsPermissionDenied = true;
+
+      showToast(
+        '⚠️ Allow location permission before going Online.'
+      );
+    }else{
+      showToast(
+        '⚠️ Could not detect your current location. Please try again.'
+      );
+    }
+
+    return false;
+  }
+}
+
+/* Recover tracking after returning to the dashboard. */
+function _recoverWorkerGPS(){
+  if(
+    document.hidden ||
+    !navigator.onLine ||
+    !_shouldTrackGPS()
+  ) return;
+
+  _gpsPermissionDenied = false;
+
+  syncGPS();
+
+  if(
+    Date.now() - _gpsLastPublishedAt >=
+    GPS_PUBLISH_INTERVAL_MS
+  ){
+    _requestGPSFix();
+  }
+}
+
+window.addEventListener('focus', _recoverWorkerGPS);
+window.addEventListener('online', _recoverWorkerGPS);
+
+document.addEventListener(
+  'visibilitychange',
+  _recoverWorkerGPS
+);
+
+/* PHASE 4.1 — TRACK CUSTOMER (worker's view of the SAME live
    tracking implementation used in index.html): same Leaflet map
    approach, same worker/customer marker icons, same OSRM route
    with straight-line fallback, same "fitBounds exactly once, then
