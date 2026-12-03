@@ -615,9 +615,12 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 /* Vertical incoming quotation request cards */
 #quotationRequestGrid{
   display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  align-items:stretch;
-  gap:1rem;
+  grid-template-columns:
+    repeat(auto-fit,minmax(min(100%,24rem),1fr));
+  align-items:start;
+  gap:clamp(.65rem,1.3vw,1rem);
+  width:100%;
+  max-width:76rem;
 }
 
 #quotationRequestGrid>.empty{
@@ -625,40 +628,84 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 }
 
 #quotationRequestGrid .qreq-card{
+  container-name:qr;
+  container-type:inline-size;
   display:flex;
   flex-direction:column;
   min-width:0;
+  padding:0;
   background:var(--surface);
   overflow-wrap:anywhere;
 }
 
 .qreq-body{
   display:flex;
-  flex-direction:column;
+  flex-wrap:wrap;
+  align-content:flex-start;
+  column-gap:.75rem;
   flex:1;
   min-width:0;
-  padding:1.15rem;
+  padding:clamp(.75rem,.5rem + 1vw,1.15rem);
+}
+
+.qreq-body>*{
+  flex:0 0 100%;
+  min-width:0;
+}
+
+.qreq-body>.quotation-distance,
+.qreq-body>.qreq-sched{
+  flex:0 1 auto;
 }
 
 .qreq-card .job-name{
-  padding-bottom:.75rem;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:.25rem .6rem;
+  padding-bottom:.5rem;
   border-bottom:1px solid var(--border);
 }
 
 .qreq-card .quotation-distance{
-  margin-top:.75rem;
+  margin-top:.5rem;
 }
 
-.qreq-block{margin-top:.75rem}
+.qreq-block{margin-top:.55rem}
 
 .qreq-card .qreq-block{
-  padding-bottom:.75rem;
+  padding-bottom:.55rem;
   border-bottom:1px solid var(--border);
 }
 
+/* quote form: one column by default; with `dense` packing the price input and the earnings box share a row when the card is wide enough */
 .qreq-card .qreq-quote-form{
-  margin-top:auto;
-  padding-top:1rem;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-auto-flow:row dense;
+  align-items:start;
+  gap:.5rem .75rem;
+  margin-top:.5rem;
+  padding-top:.25rem;
+}
+
+.qreq-card .qreq-quote-form>*{
+  grid-column:1/-1;
+  min-width:0;
+  margin-block:0;
+}
+
+@container qr (min-width:19rem){
+  .qreq-card .qreq-quote-form{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+
+  .qreq-card .qreq-quote-form>.qreq-input,
+  .qreq-card .qreq-quote-form>.qreq-earnings{
+    grid-column:auto;
+    align-self:stretch;
+  }
 }
 
 .qreq-card .qreq-input{
@@ -689,39 +736,338 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
   outline-offset:2px;
 }
 
-@media(max-width:1024px){
-  #quotationRequestGrid{
-    grid-template-columns:repeat(2,minmax(0,1fr));
+/* Adaptive incoming service request layout */
+
+#quotationRequestGrid>.qreq-card:only-child{
+  grid-column:1/-1;
+  width:100%;
+  max-width:720px;
+  justify-self:start;
+}
+
+.qreq-card .qreq-body{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-content:start;
+  gap:clamp(.55rem,1.5cqi,.9rem);
+  padding:clamp(.75rem,2.5cqi,1.25rem);
+}
+
+@media(max-width:600px){
+  #quotationRequestGrid>.qreq-card:only-child{
+    max-width:none;
+  }
+
+  .qreq-card .qreq-body{
+    gap:.6rem;
+    padding:.8rem;
   }
 }
 
-@media(max-width:640px){
-  #quotationRequestGrid{
+.qreq-card .qreq-body>*{
+  min-width:0;
+  margin:0;
+}
+
+.qreq-card .job-name{
+  padding-bottom:.45rem;
+}
+
+.qreq-card .qreq-meta{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:.3rem .8rem;
+  font-size:.8rem;
+  color:var(--text2);
+}
+
+.qreq-card .qreq-meta>.quotation-distance,
+.qreq-card .qreq-meta>.qreq-sched{
+  margin:0;
+  font-size:inherit;
+}
+
+.qreq-card .qreq-block{
+  padding:clamp(.5rem,1.5cqi,.8rem) 0;
+  background:transparent;
+  border:0;
+  border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+  border-radius:0;
+}
+
+.qreq-card .qreq-block>strong{
+  font-size:.82rem;
+  font-weight:600;
+  color:var(--text2);
+}
+
+.qreq-card .qreq-desc{
+  margin:.3rem 0 0;
+  font-size:clamp(.85rem,2.4cqi,.95rem);
+  line-height:1.5;
+}
+
+.qreq-card .qreq-trans-note{
+  margin-top:.2rem;
+  font-size:.72rem;
+}
+
+.qreq-card .qreq-emerg{
+  color:var(--text2);
+  font-size:clamp(.72rem,1.8cqi,.8rem);
+  line-height:1.45;
+}
+
+.qreq-card .qreq-quote-form{
+  --qreq-control-height:clamp(44px,7cqi,52px);
+
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:stretch;
+  gap:clamp(.55rem,1.8cqi,.9rem);
+  padding:0;
+  margin:0;
+}
+
+.qreq-card .qreq-quote-form>.qreq-price-field,
+.qreq-card .qreq-quote-form>.qreq-earnings-field{
+  grid-column:auto;
+  display:grid;
+  grid-template-rows:1fr auto;
+  align-items:end;
+  gap:.35rem;
+  min-width:0;
+}
+
+.qreq-card .qreq-price-field>label,
+.qreq-card .qreq-field-label{
+  display:block;
+  margin:0;
+  font-size:clamp(.72rem,1.9cqi,.82rem);
+  font-weight:600;
+  line-height:1.4;
+  color:var(--text2);
+}
+
+.qreq-card .qreq-price-field>.qreq-input,
+.qreq-card .qreq-earnings-field>.qreq-earnings{
+  box-sizing:border-box;
+  width:100%;
+  height:var(--qreq-control-height);
+  min-height:var(--qreq-control-height);
+  margin:0;
+  padding:.55rem .75rem;
+  border-radius:var(--radius-sm);
+}
+
+.qreq-card .qreq-earnings-field>.qreq-earnings{
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+  background:var(--teal-light);
+  border:1px solid var(--teal);
+}
+
+.qreq-card .qreq-earnings-field .qreq-earnings>strong{
+  color:var(--teal);
+  font-size:clamp(1.05rem,3cqi,1.3rem);
+  line-height:1.2;
+}
+
+.qreq-card .qreq-quote-form>.jbtn{
+  grid-column:1/-1;
+  width:100%;
+  min-height:44px;
+  margin:0;
+}
+
+.qreq-card .qreq-earnings{
+  padding:.5rem .75rem;
+  margin:0;
+}
+
+.qreq-card .worker-quotation-summary{
+  display:grid;
+  grid-template-columns:
+    repeat(auto-fit,minmax(min(100%,9rem),1fr));
+  align-items:stretch;
+  gap:.5rem;
+  margin:0;
+  padding:.65rem;
+}
+
+.qreq-card .worker-quotation-summary>
+.worker-quote-heading,
+.qreq-card .worker-quotation-summary>
+.negotiation-counter-received,
+.qreq-card .worker-quotation-summary>
+.negotiation-agreed{
+  grid-column:1/-1;
+  margin:0;
+}
+
+.qreq-card .worker-quotation-summary>
+.negotiation-agreed,
+.qreq-card .worker-quotation-summary>
+.negotiation-counter-received{
+  padding:.55rem .7rem;
+}
+
+.qreq-card .worker-quotation-summary>.jbtn{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  min-width:0;
+  min-height:44px;
+  height:100%;
+  margin:0;
+  padding:.5rem;
+  font-size:.8rem;
+}
+
+@container qr (max-width:19rem){
+  .qreq-card .qreq-quote-form{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:.5rem;
+  }
+
+  .qreq-card .worker-quotation-summary{
     grid-template-columns:minmax(0,1fr);
   }
 
-  .qreq-body{
-    padding:1rem;
+  .qreq-card .qreq-price-field>label,
+  .qreq-card .qreq-field-label{
+    font-size:.7rem;
+  }
+
+  .qreq-card .qreq-price-field>.qreq-input,
+  .qreq-card .qreq-earnings-field>.qreq-earnings{
+    padding-inline:.5rem;
+  }
+}
+
+@container qr (max-width:15rem){
+  .qreq-card .qreq-quote-form{
+    grid-template-columns:minmax(0,1fr);
   }
 }
 .qreq-sched{margin-top:.75rem;color:var(--text2)}
 .qreq-trans-note{font-size:.75rem;color:#16a34a;margin-top:.3rem;font-weight:600}
 .qreq-trans-note.is-unavailable{color:#b7791f}
-.qreq-desc{white-space:pre-wrap;overflow-wrap:anywhere;margin:.5rem 0;line-height:1.6}
+.qreq-desc{white-space:pre-wrap;overflow-wrap:anywhere;margin:.35rem 0;line-height:1.5}
 .qreq-desc.qreq-desc-muted{color:var(--text2)}
-.qreq-orig{margin-top:.5rem}
+.qreq-orig{margin-top:.4rem}
 .qreq-orig>summary{cursor:pointer;font-size:.8rem;color:var(--text2);font-weight:600}
-.qreq-emerg{margin-top:.65rem}
-.qreq-quote-form{margin-top:1rem}
-.qreq-input{width:100%;padding:.7rem;margin:.5rem 0;border:1px solid var(--border);border-radius:8px}
+.qreq-emerg{margin-top:.5rem}
+.qreq-quote-form{margin-top:.75rem}
+
+/* Compact expandable incoming requests (only rendered when 2+ requests are present) */
+#quotationRequestGrid>.qreq-card:has(>.qreq-collapse[open]){
+  grid-column:1/-1;
+  width:100%;
+}
+
+.qreq-collapse>.qreq-summary{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:.25rem .75rem;
+  padding:.7rem .9rem;
+  list-style:none;
+  cursor:pointer;
+}
+
+.qreq-collapse>.qreq-summary::-webkit-details-marker{
+  display:none;
+}
+
+.qreq-sum-main{
+  grid-column:1;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.2rem .5rem;
+  min-width:0;
+  font-size:.95rem;
+  font-weight:700;
+}
+
+.qreq-sum-status{
+  grid-column:2;
+  grid-row:1;
+  justify-self:end;
+  font-size:.75rem;
+  font-weight:700;
+  color:var(--brand);
+  white-space:nowrap;
+}
+
+.qreq-sum-status::after{
+  content:" ▾";
+}
+
+.qreq-sum-meta{
+  grid-column:1/-1;
+  display:flex;
+  flex-wrap:wrap;
+  gap:.15rem .85rem;
+  min-width:0;
+  font-size:.75rem;
+  color:var(--text2);
+}
+
+@container qr (min-width:34rem){
+  .qreq-collapse>.qreq-summary{
+    grid-template-columns:minmax(11rem,1fr) minmax(0,1.6fr) auto;
+    gap:.75rem 1.25rem;
+    padding:.75rem 1.15rem;
+  }
+
+  .qreq-collapse>.qreq-summary>.qreq-sum-meta{
+    grid-column:2;
+    grid-row:1;
+  }
+
+  .qreq-collapse>.qreq-summary>.qreq-sum-status{
+    grid-column:3;
+  }
+}
+
+/* expanded: the summary shrinks to a slim collapse bar above the unchanged approved card */
+.qreq-collapse[open]>.qreq-summary{
+  grid-template-columns:minmax(0,1fr);
+  padding:.4rem .9rem;
+  border-bottom:1px solid var(--border);
+}
+
+.qreq-collapse[open]>.qreq-summary>.qreq-sum-main,
+.qreq-collapse[open]>.qreq-summary>.qreq-sum-meta{
+  display:none;
+}
+
+.qreq-collapse[open]>.qreq-summary>.qreq-sum-status{
+  grid-column:1;
+  grid-row:1;
+}
+
+.qreq-collapse[open]>.qreq-summary>.qreq-sum-status::after{
+  content:" ▴";
+}
+.qreq-input{width:100%;padding:.7rem;margin:.35rem 0;border:1px solid var(--border);border-radius:8px}
 
 .qreq-earnings{
   display:flex;
   flex-direction:column;
-  gap:.3rem;
+  gap:.1rem;
+  justify-content:center;
   min-width:0;
-  padding:.85rem 1rem;
-  margin:.65rem 0;
+  min-height:44px;
+  padding:.4rem .8rem;
+  margin:0;
   background:var(--surface2);
   border:1px solid var(--border);
   border-left:3px solid var(--brand);
@@ -729,15 +1075,15 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 }
 
 .qreq-earnings>span{
-  font-size:.8rem;
+  font-size:.74rem;
   font-weight:600;
   color:var(--text2);
 }
 
 .qreq-earnings>strong{
-  font-size:1.5rem;
+  font-size:1.3rem;
   font-weight:800;
-  line-height:1.3;
+  line-height:1.25;
   color:var(--brand);
   overflow-wrap:anywhere;
 }
@@ -1194,5 +1540,32 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 
   #workerNegotiationActions .negotiation-decision-row button{
     font-size:.78rem;
+  }
+}
+
+/* Final incoming request spacing */
+
+#quotationRequestGrid>.qreq-card:has(>.qreq-collapse[open]){
+  max-width:720px;
+  justify-self:start;
+}
+
+#quotationRequestGrid .qreq-card .qreq-body{
+  padding:14px;
+  gap:8px;
+}
+
+#quotationRequestGrid .qreq-card .qreq-block{
+  padding:8px 0;
+}
+
+#quotationRequestGrid .qreq-card .qreq-quote-form{
+  --qreq-control-height:44px;
+  gap:8px;
+}
+
+@media(max-width:600px){
+  #quotationRequestGrid>.qreq-card{
+    max-width:100%;
   }
 }
