@@ -379,7 +379,7 @@ function renderQuotationRequests(){
 
     return `
       <div class="job-card">
-        <div style="padding:1rem">
+        <div class="qreq-body">
 
           <div class="job-name">
             ${escHtml(r.category)}
@@ -398,17 +398,12 @@ function renderQuotationRequests(){
             }
           </div>
 
-          <div style="margin-top:.75rem">
+          <div class="qreq-block">
             <strong>Customer's problem</strong>
 
             ${requestTranslations.has(r.id)
               ? `
-                <div style="
-                  font-size:.75rem;
-                  color:#16a34a;
-                  margin-top:.3rem;
-                  font-weight:600;
-                ">
+                <div class="qreq-trans-note">
                   ${requestTranslations.get(r.id) === r.description_original
   ? '✓ Original description'
   : '✓ Translated to ' + (
@@ -419,62 +414,36 @@ function renderQuotationRequests(){
 }
                 </div>
 
-                <p style="
-                  white-space:pre-wrap;
-                  overflow-wrap:anywhere;
-                  margin:.5rem 0;
-                  line-height:1.6;
-                ">${escHtml(requestTranslations.get(r.id))}</p>
+                <p class="qreq-desc">${escHtml(requestTranslations.get(r.id))}</p>
 
                 ${requestTranslations.get(r.id) !== r.description_original
   ? `
-    <details style="margin-top:.5rem">
-      <summary style="
-        cursor:pointer;
-        font-size:.8rem;
-        color:var(--text2);
-        font-weight:600;
-      ">View Original</summary>
+    <details class="qreq-orig">
+      <summary>View Original</summary>
 
-      <p style="
-        white-space:pre-wrap;
-        overflow-wrap:anywhere;
-        margin:.5rem 0;
-        line-height:1.6;
-        color:var(--text2);
-      ">${escHtml(r.description_original||'')}</p>
+      <p class="qreq-desc qreq-desc-muted">${escHtml(r.description_original||'')}</p>
     </details>
   `
   : ''
 }
               `
               : `
-                <div style="
-                  font-size:.75rem;
-                  color:#b7791f;
-                  margin-top:.3rem;
-                  font-weight:600;
-                ">
+                <div class="qreq-trans-note is-unavailable">
                   Translation unavailable · Showing original
                 </div>
 
-                <p style="
-                  white-space:pre-wrap;
-                  overflow-wrap:anywhere;
-                  margin:.5rem 0;
-                  line-height:1.6;
-                ">${escHtml(r.description_original||'')}</p>
+                <p class="qreq-desc">${escHtml(r.description_original||'')}</p>
               `
             }
           </div>
 
-          <div style="margin-top:.75rem;color:var(--text2)">
+          <div class="qreq-sched">
             📅 ${escHtml(r.scheduled_date||'—')}
             · 🕒 ${escHtml(r.scheduled_time||'—')}
           </div>
 
           ${r.is_emergency ? `
-            <p style="margin-top:.65rem">
+            <p class="qreq-emerg">
               Emergency: 1.5× multiplier will apply
               to the agreed base price.
             </p>
@@ -562,7 +531,7 @@ function renderQuotationRequests(){
           ` : ''}
 
           ${canQuote ? `
-            <div style="margin-top:1rem">
+            <div class="qreq-quote-form">
               <label for="quote-${escHtml(r.id)}">
                 Your base service price (₹)
               </label>
@@ -576,7 +545,7 @@ function renderQuotationRequests(){
                 step="1"
                 value="${escHtml(String(amount))}"
                 placeholder="Enter amount"
-                style="width:100%;padding:.7rem;margin:.5rem 0;border:1px solid var(--border);border-radius:8px"
+                class="qreq-input"
               />
 
               <button
@@ -1982,7 +1951,7 @@ function renderJobCard(b){
   const earning = b.worker_earning!=null ? Number(b.worker_earning) : Math.round((Number(b.price)||0)*0.80);
 
   const customerCallBtn = (b.status===CONSTANTS.BOOKING_STATUS.ACCEPTED && b.customer_phone)
-    ? `<a href="tel:${b.customer_phone}" class="jbtn" style="background:var(--teal,#2f9e5c);color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:4px">📞 Call Customer</a>`
+    ? `<a href="tel:${b.customer_phone}" class="jbtn jbtn-call">📞 Call Customer</a>`
     : '';
 
   let actions='';
@@ -2021,8 +1990,8 @@ function renderJobCard(b){
           <div class="trk-body">
             <div class="trk-map" id="trkc-slot-${b.id}"></div>
             <div class="trk-meta" id="trkc-meta-${b.id}"><span class="trk-dot"></span><span id="trkc-eta-${b.id}">Waiting for your location...</span></div>
-            <div id="trkc-building-${b.id}" style="font-size:.78rem;font-weight:600;color:var(--teal,#2f9e5c);text-align:center;margin-top:.3rem"></div>
-            <div class="trk-eta-panel" id="trkc-etapanel-${b.id}" style="display:flex;gap:1.5rem;justify-content:center;margin-top:.5rem;font-size:.85rem;color:var(--text2,#666)">
+            <div id="trkc-building-${b.id}" class="trk-building"></div>
+            <div class="trk-eta-panel" id="trkc-etapanel-${b.id}">
               <span>🚗 Distance to Customer<br><b id="trkc-dist-${b.id}">--</b></span>
               <span>⏱ ETA<br><b id="trkc-time-${b.id}">--</b></span>
             </div>
@@ -2033,7 +2002,7 @@ function renderJobCard(b){
     <div class="job-top">
       <div class="job-left">
         <div class="job-ico ${b.is_emergency?'urg':''}">${b.is_emergency?'🚨':'🔧'}</div>
-        <div style="min-width:0">
+        <div class="job-info">
           <div class="job-name">${escHtml(b.service||'Service')}${b.quantity>1?' × '+Number(b.quantity):''} ${b.job_size==='small'?'<span class="badge bdg-size">Small job</span>':b.job_size==='large'?'<span class="badge bdg-size">Large job</span>':''} ${b.is_emergency?'<span class="badge bdg-emerg">🚨 Emergency</span>':''}</div>
           <div class="job-meta">${statusBadge(b.status)}</div>
           ${b.address?`<div class="job-addr">📍 ${escHtml(b.address)}</div>`:''}
@@ -2059,7 +2028,7 @@ function promptAccept(id){
   if(!b)return;
   const earning=Math.round((Number(b.price)||0)*0.80);
   document.getElementById('acceptModalDesc').innerHTML=
-    `<strong>${escHtml(b.service_name||'Service')}</strong>${b.address?`<br/>📍 ${escHtml(b.address)}`:''}<br/>💰 You earn <strong style="color:var(--teal)">₹${earning}</strong> for this job.`;
+    `<strong>${escHtml(b.service_name||'Service')}</strong>${b.address?`<br/>📍 ${escHtml(b.address)}`:''}<br/>💰 You earn <strong class="earn-amount">₹${earning}</strong> for this job.`;
   document.getElementById('acceptModal').classList.add('on');
 }
 async function confirmAccept(){
@@ -2692,7 +2661,7 @@ function renderTimeline(){
         <div class="tl-dot"></div>
         <div>
           <div class="tl-name">${name}</div>
-          <div class="tl-meta">${escHtml(b.address||'No address')} · <span style="font-size:.65rem;font-weight:700;padding:1px 6px;border-radius:50px;background:var(--surface3);color:var(--text2)">${b.status}</span></div>
+          <div class="tl-meta">${escHtml(b.address||'No address')} · <span class="tl-status">${b.status}</span></div>
         </div>
       </div>`;
     });
@@ -3038,7 +3007,7 @@ async function _buildCustomerTrackMap(b){
   const recenterBtnW = document.createElement('button');
   recenterBtnW.textContent = '⦿ Re-center';
   recenterBtnW.type = 'button';
-  recenterBtnW.style.cssText = 'position:absolute;bottom:10px;left:50%;transform:translateX(-50%);z-index:1000;display:none;background:#111;color:#fff;border:none;border-radius:20px;padding:.4rem .9rem;font-size:.78rem;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer';
+  recenterBtnW.className = 'trk-recenter-btn';
   mapEl.style.position = 'relative';
   mapEl.appendChild(recenterBtnW);
   _trkStateW[b.id].recenterBtn = recenterBtnW;

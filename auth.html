@@ -49,7 +49,7 @@
     <div class="form-panel on" id="fLogin">
       <div class="fg"><label class="flabel">Email Address</label><input type="email" class="finput" id="lEmail" placeholder="you@email.com" onkeydown="if(event.key==='Enter')doLogin()"/></div>
       <div class="fg"><label class="flabel">Password</label><input type="password" class="finput" id="lPass" placeholder="Your password" onkeydown="if(event.key==='Enter')doLogin()"/></div>
-      <div style="text-align:right;margin-bottom:1rem"><a href="#" onclick="forgotPassword(event)" style="font-size:.78rem;color:var(--brand);font-weight:600;text-decoration:none">Forgot password?</a></div>
+      <div class="forgot-row"><a href="#" onclick="forgotPassword(event)" class="forgot-link">Forgot password?</a></div>
       <button class="submit-btn" id="loginBtn" onclick="doLogin()"><span id="loginBtnTxt">Sign In →</span></button>
     </div>
 
@@ -67,7 +67,7 @@
   <option value="hinglish">Hinglish (Hindi + English)</option>
 </select>
       </div>
-      <div class="fg"><label class="flabel">Password * <span style="font-size:.68rem;color:var(--text3)">(min 6 characters)</span></label><input type="password" class="finput" id="suPass" placeholder="Create a password"/></div>
+      <div class="fg"><label class="flabel">Password * <span class="flabel-hint">(min 6 characters)</span></label><input type="password" class="finput" id="suPass" placeholder="Create a password"/></div>
       <button class="submit-btn" id="signupUserBtn" onclick="doSignup('user')"><span id="suBtnTxt">Create Account →</span></button>
     </div>
 
@@ -102,9 +102,9 @@
 </select>
       </div>
       <div class="fg" id="swEmergGrp" style="display:none">
-        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;background:#fdfaf7;border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:.7rem .95rem">
-          <input type="checkbox" id="swEmerg" style="width:16px;height:16px;flex-shrink:0;accent-color:var(--brand)"/>
-          <span style="font-size:.82rem;font-weight:600;color:var(--text2)">Available During Emergency Hours (8:30 PM - 8:30 AM)</span>
+        <label class="emerg-option">
+          <input type="checkbox" id="swEmerg"/>
+          <span>Available During Emergency Hours (8:30 PM - 8:30 AM)</span>
         </label>
       </div>
       <div class="fg">
@@ -127,7 +127,7 @@
           <input type="file" id="swPhotoFile" accept="image/*" capture="user" onchange="handlePhotoUpload(this)"/>
         </label>
       </div>
-      <div class="fg"><label class="flabel">Password * <span style="font-size:.68rem;color:var(--text3)">(min 6 characters)</span></label><input type="password" class="finput" id="swPass" placeholder="Create a password"/></div>
+      <div class="fg"><label class="flabel">Password * <span class="flabel-hint">(min 6 characters)</span></label><input type="password" class="finput" id="swPass" placeholder="Create a password"/></div>
       <button class="submit-btn" id="signupWorkerBtn" onclick="doSignup('worker')"><span id="swBtnTxt">Register as Professional →</span></button>
     </div>
 

@@ -26,7 +26,7 @@
   <div class="epulse"></div>
   <span>🚨 Emergency Hours — Only Electrician &amp; Plumber available</span>
   <span class="elt" id="emergTime"></span>
-  <span style="opacity:.75;font-size:.72rem;margin-left:4px">(8:30 PM – 8:30 AM IST)</span>
+  <span class="qf-static-opacity-font-size">(8:30 PM – 8:30 AM IST)</span>
 </div>
 
 <nav>
@@ -46,15 +46,15 @@
         <div class="nav-acct-menu" id="navAcctMenu">
           <button class="nl" onclick="openAccount()" data-pg="account">👤 Profile</button>
           <button class="nl" onclick="openQuickWallet()">💰 Quick Wallet</button>
-          <a class="nl nl-back" href="landing.html" style="text-decoration:none;color:var(--text2)">← Back to Home</a>
+          <a class="nl nl-back qf-static-text-decoration-color" href="landing.html">← Back to Home</a>
           <button class="nl" onclick="signOutOtherDevices()">📱 Sign out other devices</button>
-          <button class="nl nl-signout" onclick="signOut()" style="color:var(--danger)">Sign Out</button>
+          <button class="nl nl-signout qf-static-color" onclick="signOut()">Sign Out</button>
         </div>
       </div>
     </div>
-    <div style="display:flex;align-items:center;gap:10px">
+    <div class="qf-static-display-align-items">
       <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme">🌙</button>
-      <div class="clock" id="istClock"><div class="cdot"></div><span class="ctm" id="istTime">--:-- --</span><span style="color:var(--text3);font-size:.68rem">IST</span></div>
+      <div class="clock" id="istClock"><div class="cdot"></div><span class="ctm" id="istTime">--:-- --</span><span class="qf-static-color-font-size">IST</span></div>
     </div>
   </div>
 </nav>
@@ -102,7 +102,7 @@
     <div class="pghdr">
       <h2 id="catTitle"></h2>
       <p id="catDesc"></p>
-      <div style="margin-top:.8rem"><button class="btn bo" style="font-size:.86rem;padding:.65rem 1rem" onclick="goPage('home')">← Change Category</button></div>
+      <div class="qf-static-margin-top"><button class="btn bo qf-static-font-size-padding" onclick="goPage('home')">← Change Category</button></div>
     </div>
     <div id="catSections"></div>
   </div>
@@ -129,8 +129,8 @@
       <h2>Find a Professional</h2>
       <p>Professional identity hidden — revealed only after booking confirmed.</p>
     </div>
-    <div style="margin-bottom:.875rem">
-      <div class="hsrch" style="max-width:100%;border-radius:var(--radius-sm);box-shadow:var(--sh0)">
+    <div class="qf-static-margin-bottom">
+      <div class="hsrch qf-static-max-width-border-radius">
         <input type="text" id="svcSearch" placeholder="Search by service or type…" oninput="applyFilters()"/>
         <button onclick="applyFilters()">Search</button>
       </div>
@@ -156,7 +156,7 @@
       <button class="fbtn" onclick="setFilter('sort','price-asc',this)">💰 Low→High</button>
       <button class="fbtn" onclick="setFilter('sort','price-desc',this)">💰 High→Low</button>
     </div>
-    <div id="svcCount" style="font-size:.8rem;color:var(--text2);margin-bottom:.875rem"></div>
+    <div id="svcCount" class="qf-static-font-size-color"></div>
     <div class="wgrid" id="svcGrid"></div>
   </div>
 </div>
@@ -177,7 +177,7 @@
 
     <div class="csec">
       <div class="cst">📋 Account Details</div>
-      <div id="acctDetails" style="font-size:.875rem;color:var(--text2);line-height:2">Loading…</div>
+      <div id="acctDetails" class="qf-static-font-size-color-2">Loading…</div>
     </div>
 
     <div class="csec">
@@ -207,7 +207,7 @@
     <div class="bklayout">
       <div class="csec">
         <div class="cst">📋 Booking Details</div>
-        <div id="bkWorkerInfo" style="margin-bottom:1.1rem"></div>
+        <div id="bkWorkerInfo" class="qf-static-margin-bottom-2"></div>
         <div class="fg">
   <label class="flabel">Service Category</label>
   <input
@@ -217,31 +217,31 @@
     readonly
   />
   <select id="bkSvc" style="display:none"></select>
-  <div style="font-size:.74rem;color:var(--text3);margin-top:.35rem">
+  <div class="qf-static-font-size-color-3">
     Professionals will provide quotations based on your problem description.
   </div>
 </div>
         <div class="fg" id="bkQtyGrp" style="display:none"><label class="flabel">Quantity</label><select class="fselect" id="bkQty" onchange="updatePrice()"></select></div>
-        <div class="fg" id="bkSizeGrp" style="display:none"><label class="flabel">Job size <span style="font-weight:400;color:var(--text3)">(pick what matches your problem)</span></label><select class="fselect" id="bkSize" onchange="updatePrice()"><option value="small">Small</option><option value="standard" selected>Standard</option><option value="large">Large</option></select><div id="bkSizeHelp" class="sz-help"></div></div>
+        <div class="fg" id="bkSizeGrp" style="display:none"><label class="flabel">Job size <span class="qf-static-font-weight-color">(pick what matches your problem)</span></label><select class="fselect" id="bkSize" onchange="updatePrice()"><option value="small">Small</option><option value="standard" selected>Standard</option><option value="large">Large</option></select><div id="bkSizeHelp" class="sz-help"></div></div>
         <div class="bk-date-time-row" style="display:grid;grid-template-columns:1fr 1fr;gap:.95rem">
           <div class="fg"><label class="flabel">Date <span id="bkDateAuto" style="display:none;font-weight:500;color:var(--text3)">(auto — emergency)</span></label><input type="date" class="finput" id="bkDate" onchange="onDateChange()"/></div>
           <div class="fg" id="bkTimeGrp"><label class="flabel">Time (8:30 AM – 8:30 PM)</label><select class="fselect" id="bkTime" onchange="onTimeChange()"><option value="">Select time…</option></select></div>
         </div>
-        <div class="fg"><label class="flabel">Your Address</label><input type="text" class="finput" id="bkAddr" placeholder="Enter your full address…"/><div id="bkAddrAreaWarn" style="font-size:.74rem;color:var(--danger);margin-top:.35rem"></div></div>
-        <div class="fg"><label class="flabel">Service Area</label><select class="fselect" id="bkArea" onchange="onAreaChange()"><option value="">Select your area…</option></select><div id="bkAreaNote" style="font-size:.74rem;color:var(--text3);margin-top:.35rem"></div></div>
+        <div class="fg"><label class="flabel">Your Address</label><input type="text" class="finput" id="bkAddr" placeholder="Enter your full address…"/><div id="bkAddrAreaWarn" class="qf-static-font-size-color-4"></div></div>
+        <div class="fg"><label class="flabel">Service Area</label><select class="fselect" id="bkArea" onchange="onAreaChange()"><option value="">Select your area…</option></select><div id="bkAreaNote" class="qf-static-font-size-color-3"></div></div>
         <div class="fg">
   <label class="flabel" for="bkNotes">Describe Your Problem *</label>
   <textarea
-    class="finput"
+    class="finput qf-static-resize"
     id="bkNotes"
     rows="4"
+
     minlength="5"
     maxlength="1000"
     required
     placeholder="Example: My ceiling fan runs at full speed, but the airflow is very low."
-    style="resize:vertical"
   ></textarea>
-  <div style="font-size:.74rem;color:var(--text3);margin-top:.35rem">
+  <div class="qf-static-font-size-color-3">
     Describe the issue in your own language. Your description will be translated into the professional's preferred language.
   </div>
 </div>
@@ -275,16 +275,16 @@
 <!-- MY BOOKINGS -->
 <div class="page" id="page-bookings">
   <div class="wrap">
-    <div class="pghdr" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:.75rem">
+    <div class="pghdr qf-static-display-align-items-2">
       <div><h2>My Bookings</h2><p>All bookings shown — including cancelled ones.</p></div>
-      <button class="btn bd" style="font-size:.78rem;padding:7px 14px;flex-shrink:0" onclick="clearHistory()">🗑 Clear History</button>
+      <button class="btn bd qf-static-font-size-padding-2" onclick="clearHistory()">🗑 Clear History</button>
     </div>
     <!-- SERVICE REQUESTS AND QUOTATIONS -->
-    <section id="customerRequestsSection" style="margin-bottom:1.5rem">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:1rem">
+    <section id="customerRequestsSection" class="qf-static-margin-bottom-3">
+      <div class="qf-static-display-align-items-3">
         <div>
           <h3>📩 My Service Requests</h3>
-          <p style="font-size:.8rem;color:var(--text2)">
+          <p class="qf-static-font-size-color-5">
             View and compare quotations from professionals.
           </p>
         </div>
@@ -304,7 +304,7 @@
       </div>
     </section>
 
-    <h3 style="margin-bottom:1rem">Confirmed Booking History</h3>
+    <h3 class="qf-static-margin-bottom-4">Confirmed Booking History</h3>
 
     <div class="bktabs">
       <button class="tab on" onclick="switchTab('all',this)">All</button>
@@ -346,7 +346,7 @@
 <div class="page" id="page-register">
   <div class="wrap">
     <div class="pghdr"><h2>🛠 Register as a Professional</h2><p>Join QuickFix and start receiving job requests near you.</p></div>
-    <div style="max-width:620px">
+    <div class="qf-static-max-width">
       <div class="csec">
         <div class="cst">👤 Personal Details</div>
         <div class="rg">
@@ -368,10 +368,10 @@
           <div class="fg"><label class="flabel">Service Radius (km)</label><input type="number" class="finput" id="rRadius" placeholder="e.g. 10" min="1"/></div>
           <div class="fg"><label class="flabel">Starting Price (₹) *</label><input type="number" class="finput" id="rPrice" placeholder="e.g. 199"/></div>
         </div>
-        <div class="fg"><label class="flabel">Short Bio *</label><textarea class="finput" id="rBio" rows="3" placeholder="Describe your skills…" style="resize:vertical"></textarea></div>
-        <div class="fg" style="display:flex;align-items:center;gap:10px">
-          <input type="checkbox" id="rEmerg" style="width:16px;height:16px;accent-color:var(--emerg)"/>
-          <label for="rEmerg" style="font-size:.845rem;font-weight:600;cursor:pointer">🚨 Available for Emergency (24/7) service</label>
+        <div class="fg"><label class="flabel">Short Bio *</label><textarea class="finput qf-static-resize" id="rBio" rows="3" placeholder="Describe your skills…"></textarea></div>
+        <div class="fg qf-static-display-align-items">
+          <input type="checkbox" id="rEmerg" class="qf-static-width-height"/>
+          <label for="rEmerg" class="qf-static-font-size-font-weight">🚨 Available for Emergency (24/7) service</label>
         </div>
       </div>
       <div class="csec">
@@ -381,7 +381,7 @@
           <div class="fg"><label class="flabel">PAN (Optional)</label><input type="text" class="finput" id="rPan" placeholder="ABCDE1234F" maxlength="10"/></div>
         </div>
         <div class="fg">
-          <label class="flabel">Aadhaar Card Photo * <span style="font-size:.72rem;color:var(--text3)">(Front side · JPG/PNG · Max 5MB)</span></label>
+          <label class="flabel">Aadhaar Card Photo * <span class="qf-static-font-size-color-6">(Front side · JPG/PNG · Max 5MB)</span></label>
           <div class="upzone" id="upZone">
             <input type="file" id="rAadhaarPhoto" accept="image/*" onchange="handleUpload(this)"/>
             <div class="uzi">🪪</div>
@@ -399,16 +399,16 @@
 
 <!-- REG SUCCESS -->
 <div class="page" id="page-regsuccess">
-  <div class="wrap" style="max-width:520px;margin:0 auto;text-align:center;padding-top:4rem">
-    <div style="font-size:4rem;margin-bottom:1rem">🎉</div>
-    <h2 style="font-size:1.5rem;font-weight:800;margin-bottom:.5rem">Application Submitted!</h2>
-    <p style="font-size:.9rem;color:var(--text2);margin-bottom:1.5rem;line-height:1.7">Thank you for registering with QuickFix.<br/>We'll call you within <strong>24 hours</strong> on <strong id="successPhone"></strong>.<br/>Your Aadhaar will be verified before activation.</p>
-    <div style="background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:1.4rem;text-align:left;margin-bottom:1.5rem;box-shadow:var(--sh0)">
-      <div style="font-size:.82rem;font-weight:700;margin-bottom:.75rem;color:var(--text2)">What happens next:</div>
-      <div style="display:flex;flex-direction:column;gap:.6rem">
-        <div style="display:flex;gap:10px;font-size:.82rem"><span>📞</span><span>Our team will call to verify your details</span></div>
-        <div style="display:flex;gap:10px;font-size:.82rem"><span>🪪</span><span>Aadhaar verification within 24 hours</span></div>
-        <div style="display:flex;gap:10px;font-size:.82rem"><span>✅</span><span>Once approved, your profile goes live and you start receiving jobs</span></div>
+  <div class="wrap qf-static-max-width-margin">
+    <div class="qf-static-font-size-margin-bottom">🎉</div>
+    <h2 class="qf-static-font-size-font-weight-2">Application Submitted!</h2>
+    <p class="qf-static-font-size-color-7">Thank you for registering with QuickFix.<br/>We'll call you within <strong>24 hours</strong> on <strong id="successPhone"></strong>.<br/>Your Aadhaar will be verified before activation.</p>
+    <div class="qf-static-background-border-radius">
+      <div class="qf-static-font-size-font-weight-3">What happens next:</div>
+      <div class="qf-static-display-flex-direction">
+        <div class="qf-static-display-gap"><span>📞</span><span>Our team will call to verify your details</span></div>
+        <div class="qf-static-display-gap"><span>🪪</span><span>Aadhaar verification within 24 hours</span></div>
+        <div class="qf-static-display-gap"><span>✅</span><span>Once approved, your profile goes live and you start receiving jobs</span></div>
       </div>
     </div>
     <button class="btn bp blg" onclick="goPage('home')">Back to Home</button>
@@ -447,11 +447,11 @@
 
 <!-- PHASE 4.6: REUSE SAVED LOCATION MODAL -->
 <div class="overlay" id="reusePinModal">
-  <div class="modal" style="max-width:380px">
-    <div class="mico" style="background:#e8f4ef">📍</div>
+  <div class="modal qf-static-max-width-2">
+    <div class="mico qf-static-background">📍</div>
     <h2>Use your previously pinned location?</h2>
-    <p style="font-size:.875rem;color:var(--text2)">This address matches your last booking exactly. Reuse the exact spot you pinned before, or pin it again.</p>
-    <div style="display:flex;gap:.65rem;justify-content:center;flex-wrap:wrap;margin-top:.5rem">
+    <p class="qf-static-font-size-color-8">This address matches your last booking exactly. Reuse the exact spot you pinned before, or pin it again.</p>
+    <div class="qf-static-display-gap-2">
       <button class="btn bp" id="reusePinYes">YES</button>
       <button class="btn bo" id="reusePinAgain">Pin Again</button>
     </div>
@@ -460,33 +460,33 @@
 
 <!-- PHASE 4.6: CUSTOMER LOCATION PIN PICKER MODAL -->
 <div class="overlay" id="pinLocationModal">
-  <div class="modal" style="max-width:520px">
-    <div class="mico" style="background:#e8f4ef">🏠</div>
+  <div class="modal qf-static-max-width-3">
+    <div class="mico qf-static-background">🏠</div>
     <h2>Pin Your Exact Building Location</h2>
-    <p style="font-size:.875rem;color:var(--text2)">Drag the marker, or tap the map, to place it exactly on your building.</p>
-    <div id="pinMapEl" style="width:100%;height:320px;border-radius:var(--radius-sm);overflow:hidden;margin:.75rem 0"></div>
+    <p class="qf-static-font-size-color-8">Drag the marker, or tap the map, to place it exactly on your building.</p>
+    <div id="pinMapEl" class="qf-static-width-height-2"></div>
     <button class="btn bp bfull blg" id="confirmPinBtn">Confirm Location</button>
   </div>
 </div>
 
 <!-- PHOTO LIGHTBOX (worker profile photo, enlarged view) -->
 <div class="overlay" id="photoLightbox" onclick="if(event.target===this)closeModal('photoLightbox')">
-  <div class="modal" style="max-width:340px;padding:1rem;text-align:center">
-    <img id="photoLightboxImg" src="" alt="Professional profile photo" style="width:100%;border-radius:14px;display:block;object-fit:cover">
-    <button class="btn bo bfull" style="margin-top:.85rem" onclick="closeModal('photoLightbox')">Close</button>
+  <div class="modal qf-static-max-width-padding">
+    <img id="photoLightboxImg" src="" alt="Professional profile photo" class="qf-static-width-border-radius">
+    <button class="btn bo bfull qf-static-margin-top-2" onclick="closeModal('photoLightbox')">Close</button>
   </div>
 </div>
 
 <!-- BROADCAST MODAL -->
 <div class="overlay" id="acceptModal">
   <div class="modal">
-    <div class="mico" style="background:#fef3d0">📡</div>
+    <div class="mico qf-static-background-2">📡</div>
     <h2>Broadcasting…</h2>
     <p>Notifying nearby professionals. The closest one who accepts gets your job.</p>
     <div class="sdots"><span></span><span></span><span></span></div>
     <div class="bigtmr" id="acceptTimer">2:00</div>
     <div class="progwrap"><div class="progbar" id="acceptBar" style="width:100%"></div></div>
-    <p style="font-size:.76rem;color:var(--text3);margin-bottom:0">If no one accepts in 2 minutes, you can try again.</p>
+    <p class="qf-static-font-size-color-9">If no one accepts in 2 minutes, you can try again.</p>
   </div>
 </div>
 
@@ -498,7 +498,7 @@
     <p id="confDesc" style="font-size:.875rem;color:var(--text2);margin-bottom:1.35rem;line-height:1.6"></p>
     <div class="mdet" id="confDet"></div>
     <div id="confOtps"></div>
-    <div style="display:flex;gap:.65rem;justify-content:center;flex-wrap:wrap">
+    <div class="qf-static-display-gap-3">
       <button class="btn bo" onclick="closeModal('confirmModal');goPage('bookings')">View Bookings</button>
       <button class="btn bp" onclick="closeModal('confirmModal');goPage('home')">Back to Home</button>
     </div>
@@ -508,10 +508,10 @@
 <!-- NO ACCEPT MODAL -->
 <div class="overlay" id="noAcceptModal">
   <div class="modal">
-    <div class="mico" style="background:#fce8e8">⏱️</div>
+    <div class="mico qf-static-background-3">⏱️</div>
     <h2>No Professionals Accepted</h2>
     <p>No nearby professional accepted in time. Please try again.</p>
-    <div style="display:flex;gap:.65rem;justify-content:center">
+    <div class="qf-static-display-gap-4">
       <button class="btn bo" onclick="closeModal('noAcceptModal')">Close</button>
       <button class="btn bp" onclick="closeModal('noAcceptModal');initiateBooking()">🔄 Try Again</button>
     </div>
@@ -526,11 +526,11 @@
     <p>Your professional should arrive within 15 minutes. Share the Arrival OTP when they arrive.</p>
     <div class="bigtmr" id="arrivalTimer">15:00</div>
     <div class="progwrap"><div class="progbar" id="arrivalBar" style="width:100%;background:var(--teal)"></div></div>
-    <div class="otpbox" style="margin-bottom:1.1rem;padding:.95rem">
-      <div style="font-size:.72rem;color:var(--text2);margin-bottom:4px">🚗 Arrival OTP — Share with professional:</div>
-      <div class="otpcode" style="font-size:1.6rem;letter-spacing:7px" id="arrOtpShow"></div>
+    <div class="otpbox qf-static-margin-bottom-padding">
+      <div class="qf-static-font-size-color-10">🚗 Arrival OTP — Share with professional:</div>
+      <div class="otpcode qf-static-font-size-letter-spacing" id="arrOtpShow"></div>
     </div>
-    <div style="display:flex;gap:.65rem;justify-content:center;flex-wrap:wrap">
+    <div class="qf-static-display-gap-3">
       <button class="btn bt" onclick="triggerOtp('arrival')">✔ Professional Arrived — Verify OTP</button>
       <button class="btn bo" onclick="closeModal('arrivalModal')">Close</button>
     </div>
@@ -540,10 +540,10 @@
 <!-- NOT ARRIVED MODAL -->
 <div class="overlay" id="notArrivedModal">
   <div class="modal">
-    <div class="mico" style="background:#fce8e8">⚠️</div>
+    <div class="mico qf-static-background-3">⚠️</div>
     <h2>Professional Has Not Arrived</h2>
     <p>15-minute window passed. Extend by 5 minutes or cancel?</p>
-    <div style="display:flex;gap:.65rem;justify-content:center;flex-wrap:wrap">
+    <div class="qf-static-display-gap-3">
       <button class="btn bt" onclick="extendTimer()">⏱ Extend 5 Min</button>
       <button class="btn bd" onclick="autoCancel()">❌ Cancel Booking</button>
     </div>
@@ -553,13 +553,13 @@
 <!-- OTP MODAL -->
 <div class="overlay" id="otpModal">
   <div class="modal">
-    <div class="mico" style="background:var(--teal-light)">🔐</div>
+    <div class="mico qf-static-background-4">🔐</div>
     <h2 id="otpTitle">Verify OTP</h2>
     <p id="otpDesc">Enter the 6-digit OTP.</p>
-    <div class="fg" style="margin-bottom:.95rem">
-      <input type="text" class="finput" id="otpInput" placeholder="● ● ● ● ● ●" maxlength="6" style="text-align:center;font-size:1.5rem;letter-spacing:9px;font-family:'Sora',sans-serif;font-weight:700"/>
+    <div class="fg qf-static-margin-bottom-5">
+      <input type="text" class="finput qf-static-text-align-font-size" id="otpInput" placeholder="● ● ● ● ● ●" maxlength="6"/>
     </div>
-    <div style="display:flex;gap:.65rem;justify-content:center">
+    <div class="qf-static-display-gap-4">
       <button class="btn bo" onclick="closeModal('otpModal')">Cancel</button>
       <button class="btn bt" onclick="verifyOtp()">Verify ✔</button>
     </div>
@@ -569,18 +569,18 @@
 <!-- REVIEW MODAL -->
 <div class="overlay" id="reviewModal">
   <div class="modal">
-    <div class="mico" style="background:#fef3d0">⭐</div>
+    <div class="mico qf-static-background-2">⭐</div>
     <h2>Rate Your Experience</h2>
-    <p id="reviewDesc" style="font-size:.875rem;color:var(--text2);margin-bottom:.75rem;line-height:1.6"></p>
-    <p style="font-size:.74rem;color:var(--text3);margin-bottom:.6rem">A star rating is required to continue — everything else is optional.</p>
+    <p id="reviewDesc" class="qf-static-font-size-color-11"></p>
+    <p class="qf-static-font-size-color-12">A star rating is required to continue — everything else is optional.</p>
     <div class="starinput" id="starInput">
       <span onclick="setRating(1)">★</span><span onclick="setRating(2)">★</span><span onclick="setRating(3)">★</span><span onclick="setRating(4)">★</span><span onclick="setRating(5)">★</span>
     </div>
     <div class="revtags" id="revTags"></div>
     <div class="fg" id="reviewCommentGrp" style="margin-bottom:.95rem;display:none">
-      <textarea class="finput" id="reviewComment" rows="3" placeholder="Tell us more…" style="resize:vertical"></textarea>
+      <textarea class="finput qf-static-resize" id="reviewComment" rows="3" placeholder="Tell us more…"></textarea>
     </div>
-    <div style="display:flex;gap:.65rem;justify-content:center">
+    <div class="qf-static-display-gap-4">
       <button class="btn bp" onclick="submitReview()">Submit Rating ⭐</button>
     </div>
   </div>
@@ -588,7 +588,7 @@
 
 <!-- REVIEW THANK YOU MODAL (GOOD) -->
 <div class="overlay" id="reviewThanksGoodModal">
-  <div class="modal" style="max-width:380px;text-align:center">
+  <div class="modal qf-static-max-width-text-align">
     <div class="review-face-wrap">
       <svg class="review-face-svg review-face-happy" viewBox="0 0 52 52">
         <circle class="review-face-circle" cx="26" cy="26" r="24" fill="none"/>
@@ -598,10 +598,10 @@
       </svg>
     </div>
     <h2>Thank You!</h2>
-    <p style="font-size:.875rem;color:var(--text2);line-height:1.6;margin-bottom:1.35rem">
+    <p class="qf-static-font-size-color-13">
       Thanks for choosing QuickFix — we're glad you had a great experience! Your feedback helps us keep the quality high.
     </p>
-    <div style="display:flex;justify-content:center">
+    <div class="qf-static-display-justify-content">
       <button class="btn bp" onclick="closeReviewThanksModal('reviewThanksGoodModal')">Continue</button>
     </div>
   </div>
@@ -609,7 +609,7 @@
 
 <!-- REVIEW THANK YOU MODAL (BAD) -->
 <div class="overlay" id="reviewThanksBadModal">
-  <div class="modal" style="max-width:380px;text-align:center">
+  <div class="modal qf-static-max-width-text-align">
     <div class="review-face-wrap">
       <svg class="review-face-svg review-face-sad" viewBox="0 0 52 52">
         <circle class="review-face-circle" cx="26" cy="26" r="24" fill="none"/>
@@ -619,10 +619,10 @@
       </svg>
     </div>
     <h2>We're Sorry to Hear That</h2>
-    <p style="font-size:.875rem;color:var(--text2);line-height:1.6;margin-bottom:1.35rem">
+    <p class="qf-static-font-size-color-13">
       Thank you for your honest feedback. We'll look into this and work on making your next experience with QuickFix much better.
     </p>
-    <div style="display:flex;justify-content:center">
+    <div class="qf-static-display-justify-content">
       <button class="btn bp" onclick="closeReviewThanksModal('reviewThanksBadModal')">Continue</button>
     </div>
   </div>
@@ -630,7 +630,7 @@
 
 <!-- DISPUTE SUBMITTED CONFIRMATION MODAL -->
 <div class="overlay" id="disputeSubmittedModal">
-  <div class="modal" style="max-width:380px;text-align:center">
+  <div class="modal qf-static-max-width-text-align">
     <div class="action-success-wrap">
       <svg class="action-success-svg" viewBox="0 0 52 52">
         <circle class="action-success-circle" cx="26" cy="26" r="24" fill="none"/>
@@ -638,10 +638,10 @@
       </svg>
     </div>
     <h2>Report Submitted</h2>
-    <p style="font-size:.875rem;color:var(--text2);line-height:1.6;margin-bottom:1.35rem">
+    <p class="qf-static-font-size-color-13">
       Thanks for letting us know. Our team will review this and follow up if needed.
     </p>
-    <div style="display:flex;justify-content:center">
+    <div class="qf-static-display-justify-content">
       <button class="btn bp" onclick="closeModal('disputeSubmittedModal')">Done</button>
     </div>
   </div>
@@ -650,9 +650,9 @@
 <!-- DISPUTE MODAL -->
 <div class="overlay" id="disputeModal">
   <div class="modal">
-    <div class="mico" style="background:#fce8e8">⚠️</div>
+    <div class="mico qf-static-background-3">⚠️</div>
     <h2>Report an Issue</h2>
-    <p style="font-size:.875rem;color:var(--text2);margin-bottom:1rem">Tell us what went wrong with this booking. Our team will review and get back to you.</p>
+    <p class="qf-static-font-size-color-14">Tell us what went wrong with this booking. Our team will review and get back to you.</p>
     <div class="fg">
       <label class="flabel">Reason</label>
       <select class="fselect" id="disputeReason">
@@ -666,9 +666,9 @@
     </div>
     <div class="fg">
       <label class="flabel">Details</label>
-      <textarea class="finput" id="disputeDescription" rows="4" placeholder="Please describe what happened…" style="resize:vertical"></textarea>
+      <textarea class="finput qf-static-resize" id="disputeDescription" rows="4" placeholder="Please describe what happened…"></textarea>
     </div>
-    <div style="display:flex;gap:.65rem;justify-content:center">
+    <div class="qf-static-display-gap-4">
       <button class="btn bo" onclick="closeModal('disputeModal')">Cancel</button>
       <button class="btn bd" onclick="submitDispute()">Submit Report</button>
     </div>
@@ -677,11 +677,11 @@
 
 <!-- CLEAR HISTORY MODAL -->
 <div class="overlay" id="clrModal">
-  <div class="modal" style="max-width:360px">
-    <div class="mico" style="background:#fce8e8">🗑</div>
+  <div class="modal qf-static-max-width-4">
+    <div class="mico qf-static-background-3">🗑</div>
     <h2>Clear History?</h2>
     <p>This will permanently delete all booking records. Cannot be undone.</p>
-    <div style="display:flex;gap:.65rem;justify-content:center">
+    <div class="qf-static-display-gap-4">
       <button class="btn bo" onclick="closeModal('clrModal')">Cancel</button>
       <button class="btn bd" onclick="clrConfirmed()">Yes, Clear All</button>
     </div>
@@ -690,33 +690,33 @@
 
 <!-- QUICK WALLET MODAL -->
 <div class="overlay" id="walletModal">
-  <div class="modal" style="max-width:400px">
-    <div class="mico" style="background:#fef3d0">💰</div>
+  <div class="modal qf-static-max-width-5">
+    <div class="mico qf-static-background-2">💰</div>
     <h2>Quick Wallet</h2>
-    <div class="mdet" style="text-align:center;padding-bottom:.5rem">
-      <div style="padding:.75rem 0">
-        <div style="font-size:.85rem;font-weight:600;letter-spacing:.2px;color:var(--text2);font-family:'Sora',sans-serif;margin-bottom:.5rem">Current Balance</div>
-        <div style="font-size:1.8rem;font-weight:800;color:var(--brand);font-family:'Sora',sans-serif" id="wBalance">0</div>
+    <div class="mdet qf-static-text-align-padding-bottom">
+      <div class="qf-static-padding">
+        <div class="qf-static-font-size-font-weight-4">Current Balance</div>
+        <div class="qf-static-font-size-font-weight-5" id="wBalance">0</div>
       </div>
-      <div style="border-top:1.5px dashed var(--text2)"></div>
-      <div style="padding:.75rem 0">
-        <div style="font-size:.85rem;font-weight:600;letter-spacing:.2px;color:var(--text2);font-family:'Sora',sans-serif;margin-bottom:.5rem">Lifetime Earnings</div>
-        <div style="font-size:1.8rem;font-weight:800;color:var(--brand);font-family:'Sora',sans-serif" id="wEarned">0</div>
+      <div class="qf-static-border-top"></div>
+      <div class="qf-static-padding">
+        <div class="qf-static-font-size-font-weight-4">Lifetime Earnings</div>
+        <div class="qf-static-font-size-font-weight-5" id="wEarned">0</div>
       </div>
-      <div style="border-top:1.5px dashed var(--text2)"></div>
-      <div style="padding:.75rem 0">
-        <div style="font-size:.85rem;font-weight:600;letter-spacing:.2px;color:var(--text2);font-family:'Sora',sans-serif;margin-bottom:.5rem">Redeemed</div>
-        <div style="font-size:1.8rem;font-weight:800;color:var(--brand);font-family:'Sora',sans-serif" id="wRedeemed">0</div>
+      <div class="qf-static-border-top"></div>
+      <div class="qf-static-padding">
+        <div class="qf-static-font-size-font-weight-4">Redeemed</div>
+        <div class="qf-static-font-size-font-weight-5" id="wRedeemed">0</div>
       </div>
-      <div style="border-top:1.5px dashed var(--text2)"></div>
-      <div style="padding:.75rem 0">
-        <div style="font-size:.85rem;font-weight:600;letter-spacing:.2px;color:var(--text2);font-family:'Sora',sans-serif;margin-bottom:.5rem">Completed Bookings</div>
-        <div style="font-size:1.8rem;font-weight:800;color:var(--brand);font-family:'Sora',sans-serif" id="wBookings">0</div>
+      <div class="qf-static-border-top"></div>
+      <div class="qf-static-padding">
+        <div class="qf-static-font-size-font-weight-4">Completed Bookings</div>
+        <div class="qf-static-font-size-font-weight-5" id="wBookings">0</div>
       </div>
     </div>
-    <p style="font-size:.8rem;color:var(--text2);font-weight:600;margin-bottom:.3rem;text-align:left">No offers for now. Keep collecting coins to avail future offers.</p>
-    <p style="font-size:.74rem;color:var(--text3);font-style:italic;margin-bottom:1.1rem">QuickCoins are virtual reward points earned by completing bookings. They are not real money and cannot be withdrawn.</p>
-    <div style="display:flex;justify-content:center">
+    <p class="qf-static-font-size-color-15">No offers for now. Keep collecting coins to avail future offers.</p>
+    <p class="qf-static-font-size-color-16">QuickCoins are virtual reward points earned by completing bookings. They are not real money and cannot be withdrawn.</p>
+    <div class="qf-static-display-justify-content">
       <button class="btn bo" onclick="closeModal('walletModal')">Close</button>
     </div>
   </div>
@@ -724,21 +724,21 @@
 
 <!-- REWARD MODAL (Phase 1.5 - QuickCoins, separate from Quick Wallet modal) -->
 <div class="overlay" id="rewardModal">
-  <div class="modal" style="max-width:400px">
-    <div class="mico reward-badge-glow" style="background:radial-gradient(circle at 30% 30%,#ffe6b8,#f0b429 70%)">🏆</div>
+  <div class="modal qf-static-max-width-5">
+    <div class="mico reward-badge-glow qf-static-background-5">🏆</div>
     <h2>Service Completed Successfully</h2>
     <p>Thank you for choosing QuickFix.</p>
-    <div class="mdet" style="text-align:center;padding-bottom:.5rem">
-      <div style="padding:.75rem 0">
-        <div style="font-size:1.55rem;font-weight:800;background:linear-gradient(135deg,var(--brand-dark),var(--brand-mid));-webkit-background-clip:text;background-clip:text;color:transparent;font-family:'Sora',sans-serif" id="rewardCoins">+0 QuickCoins Credited</div>
+    <div class="mdet qf-static-text-align-padding-bottom">
+      <div class="qf-static-padding">
+        <div class="qf-static-font-size-font-weight-6" id="rewardCoins">+0 QuickCoins Credited</div>
       </div>
-      <div style="border-top:1.5px dashed var(--text2)"></div>
-      <div style="padding:.75rem 0">
-        <div style="font-size:.85rem;font-weight:600;letter-spacing:.2px;color:var(--text2);font-family:'Sora',sans-serif;margin-bottom:.5rem">Current Wallet Balance</div>
-        <div style="font-size:1.8rem;font-weight:800;color:var(--brand);font-family:'Sora',sans-serif" id="rewardBalance">0 QC</div>
+      <div class="qf-static-border-top"></div>
+      <div class="qf-static-padding">
+        <div class="qf-static-font-size-font-weight-4">Current Wallet Balance</div>
+        <div class="qf-static-font-size-font-weight-5" id="rewardBalance">0 QC</div>
       </div>
     </div>
-    <div style="display:flex;justify-content:center">
+    <div class="qf-static-display-justify-content">
       <button class="btn bp reward-cta" onclick="closeRewardModal()">Continue</button>
     </div>
   </div>
@@ -810,47 +810,24 @@
 
 <!-- CUSTOMER QUOTATION NEGOTIATION MODAL -->
 <div class="overlay" id="customerNegotiationModal">
-  <div class="modal"
+  <div class="modal qf-static-width-max-width"
        role="dialog"
        aria-modal="true"
-       aria-labelledby="negotiationWorkerName"
-       style="
-         width:94%;
-         max-width:520px;
-         max-height:90vh;
-         overflow-y:auto;
-         padding:1.25rem;
-       ">
+       aria-labelledby="negotiationWorkerName">
 
     <!-- CHAT HEADER -->
-    <div style="
-      display:flex;
-      align-items:center;
-      gap:.75rem;
-      padding-bottom:1rem;
-      border-bottom:1px solid var(--border);
-    ">
+    <div class="qf-static-display-align-items-4">
 
-      <div style="
-        width:46px;
-        height:46px;
-        border-radius:50%;
-        background:rgba(181,107,32,.12);
-        display:flex;
-        align-items:center;
-        justify-content:center;
-        font-size:1.4rem;
-        flex-shrink:0;
-      ">🔧</div>
+      <div class="qf-static-width-height-3">🔧</div>
 
-      <div style="flex:1;min-width:0">
+      <div class="qf-static-flex-min-width">
         <h2 id="negotiationWorkerName"
-            style="margin:0;font-size:1.05rem">
+            class="qf-static-margin-font-size">
           Professional
         </h2>
 
         <div id="negotiationWorkerSkill"
-             style="font-size:.78rem;color:var(--text2)">
+             class="qf-static-font-size-color-17">
           Price negotiation
         </div>
       </div>
@@ -859,49 +836,32 @@
         type="button"
         aria-label="Close negotiation"
         onclick="closeModal('customerNegotiationModal')"
-        style="
-          background:transparent;
-          border:0;
-          color:var(--text2);
-          font-size:1.3rem;
-          cursor:pointer;
-          padding:.5rem;
-        ">✕</button>
+        class="qf-static-background-border">✕</button>
 
     </div>
 
     <!-- CURRENT QUOTATION SUMMARY -->
-    <div style="
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      gap:1rem;
-      background:rgba(181,107,32,.08);
-      border:1px solid rgba(181,107,32,.2);
-      border-radius:12px;
-      padding:1rem;
-      margin-top:1rem;
-    ">
+    <div class="qf-static-display-justify-content-2">
 
       <div>
-        <div style="font-size:.75rem;color:var(--text2)">
+        <div class="qf-static-font-size-color-18">
           Current base price
         </div>
 
         <strong id="negotiationCurrentAmount"
-                style="font-size:1.5rem;color:#b56b20">
+                class="qf-static-font-size-color-19">
           ₹—
         </strong>
       </div>
 
-      <div style="text-align:right">
+      <div class="qf-static-text-align">
         <div id="negotiationRound"
-             style="font-size:.78rem;font-weight:700">
+             class="qf-static-font-size-font-weight-7">
           Round 0 / 3
         </div>
 
         <div id="negotiationStatus"
-             style="font-size:.75rem;color:var(--text2)">
+             class="qf-static-font-size-color-18">
           Loading...
         </div>
       </div>
@@ -912,23 +872,9 @@
     <div id="customerNegotiationHistory"
          role="log"
          aria-live="polite"
-         style="
-           display:flex;
-           flex-direction:column;
-           gap:.85rem;
-           min-height:220px;
-           max-height:320px;
-           overflow-y:auto;
-           padding:1rem .25rem;
-           margin-top:.5rem;
-         ">
+         class="qf-static-display-flex-direction-2">
 
-      <div style="
-        text-align:center;
-        font-size:.8rem;
-        color:var(--text2);
-        padding:2rem 0;
-      ">
+      <div class="qf-static-text-align-font-size-2">
         Loading negotiation history...
       </div>
 
@@ -936,20 +882,11 @@
 
     <!-- NEGOTIATION ACTIONS -->
     <div id="customerNegotiationActions"
-         style="
-           border-top:1px solid var(--border);
-           padding-top:1rem;
-         ">
+         class="qf-static-border-top-padding-top">
     </div>
 
     <!-- INFORMATION -->
-    <div style="
-      font-size:.72rem;
-      color:var(--text2);
-      line-height:1.6;
-      text-align:center;
-      margin-top:1rem;
-    ">
+    <div class="qf-static-font-size-color-20">
       🔒 Private negotiation between you and this professional.
       All offers represent base service prices before applicable
       emergency charges, platform fees and benefits.

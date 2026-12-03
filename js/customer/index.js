@@ -737,7 +737,7 @@ function renderCategoryPage(catId){
   document.getElementById('catDesc').textContent=`Select the service you need — a certified professional will be assigned near you.`;
   const sections=getCategorySections(catId);
   if(!sections.length || sections.every(sec=>!sec.items.length)){
-    document.getElementById('catSections').innerHTML=`<div class="empty" style="padding:2rem 1rem;text-align:center"><div class="emptyico">🔍</div><h3>No services available</h3><p>Try another category or come back later.</p></div>`;
+    document.getElementById('catSections').innerHTML=`<div class="empty qf-static-padding-text-align"><div class="emptyico">🔍</div><h3>No services available</h3><p>Try another category or come back later.</p></div>`;
     return;
   }
   document.getElementById('catSections').innerHTML=sections.map(sec=>`
@@ -1280,7 +1280,7 @@ async function renderMyPasses(){
   if(!grid || !empty) return;
 
   empty.style.display = 'none';
-  grid.innerHTML = '<p style="color:var(--text2);font-size:.85rem;grid-column:1/-1">Loading your passes…</p>';
+  grid.innerHTML = '<p class="qf-static-color-font-size-2">Loading your passes…</p>';
 
   const {data:{session}} = await sb.auth.getSession();
   if(!session?.user){ grid.innerHTML=''; empty.style.display='flex'; return; }
@@ -1361,7 +1361,7 @@ async function renderOffers(){
   _offerCountdownTimers = {};
 
   empty.style.display = 'none';
-  grid.innerHTML = '<p style="color:var(--text2);font-size:.85rem;grid-column:1/-1">Loading offers…</p>';
+  grid.innerHTML = '<p class="qf-static-color-font-size-2">Loading offers…</p>';
 
   const [allCampaigns, ownedIds] = await Promise.all([
     fetchActiveCampaigns(),
@@ -1567,7 +1567,7 @@ function renderHomeCats(){
     vis.map(c=>`<div class="catc" onclick="openCategory('${c.id}')"><div class="catic">${c.em}</div><div class="catlbl">${c.lb}</div></div>`).join('')+
     hhCard+
     mwCard+
-    (e?`<div style="grid-column:1/-1;text-align:center;font-size:.76rem;color:var(--emerg);font-weight:600;padding:.4rem .875rem;background:var(--emerg-light);border-radius:var(--radius-sm);border:1px solid var(--emerg-border)">🚨 Emergency hours — Only Electrician &amp; Plumber available (8:30 PM – 8:30 AM IST)</div>`:'');
+    (e?`<div class="qf-static-grid-column-text-align">🚨 Emergency hours — Only Electrician &amp; Plumber available (8:30 PM – 8:30 AM IST)</div>`:'');
 }
 /* ── HOUSEHELP PICKER ──────────────────────────────────────── */
 function renderHousehelp(){
@@ -1606,16 +1606,16 @@ async function renderStep(step){
     document.getElementById('ss1').innerHTML=`<div class="ibox">
       <h3>${cat.em} What needs attention?</h3><p>Select the item or area that needs service</p>
       <div class="igrid">${cat.items.map(it=>`<div class="ibtn${sst.item===it.l?' sel':''}" onclick="pickItem('${it.l}')"><span class="ii">${it.i}</span>${it.l}</div>`).join('')}</div>
-      ${sst.item?`<button class="btn bp bfull" style="margin-top:.5rem" onclick="renderStep(2)">Next: Describe Issue →</button>`:''}</div>`;
+      ${sst.item?`<button class="btn bp bfull qf-static-margin-top-3" onclick="renderStep(2)">Next: Describe Issue →</button>`:''}</div>`;
   }
 
   if(step===2){
     document.getElementById('ss2').innerHTML=`<div class="ibox">
       <h3>📝 Describe the issue</h3><p>Tell us what's wrong with your <strong>${sst.item}</strong> in simple words</p>
-      <div class="fg"><textarea class="finput" id="issueText" rows="4" placeholder="e.g. My fan makes a noise and spins slowly…" style="resize:vertical">${sst.issue}</textarea></div>
-      <div style="display:flex;gap:.65rem">
+      <div class="fg"><textarea class="finput qf-static-resize" id="issueText" rows="4" placeholder="e.g. My fan makes a noise and spins slowly…">${sst.issue}</textarea></div>
+      <div class="qf-static-display-gap-5">
         <button class="btn bo" onclick="renderStep(1)">← Back</button>
-        <button class="btn bp" style="flex:1;justify-content:center" onclick="runSearch()">🔍 Find Professionals →</button>
+        <button class="btn bp qf-static-flex-justify-content" onclick="runSearch()">🔍 Find Professionals →</button>
       </div></div>`;
   }
 
@@ -1631,16 +1631,16 @@ async function renderStep(step){
     document.getElementById('ss3').innerHTML=
       (e?`<div class="ebanner"><div class="ebi">🚨</div><div><h3>Emergency Hours (8:30 PM – 8:30 AM IST)</h3><p>Only 24/7 emergency professionals shown. Nearest professional auto-assigned.</p></div></div>`:'')+
       (noW?`<div class="hnotice emerg"><span class="hi">⚠️</span><div><strong>No professionals available right now</strong><br/>Please try again shortly or choose a different category.</div></div>`:'')+
-      `<div class="ibox" style="margin-bottom:1rem">
-        <div style="font-size:.79rem;color:var(--text2);margin-bottom:.4rem">Your request:</div>
+      `<div class="ibox qf-static-margin-bottom-4">
+        <div class="qf-static-font-size-color-21">Your request:</div>
         <strong>${cat.em} ${sst.item}</strong>
-        ${sst.issue?`<div style="font-size:.79rem;color:var(--text2);margin-top:.3rem">"${sst.issue}"</div>`:''}
-        <button class="btn bo" style="margin-top:.65rem;font-size:.76rem;padding:6px 12px" onclick="renderStep(2)">✏️ Edit</button>
+        ${sst.issue?`<div class="qf-static-font-size-color-22">"${sst.issue}"</div>`:''}
+        <button class="btn bo qf-static-margin-top-font-size" onclick="renderStep(2)">✏️ Edit</button>
       </div>
-      <div style="background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:1.5rem;box-shadow:var(--sh0);text-align:center">
-        <div style="font-size:2rem;margin-bottom:.5rem">📋</div>
-        <h3 style="font-size:1rem;font-weight:700;margin-bottom:.4rem">Ready to Book</h3>
-        <p style="font-size:.82rem;color:var(--text2);margin-bottom:1.25rem">
+      <div class="qf-static-background-border-radius-2">
+        <div class="qf-static-font-size-margin-bottom-2">📋</div>
+        <h3 class="qf-static-font-size-font-weight-8">Ready to Book</h3>
+        <p class="qf-static-font-size-color-23">
           ${noW?'No professionals available in your area right now.'
             :`${pool.length} professional${pool.length!==1?'s':''} available · Nearest is <strong>${nearest.dist} km</strong> away`}
         </p>
@@ -1738,9 +1738,9 @@ async function renderServices(){
   if(filters.sort==='rating') ws.sort((a,b)=>b.rating-a.rating);
   if(filters.sort==='price-asc') ws.sort((a,b)=>a.price-b.price);
   if(filters.sort==='price-desc') ws.sort((a,b)=>b.price-a.price);
-  const note=e?`<div style="grid-column:1/-1;font-size:.78rem;color:var(--emerg);font-weight:600;background:var(--emerg-light);border:1px solid var(--emerg-border);border-radius:var(--radius-sm);padding:.5rem .875rem;margin-bottom:.875rem">🚨 Emergency Hours — Only Electrician &amp; Plumber (24/7) professionals shown (8:30 PM – 8:30 AM IST)</div>`:'';
+  const note=e?`<div class="qf-static-grid-column-font-size">🚨 Emergency Hours — Only Electrician &amp; Plumber (24/7) professionals shown (8:30 PM – 8:30 AM IST)</div>`:'';
   document.getElementById('svcCount').textContent=`Showing ${ws.length} professional${ws.length!==1?'s':''}`;
-  document.getElementById('svcGrid').innerHTML=note+(ws.length===0?`<div class="empty" style="grid-column:1/-1"><div class="emptyico">🔍</div><h3>No results</h3><p>Try different filters.</p></div>`:ws.map(wCard).join(''));
+  document.getElementById('svcGrid').innerHTML=note+(ws.length===0?`<div class="empty qf-static-grid-column"><div class="emptyico">🔍</div><h3>No results</h3><p>Try different filters.</p></div>`:ws.map(wCard).join(''));
 }
 
 /* ── PROFILE ──────────────────────────────────────────────── */
@@ -1754,9 +1754,9 @@ async function openProfile(id){
       <div class="pinf">
         <div class="pnm">Identity revealed after booking</div>
         <div class="prl">${w.emoji} ${w.role}${w.ea?' &nbsp;<span class="bdg bge">🚨 24/7</span>':''}</div>
-        <div style="display:flex;align-items:center;gap:5px;margin-bottom:.5rem">${stars(w.rating)}<span style="font-size:.8rem;color:var(--text2)">${w.rating} · ${w.reviews} reviews</span></div>
+        <div class="qf-static-display-align-items-5">${stars(w.rating)}<span class="qf-static-font-size-color-5">${w.rating} · ${w.reviews} reviews</span></div>
         <span class="bdg bgn">✔ Verified</span>&nbsp;<span class="bdg bgg">📞 Name &amp; contact after booking</span>
-        <div style="margin-top:.4rem;font-size:.76rem;color:var(--text2)">📍 ${w.dist} km away</div>
+        <div class="qf-static-margin-top-font-size-2">📍 ${w.dist} km away</div>
         <div class="pstats">
           <div class="pstat"><strong>${escHtml(w.exp)}</strong><span>Experience</span></div>
           <div class="pstat"><strong>${w.reviews}</strong><span>Reviews</span></div>
@@ -1764,9 +1764,9 @@ async function openProfile(id){
           <div class="pstat"><strong>${w.rating}★</strong><span>Rating</span></div>
         </div>
       </div>
-      <div style="align-self:center"><button class="btn bp blg" onclick="openBooking(${w.id})">📅 Book Service</button></div>
+      <div class="qf-static-align-self"><button class="btn bp blg" onclick="openBooking(${w.id})">📅 Book Service</button></div>
     </div>
-    <div class="csec"><div class="cst">📖 About</div><p style="font-size:.875rem;color:var(--text2);line-height:1.65">${escHtml(w.desc)} With ${escHtml(w.exp)} of experience, has served 200+ satisfied customers.</p></div>
+    <div class="csec"><div class="cst">📖 About</div><p class="qf-static-font-size-color-24">${escHtml(w.desc)} With ${escHtml(w.exp)} of experience, has served 200+ satisfied customers.</p></div>
     <div class="csec"><div class="cst">🛠 Services &amp; Pricing</div><ul class="svlist">${w.svcs.map(s=>`<li class="svitem"><span class="svnm">${s.n}</span><span class="svpr">₹${s.p}</span></li>`).join('')}</ul></div>
     <div class="csec"><div class="cst">💬 Reviews (${w.revs.length})</div><div class="revlist">${w.revs.map(r=>`<div class="revcard"><div class="revhdr"><span class="revauth">${r.a}</span><span>${stars(r.s)}</span></div><p class="revtxt">${r.t}</p></div>`).join('')}</div></div>`;
   goPage('profile');
@@ -1842,22 +1842,22 @@ async function changeAccountPassword(){
   msg.textContent='';
 
   if(!pw||pw.length<CONSTANTS.MIN_PASSWORD_LENGTH){
-    msg.innerHTML=`<p style="color:var(--danger);font-size:.82rem;margin-bottom:.75rem">Password must be at least 6 characters.</p>`;
+    msg.innerHTML=`<p class="qf-static-color-font-size-3">Password must be at least 6 characters.</p>`;
     return;
   }
   if(pw!==cpw){
-    msg.innerHTML=`<p style="color:var(--danger);font-size:.82rem;margin-bottom:.75rem">Passwords do not match.</p>`;
+    msg.innerHTML=`<p class="qf-static-color-font-size-3">Passwords do not match.</p>`;
     return;
   }
 
   const {error}=await sb.auth.updateUser({password:pw});
   if(error){
-    msg.innerHTML=`<p style="color:var(--danger);font-size:.82rem;margin-bottom:.75rem">${error.message}</p>`;
+    msg.innerHTML=`<p class="qf-static-color-font-size-3">${error.message}</p>`;
     return;
   }
-  msg.innerHTML=`<p style="color:var(--teal);font-size:.82rem;margin-bottom:.75rem">✅ Password updated successfully.</p>`;
+  msg.innerHTML=`<p class="qf-static-color-font-size-4">✅ Password updated successfully.</p>`;
   document.getElementById('acctNewPw').value='';
-  document.getElementById('acctConfirmPw').value='';
+  document.getElementById('acctConfirmPw').value=''
 }
 
 /* Phase 6.6: broadcast-model booking entry point. Unlike openBooking(id)
@@ -1879,11 +1879,11 @@ async function openBookingForRole(catId){
   document.getElementById('bkBread').textContent=label;
   document.getElementById('bkCategory').value=label;
   document.getElementById('bkWorkerInfo').innerHTML=`
-    <div style="display:flex;align-items:center;gap:11px;background:var(--surface2);border-radius:var(--radius-sm);padding:.95rem;border:1px solid var(--border)">
-      <div style="width:44px;height:44px;border-radius:50%;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0">${emoji}</div>
+    <div class="qf-static-display-align-items-6">
+      <div class="qf-static-width-height-4">${emoji}</div>
       <div>
-        <div style="font-weight:700;font-size:.9rem">${label} Service</div>
-        <div style="font-size:.76rem;color:var(--text2)">Your request will be sent to nearby eligible professionals. Compare their quotations and choose the professional that suits you best.</div>
+        <div class="qf-static-font-weight-font-size">${label} Service</div>
+        <div class="qf-static-font-size-color-25">Your request will be sent to nearby eligible professionals. Compare their quotations and choose the professional that suits you best.</div>
       </div>
     </div>`;
 
@@ -1920,18 +1920,18 @@ async function openLegacyBooking(id){
   const e=isEmerg();
   document.getElementById('bkBread').textContent=w.role;
   document.getElementById('bkWorkerInfo').innerHTML=`
-    <div style="display:flex;align-items:center;gap:11px;background:var(--surface2);border-radius:var(--radius-sm);padding:.95rem;border:1px solid var(--border)">
-      <div style="width:44px;height:44px;border-radius:50%;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0">${w.emoji}</div>
+    <div class="qf-static-display-align-items-6">
+      <div class="qf-static-width-height-4">${w.emoji}</div>
       <div>
-        <div style="font-weight:700;font-size:.9rem">${w.role} Service</div>
-        <div style="font-size:.76rem;color:var(--text2)">Nearest professional · ${w.dist} km radius</div>
-        ${w.ea?'<span class="bdg bge" style="margin-top:3px;display:inline-flex">🚨 Emergency Available</span>':''}
+        <div class="qf-static-font-weight-font-size">${w.role} Service</div>
+        <div class="qf-static-font-size-color-25">Nearest professional · ${w.dist} km radius</div>
+        ${w.ea?'<span class="bdg bge qf-static-margin-top-display">🚨 Emergency Available</span>':''}
       </div>
-      <div style="margin-left:auto;text-align:right">
-  <div style="display:flex;justify-content:flex-end;gap:2px;line-height:1">
+      <div class="qf-static-margin-left-text-align">
+  <div class="qf-static-display-justify-content-3">
     ${stars(w.rating)}
   </div>
-  <span style="font-size:.68rem;color:var(--text3)">
+  <span class="qf-static-font-size-color-26">
     🔒 Identity hidden
   </span>
 </div>
@@ -2011,16 +2011,16 @@ async function onAreaChange(){
   const areas=await loadAreas();
   const area=areas.find(a=>String(a.id)===String(areaId));
   if(!area || area.lat==null || area.lng==null){
-    note.innerHTML='<span style="color:var(--danger)">⚠️ This area has no coordinates configured — booking cannot be matched.</span>';
+    note.innerHTML='<span class="qf-static-color">⚠️ This area has no coordinates configured — booking cannot be matched.</span>';
     return;
   }
   if(!curW || !curW.role){ note.textContent=''; return; }
   const e=isEmerg();
   const eligible=await getEligibleWorkersForArea(curW.role, area, {emergencyOnly:e});
   if(!eligible.length){
-    note.innerHTML=`<span style="color:var(--danger)">⚠️ No ${curW.role} professionals available within ${MAX_ASSIGN_KM} km of ${area.name} right now.</span>`;
+    note.innerHTML=`<span class="qf-static-color">⚠️ No ${curW.role} professionals available within ${MAX_ASSIGN_KM} km of ${area.name} right now.</span>`;
   } else {
-    note.innerHTML=`<span style="color:var(--teal)">✔ ${eligible.length} professional${eligible.length>1?'s':''} available near ${area.name} (nearest ${eligible[0].kmDist.toFixed(1)} km)</span>`;
+    note.innerHTML=`<span class="qf-static-color-2">✔ ${eligible.length} professional${eligible.length>1?'s':''} available near ${area.name} (nearest ${eligible[0].kmDist.toFixed(1)} km)</span>`;
   }
 }
 
@@ -2952,7 +2952,7 @@ async function onAccepted(){
     const _totalDiscount = Number(bk.discount_amount||0) + Number(bk.milestone_discount||0);
     document.getElementById('confDet').innerHTML = `
       ${Number(bk.milestone_discount||0) > 0 ? `
-        <div style="background:#fff8e6;border:1px solid #f5d98a;border-radius:var(--radius-sm);padding:.6rem .8rem;margin-bottom:.75rem;font-size:.8rem;color:#8a6600;text-align:center">
+        <div class="qf-static-background-border-2">
           🎉 Surprise! You got a loyalty discount of ₹${bk.milestone_discount} on this booking.
         </div>` : ''}
       <div class="mrow">
@@ -2965,10 +2965,9 @@ async function onAccepted(){
         <span class="mv">${fmtDate(bk.date)} · ${sf}</span>
       </div>
 
-      <div class="mrow" style="align-items:flex-start">
+      <div class="mrow qf-static-align-items">
         <span class="ml">Address</span>
-        <span class="mv"
-          style="max-width:260px;text-align:right;white-space:normal;word-break:break-word;line-height:1.4">
+        <span class="mv qf-static-max-width-text-align-2">
           ${escHtml(bk.address)}
         </span>
       </div>
@@ -2978,14 +2977,14 @@ async function onAccepted(){
         ? `
           <div class="mrow">
             <span class="ml">Professional</span>
-            <span class="mv" style="color:var(--text3);font-style:italic">
+            <span class="mv qf-static-color-font-style">
               🔒 Revealed at ${rf}
             </span>
           </div>
 
           <div class="mrow">
             <span class="ml">Phone</span>
-            <span class="mv" style="color:var(--text3);font-style:italic">
+            <span class="mv qf-static-color-font-style">
               🔒 Revealed at ${rf}
             </span>
           </div>
@@ -3034,14 +3033,9 @@ async function onAccepted(){
       advance
       ? `
         <div
-          style="background:var(--surface2);
-          border:1px solid var(--border);
-          border-radius:var(--radius-sm);
-          padding:.95rem;
-          text-align:center;
-          margin-bottom:1.1rem">
+          class="qf-static-background-border-3">
 
-          <div style="font-size:.82rem;color:var(--text2)">
+          <div class="qf-static-font-size-color-27">
             🔒 OTPs appear in My Bookings at <strong>${rf}</strong>
           </div>
         </div>
@@ -3052,7 +3046,7 @@ async function onAccepted(){
             <div class="cotplbl">
               🚗 Arrival OTP
               <br>
-              <span style="font-size:.58rem;opacity:.75">
+              <span class="qf-static-font-size-opacity">
                 Give to professional on arrival
               </span>
             </div>
@@ -3231,10 +3225,10 @@ function _showTrackingLockPlaceholder(b){
   if(!slot) return;
   if(!slot.querySelector('.trk-lock')){
     slot.innerHTML = `
-      <div class="trk-lock" style="height:100%;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.3rem;padding:.75rem">
-        <div style="font-size:1.5rem">🔒</div>
-        <div style="font-size:.8rem;font-weight:600;color:var(--text2)">Tracking unlocks<br>10 minutes before your booking.</div>
-        <div style="font-size:.74rem;color:var(--text3)">Unlocks at <strong>${revealAt(b.time)}</strong></div>
+      <div class="trk-lock qf-static-height-width">
+        <div class="qf-static-font-size">🔒</div>
+        <div class="qf-static-font-size-font-weight-9">Tracking unlocks<br>10 minutes before your booking.</div>
+        <div class="qf-static-font-size-color-28">Unlocks at <strong>${revealAt(b.time)}</strong></div>
       </div>`;
   }
   if(msgEl) msgEl.textContent = 'Locked until '+revealAt(b.time);
@@ -3463,7 +3457,7 @@ async function _buildTrackingMap(b){
   const recenterBtn = document.createElement('button');
   recenterBtn.textContent = '⦿ Re-center';
   recenterBtn.type = 'button';
-  recenterBtn.style.cssText = 'position:absolute;bottom:10px;left:50%;transform:translateX(-50%);z-index:1000;display:none;background:#111;color:#fff;border:none;border-radius:20px;padding:.4rem .9rem;font-size:.78rem;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer';
+  recenterBtn.className = 'trk-recenter-btn';
   mapEl.style.position = 'relative';
   mapEl.appendChild(recenterBtn);
   _trkState[b.id].recenterBtn = recenterBtn;
@@ -3927,24 +3921,24 @@ function renderCustomerRequests(){
     );
 
     return `
-      <div class="csec" style="margin-bottom:1rem">
+      <div class="csec qf-static-margin-bottom-4">
 
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem">
+        <div class="qf-static-display-justify-content-4">
           <strong>${escHtml(r.category)}</strong>
 
-          <span style="color:var(--brand);font-size:.8rem">
+          <span class="qf-static-color-font-size-5">
             ${r.is_emergency?'🚨 Emergency':'🟢 Open Request'}
           </span>
         </div>
 
-        <p style="white-space:pre-wrap;overflow-wrap:anywhere;margin:.75rem 0">${escHtml(r.description_original||'')}</p>
+        <p class="qf-static-white-space-overflow-wrap">${escHtml(r.description_original||'')}</p>
 
-        <p style="font-size:.8rem;color:var(--text2)">
+        <p class="qf-static-font-size-color-5">
           📅 ${escHtml(r.scheduled_date||'—')}
           · 🕒 ${escHtml(r.scheduled_time||'—')}
         </p>
 
-        <div style="border-top:1px solid var(--border);margin-top:1rem;padding-top:1rem">
+        <div class="qf-static-border-top-margin-top">
 
           <strong>
             Received Quotations (${quotes.length})
@@ -3953,7 +3947,7 @@ function renderCustomerRequests(){
           ${quotes.length
             ? quotes.map(q=>renderCustomerQuote(r,q)).join('')
             : `
-              <div style="padding:1rem;text-align:center;color:var(--text2)">
+              <div class="qf-static-padding-text-align-2">
                 ⏳ Waiting for professionals to submit quotations…
               </div>
             `
@@ -4162,19 +4156,19 @@ function renderCustomerQuote(request,quote){
   const total=base+fee;
 
   return `
-    <div style="border:1px solid var(--border);border-radius:12px;padding:1rem;margin-top:.75rem">
+    <div class="qf-static-border-border-radius">
 
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem">
+      <div class="qf-static-display-justify-content-4">
         <strong>
           ${escHtml(worker.name||'Professional')}
         </strong>
 
-        <strong style="color:var(--brand);font-size:1.15rem">
+        <strong class="qf-static-color-font-size-6">
           ₹${quotedAmount}
         </strong>
       </div>
 
-      <div style="font-size:.8rem;color:var(--text2);margin-top:.4rem">
+      <div class="qf-static-font-size-color-29">
         ⭐ ${escHtml(String(worker.rating??'Not rated'))}
         · ${escHtml(String(worker.exp??'—'))} experience
         · ${Number(worker.total_jobs||0)} jobs
@@ -4237,7 +4231,7 @@ function renderCustomerQuote(request,quote){
 
       </div>
 
-      <div style="font-size:.78rem;margin-top:.75rem;color:var(--text2)">
+      <div class="qf-static-font-size-margin-top">
         Status: ${escHtml(quote.status)}
       </div>
 
@@ -4316,11 +4310,11 @@ function renderCustomerQuote(request,quote){
       `:''}
 
       ${quote.status==='quoted'?`
-        <div style="display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.2rem">
+        <div class="qf-static-display-flex-wrap">
 
           <button
             type="button"
-            style="flex:1;min-width:135px;padding:.85rem 1.2rem;background:#b56b20;color:#fff;border:1px solid #b56b20;border-radius:10px;font:inherit;font-weight:700;cursor:pointer"
+            class="qf-static-flex-min-width-2"
             onclick="acceptCustomerQuote(${escHtml(JSON.stringify(quote.id))},${Number(quote.amount)},this)">
             ✓ Accept Quote
           </button>
@@ -4328,7 +4322,7 @@ function renderCustomerQuote(request,quote){
           ${Number(quote.round)<3 && Number(quote.amount)>1?`
             <button
               type="button"
-              style="flex:1;min-width:135px;padding:.85rem 1.2rem;background:transparent;color:#b56b20;border:1.5px solid #b56b20;border-radius:10px;font:inherit;font-weight:700;cursor:pointer"
+              class="qf-static-flex-min-width-3"
               onclick="negotiateCustomerQuote(${escHtml(JSON.stringify(quote.id))},${Number(quote.amount)},this)">
               💬 Negotiate
             </button>
@@ -4336,7 +4330,7 @@ function renderCustomerQuote(request,quote){
 
           <button
             type="button"
-            style="flex:1;min-width:135px;padding:.85rem 1.2rem;background:transparent;color:#dc2626;border:1.5px solid #dc2626;border-radius:10px;font:inherit;font-weight:700;cursor:pointer"
+            class="qf-static-flex-min-width-4"
             onclick="declineCustomerQuote(${escHtml(JSON.stringify(quote.id))},this)">
             ✕ Decline
           </button>
@@ -5158,14 +5152,10 @@ async function negotiateCustomerQuote(
     }
 
     history.innerHTML=`
-      <div style="
-        text-align:center;
-        padding:1.5rem;
-        color:var(--danger)
-      ">
+      <div class="qf-static-text-align-padding">
         Unable to load negotiation history.
 
-        <p style="font-size:.8rem;margin-top:.5rem">
+        <p class="qf-static-font-size-margin-top-2">
           ${escHtml(err.message||'Please try again.')}
         </p>
       </div>`;
@@ -5464,12 +5454,7 @@ function renderCustomerNegotiationHistory(events,workerName){
   if(!history) return;
   if(!events.length){
     history.innerHTML=`
-      <div style="
-        text-align:center;
-        color:var(--text2);
-        padding:2rem 0;
-        font-size:.85rem
-      ">
+      <div class="qf-static-text-align-color">
         No negotiation history yet.
       </div>`;
 
@@ -5489,12 +5474,7 @@ function renderCustomerNegotiationHistory(events,workerName){
   };
 
   history.innerHTML=`
-    <div style="
-      text-align:center;
-      color:var(--text3);
-      font-size:.72rem;
-      margin-bottom:.25rem
-    ">
+    <div class="qf-static-text-align-color-2">
       Negotiation started
     </div>
 
@@ -5551,12 +5531,7 @@ function renderCustomerNegotiationHistory(events,workerName){
             overflow-wrap:anywhere;
           ">
 
-            <div style="
-              font-size:.72rem;
-              color:var(--text2);
-              font-weight:600;
-              margin-bottom:.35rem
-            ">
+            <div class="qf-static-font-size-color-30">
               ${escHtml(sender)}
             </div>
 
@@ -5569,21 +5544,12 @@ function renderCustomerNegotiationHistory(events,workerName){
             </div>
 
             ${event.amount!=null?`
-              <div style="
-                font-size:1.5rem;
-                font-weight:800;
-                margin:.3rem 0
-              ">
+              <div class="qf-static-font-size-font-weight-10">
                 ₹${Number(event.amount)}
               </div>
             `:''}
 
-            <div style="
-              font-size:.65rem;
-              color:var(--text3);
-              margin-top:.35rem;
-              text-align:right
-            ">
+            <div class="qf-static-font-size-color-31">
               ${escHtml(timestamp)}
             </div>
 
@@ -5621,7 +5587,7 @@ async function renderBookings(){
   if(curTab==='cancelled') list=all.filter(b=>b.status===CONSTANTS.BOOKING_STATUS.CANCELLED);
   const c=document.getElementById('bkList');
   if(!list.length){
-    c.innerHTML=`<div class="empty"><div class="emptyico">📋</div><h3>No bookings here</h3><p>Your bookings will appear here.</p>${curTab==='all'?`<button class="btn bp" style="margin-top:1rem" onclick="goPage('services')">Browse Services</button>`:''}</div>`;
+    c.innerHTML=`<div class="empty"><div class="emptyico">📋</div><h3>No bookings here</h3><p>Your bookings will appear here.</p>${curTab==='all'?`<button class="btn bp qf-static-margin-top-4" onclick="goPage('services')">Browse Services</button>`:''}</div>`;
     return;
   }
   const sMap={Scheduled:'bgb',Confirmed:'bgbr','Worker on Way':'bga',Arrived:'bgt',Completed:'bgn',Cancelled:'bgr',Pending:'bgg'};
@@ -5643,22 +5609,16 @@ async function renderBookings(){
     const canCallWorker = ![CONSTANTS.BOOKING_STATUS.ARRIVED, CONSTANTS.BOOKING_STATUS.COMPLETED].includes(b.status);
     const contactHtml = show
   ? `
-    <div class="cbox" style="display:flex;align-items:center;gap:.55rem;flex-wrap:wrap">
-      ${b.workerPhotoUrl?`<img src="${escHtml(b.workerPhotoUrl)}" alt="Professional profile photo" onclick="openPhotoLightbox(${escHtml(JSON.stringify(b.workerPhotoUrl))})" style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:1.5px solid var(--teal);flex-shrink:0;cursor:pointer">`:''}
-      <span style="flex:1">
+    <div class="cbox qf-static-display-align-items-7">
+      ${b.workerPhotoUrl?`<img src="${escHtml(b.workerPhotoUrl)}" alt="Professional profile photo" onclick="openPhotoLightbox(${escHtml(JSON.stringify(b.workerPhotoUrl))})" class="qf-static-width-height-5">`:''}
+      <span class="qf-static-flex">
         <strong>👤 ${b.workerName}</strong>
       </span>
-      ${canCallWorker ? `<a href="tel:${escHtml(b.workerPhone)}" class="btn bt" style="font-size:.75rem;padding:5px 12px;text-decoration:none">📞 Call Professional</a>` : ''}
+      ${canCallWorker ? `<a href="tel:${escHtml(b.workerPhone)}" class="btn bt qf-static-font-size-padding-3">📞 Call Professional</a>` : ''}
     </div>`
   : b.isAdvance
     ? `
-      <div style="background:var(--surface2);
-                  border:1px solid var(--border);
-                  border-radius:var(--radius-sm);
-                  padding:.6rem .95rem;
-                  margin-top:.55rem;
-                  font-size:.79rem;
-                  color:var(--text2)">
+      <div class="qf-static-background-border-4">
           🔒 Professional details revealed at
           <strong>${rf}</strong>
       </div>`
@@ -5667,30 +5627,30 @@ async function renderBookings(){
       /* Sequential OTP: never show both at once.
          arrival_otp is nulled after verification; completion_otp only exists after Arrived. */
       if(b.status===CONSTANTS.BOOKING_STATUS.ARRIVED&&b.completion_otp){
-        return `<div class="otppair" style="grid-template-columns:1fr">
-          <div class="otpbox c2"><div class="otplbl">Completion OTP</div><div class="otpcode c2">${b.completion_otp}</div><div style="font-size:.72rem;color:var(--text2);margin-top:.3rem">Share this OTP with the professional after the service is completed.</div></div></div>`;
+        return `<div class="otppair qf-static-grid-template-columns">
+          <div class="otpbox c2"><div class="otplbl">Completion OTP</div><div class="otpcode c2">${b.completion_otp}</div><div class="qf-static-font-size-color-32">Share this OTP with the professional after the service is completed.</div></div></div>`;
       }
             if([CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.CONFIRMED,CONSTANTS.BOOKING_STATUS.WORKER_ON_WAY].includes(b.status)&&b.arrival_otp){
-        return `<div class="otppair" style="grid-template-columns:1fr">
+        return `<div class="otppair qf-static-grid-template-columns">
           <div class="otpbox"><div class="otplbl">🚗 Arrival OTP — Share with professional on arrival</div><div class="otpcode">${b.arrival_otp}</div></div></div>`;
       }
       return '';
-    })():'';
+   })():'';
     const payHtml=(show||b.status===CONSTANTS.BOOKING_STATUS.SCHEDULED)?`<div style="font-size:.72rem;color:var(--text2);margin-top:.3rem">${payLabel}</div>`:'';
-    const schedNote=b.status===CONSTANTS.BOOKING_STATUS.SCHEDULED&&!rev?`<div style="font-size:.76rem;color:var(--brand);font-weight:600;margin-top:.4rem">📅 Scheduled for ${fmt12(b.time)} · Professional assigned</div>`:'';
-    const trackBtn=([CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.CONFIRMED].includes(b.status)&&show)?`<button class="btn bt" style="font-size:.72rem;padding:5px 10px" onclick="openArrival(${b.id})">🚗 Track</button>`:'';
+    const schedNote=b.status===CONSTANTS.BOOKING_STATUS.SCHEDULED&&!rev?`<div class="qf-static-font-size-color-33">📅 Scheduled for ${fmt12(b.time)} · Professional assigned</div>`:'';
+    const trackBtn=([CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.CONFIRMED].includes(b.status)&&show)?`<button class="btn bt qf-static-font-size-padding-4" onclick="openArrival(${b.id})">🚗 Track</button>`:'';
     const compBtn='';
     const canCancel=[CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.CONFIRMED,CONSTANTS.BOOKING_STATUS.SCHEDULED].includes(b.status)&&!rev;
 const cancelBtn=canCancel
-  ?`<div><button class="btn bd" style="font-size:.72rem;padding:5px 10px" onclick="cancelBk(${b.id})">❌ Cancel</button><div style="font-size:.65rem;color:var(--text3);margin-top:3px">Free cancellation up to 10 min before</div></div>`
-  :([CONSTANTS.BOOKING_STATUS.CONFIRMED,CONSTANTS.BOOKING_STATUS.SCHEDULED].includes(b.status)&&rev)?`<div style="font-size:.65rem;color:var(--danger);font-weight:600;margin-top:4px">🔒 Cancellation locked — professional is on the way</div>`:'' ;
-    const bookAgainBtn=b.status===CONSTANTS.BOOKING_STATUS.CANCELLED?`<button class="btn bp" style="font-size:.72rem;padding:5px 10px" onclick="goPage('services')">🔄 Book Again</button>`:'';
-    const rateBtn=b.status===CONSTANTS.BOOKING_STATUS.COMPLETED&&!b.rated?`<button class="btn" style="font-size:.72rem;padding:5px 10px;background:var(--amber);color:#fff;border:none;border-radius:var(--radius-sm);cursor:pointer;font-weight:600" onclick="openReview('${b.id}')">⭐ Rate</button>`:'';
-    const disputeBtn=b.status===CONSTANTS.BOOKING_STATUS.COMPLETED?`<button class="btn bo" style="font-size:.72rem;padding:5px 10px" onclick="openDisputeModal('${b.id}')">⚠️ Report Issue</button>`:'';
+  ?`<div><button class="btn bd qf-static-font-size-padding-4" onclick="cancelBk(${b.id})">❌ Cancel</button><div class="qf-static-font-size-color-34">Free cancellation up to 10 min before</div></div>`
+  :([CONSTANTS.BOOKING_STATUS.CONFIRMED,CONSTANTS.BOOKING_STATUS.SCHEDULED].includes(b.status)&&rev)?`<div class="qf-static-font-size-color-35">🔒 Cancellation locked — professional is on the way</div>`:'' ;
+    const bookAgainBtn=b.status===CONSTANTS.BOOKING_STATUS.CANCELLED?`<button class="btn bp qf-static-font-size-padding-4" onclick="goPage('services')">🔄 Book Again</button>`:'';
+    const rateBtn=b.status===CONSTANTS.BOOKING_STATUS.COMPLETED&&!b.rated?`<button class="btn qf-static-font-size-padding-5" onclick="openReview('${b.id}')">⭐ Rate</button>`:'';
+    const disputeBtn=b.status===CONSTANTS.BOOKING_STATUS.COMPLETED?`<button class="btn bo qf-static-font-size-padding-4" onclick="openDisputeModal('${b.id}')">⚠️ Report Issue</button>`:'';
     const photosHtml = (b.arrival_photo_url || b.completion_photo_url) ? `
-      <div style="display:flex;gap:.5rem;margin-top:.5rem">
-        ${b.arrival_photo_url?`<div><div style="font-size:.68rem;color:var(--text3);margin-bottom:3px">Before</div><img src="${escHtml(b.arrival_photo_url)}" onclick="openPhotoLightbox(${escHtml(JSON.stringify(b.arrival_photo_url))})" style="width:64px;height:64px;border-radius:8px;object-fit:cover;cursor:pointer;border:1px solid var(--border)"></div>`:''}
-        ${b.completion_photo_url?`<div><div style="font-size:.68rem;color:var(--text3);margin-bottom:3px">After</div><img src="${escHtml(b.completion_photo_url)}" onclick="openPhotoLightbox(${escHtml(JSON.stringify(b.completion_photo_url))})" style="width:64px;height:64px;border-radius:8px;object-fit:cover;cursor:pointer;border:1px solid var(--border)"></div>`:''}
+      <div class="qf-static-display-gap-6">
+        ${b.arrival_photo_url?`<div><div class="qf-static-font-size-color-36">Before</div><img src="${escHtml(b.arrival_photo_url)}" onclick="openPhotoLightbox(${escHtml(JSON.stringify(b.arrival_photo_url))})" class="qf-static-width-height-6"></div>`:''}
+        ${b.completion_photo_url?`<div><div class="qf-static-font-size-color-36">After</div><img src="${escHtml(b.completion_photo_url)}" onclick="openPhotoLightbox(${escHtml(JSON.stringify(b.completion_photo_url))})" class="qf-static-width-height-6"></div>`:''}
       </div>` : '';
 
     return `<div class="bkitem">
@@ -5712,8 +5672,8 @@ const cancelBtn=canCancel
           <div class="trk-body">
             <div class="trk-map" id="trk-slot-${b.id}"></div>
             <div class="trk-meta" id="trk-meta-${b.id}"><span class="trk-dot"></span><span id="trk-eta-${b.id}">Waiting for professional location...</span></div>
-            <div id="trk-building-${b.id}" style="font-size:.78rem;font-weight:600;color:var(--teal,#2f9e5c);text-align:center;margin-top:.3rem"></div>
-            <div class="trk-eta-panel" id="trk-etapanel-${b.id}" style="display:flex;gap:1.5rem;justify-content:center;margin-top:.5rem;font-size:.85rem;color:var(--text2,#666)">
+            <div id="trk-building-${b.id}" class="qf-static-font-size-font-weight-11"></div>
+            <div class="trk-eta-panel qf-static-display-gap-7" id="trk-etapanel-${b.id}">
               <span>🚗 Distance Remaining<br><b id="trk-dist-${b.id}">--</b></span>
               <span>⏱ ETA<br><b id="trk-time-${b.id}">--</b></span>
             </div>

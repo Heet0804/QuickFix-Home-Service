@@ -92,8 +92,8 @@ function renderPricingAdmin(){
   document.getElementById('settingsBody').innerHTML = _settingRows.map(r=>`
     <tr>
       <td>${escHtml(r.key)}</td>
-      <td><input class="finput" type="number" step="any" id="set_${escHtml(r.key)}" value="${Number(r.value)}" style="max-width:110px"/></td>
-      <td style="white-space:normal">${escHtml(r.description || '')}</td>
+      <td><input class="finput set-input" type="number" step="any" id="set_${escHtml(r.key)}" value="${Number(r.value)}"/></td>
+      <td class="td-wrap">${escHtml(r.description || '')}</td>
       <td><button class="btn bo bs" onclick="saveSetting('${escHtml(r.key)}')">Save</button></td>
     </tr>`).join('');
 
@@ -103,13 +103,13 @@ function renderPricingAdmin(){
     <tr>
       <td>${escHtml(r.skill)}</td>
       <td>${escHtml(r.service_name)}</td>
-      <td><input class="finput" type="number" min="0" id="sb_${r.id}" value="${r.base_price}" style="max-width:90px"/></td>
-      <td><input class="finput" type="number" min="0" id="se_${r.id}" value="${r.extra_unit_price}" style="max-width:90px"/></td>
-      <td><input class="finput" type="number" min="1" id="sm_${r.id}" value="${r.max_qty}" style="max-width:70px"/></td>
+      <td><input class="finput pr-input-price" type="number" min="0" id="sb_${r.id}" value="${r.base_price}"/></td>
+      <td><input class="finput pr-input-price" type="number" min="0" id="se_${r.id}" value="${r.extra_unit_price}"/></td>
+      <td><input class="finput pr-input-qty" type="number" min="1" id="sm_${r.id}" value="${r.max_qty}"/></td>
       <td><input type="checkbox" id="ss_${r.id}" ${r.allow_sizes ? 'checked' : ''}/></td>
-      <td><input class="finput" type="text" id="ds_${r.id}" value="${escHtml(r.small_desc || '')}" style="min-width:190px"/></td>
-      <td><input class="finput" type="text" id="dd_${r.id}" value="${escHtml(r.std_desc || '')}" style="min-width:190px"/></td>
-      <td><input class="finput" type="text" id="dl_${r.id}" value="${escHtml(r.large_desc || '')}" style="min-width:190px"/></td>
+      <td><input class="finput pr-input-desc" type="text" id="ds_${r.id}" value="${escHtml(r.small_desc || '')}"/></td>
+      <td><input class="finput pr-input-desc" type="text" id="dd_${r.id}" value="${escHtml(r.std_desc || '')}"/></td>
+      <td><input class="finput pr-input-desc" type="text" id="dl_${r.id}" value="${escHtml(r.large_desc || '')}"/></td>
       <td><input type="checkbox" id="sa_${r.id}" ${r.active ? 'checked' : ''}/></td>
       <td><button class="btn bo bs" onclick="saveService(${r.id})">Save</button></td>
     </tr>`).join('');
@@ -263,7 +263,7 @@ async function renderDisputesTable(){
       <td>${userById[d.user_id] || '—'}</td>
       <td>${workerById[d.worker_id] || '—'}</td>
       <td>${escHtml(DISPUTE_REASON_LABELS[d.reason] || d.reason)}</td>
-      <td style="max-width:260px;white-space:normal">${escHtml(d.description || '—')}</td>
+      <td class="td-wrap td-mw-260">${escHtml(d.description || '—')}</td>
       <td><span class="badge ${statusBadgeCls}">${d.status.toUpperCase()}</span></td>
       <td>${_fmtDate(d.created_at)}</td>
       <td>${actions}</td>
@@ -307,7 +307,7 @@ function renderUsersTable(){
       <td>${escHtml(u.name || '—')}</td>
       <td>${escHtml(u.email || '—')}</td>
       <td>${escHtml(u.phone || '—')}</td>
-      <td style="max-width:220px;white-space:normal">${escHtml(u.saved_address || '—')}</td>
+      <td class="td-wrap td-mw-220">${escHtml(u.saved_address || '—')}</td>
       <td>${u.quickcoins_balance ?? 0} 🪙</td>
       <td>${u.total_completed_bookings ?? 0}</td>
       <td>${_fmtDate(u.created_at)}</td>
@@ -748,13 +748,13 @@ async function renderBannedWorkersTable(){
     const bans = grouped[workerId];
     const isBanned = w.banned_until && new Date(w.banned_until).getTime() > now;
     const historyHtml = bans.map(b=>
-      `<div style="font-size:.76rem;margin-bottom:3px">${b.duration_label} — banned ${_fmtDateTime(b.banned_at)}, until ${_fmtDateTime(b.banned_until)}</div>`
+      `<div class="ban-hist-line">${b.duration_label} — banned ${_fmtDateTime(b.banned_at)}, until ${_fmtDateTime(b.banned_until)}</div>`
     ).join('');
     return `
     <tr>
       <td>${escHtml(w.name || '—')}</td>
       <td>${bans.length}</td>
-      <td style="max-width:340px">${historyHtml}</td>
+      <td class="td-mw-340">${historyHtml}</td>
       <td>${isBanned ? `<span class="badge badge-inactive">🚫 Banned until ${_fmtDateTime(w.banned_until)}</span>` : `<span class="badge badge-active">Active</span>`}</td>
     </tr>`;
   }).join('');
@@ -851,13 +851,13 @@ async function renderReviewsTable(){
       : '';
     return `
     <tr>
-      <td>${escHtml(u.name || '—')}<div style="font-size:.7rem;color:var(--text3)">${escHtml(u.email || '')}</div></td>
+      <td>${escHtml(u.name || '—')}<div class="cell-sub">${escHtml(u.email || '')}</div></td>
       <td>${workerNameById[r.worker_id] || '—'}</td>
       <td>${workerSkillById[r.worker_id] || '—'}</td>
       <td>${serviceByBookingId[r.booking_id] || '—'}</td>
       <td>${'★'.repeat(r.rating||0)}${'☆'.repeat(5-(r.rating||0))}</td>
-      <td style="max-width:220px">${tagsHtml || '—'}</td>
-      <td style="max-width:260px;white-space:normal">${escHtml(r.comment ? r.comment : '—')}</td>
+      <td class="td-mw-220">${tagsHtml || '—'}</td>
+      <td class="td-wrap td-mw-260">${escHtml(r.comment ? r.comment : '—')}</td>
       <td>${_fmtDate(r.created_at)}</td>
       ${banColsHtml}
       <td>${banBtn}</td>

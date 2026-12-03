@@ -7,24 +7,8 @@
 (function(){
   var queue=[], busy=false, root=null, lastFocus=null;
 
-  var CSS=`
-.qfd-bg{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;padding:1rem;background:rgba(10,12,16,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
-.qfd{width:100%;max-width:380px;background:var(--surface,#fff);color:var(--text,#1e150a);border:1px solid var(--border,#e5e0d8);border-radius:16px;padding:1.4rem 1.3rem 1.1rem;box-shadow:0 18px 50px rgba(0,0,0,.28);text-align:center;animation:qfdIn .16s ease-out}
-.qfd-ico{font-size:1.9rem;line-height:1;margin-bottom:.55rem}
-.qfd h3{margin:0 0 .4rem;font-size:1.05rem;font-weight:700}
-.qfd p{margin:0 0 1.1rem;font-size:.88rem;line-height:1.55;color:var(--text2,#5a5044);white-space:pre-line;overflow-wrap:anywhere;max-height:45vh;overflow:auto}
-.qfd-acts{display:flex;gap:.6rem}
-.qfd-btn{flex:1;min-height:44px;border-radius:10px;font-size:.9rem;font-weight:600;cursor:pointer;border:1px solid var(--border,#ddd);background:var(--surface2,#f4f1ec);color:var(--text,#1e150a)}
-.qfd-ok{background:var(--brand,#b5651d);border-color:transparent;color:#fff}
-.qfd-ok.qfd-danger{background:var(--danger,#d64545)}
-.qfd-btn:focus-visible{outline:2px solid var(--brand,#b5651d);outline-offset:2px}
-@keyframes qfdIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}`;
-
   function build(){
     if(root) return;
-    var st=document.createElement('style');
-    st.textContent=CSS;
-    document.head.appendChild(st);
     root=document.createElement('div');
     root.className='qfd-bg';
     root.innerHTML=

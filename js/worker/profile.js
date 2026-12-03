@@ -309,7 +309,7 @@ function openBadgesModal(){
     </div>
   `).join('');
 
-  document.getElementById('badgesModalBody').innerHTML=html||'<p style="text-align:center;color:var(--text3);padding:2rem">No earned badges yet</p>';
+  document.getElementById('badgesModalBody').innerHTML=html||'<p class="badges-empty">No earned badges yet</p>';
   document.getElementById('badgesModal').classList.add('on');
 }
 

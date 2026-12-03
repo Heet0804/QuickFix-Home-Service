@@ -42,8 +42,8 @@
         <input type="email" id="gateEmail" name="email" placeholder="Admin email" autocomplete="username"/>
         <input type="password" id="gatePw" name="password" placeholder="Password" autocomplete="current-password"/>
         <div class="err" id="gateErr"></div>
-        <button type="submit" class="btn bp" style="width:100%;justify-content:center">Sign In</button>
-        <button type="button" class="btn bo" style="width:100%;justify-content:center;margin-top:.6rem;font-size:.8rem;opacity:.8" onclick="window.location.href='landing.html'">← Back to Landing</button>
+        <button type="submit" class="btn bp">Sign In</button>
+        <button type="button" class="btn bo" onclick="window.location.href='landing.html'">← Back to Landing</button>
       </form>
     </div>
   </div>
@@ -52,7 +52,7 @@
 <!-- ══════════ ADMIN APP ══════════ -->
 <div id="app">
   <nav>
-    <div class="logo">🛠️ QuickFix <span style="color:var(--text2);font-weight:600;font-size:.85rem">Admin</span></div>
+    <div class="logo">🛠️ QuickFix <span class="logo-sub">Admin</span></div>
     <div class="navactions" id="navActions">
       <button class="btn bo bs" onclick="window.location.href='landing.html'">← Landing</button>
       <button class="btn bo bs" onclick="adminLogout()">Sign Out</button>
@@ -179,15 +179,15 @@
 
     <!-- SERVICES & PRICES TAB -->
     <div class="tabpane" id="tab-pricing">
-      <h3 style="margin:.2rem 0 .6rem">Global settings</h3>
+      <h3 class="sec-title">Global settings</h3>
       <div class="tablewrap">
         <table>
           <thead><tr><th>Setting</th><th>Value</th><th>Meaning</th><th></th></tr></thead>
           <tbody id="settingsBody"></tbody>
         </table>
       </div>
-      <h3 style="margin:1.2rem 0 .6rem">Services</h3>
-      <input type="text" class="finput" id="svcSearch" placeholder="Search service or category…" oninput="renderPricingAdmin()" style="max-width:320px;margin-bottom:.6rem"/>
+      <h3 class="sec-title-spaced">Services</h3>
+      <input type="text" class="finput svc-search" id="svcSearch" placeholder="Search service or category…" oninput="renderPricingAdmin()"/>
       <div class="tablewrap">
         <table>
           <thead><tr><th>Category</th><th>Service</th><th>Base ₹</th><th>Extra unit ₹</th><th>Max qty</th><th>Job sizes</th><th>Small means</th><th>Standard means</th><th>Large means</th><th>Active</th><th></th></tr></thead>
@@ -254,11 +254,11 @@
 
 <!-- WORKER VERIFICATION RESULT MODAL (Approve/Reject confirmation) -->
 <div class="overlay" id="workerVerifyResultModal">
-  <div class="modal" style="max-width:380px;text-align:center">
+  <div class="modal modal-verify-result">
     <div class="verify-result-wrap"></div>
     <h2 id="verifyResultTitle">—</h2>
-    <p id="verifyResultMsg" style="font-size:.875rem;color:var(--text2);line-height:1.6;margin-bottom:1.35rem"></p>
-    <div style="display:flex;justify-content:center">
+    <p id="verifyResultMsg" class="modal-msg"></p>
+    <div class="modal-actions-center">
       <button class="btn bp" onclick="closeModal('workerVerifyResultModal')">OK</button>
     </div>
   </div>
@@ -266,9 +266,9 @@
 
 <!-- ADMIN IMAGE VIEWER (worker documents / profile photos) -->
 <div class="overlay" id="adminImgViewModal">
-  <div class="modal" style="max-width:480px;padding:1rem;text-align:center">
-    <img id="adminImgViewSrc" src="" alt="Document/photo" style="width:100%;border-radius:12px;display:block;object-fit:contain;max-height:70vh"/>
-    <button class="btn bo bfull" style="margin-top:.85rem" onclick="closeModal('adminImgViewModal')">Close</button>
+  <div class="modal modal-img-viewer">
+    <img id="adminImgViewSrc" src="" alt="Document/photo" class="modal-img-view"/>
+    <button class="btn bo bfull modal-img-close" onclick="closeModal('adminImgViewModal')">Close</button>
   </div>
 </div>
 
@@ -311,8 +311,8 @@
       <div class="fg"><label>📅 Campaign End Date</label><input type="datetime-local" id="cfEnd"/></div>
     </div>
     <div class="fgrid">
-      <div class="fg"><label class="fchk"><input type="checkbox" id="cfEmergency" style="width:auto"/> 🚑 Emergency Included</label></div>
-      <div class="fg"><label class="fchk"><input type="checkbox" id="cfPriorityBooking" style="width:auto"/> ⚡ Priority Booking</label></div>
+      <div class="fg"><label class="fchk"><input type="checkbox" id="cfEmergency"/> 🚑 Emergency Included</label></div>
+      <div class="fg"><label class="fchk"><input type="checkbox" id="cfPriorityBooking"/> ⚡ Priority Booking</label></div>
     </div>
     <div class="fg"><label>🚦 Status</label>
       <select id="cfStatus"><option value="active">Active</option><option value="inactive">Inactive</option></select>
@@ -327,7 +327,7 @@
 
 <!-- BAN SUCCESS MODAL -->
 <div class="overlay" id="banSuccessModal">
-  <div class="modal" style="max-width:400px;text-align:center">
+  <div class="modal modal-ban-success">
     <div class="ban-success-tick-wrap">
       <svg class="ban-success-tick-svg" viewBox="0 0 52 52">
         <circle class="ban-success-tick-circle" cx="26" cy="26" r="24" fill="none"/>
@@ -335,8 +335,8 @@
       </svg>
     </div>
     <h2>Professional Banned</h2>
-    <p id="banSuccessMsg" style="font-size:.875rem;color:var(--text2);line-height:1.6;margin-bottom:1.35rem"></p>
-    <div style="display:flex;justify-content:center">
+    <p id="banSuccessMsg" class="modal-msg"></p>
+    <div class="modal-actions-center">
       <button class="btn bp" onclick="closeModal('banSuccessModal')">OK</button>
     </div>
   </div>
@@ -344,13 +344,13 @@
 
 <!-- BAN WORKER MODAL -->
 <div class="overlay" id="banWorkerModal">
-  <div class="modal" style="max-width:420px">
+  <div class="modal modal-ban">
     <h2>🚫 Ban Professional</h2>
-    <p style="font-size:.85rem;color:var(--text2);margin-bottom:.3rem">
+    <p class="ban-info">
       Professional: <strong id="banWorkerName">—</strong>
     </p>
-    <p id="banWorkerHistory" style="font-size:.8rem;color:var(--text2);margin-bottom:.5rem"></p>
-    <p id="banCurrentStatus" style="font-size:.8rem;color:var(--danger,#c0392b);font-weight:600;margin-bottom:.75rem;display:none"></p>
+    <p id="banWorkerHistory" class="ban-history"></p>
+    <p id="banCurrentStatus" class="ban-status" style="display:none"></p>
     <div class="fgrid">
       <div class="fg">
         <label>⏱️ Ban Duration</label>
@@ -366,7 +366,7 @@
         </select>
       </div>
     </div>
-    <div style="font-size:.72rem;color:var(--text3);margin-top:-.4rem;margin-bottom:.75rem">
+    <div class="ban-hint">
       Suggested based on this professional's ban history — 1st: 5 hrs, 2nd: 1 day, 3rd+: 5 days. You can override this (any unit/amount).
     </div>
     <div class="modalfoot">

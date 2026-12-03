@@ -178,3 +178,8 @@ footer a:hover{color:#fff}
 
 /* ── Keyboard focus visibility (Phase 17 · Task 2) ── */
 a:focus-visible,button:focus-visible,summary:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+/* ── Static styles moved from inline (Phase 17 · Task 3) ── */
+.section.section-flush{padding-top:0}
+.footer-brand{margin-bottom:.75rem}
+.footer-copy{margin-top:1rem}

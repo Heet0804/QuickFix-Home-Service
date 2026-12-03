@@ -285,3 +285,8 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 
 /* ── Keyboard focus visibility (Phase 17 · Task 2) ── */
 a:focus-visible,button:focus-visible,summary:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+/* ── Static styles moved from inline (Phase 17 · Task 3) ── */
+.logo-role{font-size:.6rem;color:var(--text3);font-weight:600}
+.earn-total{font-size:.78rem;font-weight:700;color:var(--teal)}
+.badges-empty{text-align:center;color:var(--text3);padding:2rem}

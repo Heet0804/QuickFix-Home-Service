@@ -27,7 +27,7 @@
     <button class="hbg" onclick="toggleMenu()" aria-label="Open menu"><span></span><span></span><span></span></button>
     <a class="logo" href="#">
       <div class="lmark">Q</div>
-      <span class="ltxt">Quick<span>Fix</span> <small style="font-size:.6rem;color:var(--text3);font-weight:600">PROFESSIONAL</small></span>
+      <span class="ltxt">Quick<span>Fix</span> <small class="logo-role">PROFESSIONAL</small></span>
     </a>
     <div class="clock"><span class="cdot"></span><span class="ctm" id="istTime">--:--:--</span></div>
     <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme">🌙</button>
@@ -102,7 +102,7 @@
   </div>
 
   <!-- WORKER RANK + RELIABILITY STATUS -->
-  <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin-bottom:1.25rem">
+  <div class="worker-status-row">
     <span id="workerRankBadge" class="rank-badge rank-new">— Unranked</span>
     <span id="reliabilityPill" class="rel-pill">—</span>
   </div>
@@ -140,7 +140,7 @@
   </div>
 
   <!-- INCOMING QUOTATION REQUESTS -->
-  <section id="quotationRequestsSection" style="margin-bottom:1.5rem">
+  <section id="quotationRequestsSection" class="quote-req-section">
     <div class="sec-hdr">
       <div>
         <div class="sec-title">
@@ -208,7 +208,7 @@
     <p>This booking will be marked as rejected. The customer will need to be reassigned.</p>
     <div class="modal-acts">
       <button class="mbtn-secondary" onclick="closeModal('rejectModal')">Cancel</button>
-      <button class="mbtn-primary" style="background:var(--danger)" onclick="confirmReject()">Reject Job</button>
+      <button class="mbtn-primary mbtn-danger" onclick="confirmReject()">Reject Job</button>
     </div>
   </div>
 </div>
@@ -220,7 +220,7 @@
     <p>Frequent cancellations reduce your reliability score.</p>
     <div class="modal-acts">
       <button class="mbtn-secondary" onclick="closeModal('cancelAcceptedModal')">Keep Booking</button>
-      <button class="mbtn-primary" style="background:var(--danger)" onclick="confirmCancelAccepted()">Cancel Booking</button>
+      <button class="mbtn-primary mbtn-danger" onclick="confirmCancelAccepted()">Cancel Booking</button>
     </div>
   </div>
 </div>
@@ -285,10 +285,10 @@
 
 <!-- ACHIEVEMENTS MODAL -->
 <div class="modal-bg" id="achievementsModal">
-  <div class="modal" style="max-width:520px;max-height:88vh;overflow-y:auto;padding:1.5rem 1.25rem">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.1rem">
-      <h3 style="margin:0;font-size:1.1rem">🏆 My Achievements</h3>
-      <button aria-label="Close" onclick="closeModal('achievementsModal')" style="background:none;border:none;font-size:1.3rem;cursor:pointer;color:var(--text3);line-height:1">×</button>
+  <div class="modal">
+    <div class="ach-modal-hdr">
+      <h3>🏆 My Achievements</h3>
+      <button aria-label="Close" onclick="closeModal('achievementsModal')" class="cal-close-btn">×</button>
     </div>
     <div id="achievementsBody"></div>
   </div>
@@ -317,7 +317,7 @@
 
 <!-- BAN LOGOUT MODAL (shown instead of alert() when admin bans this worker) -->
 <div class="modal-bg" id="banLogoutModal">
-  <div class="modal" style="max-width:400px;text-align:center">
+  <div class="modal">
     <div class="ban-cross-wrap">
       <svg class="ban-cross-svg" viewBox="0 0 52 52">
         <circle class="ban-cross-circle" cx="26" cy="26" r="24" fill="none"/>
@@ -325,20 +325,20 @@
         <path class="ban-cross-line2" fill="none" d="M35 17l-18 18"/>
       </svg>
     </div>
-    <h3 style="margin:.5rem 0 .35rem">Account Suspended</h3>
-    <p id="banLogoutMsg" style="color:var(--text2);font-size:.85rem;margin:0 0 1.1rem;line-height:1.6"></p>
-    <button onclick="_confirmBanLogoutRedirect()" style="background:var(--danger,#c0392b);color:#fff;border:none;border-radius:var(--radius-sm);padding:.6rem 1.4rem;font-weight:700;cursor:pointer">OK</button>
+    <h3 class="ban-title">Account Suspended</h3>
+    <p id="banLogoutMsg" class="ban-msg"></p>
+    <button onclick="_confirmBanLogoutRedirect()" class="modal-solo-btn modal-solo-btn-danger">OK</button>
   </div>
 </div>
 
 <!-- ACHIEVEMENT UNLOCK POPUP (Phase 5 / PART 7) -->
 <div class="modal-bg" id="achievementUnlockModal">
-  <div class="modal" style="max-width:360px;text-align:center">
-    <div id="unlockIco" style="font-size:2.6rem;margin-bottom:.5rem">🏆</div>
-    <h3 id="unlockTitle" style="margin:0 0 .35rem;font-size:1.05rem">—</h3>
-    <p id="unlockDesc" style="color:var(--text2);font-size:.85rem;margin:0 0 .4rem">—</p>
-    <p id="unlockDate" style="color:var(--text3);font-size:.72rem;margin:0 0 1rem">—</p>
-    <button onclick="closeModal('achievementUnlockModal')" style="background:var(--teal);color:#fff;border:none;border-radius:var(--radius-sm);padding:.6rem 1.4rem;font-weight:700;cursor:pointer">Dismiss</button>
+  <div class="modal">
+    <div id="unlockIco" class="unlock-ico">🏆</div>
+    <h3 id="unlockTitle" class="unlock-title">—</h3>
+    <p id="unlockDesc" class="unlock-desc">—</p>
+    <p id="unlockDate" class="unlock-date">—</p>
+    <button onclick="closeModal('achievementUnlockModal')" class="modal-solo-btn modal-solo-btn-teal">Dismiss</button>
   </div>
 </div>
 
