@@ -7,7 +7,6 @@
 -- migrations.sql) are dropped. IF EXISTS used throughout.
 -- ============================================================
 
-
 -- ============================================================
 -- STEP 1: DROP POLICIES
 -- (storage.objects policies first, then table RLS policies, in reverse
@@ -82,7 +81,6 @@ drop policy if exists "Allow public read areas" on areas;
 -- admins
 drop policy if exists "Admins can read their own row" on admins;
 
-
 -- ============================================================
 -- STEP 2: DROP FUNCTIONS
 -- DATABASE.md documents these functions by name only (no signature).
@@ -117,7 +115,6 @@ drop function if exists get_worker_stats_bulk;
 drop function if exists rls_auto_enable;
 drop function if exists handle_new_user;
 
-
 -- ============================================================
 -- STEP 3: DROP INDEXES
 -- Only the secondary indexes documented in DATABASE.md Section 5.
@@ -133,7 +130,6 @@ drop index if exists idx_workers_banned_until;
 drop index if exists idx_worker_achievements_worker;
 drop index if exists idx_bookings_status;
 drop index if exists idx_bookings_worker;
-
 
 -- ============================================================
 -- STEP 4: DROP FOREIGN KEYS (and other constraints)
@@ -192,7 +188,6 @@ alter table if exists areas drop constraint if exists areas_pkey;
 -- user_passes_visits_remaining_check, user_passes_total_visits_check,
 -- user_passes_expiry_check.
 
-
 -- ============================================================
 -- STEP 5: DROP TABLES
 -- Reverse of creation order (dependents dropped before their dependencies).
@@ -222,7 +217,6 @@ drop sequence if exists campaigns_id_seq;
 drop sequence if exists admins_id_seq;
 drop sequence if exists areas_id_seq;
 
-
 -- ============================================================
 -- STEP 6: DROP STORAGE
 -- Buckets documented in DATABASE.md Section 3. Objects within each bucket
@@ -234,7 +228,6 @@ delete from storage.objects where bucket_id = 'worker-photos';
 
 delete from storage.buckets where id = 'worker-documents';
 delete from storage.buckets where id = 'worker-photos';
-
 
 -- ============================================================
 -- AUDIT RESULT
