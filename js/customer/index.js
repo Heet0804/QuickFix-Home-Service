@@ -6360,11 +6360,10 @@ async function renderBookings(){
       .map(el=>el.id.replace('trk-wrap-',''))
   );
   const all=normalizeBookings(await DB.bookings());
-  /* Customer-side QuickCoins trigger — runs on every renderBookings()
-     call (polling, tab switch, refresh, reopen), but only reacts on
-     the render where a booking's status is OBSERVED to flip from
-     Arrived -> Completed. See checkQuickCoinsRewards(). */
-  checkQuickCoinsRewards(all);
+
+  /* Display any pending database-credited QuickCoins reward. */
+  void checkQuickCoinsRewards();
+
   checkServicePassConsumption(all);
   checkRecurringRebooking(all);
   let list=all;
@@ -6637,78 +6636,133 @@ async function verifyOtp(){
   }
 }
 
-/* ── QUICKCOINS REWARD (Phase 1.5) ───────────────────────────────
-   Customer-side ONLY, and fully independent of verifyOtp() — the
-   customer never verifies the Completion OTP, only the worker does.
-   Instead this watches the customer's own booking feed (already
-   refreshed by renderBookings() on every poll/tab-switch/reopen) and
-   reacts the moment a booking's status is OBSERVED to flip from
-   Arrived -> Completed. Updates ONLY existing users-table columns;
-   no new columns/tables; quickcoins_redeemed is never touched. */
+/* ── QUICKCOINS REWARD (Phase 18.5) ──────────────────────────────
+   Rewards are credited atomically by the database on completion.
+   The customer only displays and acknowledges pending notifications.
+   Unacknowledged rewards survive refresh, logout and device changes. */
 
-/* In-memory only (per the spec: no localStorage, no schema changes).
-   Both reset to empty on every page load/refresh.
-     qcLastStatus  : bookingId -> last status OBSERVED this session
-     qcRewardedIds : bookingId set already rewarded this session
-   Key trick for "refresh after already Completed shouldn't re-reward":
-   the FIRST time a booking is seen in a session we only record its
-   status as a baseline and return — we never reward on that first
-   sighting, even if the status is already 'Completed'. A reward only
-   fires when a booking we've already seen as 'Arrived' is next seen
-   as 'Completed' — i.e. an actual transition happening live while
-   the page is open, not just "it happens to be Completed already". */
-const qcLastStatus  = new Map();
-const qcRewardedIds = new Set();
+let _qcRewardChecking=false;
+let _qcRewardAcknowledging=false;
+let _qcActiveReward=null;
 
-function checkQuickCoinsRewards(all){
-  all.forEach(b=>{
-    const prevStatus = qcLastStatus.get(b.id);
+async function checkQuickCoinsRewards(){
+  const userId=CURRENT_SESSION?.user?.id;
 
-    if(prevStatus===undefined){
-      // First sighting this session — establish baseline only, never reward here.
-      qcLastStatus.set(b.id, b.status);
-      return;
-    }
+  if(
+    !userId ||
+    sessionStorage.getItem('qf_role')!=='user' ||
+    !navigator.onLine ||
+    document.hidden ||
+    _qcRewardChecking ||
+    _qcRewardAcknowledging ||
+    _qcActiveReward ||
+    document.querySelector('.overlay.on')
+  ) return;
 
-   if(prevStatus===CONSTANTS.BOOKING_STATUS.ARRIVED && b.status===CONSTANTS.BOOKING_STATUS.COMPLETED && !qcRewardedIds.has(b.id)){
-      // Mark rewarded BEFORE awaiting the DB call so an overlapping
-      // poll tick can never double-trigger the award for this booking.
-      qcRewardedIds.add(b.id);
-      awardQuickCoins(b);
-    }
+  _qcRewardChecking=true;
 
-    qcLastStatus.set(b.id, b.status);
-  });
+  try{
+    const {data:rewards,error}=await sb
+      .from('bookings')
+      .select('id,quickcoins_reward_amount')
+      .eq('user_id',userId)
+      .eq('status',CONSTANTS.BOOKING_STATUS.COMPLETED)
+      .eq('quickcoins_awarded',true)
+      .is('quickcoins_notified_at',null)
+      .not('quickcoins_reward_amount','is',null)
+      .order('completed_at',{ascending:true})
+      .limit(1);
+
+    if(error) throw error;
+
+    const reward=rewards?.[0];
+
+    if(!reward) return;
+
+    const coins=Number(reward.quickcoins_reward_amount);
+
+    if(!Number.isInteger(coins)||coins<5||coins>200) return;
+
+    const {data:u,error:balanceError}=await sb
+      .from('users')
+      .select('quickcoins_balance')
+      .eq('id',userId)
+      .single();
+
+    if(balanceError) throw balanceError;
+
+    if(
+      CURRENT_SESSION?.user?.id!==userId ||
+      document.hidden ||
+      _qcActiveReward ||
+      document.querySelector('.overlay.on')
+    ) return;
+
+    const rewardModalEl=document.getElementById('rewardModal');
+    const rewardCoinsEl=document.getElementById('rewardCoins');
+    const rewardBalanceEl=document.getElementById('rewardBalance');
+
+    if(!rewardModalEl||!rewardCoinsEl||!rewardBalanceEl) return;
+
+    _qcActiveReward={
+      bookingId:reward.id,
+      userId:userId
+    };
+
+    rewardCoinsEl.textContent='+'+coins+' QuickCoins Credited';
+    rewardBalanceEl.textContent=(u?.quickcoins_balance??0)+' QC';
+
+    rewardModalEl.classList.add('on');
+
+  }catch(err){
+    console.warn('[QuickFix] QuickCoins notification:',err);
+  }finally{
+    _qcRewardChecking=false;
+  }
 }
 
-async function awardQuickCoins(booking){
-  const {data:{session}}=await sb.auth.getSession();
-  if(!session?.user) return; // safety guard; this path is customer-only anyway
+async function closeRewardModal(){
+  if(_qcRewardAcknowledging) return;
 
-  /* Phase 6.4 — the client no longer computes or writes the reward.
-     award_quickcoins() re-reads the real booking row server-side,
-     verifies ownership + Completed status, and is idempotent per
-     booking. booking.id is the only client-supplied value trusted. */
-  const {data:result, error} = await sb.rpc('award_quickcoins', { p_booking_id: booking.id });
+  const reward=_qcActiveReward;
 
-  if(error || !result?.success){
-    console.error('awardQuickCoins:', result?.error || error?.message);
+  if(!reward){
+    closeModal('rewardModal');
     return;
   }
 
-  const coins = result.coins;
-  const {data:u} = await sb.from('users').select('quickcoins_balance').eq('id',session.user.id).single();
-  const newBalance = u?.quickcoins_balance ?? 0;
+  if(CURRENT_SESSION?.user?.id!==reward.userId){
+    _qcActiveReward=null;
+    closeModal('rewardModal');
+    return;
+  }
 
-  const rewardModalEl   = document.getElementById('rewardModal');
-  const rewardCoinsEl   = document.getElementById('rewardCoins');
-  const rewardBalanceEl = document.getElementById('rewardBalance');
+  _qcRewardAcknowledging=true;
 
-  if(rewardCoinsEl) rewardCoinsEl.textContent = '+'+coins+' QuickCoins Credited';
-  if(rewardBalanceEl) rewardBalanceEl.textContent = newBalance+' QC';
-  if(rewardModalEl) rewardModalEl.classList.add('on');
+  try{
+    const {data:result,error}=await sb.rpc(
+      'acknowledge_quickcoins_reward',
+      {p_booking_id:reward.bookingId}
+    );
+
+    if(error||!result?.success){
+      throw error||new Error('Reward acknowledgement failed');
+    }
+
+    _qcActiveReward=null;
+    closeModal('rewardModal');
+
+  }catch(err){
+    console.warn('[QuickFix] QuickCoins acknowledgement:',err);
+    showToast('⚠️ Could not dismiss reward. Please try again.');
+  }finally{
+    _qcRewardAcknowledging=false;
+  }
+
+  if(!_qcActiveReward){
+    void checkQuickCoinsRewards();
+  }
 }
-function closeRewardModal(){ closeModal('rewardModal'); }
 
 /* ── RECURRING BOOKINGS ───────────────────────────────────────
    Same "first sighting = baseline only" pattern as QuickCoins/pass
@@ -7129,6 +7183,23 @@ async function submitReg(){
 });
 window.addEventListener('focus',()=>{
   renderBookings();
+  void checkQuickCoinsRewards();
 });
+
+window.addEventListener('online',()=>{
+  void checkQuickCoinsRewards();
+});
+
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){
+    void checkQuickCoinsRewards();
+  }
+});
+
+/* QuickCoins notifications also work outside My Bookings. */
+setInterval(()=>{
+  void checkQuickCoinsRewards();
+},15000);
+
 /* ── INIT ─────────────────────────────────────────────────── */
 renderHomeCats();
