@@ -1930,7 +1930,140 @@ async function changeAccountPassword(){
    specific worker — curW holds only role/emoji/pricing context, which
    updatePrice()/onAreaChange()/initiateBooking() already read
    generically via curW.role, not curW.id. */
+const BOOKING_DRAFT_TTL_MS=2*60*1000;
+
+const BOOKING_DRAFT_FIELDS=[
+  'bkNotes',
+  'bkAddr',
+  'bkArea',
+  'bkDate',
+  'bkTime',
+  'bkRecurrence'
+];
+
+let _bookingDraftCategory=null;
+
+function bookingDraftKey(category,userId=CURRENT_SESSION?.user?.id){
+  if(!userId || !category) return null;
+  return `qf_booking_draft:${userId}:${category}`;
+}
+
+function saveBookingDraft(){
+  if(!isBookingPageActive() || !_bookingDraftCategory) return;
+
+  const key=bookingDraftKey(_bookingDraftCategory);
+  if(!key) return;
+
+  const fields={};
+
+  for(const id of BOOKING_DRAFT_FIELDS){
+    fields[id]=document.getElementById(id)?.value || '';
+  }
+
+  if(isEmerg()){
+    fields.bkDate='';
+    fields.bkTime='';
+  }
+
+  try{
+    sessionStorage.setItem(key,JSON.stringify({
+      updatedAt:Date.now(),
+      fields
+    }));
+  }catch(err){
+    console.warn('Booking draft save failed:',err);
+  }
+}
+
+function clearBookingDraft(category,userId=CURRENT_SESSION?.user?.id){
+  const key=bookingDraftKey(category,userId);
+  if(!key) return;
+
+  try{
+    sessionStorage.removeItem(key);
+  }catch(err){
+    console.warn('Booking draft cleanup failed:',err);
+  }
+}
+
+function restoreBookingDraft(category){
+  const key=bookingDraftKey(category);
+  if(!key) return;
+
+  try{
+    const raw=sessionStorage.getItem(key);
+    if(!raw) return;
+
+    const draft=JSON.parse(raw);
+
+    if(
+      !Number.isFinite(draft?.updatedAt) ||
+      !draft.fields ||
+      Date.now()-draft.updatedAt>=BOOKING_DRAFT_TTL_MS
+    ){
+      clearBookingDraft(category);
+      return;
+    }
+
+    const fields=draft.fields;
+
+    for(const id of [
+      'bkNotes',
+      'bkAddr',
+      'bkArea',
+      'bkRecurrence'
+    ]){
+      const el=document.getElementById(id);
+      if(el && typeof fields[id]==='string'){
+        el.value=fields[id];
+      }
+    }
+
+    if(!isEmerg()){
+      const date=document.getElementById('bkDate');
+      const savedDate=fields.bkDate;
+
+      if(
+        typeof savedDate==='string' &&
+        savedDate>=date.min &&
+        savedDate<=date.max
+      ){
+        date.value=savedDate;
+      }
+
+      buildSlots();
+
+      const time=document.getElementById('bkTime');
+
+      if(
+        date.value &&
+        Array.from(time.options).some(
+          option=>option.value===fields.bkTime
+        )
+      ){
+        time.value=fields.bkTime;
+      }
+
+      onTimeChange();
+    }
+  }catch(err){
+    clearBookingDraft(category);
+    console.warn('Booking draft restore failed:',err);
+  }
+}
+
+function handleBookingDraftChange(event){
+  if(BOOKING_DRAFT_FIELDS.includes(event.target?.id)){
+    saveBookingDraft();
+  }
+}
+
+document.addEventListener('input',handleBookingDraftChange);
+document.addEventListener('change',handleBookingDraftChange);
+
 async function openBookingForRole(catId){
+  _bookingDraftCategory=null;
+
   const cat=CATS.find(c=>c.id===catId);
   const emoji=cat?cat.em:'🔧';
   const label=cat?cat.lb:catId;
@@ -1969,6 +2102,11 @@ async function openBookingForRole(catId){
   await populateAreaDropdown();
   document.getElementById('bkAreaNote').textContent='';
   document.getElementById('bkNotice').innerHTML=e?`<div class="hnotice emerg"><span class="hi">🚨</span><div><strong>Emergency Hours Active (8:30 PM – 8:30 AM IST)</strong><br/>Your request will be sent to nearby emergency-available professionals. A 1.5× emergency multiplier will apply to the final agreed service price. Date and time are set to now automatically.</div></div>`:'';
+  document.getElementById('bkRecurrence').value='';
+
+  restoreBookingDraft(catId);
+  _bookingDraftCategory=catId;
+
   setBkBtn(e); updatePrice(); goPage('booking');
 }
 
@@ -1980,6 +2118,7 @@ async function openBooking(id){
 
 async function openLegacyBooking(id){
   const w=await DB.workerById(id); if(!w) return;
+  _bookingDraftCategory=null;
   curW=w;
   const e=isEmerg();
   document.getElementById('bkBread').textContent=w.role;
@@ -2729,6 +2868,7 @@ async function initiateBooking(){
   if(btn.disabled) return; /* guard against double-submit while the async flow below is in progress */
   btn.disabled = true;
   try{
+    saveBookingDraft();
     await _initiateBookingInner();
   } finally {
     btn.disabled = false;
@@ -2866,6 +3006,7 @@ async function _submitServiceRequest(){
   if(_requestSubmitting || !pendBk?.isServiceRequest) return;
 
   const request=pendBk;
+  const draftUserId=CURRENT_SESSION?.user?.id;
   const btn=document.getElementById('bkBtn');
 
   if(
@@ -2907,6 +3048,12 @@ async function _submitServiceRequest(){
     }
 
     console.log('[QuickFix] Service request created:',result.id);
+
+    clearBookingDraft(request.workerRole,draftUserId);
+
+    if(_bookingDraftCategory===request.workerRole){
+      _bookingDraftCategory=null;
+    }
 
     pendBk=null;
     showToast('✅ Request submitted successfully!');
