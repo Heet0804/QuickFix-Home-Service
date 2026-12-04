@@ -534,6 +534,9 @@ const CATS = [
   {id:'AC Repair',    lb:'AC Repair',    em:'❄️', items:[{i:'🌬️',l:'Servicing'},{i:'⛽',l:'Gas Refill'},{i:'⚙️',l:'Compressor'},{i:'🔧',l:'Installation'},{i:'💧',l:'Water Leak'},{i:'❄️',l:'Not Cooling'}]},
   {id:'Mason',        lb:'Mason',        em:'🧱', items:[{i:'🪨',l:'Tiling'},{i:'🏗️',l:'Plastering'},{i:'💧',l:'Waterproof'},{i:'🔨',l:'Wall Repair'},{i:'🧱',l:'Brick Work'},{i:'🏠',l:'Flooring'}]},
   {id:'Pest Control', lb:'Pest Control', em:'🐜', items:[{i:'🪲',l:'Cockroach'},{i:'🐜',l:'Ants'},{i:'🐀',l:'Rodents'},{i:'🪱',l:'Termites'},{i:'🦟',l:'Mosquitoes'},{i:'🛏️',l:'Bed Bugs'}]},
+  {id:'Appliance Repair', lb:'Appliance Repair', em:'🔌', items:[{i:'🧊',l:'Refrigerator'},{i:'🧺',l:'Washing Machine'},{i:'📺',l:'Television'},{i:'🍲',l:'Microwave'},{i:'♨️',l:'Geyser'},{i:'📷',l:'CCTV'}]},
+  {id:'Locksmith', lb:'Locksmith', em:'🔑', items:[{i:'🔒',l:'Lock Repair'},{i:'🔐',l:'Lock Replacement'},{i:'🔑',l:'Key Duplication'},{i:'🚪',l:'Door Lock'},{i:'🗄️',l:'Cabinet Lock'},{i:'🛠️',l:'Lock Installation'}]},
+  {id:'Packers & Movers', lb:'Packers & Movers', em:'📦', items:[{i:'📦',l:'Packing'},{i:'🏠',l:'Home Shifting'},{i:'🛋️',l:'Furniture Moving'},{i:'🚚',l:'Transportation'},{i:'📋',l:'Unpacking'},{i:'💪',l:'Loading/Unloading'}]},
 ];
 
 /* ── HOUSEHELP SUBCATEGORIES ────────────────────────────────
@@ -2061,12 +2064,38 @@ function handleBookingDraftChange(event){
 document.addEventListener('input',handleBookingDraftChange);
 document.addEventListener('change',handleBookingDraftChange);
 
+/* ── SERVICE-SPECIFIC BOOKING PLACEHOLDERS ─────────────────── */
+const BOOKING_PROBLEM_PLACEHOLDERS=Object.freeze({
+  'Electrician':'Example: My ceiling fan runs at full speed, but the airflow is very low.',
+  'Plumber':'Example: My kitchen tap is leaking even when it is fully closed.',
+  'Carpenter':'Example: My wardrobe door is loose and does not close properly.',
+  'Painter':'Example: The paint on my bedroom walls is peeling and needs repainting.',
+  'Cleaner':'Example: My kitchen needs deep cleaning to remove grease and stains.',
+  'AC Repair':'Example: My AC is running but is not cooling the room properly.',
+  'Mason':'Example: There are cracks in my wall that need repair.',
+  'Pest Control':'Example: There are cockroaches in my kitchen, especially at night.',
+  'Appliance Repair':'Example: My refrigerator is running but is not cooling properly.',
+  'Locksmith':'Example: My main door lock is jammed and the key is difficult to turn.',
+  'Packers & Movers':'Example: I need help packing and moving my household items to a new address.'
+});
+
+function updateBookingProblemPlaceholder(category){
+  const notes=document.getElementById('bkNotes');
+  if(!notes) return;
+
+  notes.placeholder=Object.prototype.hasOwnProperty.call(BOOKING_PROBLEM_PLACEHOLDERS,category)
+    ? BOOKING_PROBLEM_PLACEHOLDERS[category]
+    : 'Describe the issue you need help with...';
+}
+
 async function openBookingForRole(catId){
   _bookingDraftCategory=null;
 
   const cat=CATS.find(c=>c.id===catId);
   const emoji=cat?cat.em:'🔧';
   const label=cat?cat.lb:catId;
+
+  updateBookingProblemPlaceholder(catId);
   curW={
     role: catId,
     emoji: emoji,
@@ -2121,6 +2150,9 @@ async function openLegacyBooking(id){
   _bookingDraftCategory=null;
   curW=w;
   const e=isEmerg();
+
+  updateBookingProblemPlaceholder(w.role);
+
   document.getElementById('bkBread').textContent=w.role;
   document.getElementById('bkWorkerInfo').innerHTML=`
     <div class="qf-static-display-align-items-6">
