@@ -2410,7 +2410,24 @@ async function loadBookings(skipWorkerRefresh=false){
     return;
   }
 
+  const previousActiveIds = new Set(
+    _getActiveBookingIds().map(String)
+  );
+
   bookings=data||[];
+
+  const newActiveIds = _getActiveBookingIds()
+    .filter(id=>!previousActiveIds.has(String(id)));
+
+  if(newActiveIds.length){
+    syncGPS();
+
+    if(_isValidGPSFix(_gpsLastFix)){
+      void _publishGPS(_gpsLastFix);
+    }else{
+      _requestGPSFix(true, newActiveIds[0]);
+    }
+  }
 
   /* Resolve customer phone numbers for the Call Customer button —
      bookings has no customer_phone column, so pull it from users. */
