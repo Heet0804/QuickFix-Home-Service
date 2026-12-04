@@ -309,7 +309,15 @@ async function doSignup(role){
     if(!selectedArea){markErr('swArea');showErr('Please select a valid area.');return;}
 
     const radiusInt=parseInt(radius);
-    const expInt=expVal===''?0:parseInt(expVal)||0;
+    const expNumber=Number(expVal);
+
+    if(!expVal||!Number.isFinite(expNumber)||expNumber<0){
+      markErr('swExp');
+      showErr('Please enter valid years of experience, e.g. 0.5 or 3.');
+      return;
+    }
+
+    const expInt=String(expNumber);
 
     /* Document validation */
     const docInput=document.getElementById('swDocFile');

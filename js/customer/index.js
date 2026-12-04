@@ -531,10 +531,9 @@ const CATS = [
   {id:'Carpenter',    lb:'Carpenter',    em:'🪚', items:[{i:'🚪',l:'Door'},{i:'🪑',l:'Furniture'},{i:'🗄️',l:'Wardrobe'},{i:'🪟',l:'Window'},{i:'🛏️',l:'Bed Frame'},{i:'✨',l:'Polishing'}]},
   {id:'Painter',      lb:'Painter',      em:'🎨', items:[{i:'🏠',l:'Interior'},{i:'🏗️',l:'Exterior'},{i:'💧',l:'Waterproof'},{i:'🖌️',l:'Texture'},{i:'🔤',l:'Stencil'},{i:'🪟',l:'Window Paint'}]},
   {id:'Cleaner',      lb:'Cleaner',      em:'🧹', items:[{i:'🏡',l:'Full Home'},{i:'🍳',l:'Kitchen'},{i:'🛋️',l:'Sofa'},{i:'🚿',l:'Bathroom'},{i:'🪟',l:'Windows'},{i:'🏗️',l:'Post-Build'}]},
-  {id:'AC Repair',    lb:'AC Repair',    em:'❄️', items:[{i:'🌬️',l:'Servicing'},{i:'⛽',l:'Gas Refill'},{i:'⚙️',l:'Compressor'},{i:'🔧',l:'Installation'},{i:'💧',l:'Water Leak'},{i:'❄️',l:'Not Cooling'}]},
   {id:'Mason',        lb:'Mason',        em:'🧱', items:[{i:'🪨',l:'Tiling'},{i:'🏗️',l:'Plastering'},{i:'💧',l:'Waterproof'},{i:'🔨',l:'Wall Repair'},{i:'🧱',l:'Brick Work'},{i:'🏠',l:'Flooring'}]},
   {id:'Pest Control', lb:'Pest Control', em:'🐜', items:[{i:'🪲',l:'Cockroach'},{i:'🐜',l:'Ants'},{i:'🐀',l:'Rodents'},{i:'🪱',l:'Termites'},{i:'🦟',l:'Mosquitoes'},{i:'🛏️',l:'Bed Bugs'}]},
-  {id:'Appliance Repair', lb:'Appliance Repair', em:'🔌', items:[{i:'🧊',l:'Refrigerator'},{i:'🧺',l:'Washing Machine'},{i:'📺',l:'Television'},{i:'🍲',l:'Microwave'},{i:'♨️',l:'Geyser'},{i:'📷',l:'CCTV'}]},
+  {id:'Appliance Repair', lb:'Appliance Repair', em:'🔌', items:[{i:'❄️',l:'AC'},{i:'🧊',l:'Refrigerator'},{i:'🧺',l:'Washing Machine'},{i:'🍲',l:'Microwave'},{i:'♨️',l:'Geyser'},{i:'📷',l:'CCTV'}]},
   {id:'Locksmith', lb:'Locksmith', em:'🔑', items:[{i:'🔒',l:'Lock Repair'},{i:'🔐',l:'Lock Replacement'},{i:'🔑',l:'Key Duplication'},{i:'🚪',l:'Door Lock'},{i:'🗄️',l:'Cabinet Lock'},{i:'🛠️',l:'Lock Installation'}]},
   {id:'Packers & Movers', lb:'Packers & Movers', em:'📦', items:[{i:'📦',l:'Packing'},{i:'🏠',l:'Home Shifting'},{i:'🛋️',l:'Furniture Moving'},{i:'🚚',l:'Transportation'},{i:'📋',l:'Unpacking'},{i:'💪',l:'Loading/Unloading'}]},
 ];
@@ -621,9 +620,14 @@ const CAT_SECTIONS = {
   Cleaner:[{ title:'🧹 Cleaning Services', items:[
       {n:'Full Home',p:299},{n:'Kitchen',p:149},{n:'Sofa',p:199},{n:'Bathroom',p:129},{n:'Windows',p:129},{n:'Post-Build',p:349}
     ]}],
-  'AC Repair':[{ title:'❄️ AC Repair Services', items:[
+  'Appliance Repair':[
+    { title:'❄️ AC Services', items:[
       {n:'Servicing',p:199},{n:'Gas Refill',p:179},{n:'Compressor',p:249},{n:'Installation',p:299},{n:'Water Leak',p:179},{n:'Not Cooling',p:179}
-    ]}],
+    ]},
+    { title:'🔌 Other Appliance Services', items:[
+      {n:'Refrigerator',p:0},{n:'Washing Machine',p:0},{n:'Microwave',p:0},{n:'Geyser',p:0},{n:'CCTV',p:0}
+    ]}
+  ],
   Mason:[{ title:'🧱 Masonry Services', items:[
       {n:'Tiling',p:249},{n:'Plastering',p:299},{n:'Waterproof',p:349},{n:'Wall Repair',p:179},{n:'Brick Work',p:299},{n:'Flooring',p:299}
     ]}],
@@ -2071,10 +2075,9 @@ const BOOKING_PROBLEM_PLACEHOLDERS=Object.freeze({
   'Carpenter':'Example: My wardrobe door is loose and does not close properly.',
   'Painter':'Example: The paint on my bedroom walls is peeling and needs repainting.',
   'Cleaner':'Example: My kitchen needs deep cleaning to remove grease and stains.',
-  'AC Repair':'Example: My AC is running but is not cooling the room properly.',
   'Mason':'Example: There are cracks in my wall that need repair.',
   'Pest Control':'Example: There are cockroaches in my kitchen, especially at night.',
-  'Appliance Repair':'Example: My refrigerator is running but is not cooling properly.',
+  'Appliance Repair':'Example: My AC needs servicing, my refrigerator is not cooling, or my washing machine is leaking.',
   'Locksmith':'Example: My main door lock is jammed and the key is difficult to turn.',
   'Packers & Movers':'Example: I need help packing and moving my household items to a new address.'
 });
@@ -7186,6 +7189,12 @@ async function submitReg(){
   const fields=['rName','rPhone','rEmail','rArea','rCat','rExp','rPrice','rBio','rAadhaar'];
   let ok=true;
   fields.forEach(id=>{ if(!document.getElementById(id).value.trim()){ markErr(id); ok=false; } });
+  const expValue=document.getElementById('rExp').value.trim();
+  if(!expValue||!Number.isFinite(Number(expValue))||Number(expValue)<0){
+    markErr('rExp');
+    showToast('⚠️ Please enter valid years of experience');
+    return;
+  }
   if(!aadhaarData){ showToast('⚠️ Please upload your Aadhaar card photo'); ok=false; }
   if(!ok){ showToast('⚠️ Please fill all required fields'); return; }
   const entry={};
