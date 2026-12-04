@@ -16,7 +16,7 @@
 <noscript><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous"/></noscript>
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
-<script src="js/common/theme.js"></script>
+<script src="js/common/theme.js" data-page="customer"></script>
 <link rel="stylesheet" href="css/customer/index.css">
 <link rel="stylesheet" href="css/common/theme.css">
 </head>
@@ -47,7 +47,7 @@
       <button class="nl ncta" onclick="goPage('services')">Book Now</button>
     </div>
     <div class="qf-static-display-align-items">
-      <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme">🌙</button>
+      <button type="button" class="qf-theme-btn theme-toggle" data-theme-toggle aria-label="Switch theme"></button>
       <div class="clock" id="istClock"><div class="cdot"></div><span class="ctm" id="istTime">--:-- --</span><span class="qf-static-color-font-size">IST</span></div>
     </div>
   </div>
@@ -74,7 +74,7 @@
       <h1>Trusted local repair<br/>crew, on demand</h1>
       <p>Pick a category, describe your issue, receive quotations from nearby professionals, and choose the best offer for you.</p>
       <div class="hsrch">
-        <input type="text" id="homeSearch" placeholder="Search for services…" onkeydown="if(event.key==='Enter')doSearch()"/>
+        <input type="text" id="homeSearch" placeholder='Try "AC repair", "Fan repair", "Plumber"...' aria-label="Search for a home service" onkeydown="if(event.key==='Enter')doSearch()"/>
         <button onclick="doSearch()"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>Search</button>
       </div>
       <div class="hstats">
