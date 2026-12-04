@@ -11,7 +11,7 @@
   --sh1:0 3px 16px rgba(80,40,10,.08),0 1px 4px rgba(0,0,0,.05);
   --sh2:0 10px 36px rgba(80,40,10,.13),0 3px 10px rgba(0,0,0,.07);
   --tr:.2s cubic-bezier(.4,0,.2,1);
-  --emerg:#7c1c1c;--emerg-light:#fff0f0;--emerg-border:#f5c6c6;
+  --emerg:#ffffff;--emerg-light:#334155;--emerg-border:#475569;
 }
 html{width:100%;scroll-behavior:smooth}
 body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;min-height:100dvh;width:100%;display:flex;flex-direction:column;overflow-x:hidden;margin:0;padding:0}
@@ -29,7 +29,7 @@ button,input,select,textarea{font-family:'DM Sans',sans-serif}
 .ebar-row{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 .75rem}
 .ebar-title{font-size:.82rem;font-weight:700;line-height:1.4}
 .ebar .ebar-hours{opacity:1;font-size:.74rem;font-weight:600;margin-left:0;white-space:nowrap}
-.ebar-sub{font-size:.72rem;font-weight:500;opacity:.88;line-height:1.4}
+.ebar-sub{font-size:.72rem;font-weight:500;opacity:1;line-height:1.4;color:#ffffff}
 .elt{font-family:'Sora',sans-serif;font-size:.82rem;background:rgba(255,255,255,.15);padding:2px 10px;border-radius:50px;letter-spacing:.5px}
 .epulse{width:7px;height:7px;border-radius:50%;background:#ffaaaa;animation:ep 1.2s infinite;flex-shrink:0}
 @keyframes ep{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(1.5)}}
@@ -56,9 +56,10 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);position:sti
 .clock{display:flex;align-items:center;gap:6px;font-size:.75rem;font-weight:600;color:var(--text2);background:var(--surface3);border:1px solid var(--border);border-radius:50px;padding:5px 13px;white-space:nowrap;flex-shrink:0;transition:var(--tr)}
 .clock .cdot{width:6px;height:6px;border-radius:50%;background:var(--teal);flex-shrink:0}
 .clock .ctm{font-family:'Sora',sans-serif;font-size:.8rem;color:var(--text);font-weight:700}
-.clock.em{border-color:var(--emerg-border);background:var(--emerg-light)}
-.clock.em .cdot{background:var(--emerg);animation:ep 1.2s infinite}
-.clock.em .ctm{color:var(--emerg)}
+.clock.em{border-color:#475569;background:#334155;color:#ffffff}
+.clock.em .cdot{background:#ffffff;animation:ep 1.2s infinite}
+.clock.em .ctm,
+body .clock.em span.qf-static-color-font-size{color:#ffffff}
 .hbg{display:none;background:none;border:none;cursor:pointer;flex-direction:column;gap:4px;padding:4px}
 .hbg span{display:block;width:22px;height:2px;background:var(--text);border-radius:2px}
 .nav-overlay{display:none;position:fixed;inset:0;background:rgba(20,12,4,.45);z-index:498;opacity:0;pointer-events:none;transition:opacity .28s ease}
@@ -76,7 +77,17 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);position:sti
 .hero>p{opacity:.88;font-size:.95rem;margin-bottom:1.5rem;max-width:440px;line-height:1.6}
 .hsrch{display:flex;background:#fff;border-radius:50px;overflow:hidden;box-shadow:0 5px 20px rgba(0,0,0,.16);max-width:500px}
 .hsrch input{flex:1;min-width:0;border:none;outline:none;padding:.8rem 1.4rem;font-size:.9rem;color:var(--text);background:transparent}
-.hsrch input::placeholder{color:var(--text3)}
+.hsrch input::placeholder{color:var(--text2);opacity:1}
+
+#homeSearch{
+  font-weight:500;
+  letter-spacing:.1px;
+}
+
+#homeSearch::placeholder{
+  color:var(--text2);
+  opacity:1;
+}
 .hsrch button{background:var(--brand);border:none;color:#fff;padding:.8rem 1.5rem;cursor:pointer;font-size:.875rem;font-weight:600;transition:var(--tr);white-space:nowrap;display:flex;align-items:center;gap:5px}
 .hsrch button:hover{background:var(--brand-dark)}
 .hstats{display:flex;gap:1.75rem;margin-top:1.75rem;flex-wrap:wrap}
@@ -267,7 +278,7 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);position:sti
 .wcard:hover{box-shadow:var(--sh2);transform:translateY(-3px);border-color:var(--brand)}
 .wcard:hover::before,.wcard.ec::before{opacity:1}
 .wcard.ec{border-color:var(--emerg-border);background:var(--emerg-light)}
-.wcard.ec::before{background:linear-gradient(90deg,var(--emerg),#c0392b)}
+.wcard.ec::before{background:#64748b}
 .webadge{position:absolute;top:10px;right:10px}
 .wtop{display:flex;gap:11px;align-items:flex-start}
 .wav{width:50px;height:50px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--surface3);color:var(--text3);font-size:1.3rem;border:2px solid var(--border)}
@@ -293,7 +304,7 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);position:sti
 .bd:hover{background:#8b2020;transform:translateY(-1px)}
 .bt{background:var(--teal);color:#fff;padding:8px 17px;font-size:.845rem}
 .bt:hover{background:#3a7056;transform:translateY(-1px)}
-.be{background:var(--emerg);color:#fff;padding:8px 17px;font-size:.845rem}
+.be{background:#334155;color:#ffffff;padding:8px 17px;font-size:.845rem}
 .be:hover{background:#5c1313;transform:translateY(-1px)}
 .blg{padding:12px 22px;font-size:.9rem;line-height:1.3}
 .bfull{width:100%;justify-content:center;white-space:normal;text-align:center}
@@ -2802,4 +2813,32 @@ body button.trk-recenter-btn{position:absolute;bottom:10px;left:50%;transform:tr
     flex:1 1 100%;
     width:100%;
   }
+}
+
+/* Neutral emergency theme — customer dashboard only */
+:root .ebar,
+:root .clock.em,
+:root body div.qf-static-grid-column-text-align,
+:root body div.qf-static-grid-column-font-size,
+:root .hnotice.emerg,
+:root .ebanner {
+  background: #292929;
+  border-color: #454545;
+  color: #ffffff;
+}
+
+:root .ebar-title,
+:root .ebar-sub,
+:root .ebar .ebar-hours,
+:root .ebar .elt,
+:root .clock.em .ctm,
+:root .clock.em .qf-static-color-font-size,
+:root .ebanner h3 {
+  color: #ffffff;
+  opacity: 1;
+}
+
+:root .clock.em .cdot,
+:root .ebar .epulse {
+  background: #ffffff;
 }
