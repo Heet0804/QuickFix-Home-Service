@@ -624,11 +624,7 @@ body .bkitem .cbox>img.qf-static-width-height-5{
   --bk-brand-ink:#7a3f0d;
 }
 
-[data-theme="dark"] .bkitem{
-  --bk-teal-ink:#7fd1b0;
-  --bk-amber-ink:#f0c75a;
-  --bk-brand-ink:#ffb56b;
-}
+/* Booking cards use existing light theme colors */
 
 .bkitem .cbox>span{
   line-height:1.25;
@@ -1054,7 +1050,7 @@ footer strong{color:#fff;font-family:'Sora',sans-serif;font-size:.9rem}
   .navi{height:52px;justify-content:flex-start;gap:.15rem}
   .hbg{align-items:center;justify-content:center;width:44px;height:44px;padding:0;flex-shrink:0}
   nav .navi>.qf-static-display-align-items{margin-left:auto;gap:.4rem;flex-shrink:0}
-  nav .theme-toggle{width:40px;height:40px}
+  /* Theme toggle removed */
   .logo{gap:7px;min-width:0}
   .clock{font-size:.68rem;padding:4px 10px;gap:4px;min-height:32px}
   .clock span:last-child{display:none}
