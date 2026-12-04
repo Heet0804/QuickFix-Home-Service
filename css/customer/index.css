@@ -274,6 +274,89 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);position:sti
 .bktabs{display:flex;gap:.45rem;margin-bottom:1.4rem;background:var(--surface);padding:4px;border-radius:var(--radius-sm);border:1px solid var(--border);width:fit-content;flex-wrap:wrap}
 .tab{background:none;border:none;cursor:pointer;padding:8px 16px;border-radius:var(--radius-xs);font-size:.845rem;font-weight:600;color:var(--text2);transition:var(--tr)}
 .tab.on{background:var(--brand);color:#fff;box-shadow:0 2px 7px rgba(181,101,29,.28)}
+
+/* My Bookings — responsive status navigation */
+#page-bookings .bktabs{
+  --active-tab:0;
+  position:relative;
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  width:100%;
+  box-sizing:border-box;
+  gap:0;
+  padding:0;
+  margin-bottom:1.4rem;
+  background:transparent;
+  border:0;
+  border-bottom:1px solid var(--border);
+  border-radius:0;
+}
+
+#page-bookings .bktabs::after{
+  content:"";
+  position:absolute;
+  left:0;
+  bottom:-1px;
+  width:25%;
+  height:3px;
+  border-radius:3px 3px 0 0;
+  background:var(--brand);
+  transform:translateX(calc(var(--active-tab) * 100%));
+  transition:transform .28s cubic-bezier(.22,.61,.36,1);
+  pointer-events:none;
+}
+
+#page-bookings .bktabs:has(.tab:nth-child(1).on){
+  --active-tab:0;
+}
+
+#page-bookings .bktabs:has(.tab:nth-child(2).on){
+  --active-tab:1;
+}
+
+#page-bookings .bktabs:has(.tab:nth-child(3).on){
+  --active-tab:2;
+}
+
+#page-bookings .bktabs:has(.tab:nth-child(4).on){
+  --active-tab:3;
+}
+
+#page-bookings .bktabs .tab{
+  width:100%;
+  min-width:0;
+  min-height:48px;
+  padding:12px 8px;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  font-size:.9rem;
+  font-weight:600;
+  text-align:center;
+  white-space:nowrap;
+  color:var(--text2);
+  transition:color .2s ease;
+}
+
+#page-bookings .bktabs .tab.on{
+  background:transparent;
+  color:var(--brand);
+  box-shadow:none;
+}
+
+@media(hover:hover){
+  #page-bookings .bktabs .tab:hover{
+    color:var(--brand);
+  }
+}
+
+@media(prefers-reduced-motion:reduce){
+  #page-bookings .bktabs::after,
+  #page-bookings .bktabs .tab{
+    transition:none;
+  }
+}
 .bklist{
   display:flex;
   flex-direction:column;
@@ -1006,8 +1089,12 @@ footer strong{color:#fff;font-family:'Sora',sans-serif;font-size:.9rem}
   .finput,.fselect{min-height:48px;font-size:1rem}
   .btn.blg{min-height:48px;padding:12px 18px}
   .nl{min-height:44px;display:inline-flex;align-items:center}
-  /* Booking tabs wrap and fill width on small screens */
-  .bktabs{width:100%;justify-content:flex-start}
+  /* Booking tabs: compact single-row navigation on mobile */
+  #page-bookings .bktabs .tab{
+    min-height:44px;
+    padding:12px 2px;
+    font-size:clamp(.65rem,2.8vw,.845rem);
+  }
   /* Prevent sticky pricebox going off-screen */
   .pricebox{position:static}
   /* Service item price label wraps instead of overflowing */
