@@ -200,7 +200,15 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);position:sti
 .revauth{font-size:.845rem;font-weight:600}
 .revtxt{font-size:.79rem;color:var(--text2);line-height:1.5}
 
-.bklayout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:1.4rem;align-items:start}
+.bklayout{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:1rem;
+  align-items:start;
+  width:100%;
+  max-width:760px;
+  margin:0 auto;
+}
 .bk-date-time-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.95rem}
 .bk-date-time-row>.fg{min-width:0}
 @media(max-width:900px){.bklayout{grid-template-columns:minmax(0,1fr)}}
@@ -562,6 +570,24 @@ body .bkitem .cbox>img.qf-static-width-height-5{
   font-size:1.0625rem;
   font-weight:700;
   line-height:1.25;
+}
+
+/* Mobile professional information alignment */
+@media (max-width:600px){
+  .bkitem:not(.bkitem-completed) .bk-info-grid .cbox>span{
+    flex:1 0 max-content;
+  }
+
+  .bkitem:not(.bkitem-completed) .cbox>span::before{
+    white-space:nowrap;
+    font-size:.65rem;
+    letter-spacing:0;
+  }
+
+  .bkitem:not(.bkitem-completed) .cbox .btn{
+    flex-shrink:0;
+    white-space:nowrap;
+  }
 }
 
 .bkitem .bk-info-grid .otpbox{
