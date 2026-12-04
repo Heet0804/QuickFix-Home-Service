@@ -31,7 +31,7 @@ insert into campaigns (
 ) values
     (
         'Monthly AC Care Plan',
-        'AC Repair',
+        'Appliance Repair',
         'Two scheduled AC service visits within 30 days.',
         999.00,
         2,
