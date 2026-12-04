@@ -2815,18 +2815,35 @@ body button.trk-recenter-btn{position:absolute;bottom:10px;left:50%;transform:tr
   }
 }
 
-/* Neutral emergency theme — customer dashboard only */
+/* Theme-aware emergency styling — customer dashboard */
+
+/* Light mode */
+:root {
+  --qf-emergency-bg: #fff0dc;
+  --qf-emergency-text: #925018;
+  --qf-emergency-border: #e5c49d;
+}
+
+/* Dark mode */
+:root[data-theme="dark"] {
+  --qf-emergency-bg: #292929;
+  --qf-emergency-text: #ffffff;
+  --qf-emergency-border: #454545;
+}
+
+/* Emergency banners and clock */
 :root .ebar,
 :root .clock.em,
 :root body div.qf-static-grid-column-text-align,
 :root body div.qf-static-grid-column-font-size,
 :root .hnotice.emerg,
 :root .ebanner {
-  background: #292929;
-  border-color: #454545;
-  color: #ffffff;
+  background: var(--qf-emergency-bg);
+  border-color: var(--qf-emergency-border);
+  color: var(--qf-emergency-text);
 }
 
+/* Emergency text */
 :root .ebar-title,
 :root .ebar-sub,
 :root .ebar .ebar-hours,
@@ -2834,11 +2851,12 @@ body button.trk-recenter-btn{position:absolute;bottom:10px;left:50%;transform:tr
 :root .clock.em .ctm,
 :root .clock.em .qf-static-color-font-size,
 :root .ebanner h3 {
-  color: #ffffff;
+  color: var(--qf-emergency-text);
   opacity: 1;
 }
 
+/* Emergency indicators */
 :root .clock.em .cdot,
 :root .ebar .epulse {
-  background: #ffffff;
+  background: var(--qf-emergency-text);
 }

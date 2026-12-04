@@ -123,9 +123,9 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .perf-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.9rem 1rem;box-shadow:var(--sh0)}
 .perf-card strong{display:block;font-family:'Sora',sans-serif;font-size:1.3rem;font-weight:800;color:var(--text)}
 .perf-card span{font-size:.7rem;color:var(--text3);font-weight:600}
-.perf-card.good strong{color:var(--teal)}
-.perf-card.warn strong{color:var(--amber)}
-.perf-card.bad strong{color:var(--danger)}
+.perf-card.good strong,
+.perf-card.warn strong,
+.perf-card.bad strong{color:var(--text)}
 
 /* ── OFFLINE BANNER ── */
 .offline-banner{
@@ -285,6 +285,19 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .rel-good{background:#fef9c3;color:#713f12}
 .rel-needs{background:var(--danger-light);color:var(--danger)}
 
+.rel-new{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  background:var(--surface2);
+  color:var(--text);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:5px 12px;
+  font-size:.75rem;
+  font-weight:600;
+}
+
 /* ── CANCELLATION WARNING BANNER (informational only, never blocks) ── */
 .cancel-warn-banner{display:none;align-items:center;gap:.5rem;padding:.65rem .9rem;border-radius:var(--radius-sm);font-size:.8rem;font-weight:600;margin-bottom:1.25rem}
 .cancel-warn-mild{background:#fef9c3;color:#713f12}
@@ -293,7 +306,7 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 /* ── EARNINGS ROW ── */
 .earn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.75rem;margin-bottom:1.5rem}
 .earn-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.9rem 1rem;box-shadow:var(--sh0)}
-.earn-card strong{display:block;font-family:'Sora',sans-serif;font-size:1.25rem;font-weight:800;color:var(--teal)}
+.earn-card strong{display:block;font-family:'Sora',sans-serif;font-size:1.25rem;font-weight:800;color:var(--text)}
 .earn-card span{font-size:.7rem;color:var(--text3);font-weight:600}
 
 /* ── ACCEPTANCE ROW ── */
@@ -301,7 +314,7 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .accept-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.9rem 1rem;box-shadow:var(--sh0)}
 .accept-card strong{display:block;font-family:'Sora',sans-serif;font-size:1.25rem;font-weight:800;color:var(--text)}
 .accept-card span{font-size:.7rem;color:var(--text3);font-weight:600}
-.accept-rate-val{color:var(--teal)!important}
+.accept-rate-val{color:var(--text)}
 
 /* ── TIMELINE ── */
 .timeline-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem 1.25rem;margin-bottom:1.5rem;box-shadow:var(--sh0)}
