@@ -2263,6 +2263,24 @@ function showAchievementUnlockPopup(row){
     CONSTANTS.WORKER_BOOKING_POLL_INTERVAL_MS
   );
 
+  /* Lightweight incoming quotation request refresh */
+  clearInterval(window._workerRequestPoll);
+
+  window._workerRequestPoll=setInterval(()=>{
+    if(
+      !W?.id ||
+      !W.is_available ||
+      !navigator.onLine ||
+      document.hidden ||
+      _quotationLoading ||
+      _workerQuotationRefreshing ||
+      _quotationSubmitting ||
+      _workerNegotiationSubmitting
+    ) return;
+
+    scheduleWorkerQuotationRefresh();
+  },3000);
+
   function recoverWorkerDashboardSync(){
     if(document.hidden || !navigator.onLine) return;
     syncWorkerDashboard(true);
@@ -2345,7 +2363,10 @@ function renderProfile(){
   tagScoreCard('pWorkerScoreCard',wscShown);
 
   const isAvailable=Boolean(W.is_available);
-  document.getElementById('availToggle').checked=isAvailable;
+
+  if(!_availabilityUpdating){
+    document.getElementById('availToggle').checked=isAvailable;
+  }
   const statusTxt=document.getElementById('availStatusTxt');
   statusTxt.textContent=isAvailable?'Online':'Offline';
   statusTxt.classList.toggle('on',isAvailable);
@@ -2440,6 +2461,7 @@ async function loadBookings(skipWorkerRefresh=false){
    fetch still runs first and still handles the "worker record
    missing -> redirect to auth" case that this refresh does not. */
   if(!skipWorkerRefresh){
+    const availabilityRevision = _availabilityRevision;
     const {data:workerLive}=await sb
       .from('workers')
       .select('*')
@@ -2454,6 +2476,13 @@ async function loadBookings(skipWorkerRefresh=false){
       if(workerLive.banned_until && new Date(workerLive.banned_until) > new Date()){
         await _forceBanLogout(workerLive.banned_until);
         return;
+      }
+
+      if(
+        _availabilityUpdating ||
+        availabilityRevision !== _availabilityRevision
+      ){
+        workerLive.is_available = W.is_available;
       }
 
       W = {...W,...workerLive};
@@ -2996,48 +3025,74 @@ async function submitCompletionOtp(){
 /* ════════════════════════════════════════════════════════════
    AVAILABILITY / EMERGENCY TOGGLES
    ════════════════════════════════════════════════════════════ */
+let _availabilityUpdating = false;
+let _availabilityRevision = 0;
+
 async function toggleAvailability(){
   const toggle = document.getElementById('availToggle');
+
+  if(!toggle || !W?.id || _availabilityUpdating) return;
+
   const checked = toggle.checked;
+  const workerId = W.id;
 
-  if(checked){
-    toggle.disabled = true;
+  _availabilityUpdating = true;
+  _availabilityRevision++;
+  toggle.disabled = true;
 
-    let locationReady = false;
+  try{
+    if(checked){
+      const locationReady = await _prepareOnlineGPS();
 
-    try{
-      locationReady = await _prepareOnlineGPS();
-    }finally{
-      toggle.disabled = false;
+      if(!locationReady) return;
     }
 
-    if(!locationReady){
+    if(W?.id !== workerId) return;
+
+    const {data,error}=await sb.from('workers')
+      .update({is_available:checked})
+      .eq('id',workerId)
+      .select('is_available')
+      .single();
+
+    if(error) throw error;
+
+    if(W?.id !== workerId) return;
+
+    W.is_available = Boolean(data.is_available);
+
+    sessionStorage.setItem('qf_user',JSON.stringify(W));
+    renderProfile();
+
+    syncGPS();
+
+    if(W.is_available){
+      startWorkerQuotationRealtime();
+    }else{
+      stopWorkerQuotationRealtime();
+    }
+
+    showToast(W.is_available
+      ? '🟢 You are now Online'
+      : '⚪ You are now Offline');
+
+    await loadQuotationRequests();
+
+  }catch(error){
+    console.error('toggleAvailability:',error);
+    showToast('⚠️ Could not update availability. Please try again.');
+
+  }finally{
+    if(W?.id === workerId){
       toggle.checked = Boolean(W.is_available);
-      return;
     }
+
+    _availabilityRevision++;
+    toggle.disabled = false;
+    _availabilityUpdating = false;
+
+    syncGPS();
   }
-
-  const {error}=await sb.from('workers').update({is_available:checked}).eq('id',W.id);
-  if(error){
-    console.error('toggleAvailability:',error.message);
-    showToast('⚠️ Could not update status: '+error.message);
-    document.getElementById('availToggle').checked=!checked; /* revert UI on failure */
-    return;
-  }
-  W.is_available=checked;
-  sessionStorage.setItem('qf_user',JSON.stringify(W));
-  renderProfile();
-
-  syncGPS();
-
-  if(checked){
-    startWorkerQuotationRealtime();
-  }else{
-    stopWorkerQuotationRealtime();
-  }
-
-  await loadQuotationRequests();
-  showToast(checked?'🟢 You are now Online':'⚪ You are now Offline');
 }
 
 /* Shared helper — sets availability programmatically (accept→offline, complete→online).
@@ -3046,6 +3101,7 @@ async function toggleAvailability(){
 async function setWorkerAvailability(online){
   const {error}=await sb.from('workers').update({is_available:online}).eq('id',W.id);
   if(error){ console.error('setWorkerAvailability:',error.message); return; }
+  _availabilityRevision++;
   W.is_available=online;
   sessionStorage.setItem('qf_user',JSON.stringify(W));
   document.getElementById('availToggle').checked=online;
@@ -3958,6 +4014,10 @@ function _startGPS(){
 
 function syncGPS(immediateBookingId){
   if(!_shouldTrackGPS()){
+    if(_availabilityUpdating && !_gpsShuttingDown){
+      return;
+    }
+
     _stopGPS();
     return;
   }
