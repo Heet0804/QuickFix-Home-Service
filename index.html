@@ -259,19 +259,19 @@
             <option value="monthly">Every month</option>
           </select>
         </div>
-        <div class="fg" id="bkRedeemGrp"><label class="flabel">🪙 Redeem QuickCoins</label><select class="fselect" id="bkRedeem" onchange="updatePrice()"><option value="0">Don't redeem coins</option></select></div>      </div>
-      <div>
-        <div class="pricebox">
-          <div class="cst" style="border-bottom:1px solid var(--border);padding-bottom:.7rem;margin-bottom:.7rem">📋 Request Summary</div>
-          <div class="prow"><span class="lb">Service</span><span class="vl" id="pSvc">—</span></div>
-          <div class="prow"><span class="lb">Service Price</span><span class="vl" id="pBase">—</span></div>
-          <div class="prow"><span class="lb">Handling Fee<span class="tip" data-tip="Covers platform support &amp; booking assistance"> ℹ️</span></span><span class="vl" id="pFee">—</span></div>
-          <div class="prow" id="pDiscountRow" style="display:none"><span class="lb">🪙 QuickCoins Discount</span><span class="vl" id="pDiscount">—</span></div>
-          <div class="prow" id="pPayMethodRow" style="display:none"><span class="lb">Payment Method</span><span class="vl" id="pPayMethod">—</span></div>
-          <hr class="pdiv"/>
-          <div class="prow ptotal"><span class="lb">Total</span><span class="vl" id="pTotal">—</span></div>
-          <div style="margin-top:1.1rem"><button class="btn bp bfull blg" id="bkBtn" onclick="initiateBooking()">📡 Request Quotations</button></div>
-<p style="font-size:.7rem;color:var(--text3);text-align:center;margin-top:.65rem">No upfront payment. Compare quotations, negotiate and confirm your preferred professional.</p>
+        <div class="fg" id="bkRedeemGrp"><label class="flabel">🪙 Redeem QuickCoins</label><select class="fselect" id="bkRedeem" onchange="updatePrice()"><option value="0">Don't redeem coins</option></select></div>
+
+        <div hidden>
+          <span id="pSvc">—</span>
+          <span id="pBase">—</span>
+          <span id="pFee">—</span>
+          <div id="pDiscountRow" style="display:none"><span id="pDiscount">—</span></div>
+          <div id="pPayMethodRow" style="display:none"><span id="pPayMethod">—</span></div>
+          <span id="pTotal">—</span>
+        </div>
+
+        <div style="margin-top:1rem">
+          <button class="btn bp bfull blg" id="bkBtn" onclick="initiateBooking()">📡 Request Quotations</button>
         </div>
       </div>
     </div>
