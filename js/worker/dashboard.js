@@ -3380,7 +3380,7 @@ function renderReliabilityPill(){
   const qualified=(Stats?.accepted_jobs??0)>=CONFIG.RELIABILITY_MIN_ACCEPTED_JOBS;
   el.className='rel-pill';
   if(rel===null){el.textContent='Reliability: —';el.classList.add('rel-needs');return;}
-  if(!qualified){el.textContent='🆕 New Professional';el.classList.add('rel-needs');return;}
+  if(!qualified){el.textContent='✦ New Professional';el.classList.add('rel-new');return;}
   if(rel>=90){el.classList.add('rel-excellent');el.textContent='🟢 Excellent Reliability';}
   else if(rel>=70){el.classList.add('rel-good');el.textContent='🟡 Good Reliability';}
   else{el.classList.add('rel-needs');el.textContent='🔴 Needs Improvement';}
