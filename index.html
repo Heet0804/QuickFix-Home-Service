@@ -47,7 +47,7 @@
       <button class="nl ncta" onclick="goPage('services')">Book Now</button>
     </div>
     <div class="qf-static-display-align-items">
-      <!-- Theme toggle removed -->
+      <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme">🌙</button>
       <div class="clock" id="istClock"><div class="cdot"></div><span class="ctm" id="istTime">--:-- --</span><span class="qf-static-color-font-size">IST</span></div>
     </div>
   </div>
@@ -84,8 +84,156 @@
         <div><strong>24/7</strong><span>Emergency</span></div>
       </div>
     </div>
-    <div class="sechdr"><span class="sectit">What do you need fixed?</span></div>
-    <div class="cats" id="homeCats"></div>
+    <div class="hp-top">
+      <section class="hp-card hp-cats-card" aria-labelledby="hpCatTitle">
+        <div class="sechdr"><span class="sectit" id="hpCatTitle">What do you need fixed?</span></div>
+        <div class="cats" id="homeCats"></div>
+      </section>
+      <aside class="hp-side">
+        <div class="hp-banner">
+          <span class="hp-banner-tag">How pricing works</span>
+          <h3>Compare quotes.<br/>Pick the best offer.</h3>
+          <p>Nearby professionals send you quotations. Negotiate the price before you book.</p>
+          <button type="button" class="hp-banner-btn" onclick="document.getElementById('hpHow').scrollIntoView({behavior:'smooth'})">See how it works →</button>
+          <div class="hp-banner-art" aria-hidden="true"><span>💬</span><span>₹</span><span>✅</span></div>
+        </div>
+        <div class="hp-card hp-promise">
+          <div class="hp-promise-h">Our promises</div>
+          <ul>
+            <li>Compare quotations before you book</li>
+            <li>Professional starts only after you confirm arrival with OTP</li>
+            <li>Track your professional live</li>
+            <li>Free cancellation up to 10 min before</li>
+            <li>Emergency help for Electrician &amp; Plumber, 8:30 PM – 8:30 AM IST</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+
+    <section class="hp-sec" aria-labelledby="hpWhyT">
+      <div class="hp-sec-hd">
+        <h2 class="hp-h2" id="hpWhyT">Why choose QuickFix</h2>
+        <p class="hp-sub">Built around transparent pricing and your control.</p>
+      </div>
+      <div class="hp-why">
+        <div class="hp-card hp-why-c">
+          <div class="hp-ico">💬</div>
+          <h3>Quotes &amp; negotiation</h3>
+          <p>Receive quotations from nearby professionals and negotiate privately, up to 3 rounds.</p>
+        </div>
+        <div class="hp-card hp-why-c">
+          <div class="hp-ico">🔐</div>
+          <h3>OTP-confirmed start</h3>
+          <p>The professional starts the job only after you confirm their arrival with an OTP.</p>
+        </div>
+        <div class="hp-card hp-why-c">
+          <div class="hp-ico">📍</div>
+          <h3>Live tracking</h3>
+          <p>Follow your professional's progress from My Bookings until they reach you.</p>
+        </div>
+        <div class="hp-card hp-why-c">
+          <div class="hp-ico">🚨</div>
+          <h3>Emergency hours</h3>
+          <p>Electrician and Plumber help is available from 8:30 PM to 8:30 AM IST.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="hp-sec" id="hpHow" aria-labelledby="hpHowT">
+      <div class="hp-sec-hd">
+        <h2 class="hp-h2" id="hpHowT">How QuickFix works</h2>
+        <p class="hp-sub">Three simple steps from problem to done. Screens below are illustrations; amounts are examples.</p>
+      </div>
+      <div class="hp-steps">
+
+        <article class="hp-step">
+          <div class="hp-ui" aria-hidden="true">
+            <div class="hp-phone">
+              <div class="hp-m-title">New service request</div>
+              <div class="hp-chips"><span class="hp-chip on">⚡ Electrician</span><span class="hp-chip">🔧 Plumber</span></div>
+              <div class="hp-chips"><span class="hp-chip on">🌀 Fan</span><span class="hp-chip">💡 Lights</span><span class="hp-chip">🔌 Switchboard</span></div>
+              <div class="hp-box"><i></i><i></i><i class="short"></i></div>
+              <div class="hp-m-btn">Send request</div>
+            </div>
+          </div>
+          <span class="hp-stepno">STEP 1</span>
+          <h3>Describe your issue</h3>
+          <p>Pick a category and service, add details and send your request to nearby professionals.</p>
+        </article>
+
+        <article class="hp-step">
+          <div class="hp-ui" aria-hidden="true">
+            <div class="hp-phone">
+              <div class="hp-m-title">Quotations <span class="hp-round">Round 1 / 3</span></div>
+              <div class="hp-quote"><div class="hp-av">👷</div><div class="hp-qt"><b>Professional</b><small>Sent a quote</small></div><div class="hp-amt">₹450</div></div>
+              <div class="hp-quote on"><div class="hp-av">👷</div><div class="hp-qt"><b>Professional</b><small>Your counter offer</small></div><div class="hp-amt">₹400</div></div>
+              <div class="hp-acts"><span class="hp-m-btn ghost">Counter</span><span class="hp-m-btn">Accept</span></div>
+            </div>
+          </div>
+          <span class="hp-stepno">STEP 2</span>
+          <h3>Compare &amp; negotiate</h3>
+          <p>Review quotations and negotiate the base price privately before you decide.</p>
+        </article>
+
+        <article class="hp-step">
+          <div class="hp-ui" aria-hidden="true">
+            <div class="hp-phone">
+              <div class="hp-m-title">Booking confirmed ✅</div>
+              <div class="hp-tl"><span class="done">Confirmed</span><span class="done">On the way</span><span>Arrived</span><span>Completed</span></div>
+              <div class="hp-otp-l">Share OTP when they arrive</div>
+              <div class="hp-otp"><b></b><b></b><b></b><b></b></div>
+              <div class="hp-float f3">📍 On the way · live ETA</div>
+            </div>
+          </div>
+          <span class="hp-stepno">STEP 3</span>
+          <h3>Confirm &amp; track</h3>
+          <p>Pay with Google Pay or cash, track your professional live and confirm arrival with your OTP.</p>
+        </article>
+
+      </div>
+    </section>
+
+    <section class="hp-sec" aria-labelledby="hpFaqT">
+      <div class="hp-sec-hd">
+        <h2 class="hp-h2" id="hpFaqT">Frequently asked questions</h2>
+        <p class="hp-sub">Quick answers about booking with QuickFix.</p>
+      </div>
+      <div class="hp-faq">
+        <details name="hp-faq" open>
+          <summary>How do I book a professional?</summary>
+          <p>Choose a category above, select the service, describe your issue and submit your request. Nearby professionals respond with quotations and you choose the offer you prefer.</p>
+        </details>
+        <details name="hp-faq">
+          <summary>Can I negotiate the price?</summary>
+          <p>Yes. You can negotiate privately with a professional for up to 3 rounds. Offers are base service prices, before any applicable emergency charges, platform fees and benefits.</p>
+        </details>
+        <details name="hp-faq">
+          <summary>What extra charges can apply?</summary>
+          <p>A platform fee is added to the base price, and emergency charges may apply during emergency hours. Your total is shown before you confirm the booking.</p>
+        </details>
+        <details name="hp-faq">
+          <summary>What are Emergency Hours?</summary>
+          <p>Between 8:30 PM and 8:30 AM IST, only Electrician and Plumber services are available. All categories are available outside these hours.</p>
+        </details>
+        <details name="hp-faq">
+          <summary>How can I pay?</summary>
+          <p>You can pay with Google Pay or with cash on arrival. Payments are currently a demo: nothing is actually charged.</p>
+        </details>
+        <details name="hp-faq">
+          <summary>Can I cancel a booking?</summary>
+          <p>Yes. Open My Bookings and use the Cancel button on an accepted, confirmed or scheduled booking. Free cancellation is offered up to 10 minutes before the service.</p>
+        </details>
+        <details name="hp-faq">
+          <summary>How do I know the professional has arrived?</summary>
+          <p>You can track your professional live from My Bookings. They start work only after you confirm their arrival with an OTP.</p>
+        </details>
+        <details name="hp-faq">
+          <summary>What are Offers and Passes?</summary>
+          <p>Offers lists limited-time service passes. Passes you buy appear under My Passes and are paid through Google Pay.</p>
+        </details>
+      </div>
+    </section>
+
   </div>
 </div>
 
