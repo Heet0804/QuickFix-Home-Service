@@ -4,6 +4,128 @@
   color-scheme:light;
 }
 
+/* ═══ Theme toggle (identical on every page) ═══ */
+.qf-theme-btn{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:38px;height:38px;padding:0;border:1px solid var(--border);border-radius:50%;background:var(--surface);color:var(--text);font-size:1.05rem;line-height:1;cursor:pointer;transition:border-color .2s,background .2s}
+.qf-theme-btn::before{content:'🌙'}
+.qf-theme-btn:hover{border-color:var(--brand);background:var(--brand-light)}
+.qf-theme-btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.qf-theme-btn--end{margin-left:auto}
+.qf-theme-btn--float{position:absolute;top:.75rem;right:.75rem;z-index:5}
+.qf-theme-btn--fix{position:fixed;top:.75rem;right:.75rem;z-index:50}
+html.qf-no-tr *,html.qf-no-tr *::before,html.qf-no-tr *::after{transition:none!important}
+
+/* ═══ Unified dark theme — Minimal Charcoal ═══
+   Variable overrides cover every page's :root token set; the rules below
+   only patch components that hard-code light colours. */
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#121212;--surface:#1c1c1c;--surface2:#232323;--surface3:#2b2b2b;
+  --border:#363636;--border2:#2e2e2e;
+  --text:#f2f2f2;--text2:#c4c4c4;--text3:#9e9e9e;
+  --brand:#c26d1f;--brand-dark:#a85c14;--brand-mid:#d98a4a;--brand-light:#2a2622;--brand-soft:#33291f;
+  --teal:#3f9a78;--teal-dark:#2f7a5e;--teal-light:#1f2b26;
+  --amber:#e0a02a;--danger:#e5534b;--danger-light:#2d1e1e;
+  --emerg:#ef6b63;--emerg-light:#2b1c1c;--emerg-border:#5b2d2d;
+  --online:#34c06a;--online-light:#1b2c22;--offline:#a3a3a3;--offline-light:#2a2a2a;
+  --blue:#6f9cf0;--blue-light:#1e2638;--gray:#a3a3a3;--gray-light:#2a2a2a;
+  --sh0:0 1px 3px rgba(0,0,0,.4);--sh1:0 3px 16px rgba(0,0,0,.45);--sh2:0 10px 36px rgba(0,0,0,.55);
+  --shadow-sm:0 1px 2px rgba(0,0,0,.4),0 1px 3px rgba(0,0,0,.35);
+  --shadow-md:0 4px 14px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.35);
+  --shadow-lg:0 20px 48px rgba(0,0,0,.6),0 6px 16px rgba(0,0,0,.4);
+  --shadow-brand:0 4px 14px rgba(194,109,31,.25);
+  --nav-bg:rgba(18,18,18,.85);--nav-border:rgba(255,255,255,.08);
+  /* shared semantic tokens (success / warning / error / info / brand text) */
+  --qf-ok-bg:#1f2b26;--qf-ok-ink:#7fd1b0;
+  --qf-warn-bg:#2d2819;--qf-warn-ink:#f0c75a;--qf-warn-line:#6b5420;
+  --qf-err-bg:#2d1e1e;--qf-err-ink:#f08a84;
+  --qf-info-bg:#1e2638;--qf-info-ink:#8db4f5;
+  --qf-brand-ink:#f0a35e;--qf-pop:#2c2c2c;
+}
+[data-theme="dark"] select option{background:var(--surface);color:var(--text)}
+[data-theme="dark"] input:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px var(--surface2) inset;-webkit-text-fill-color:var(--text);caret-color:var(--text)}
+[data-theme="dark"] .qf-theme-btn::before{content:'☀️'}
+
+/* Overlays, floating surfaces, footer */
+[data-theme="dark"] .overlay,[data-theme="dark"] .modal-bg,[data-theme="dark"] .badges-modal-bg,[data-theme="dark"] .nav-overlay{background:rgba(0,0,0,.62)}
+[data-theme="dark"] #rewardModal{background:radial-gradient(ellipse at center,rgba(0,0,0,.5) 0%,rgba(0,0,0,.85) 100%)}
+[data-theme="dark"] .modal{box-shadow:0 20px 56px rgba(0,0,0,.6)}
+[data-theme="dark"] .toast{background:var(--qf-pop);color:var(--text);border:1px solid var(--border)}
+[data-theme="dark"] .tip::after{background:var(--qf-pop);color:var(--text)}
+[data-theme="dark"] footer{background:var(--surface);color:var(--text3);border-top:1px solid var(--border)}
+[data-theme="dark"] footer strong{color:var(--text)}
+[data-theme="dark"] footer a:hover{color:var(--text)}
+[data-theme="dark"] body::before,[data-theme="dark"] #gate::before{opacity:.45}
+
+/* Dark brand panels → neutral charcoal */
+[data-theme="dark"] body>.left{background:linear-gradient(160deg,#0e0e0e 0%,#1a1a1a 50%,#0e0e0e 100%)}
+[data-theme="dark"] #gate .left{background:linear-gradient(160deg,#0e0e0e 0%,#1a1a1a 50%,#0e0e0e 100%)}
+[data-theme="dark"] .path-user{background:linear-gradient(145deg,var(--surface),var(--surface2))}
+[data-theme="dark"] .path-worker{background:linear-gradient(145deg,#121212,#1e1e1e);border-color:var(--border)}
+
+/* Light surfaces, inputs and form states */
+[data-theme="dark"] .hsrch,[data-theme="dark"] .sbtn,[data-theme="dark"] #page-home .hp-phone,[data-theme="dark"] #page-home .hp-float,[data-theme="dark"] #page-home .hp-tl span::before{background:var(--surface)}
+[data-theme="dark"] #page-home .catic{background:linear-gradient(145deg,var(--surface3),var(--surface2))}
+[data-theme="dark"] #page-home .hp-ui{background:linear-gradient(160deg,var(--surface3),var(--surface2))}
+[data-theme="dark"] .pc-av{background:var(--surface3)}
+[data-theme="dark"] .finput,[data-theme="dark"] .fselect,[data-theme="dark"] .file-upload-label,[data-theme="dark"] .emerg-option{background-color:var(--surface2)}
+[data-theme="dark"] .finput:focus,[data-theme="dark"] .fselect:focus{background-color:var(--surface)}
+[data-theme="dark"] .finput.err,[data-theme="dark"] .fselect.err{background-color:var(--qf-err-bg)!important}
+[data-theme="dark"] .fselect{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 12 12'%3E%3Cpath fill='%23b5b5b5' d='M6 8L1 3h10z'/%3E%3C/svg%3E")}
+[data-theme="dark"] .file-upload-label.has-file{border-color:var(--teal);background-color:var(--qf-ok-bg)}
+[data-theme="dark"] .file-upload-name{color:var(--qf-ok-ink)}
+[data-theme="dark"] .err-banner{background:var(--qf-err-bg);border-color:rgba(229,83,75,.35)}
+[data-theme="dark"] .offline-banner{background:var(--surface2);border-color:var(--border)}
+[data-theme="dark"] .offline-banner h3{color:var(--text2)}
+[data-theme="dark"] .offline-banner p{color:var(--text3)}
+[data-theme="dark"] .avail-track,[data-theme="dark"] .emerg-track{border-color:var(--border)}
+[data-theme="dark"] .avail-knob,[data-theme="dark"] .emerg-knob{background:#8a8a8a}
+[data-theme="dark"] .emerg-toggle input:checked~.emerg-track{background:var(--qf-err-bg)}
+[data-theme="dark"] tbody tr:nth-child(even){background:rgba(255,255,255,.03)}
+
+/* Campaign, offer and notice cards */
+[data-theme="dark"] #campaignModal .modal.campaign-modal,[data-theme="dark"] .offer-card{background:var(--surface);border-color:var(--border)}
+[data-theme="dark"] .campaign-unit{background:var(--surface2);border-color:var(--border);box-shadow:none}
+[data-theme="dark"] .campaign-close-x{background:rgba(255,255,255,.08)}
+[data-theme="dark"] .campaign-close-x:hover{background:rgba(255,255,255,.14)}
+[data-theme="dark"] .pass-row{border-bottom-color:rgba(255,255,255,.08)}
+[data-theme="dark"] .hnotice.normal,[data-theme="dark"] body div.qf-static-background-border-2{background:var(--qf-warn-bg);border-color:var(--qf-warn-line);color:var(--qf-warn-ink)}
+[data-theme="dark"] .job-card.urgent{background:var(--qf-warn-bg);border-color:var(--qf-warn-line)}
+[data-theme="dark"] .trk-toggle:hover{background:var(--qf-ok-bg);border-color:var(--teal)}
+[data-theme="dark"] body button.trk-recenter-btn{background:var(--qf-pop);border:1px solid var(--border)}
+
+/* Semantic badges and status chips (success / warning / error / info / neutral) */
+[data-theme="dark"] .bga,[data-theme="dark"] .bdg-pending,[data-theme="dark"] .job-ico.urg,[data-theme="dark"] .rel-good,[data-theme="dark"] .cancel-warn-mild,[data-theme="dark"] .cal-day.cal-mid{background:var(--qf-warn-bg);color:var(--qf-warn-ink)}
+[data-theme="dark"] .bgr,[data-theme="dark"] .revtag.sel.negative,[data-theme="dark"] .cal-day.cal-high{background:var(--qf-err-bg)}
+[data-theme="dark"] .bgg{background:var(--surface3)}
+[data-theme="dark"] .bgb,[data-theme="dark"] .bdg-arrived{background:var(--qf-info-bg);color:var(--qf-info-ink)}
+[data-theme="dark"] .bgn,[data-theme="dark"] .bgt,[data-theme="dark"] .bdg-accepted,[data-theme="dark"] .rel-excellent,[data-theme="dark"] .revtag.sel.positive,[data-theme="dark"] .fdbtag{background-color:var(--qf-ok-bg);color:var(--qf-ok-ink)}
+[data-theme="dark"] .cbox strong{color:var(--qf-ok-ink)}
+[data-theme="dark"] .rank-gold{background:var(--qf-warn-bg);color:var(--qf-warn-ink);border-color:var(--qf-warn-line)}
+[data-theme="dark"] .rank-silver{background:var(--surface3);color:var(--text2);border-color:#6b6b6b}
+[data-theme="dark"] .rank-bronze{background:var(--brand-light)}
+[data-theme="dark"] .verify-pill-approve{background:var(--qf-ok-bg);color:var(--qf-ok-ink);border-color:#2f5a49}
+[data-theme="dark"] .verify-pill-approve:hover{background:#26382f}
+[data-theme="dark"] .verify-pill-reject{background:var(--qf-err-bg);color:var(--qf-err-ink);border-color:#5b2d2d}
+[data-theme="dark"] .verify-pill-reject:hover{background:#3a2323}
+[data-theme="dark"] .mico[style*="e8f4ef"],[data-theme="dark"] body div.qf-static-background.mico{background:var(--qf-ok-bg)!important}
+[data-theme="dark"] .mico[style*="fef3d0"],[data-theme="dark"] body div.qf-static-background-2.mico{background:var(--qf-warn-bg)!important}
+[data-theme="dark"] body div.qf-static-background-3.mico{background:var(--qf-err-bg)}
+[data-theme="dark"] body button.qf-static-flex-min-width-3{color:var(--qf-brand-ink)}
+[data-theme="dark"] body button.qf-static-flex-min-width-4{color:var(--qf-err-ink);border-color:var(--qf-err-ink)}
+[data-theme="dark"] #negotiationCurrentAmount.qf-static-font-size-color-19{color:var(--qf-brand-ink)}
+
+/* Brand-coloured text on tinted surfaces */
+[data-theme="dark"] .bgbr,[data-theme="dark"] .revtag.sel.other,[data-theme="dark"] .rank-bronze,[data-theme="dark"] #page-home .hp-round,[data-theme="dark"] #page-home #homeCats .catc:nth-child(-n+2)::after,[data-theme="dark"] #app .bo:hover,[data-theme="dark"] #app .tab:hover,[data-theme="dark"] #app .tab.on,[data-theme="dark"] #app .statcard .vl,[data-theme="dark"] #app nav .logo{color:var(--qf-brand-ink)}
+
+/* Maps (Leaflet) */
+[data-theme="dark"] .leaflet-container{background:#1a1a1a}
+[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.7)}
+[data-theme="dark"] .leaflet-bar a{background:var(--surface);color:var(--text);border-color:var(--border)}
+[data-theme="dark"] .leaflet-bar a:hover{background:var(--surface3)}
+[data-theme="dark"] .leaflet-bar a.leaflet-disabled{background:var(--surface2);color:var(--text3)}
+[data-theme="dark"] .leaflet-popup-content-wrapper,[data-theme="dark"] .leaflet-popup-tip{background:var(--surface);color:var(--text)}
+[data-theme="dark"] .leaflet-control-attribution{background:rgba(28,28,28,.8);color:var(--text3)}
+
 /* ── Layout safety: long names, emails and addresses wrap instead of scrolling sideways ── */
 
 .page,.wrap{min-width:0}
