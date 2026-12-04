@@ -16,7 +16,7 @@
 <noscript><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous"/></noscript>
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
-<script src="js/common/theme.js"></script>
+<script src="js/common/theme.js" data-page="worker-dashboard"></script>
 <link rel="stylesheet" href="css/worker/dashboard.css">
 <link rel="stylesheet" href="css/common/theme.css">
 </head>
@@ -30,7 +30,7 @@
       <span class="ltxt">Quick<span>Fix</span> <small class="logo-role">PROFESSIONAL</small></span>
     </a>
     <div class="clock"><span class="cdot"></span><span class="ctm" id="istTime">--:--:--</span></div>
-    <!-- Theme toggle removed -->
+    <button type="button" class="qf-theme-btn" data-theme-toggle aria-label="Switch theme"></button>
     <div class="nav-overlay" id="navOverlay" onclick="toggleMenu()"></div>
     <div class="nav-right" id="navRight">
       <button class="nav-close" onclick="toggleMenu()" aria-label="Close menu">✕</button>
