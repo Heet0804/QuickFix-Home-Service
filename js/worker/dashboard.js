@@ -2310,10 +2310,10 @@ function renderProfile(){
   document.getElementById('navName').textContent=W.name||'—';
   document.getElementById('pcName').textContent=W.name||'—';
   document.getElementById('pcSkill').textContent=W.skill||'—';
-  document.getElementById('pcPhone').textContent =
-  W.phone ? `📞 ${W.phone}` : '📞 N/A';
-  document.getElementById('pcRadius').textContent=(W.radius!=null?`📍 ${W.radius} km radius`:'');
-  document.getElementById('pcArea').textContent=W.area?`🏙️ ${W.area}`:'';
+  const _ico = id => `<svg class="ic" aria-hidden="true"><use href="#${id}"/></svg>`;
+  document.getElementById('pcPhone').innerHTML = _ico('i-call') + escHtml(W.phone || 'N/A');
+  document.getElementById('pcRadius').innerHTML = W.radius!=null ? _ico('i-pin') + escHtml(String(W.radius)) + ' km radius' : '';
+  document.getElementById('pcArea').innerHTML = W.area ? _ico('i-building') + escHtml(W.area) : '';
   const dashboardRating = Stats?.rating != null ? Number(Stats.rating).toFixed(1) : "0.0";
   const dashboardTotalJobs =
     bookings.filter(b =>
