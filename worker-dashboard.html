@@ -29,22 +29,43 @@
       <div class="lmark">Q</div>
       <span class="ltxt">Quick<span>Fix</span> <small class="logo-role">PROFESSIONAL</small></span>
     </a>
-    <div class="clock"><span class="cdot"></span><span class="ctm" id="istTime">--:--:--</span></div>
-    <button type="button" class="qf-theme-btn" data-theme-toggle aria-label="Switch theme"></button>
     <div class="nav-overlay" id="navOverlay" onclick="toggleMenu()"></div>
     <div class="nav-right" id="navRight">
-      <button class="nav-close" onclick="toggleMenu()" aria-label="Close menu">✕</button>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <defs>
+          <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+          <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
+          <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4.5h8v5a4 4 0 0 1-8 0v-5Z"/><path d="M8 6.5H5v1.5a3 3 0 0 0 3 3M16 6.5h3v1.5a3 3 0 0 1-3 3"/><path d="M12 13.5V17M10 17h4M8.5 20h7"/></symbol>
+          <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 3v3M16 3v3"/></symbol>
+          <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H9"/><path d="M16 8l4 4-4 4M20 12H9.5"/></symbol>
+          <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+          <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol>
+          <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8L12 3.5Z"/></symbol>
+          <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+          <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5V20h14v-7.5M12 8.5V20"/><path d="M12 8.5C10 8.5 8 8 8 6.2 8 4.9 9 4 10.2 4 11.5 4 12 6 12 8.5Zm0 0c2 0 4-.5 4-2.3C16 4.9 15 4 13.8 4 12.5 4 12 6 12 8.5Z"/></symbol>
+          <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><path d="M4 7.5V17a2 2 0 0 0 2 2h12.5a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 18.5 8H6.5A2.5 2.5 0 0 1 4 7.5Z"/><circle cx="16" cy="13.5" r="1"/></symbol>
+          <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 20v-7M12 20V6M17 20v-10"/></symbol>
+          <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+          <symbol id="i-call" viewBox="0 0 24 24"><path d="M5 4.5h3.5l1.6 4-2.2 1.4a11 11 0 0 0 5.2 5.2l1.4-2.2 4 1.6V18a2 2 0 0 1-2 2A15 15 0 0 1 3 6.5a2 2 0 0 1 2-2Z"/></symbol>
+          <symbol id="i-building" viewBox="0 0 24 24"><rect x="5" y="3.5" width="9" height="17" rx="1.5"/><path d="M14 9.5h3.5A1.5 1.5 0 0 1 19 11v9.5M9 8h1M9 12h1M9 16h1M3.5 20.5h17"/></symbol>
+        </defs>
+      </svg>
       <div class="nav-profile">
-        <div class="nav-av">🔧</div>
-        <div>
+        <div class="nav-av"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg></div>
+        <div class="nav-who">
           <div class="nav-name" id="navName">—</div>
           <div class="nav-role">Professional</div>
         </div>
+        <button class="nav-close" onclick="toggleMenu()" aria-label="Close menu"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
-      <button class="nav-profile-btn" onclick="window.location.href='worker-profile.html'">👤 My Profile</button>
-      <button class="nav-profile-btn" onclick="openAchievements()">🏆 Achievements</button>
-      <button class="nav-profile-btn" onclick="openCalendar()">📅 Calendar</button>
-      <button class="nav-logout" onclick="logout()">Logout</button>
+      <button class="nl" onclick="window.location.href='worker-profile.html'"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>My Profile</button>
+      <button class="nl" onclick="openAchievements()"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Achievements</button>
+      <button class="nl" onclick="openCalendar()"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Calendar</button>
+      <button class="nl nl-signout" onclick="logout()"><svg class="ic" aria-hidden="true"><use href="#i-out"/></svg>Logout</button>
+    </div>
+    <div class="nav-tools">
+      <button type="button" class="qf-theme-btn theme-toggle" data-theme-toggle aria-label="Switch theme"></button>
+      <div class="clock" id="istClock"><div class="cdot"></div><span class="ctm" id="istTime">--:-- --</span><span class="ctz">IST</span></div>
     </div>
   </div>
 </nav>
@@ -53,7 +74,7 @@
 
   <!-- WORKER PROFILE CARD -->
   <div class="profile-card">
-    <div class="pc-av">🔧</div>
+    <div class="pc-av"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg></div>
     <div class="pc-info">
       <div class="pc-name" id="pcName">—</div>
       <div class="pc-meta">
@@ -65,7 +86,7 @@
     </div>
     <div class="pc-toggles">
       <div class="avail-wrap">
-        <span class="avail-lbl">🚨 Emergency</span>
+        <span class="avail-lbl"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Emergency</span>
         <label class="emerg-toggle">
           <input type="checkbox" id="emergToggle" onchange="toggleEmergency()"/>
           <div class="emerg-track"><div class="emerg-knob"></div></div>
@@ -81,11 +102,11 @@
       </div>
     </div>
     <div class="pc-stats">
-      <div class="pc-stat"><strong id="statRating">—</strong><span>⭐ Rating</span></div>
+      <div class="pc-stat"><strong id="statRating">—</strong><span><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg>Rating</span></div>
       <div class="pc-stat"><strong id="statTotalJobs">—</strong><span>Total Jobs</span></div>
       <div class="pc-stat"><strong id="statEarnings">—</strong><span>Earnings</span></div>
-      <div class="pc-stat"><strong id="statStreak">—</strong><span>🔥 Positive Streak</span></div>
-      <div class="pc-stat"><strong id="statBonus">—</strong><span>🎁 Bonus Earned</span></div>
+      <div class="pc-stat"><strong id="statStreak">—</strong><span><svg class="ic" aria-hidden="true"><use href="#i-flame"/></svg>Positive Streak</span></div>
+      <div class="pc-stat"><strong id="statBonus">—</strong><span><svg class="ic" aria-hidden="true"><use href="#i-gift"/></svg>Bonus Earned</span></div>
     </div>
   </div>
 
@@ -111,7 +132,7 @@
   <div id="cancelWarnBanner" class="cancel-warn-banner"></div>
 
   <!-- EARNINGS DASHBOARD -->
-  <div class="section-hdr">💰 Earnings</div>
+  <div class="section-hdr"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg>Earnings</div>
   <div class="earn-grid">
     <div class="earn-card"><strong id="earnToday">₹0</strong><span>Today</span></div>
     <div class="earn-card"><strong id="earnWeek">₹0</strong><span>This Week</span></div>
@@ -119,7 +140,7 @@
   </div>
 
   <!-- ACCEPTANCE RATE -->
-  <div class="section-hdr">📊 Acceptance Rate</div>
+  <div class="section-hdr"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>Acceptance Rate</div>
   <div class="accept-row">
     <div class="accept-card"><strong id="arAccepted">—</strong><span>Accepted Jobs</span></div>
     <div class="accept-card"><strong id="arRejected">—</strong><span>Rejected Jobs</span></div>
