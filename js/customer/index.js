@@ -884,7 +884,7 @@ function isEmerg(){
 }
 function inWork(hhmm){
   const [h,m]=hhmm.split(':').map(Number), mins=h*60+m;
-  return mins>=WS_H*60+WS_M && mins<WE_H*60+WE_M;
+  return mins>=WS_H*60+WS_M && mins<=WE_H*60+WE_M;
 }
 function nowSlot(){
   const d=getIST();
@@ -3152,7 +3152,7 @@ async function _initiateBookingInner(){
     time,
     address:addr,
     notes:document.getElementById('bkNotes').value.trim(),
-    isEmergency:e||!inWork(time),
+    isEmergency:EROLES.includes(curW.role)&&(e||!inWork(time)),
     areaId,
     areaName:area.name,
     areaLat:area.lat,
