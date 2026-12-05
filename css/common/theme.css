@@ -2,12 +2,52 @@
 
 :root{
   color-scheme:light;
+
+  /* Brand — AA-safe: white on --brand-fill = 5.04:1, --brand on cream surfaces >= 4.56:1 */
+  --brand:#a65c1b;--brand-fill:var(--brand);--brand-dark:#7a3f0d;--brand-mid:#d4875a;--brand-light:#fdf6ee;--brand-soft:#f6e2c9;
+  --brand-rgb:166,92,27;--brand-deep:#7a3f0d;--brand-deepest:#6b3510;
+
+  /* Surfaces, borders, text */
+  --bg:#faf8f3;--surface:#fff;--surface2:#fdf9f4;--surface3:#f7f3ec;
+  --border:#e8e0d4;--border2:#ede6da;
+  --text:#1e150a;--text2:#6b5744;--text3:#80695a;
+
+  /* Status */
+  --teal:#2d7a5f;--teal-dark:#1d5040;--teal-light:#e8f5f0;--teal-rgb:45,122,95;
+  --amber:#d4890a;--danger:#b83232;--danger-light:#fce8e8;
+  --online:#15803d;--online-light:#dcfce7;--offline:#646b78;--offline-light:#f3f4f6;
+  --blue:#3568c9;--blue-light:#eaf0fc;--gray:#646b78;--gray-light:#eef0f2;
+  --emerg:#ffffff;--emerg-light:#334155;--emerg-border:#475569;
+  --qf-emergency-bg:#fff0dc;--qf-emergency-text:#925018;--qf-emergency-border:#e5c49d;
+
+  /* Shape and motion (admin keeps its own radii via html:root in admin.css) */
+  --radius:14px;--radius-sm:9px;--radius-xs:5px;
+  --tr:.2s cubic-bezier(.4,0,.2,1);
+
+/* Shared hover colours */
+--hover-surface:#eeede9;
+--hover-brand:#ad5912;
+--hover-shadow:0 6px 18px rgba(0,0,0,.12);
+
+  /* Elevation */
+  --sh0:0 1px 3px rgba(80,40,10,.06),0 1px 2px rgba(0,0,0,.04);
+  --sh1:0 3px 16px rgba(80,40,10,.08),0 1px 4px rgba(0,0,0,.05);
+  --sh2:0 10px 36px rgba(80,40,10,.13),0 3px 10px rgba(0,0,0,.07);
+  --shadow-sm:0 1px 2px rgba(32,22,11,.05),0 1px 3px rgba(32,22,11,.06);
+  --shadow-md:0 4px 14px rgba(32,22,11,.07),0 1px 3px rgba(32,22,11,.05);
+  --shadow-lg:0 20px 48px rgba(32,22,11,.16),0 6px 16px rgba(32,22,11,.08);
+  --shadow-brand:0 4px 14px rgba(var(--brand-rgb),.28);
+  --nav-bg:rgba(255,255,255,.85);
+
+  /* Gradients */
+  --grad-hero:linear-gradient(135deg,var(--brand-fill) 0%,var(--brand-deepest) 100%);
+  --grad-banner:linear-gradient(135deg,var(--brand-mid) 0%,var(--brand-fill) 55%,var(--brand-deep) 100%);
 }
 
 /* ═══ Theme toggle (identical on every page) ═══ */
 .qf-theme-btn{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:38px;height:38px;padding:0;border:1px solid var(--border);border-radius:50%;background:var(--surface);color:var(--text);font-size:1.05rem;line-height:1;cursor:pointer;transition:border-color .2s,background .2s}
-.qf-theme-btn::before{content:'🌙'}
-.qf-theme-btn:hover{border-color:var(--brand);background:var(--brand-light)}
+.qf-theme-btn::before{content:'';display:block;width:18px;height:18px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z'/%3E%3C/svg%3E") center/contain no-repeat}
+.qf-theme-btn:hover{border-color:var(--brand);background:var(--hover-surface)}
 .qf-theme-btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .qf-theme-btn--end{margin-left:auto}
 .qf-theme-btn--float{position:absolute;top:.75rem;right:.75rem;z-index:5}
@@ -22,7 +62,7 @@ html.qf-no-tr *,html.qf-no-tr *::before,html.qf-no-tr *::after{transition:none!i
   --bg:#121212;--surface:#1c1c1c;--surface2:#232323;--surface3:#2b2b2b;
   --border:#363636;--border2:#2e2e2e;
   --text:#f2f2f2;--text2:#c4c4c4;--text3:#9e9e9e;
-  --brand:#c26d1f;--brand-dark:#a85c14;--brand-mid:#d98a4a;--brand-light:#2a2622;--brand-soft:#33291f;
+  --brand:#d57d2c;--brand-fill:#b0601a;--brand-rgb:176,96,26;--brand-dark:#a85c14;--brand-mid:#d98a4a;--brand-light:#2a2622;--brand-soft:#33291f;
   --teal:#3f9a78;--teal-dark:#2f7a5e;--teal-light:#1f2b26;
   --amber:#e0a02a;--danger:#e5534b;--danger-light:#2d1e1e;
   --emerg:#ef6b63;--emerg-light:#2b1c1c;--emerg-border:#5b2d2d;
@@ -32,7 +72,8 @@ html.qf-no-tr *,html.qf-no-tr *::before,html.qf-no-tr *::after{transition:none!i
   --shadow-sm:0 1px 2px rgba(0,0,0,.4),0 1px 3px rgba(0,0,0,.35);
   --shadow-md:0 4px 14px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.35);
   --shadow-lg:0 20px 48px rgba(0,0,0,.6),0 6px 16px rgba(0,0,0,.4);
-  --shadow-brand:0 4px 14px rgba(194,109,31,.25);
+  --shadow-brand:0 4px 14px rgba(var(--brand-rgb),.25);
+  --qf-emergency-bg:#292929;--qf-emergency-text:#ffffff;--qf-emergency-border:#454545;
   --nav-bg:rgba(18,18,18,.85);--nav-border:rgba(255,255,255,.08);
   /* shared semantic tokens (success / warning / error / info / brand text) */
   --qf-ok-bg:#1f2b26;--qf-ok-ink:#7fd1b0;
@@ -43,7 +84,7 @@ html.qf-no-tr *,html.qf-no-tr *::before,html.qf-no-tr *::after{transition:none!i
 }
 [data-theme="dark"] select option{background:var(--surface);color:var(--text)}
 [data-theme="dark"] input:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px var(--surface2) inset;-webkit-text-fill-color:var(--text);caret-color:var(--text)}
-[data-theme="dark"] .qf-theme-btn::before{content:'☀️'}
+[data-theme="dark"] .qf-theme-btn::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41'/%3E%3C/svg%3E")}
 
 /* Overlays, floating surfaces, footer */
 [data-theme="dark"] .overlay,[data-theme="dark"] .modal-bg,[data-theme="dark"] .badges-modal-bg,[data-theme="dark"] .nav-overlay{background:rgba(0,0,0,.62)}
@@ -101,7 +142,7 @@ html.qf-no-tr *,html.qf-no-tr *::before,html.qf-no-tr *::after{transition:none!i
 [data-theme="dark"] .cbox strong{color:var(--qf-ok-ink)}
 [data-theme="dark"] .rank-gold{background:var(--qf-warn-bg);color:var(--qf-warn-ink);border-color:var(--qf-warn-line)}
 [data-theme="dark"] .rank-silver{background:var(--surface3);color:var(--text2);border-color:#6b6b6b}
-[data-theme="dark"] .rank-bronze{background:var(--brand-light)}
+[data-theme="dark"] .rank-bronze{background:var(--hover-surface)}
 [data-theme="dark"] .verify-pill-approve{background:var(--qf-ok-bg);color:var(--qf-ok-ink);border-color:#2f5a49}
 [data-theme="dark"] .verify-pill-approve:hover{background:#26382f}
 [data-theme="dark"] .verify-pill-reject{background:var(--qf-err-bg);color:var(--qf-err-ink);border-color:#5b2d2d}
@@ -153,7 +194,21 @@ html.qf-no-tr *,html.qf-no-tr *::before,html.qf-no-tr *::after{transition:none!i
 .qfd p{margin:0 0 1.1rem;font-size:.88rem;line-height:1.55;color:var(--text2,#5a5044);white-space:pre-line;overflow-wrap:anywhere;max-height:45vh;overflow:auto}
 .qfd-acts{display:flex;gap:.6rem}
 .qfd-btn{flex:1;min-height:44px;border-radius:10px;font-size:.9rem;font-weight:600;cursor:pointer;border:1px solid var(--border,#ddd);background:var(--surface2,#f4f1ec);color:var(--text,#1e150a)}
-.qfd-ok{background:var(--brand,#b5651d);border-color:transparent;color:#fff}
-.qfd-ok.qfd-danger{background:var(--danger,#d64545)}
-.qfd-btn:focus-visible{outline:2px solid var(--brand,#b5651d);outline-offset:2px}
+.qfd-ok{background:var(--brand-fill);border-color:transparent;color:#fff}
+.qfd-ok.qfd-danger{background:var(--danger)}
+.qfd-btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+/* Dark theme: filled brand surfaces carrying white text use the AA-safe --brand-fill;
+   --brand stays lighter for brand-coloured text. :where() keeps specificity equal to the page rule,
+   so existing :hover states still win. */
+:where([data-theme="dark"]) :is(.lgmk,.lmark,.hsrch button,.bp,.fbtn.on,.tab.on,.btn-edit,.badges-more-btn,.jbtn-arrive,.mbtn-primary,.cal-badge,.nav-cta,.rtab.on,.submit-btn,.snode.cur .snum,#page-home .hp-stepno,.path-user .card-btn,.path-worker .card-btn,.qfd-ok:not(.qfd-danger)){background:var(--brand-fill)}
+:where([data-theme="dark"]) .ncta{background:var(--brand-fill)!important}
+:where([data-theme="dark"]) #page-home .hp-promise-h::before,
+:where([data-theme="dark"]) #page-home .hp-faq details[open] summary::after{background:var(--brand-fill)}
 @keyframes qfdIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+
+:root[data-theme="dark"]{
+  --hover-surface:#303030;
+  --hover-brand:#ad5912;
+  --hover-shadow:0 6px 18px rgba(0,0,0,.3);
+}
