@@ -6620,7 +6620,7 @@ async function renderBookings(){
    })():'';
     const payHtml=(show||b.status===CONSTANTS.BOOKING_STATUS.SCHEDULED)?`<div style="font-size:.72rem;color:var(--text2);margin-top:.3rem">${payLabel}</div>`:'';
     const schedNote=b.status===CONSTANTS.BOOKING_STATUS.SCHEDULED&&!rev?`<div class="qf-static-font-size-color-33">📅 Scheduled for ${fmt12(b.time)} · Professional assigned</div>`:'';
-    const trackBtn=([CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.CONFIRMED].includes(b.status)&&show)?`<button class="btn bt qf-static-font-size-padding-4" onclick="openArrival(${b.id})">🚗 Track</button>`:'';
+    const trackBtn='';
     const compBtn='';
     const canCancel=[CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.CONFIRMED,CONSTANTS.BOOKING_STATUS.SCHEDULED].includes(b.status)&&!rev;
 const cancelBtn=canCancel
