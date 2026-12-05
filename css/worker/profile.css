@@ -39,6 +39,11 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .nav-role{font-size:.67rem;color:var(--text3)}
 .nav-logout{background:none;border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:5px 12px;font-size:.78rem;font-weight:600;color:var(--text2);cursor:pointer;transition:var(--tr)}
 .nav-logout:hover{border-color:var(--danger);color:var(--danger)}
+.ic{width:20px;height:20px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav-av .ic{display:block;width:18px;height:18px;color:var(--brand)}
+.nav-back .ic{width:16px;height:16px}
+.nav-logout .ic{display:none}
+.nav-close .ic{width:16px;height:16px}
 
 /* ── MOBILE NAV DRAWER (identical mechanism to worker-dashboard.html / index.html) ── */
 .hbg{display:none;background:none;border:none;cursor:pointer;flex-direction:column;gap:4px;padding:4px}
@@ -129,9 +134,9 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .perf-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.9rem 1rem;box-shadow:var(--sh0);min-width:0;overflow-wrap:anywhere}
 .perf-card strong{display:block;font-family:'Sora',sans-serif;font-size:1.3rem;font-weight:800;color:var(--text)}
 .perf-card span{font-size:.7rem;color:var(--text3);font-weight:600}
-.perf-card.good strong{color:var(--teal)}
-.perf-card.warn strong{color:var(--amber)}
-.perf-card.bad strong{color:var(--danger)}
+.perf-card.good strong,
+.perf-card.warn strong,
+.perf-card.bad strong{color:var(--text)}
 
 /* ── INFO SECTION (detail card) ── */
 .section-card{
@@ -208,7 +213,7 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .ei-ico{font-size:1.05rem;flex-shrink:0}
 .ei-svc{font-size:.82rem;font-weight:600;color:var(--text)}
 .ei-date{font-size:.68rem;color:var(--text3);margin-top:1px}
-.ei-amt{font-family:'Sora',sans-serif;font-size:.92rem;font-weight:800;color:var(--teal);max-width:100%;overflow-wrap:anywhere}
+.ei-amt{font-family:'Sora',sans-serif;font-size:.92rem;font-weight:800;color:var(--text);max-width:100%;overflow-wrap:anywhere}
 
 /* ── TOAST ── */
 .toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--text);color:#fff;padding:.75rem 1.1rem;border-radius:var(--radius-sm);font-size:.845rem;font-weight:500;z-index:600;display:flex;align-items:center;gap:7px;box-shadow:0 6px 24px rgba(0,0,0,.22);transform:translateY(90px);opacity:0;transition:.3s cubic-bezier(.4,0,.2,1);max-width:320px}
@@ -241,8 +246,26 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
     box-shadow:0 0 40px rgba(0,0,0,.25);
   }
   .nav-right.open{transform:translateX(0)}
-  .nav-back{white-space:normal;max-width:none;min-height:44px}
-  .nav-logout{min-height:44px}
+  .nav-right{gap:4px;padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom,0px))}
+
+  /* Profile card first (DOM order stays the same for desktop) */
+  .nav-profile{order:-1;display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:.75rem .75rem .75rem .85rem;background:var(--surface3);border:1px solid var(--border2);border-radius:16px;margin-bottom:.9rem}
+  .nav-av{width:44px;height:44px;background:var(--surface)}
+  .nav-who{flex:1;min-width:0}
+  .nav-name{max-width:100%;font-size:.98rem}
+  .nav-role{font-size:.74rem;margin-top:1px}
+  .nav-profile .nav-close{align-self:center;margin:0 0 0 auto;background:var(--surface)}
+
+  /* Menu item + logout, same as the other drawers */
+  .nav-back{display:flex;align-items:center;gap:12px;white-space:normal;max-width:none;min-height:48px;padding:.7rem .85rem;background:none;border:0;border-radius:12px;font-size:.95rem;font-weight:500}
+  .nav-back .ic{width:20px;height:20px;opacity:.85}
+  .nav-back:hover{background:none;border:0;color:var(--text2)}
+  .nav-logout{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:12px;min-height:48px;border:0;border-radius:12px;background:rgba(184,50,50,.1);color:var(--danger);font-size:.95rem;font-weight:600}
+  .nav-logout .ic{display:block}
+  @media(hover:hover){
+    .nav-back:hover{background:var(--brand-light);color:var(--brand)}
+    .nav-logout:hover{background:rgba(184,50,50,.18);color:var(--danger)}
+  }
 }
 
 @media(max-width:680px){
@@ -295,5 +318,5 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role="button"]:focus
 
 /* ── Static styles moved from inline (Phase 17 · Task 3) ── */
 .logo-role{font-size:.6rem;color:var(--text3);font-weight:600}
-.earn-total{font-size:.78rem;font-weight:700;color:var(--teal)}
+.earn-total{font-size:.78rem;font-weight:700;color:var(--text)}
 .badges-empty{text-align:center;color:var(--text3);padding:2rem}
