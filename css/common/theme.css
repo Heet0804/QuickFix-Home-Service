@@ -63,9 +63,8 @@ html.qf-no-tr *,html.qf-no-tr *::before,html.qf-no-tr *::after{transition:none!i
 [data-theme="dark"] .path-worker{background:linear-gradient(145deg,#121212,#1e1e1e);border-color:var(--border)}
 
 /* Light surfaces, inputs and form states */
-[data-theme="dark"] .hsrch,[data-theme="dark"] .sbtn,[data-theme="dark"] #page-home .hp-phone,[data-theme="dark"] #page-home .hp-float,[data-theme="dark"] #page-home .hp-tl span::before{background:var(--surface)}
+[data-theme="dark"] .hsrch,[data-theme="dark"] .sbtn{background:var(--surface)}
 [data-theme="dark"] #page-home .catic{background:linear-gradient(145deg,var(--surface3),var(--surface2))}
-[data-theme="dark"] #page-home .hp-ui{background:linear-gradient(160deg,var(--surface3),var(--surface2))}
 [data-theme="dark"] .pc-av{background:var(--surface3)}
 [data-theme="dark"] .finput,[data-theme="dark"] .fselect,[data-theme="dark"] .file-upload-label,[data-theme="dark"] .emerg-option{background-color:var(--surface2)}
 [data-theme="dark"] .finput:focus,[data-theme="dark"] .fselect:focus{background-color:var(--surface)}
@@ -115,7 +114,11 @@ html.qf-no-tr *,html.qf-no-tr *::before,html.qf-no-tr *::after{transition:none!i
 [data-theme="dark"] #negotiationCurrentAmount.qf-static-font-size-color-19{color:var(--qf-brand-ink)}
 
 /* Brand-coloured text on tinted surfaces */
-[data-theme="dark"] .bgbr,[data-theme="dark"] .revtag.sel.other,[data-theme="dark"] .rank-bronze,[data-theme="dark"] #page-home .hp-round,[data-theme="dark"] #page-home #homeCats .catc:nth-child(-n+2)::after,[data-theme="dark"] #app .bo:hover,[data-theme="dark"] #app .tab:hover,[data-theme="dark"] #app .tab.on,[data-theme="dark"] #app .statcard .vl,[data-theme="dark"] #app nav .logo{color:var(--qf-brand-ink)}
+[data-theme="dark"] .bgbr,[data-theme="dark"] .revtag.sel.other,[data-theme="dark"] .rank-bronze,[data-theme="dark"] #page-home #homeCats .catc:nth-child(-n+2)::after,[data-theme="dark"] #app .bo:hover,[data-theme="dark"] #app .tab:hover,[data-theme="dark"] #app .tab.on,[data-theme="dark"] #app .statcard .vl,[data-theme="dark"] #app nav .logo{color:var(--qf-brand-ink)}
+
+/* Navbar links — brand text needs the lighter brand-ink on dark tinted hover/active surfaces */
+[data-theme="dark"] .nl:not(.nl-signout):not(.ncta):hover,[data-theme="dark"] .nl.on{color:var(--qf-brand-ink)}
+[data-theme="dark"] .nl-signout:hover{color:var(--qf-err-ink)}
 
 /* Maps (Leaflet) */
 [data-theme="dark"] .leaflet-container{background:#1a1a1a}
@@ -125,6 +128,7 @@ html.qf-no-tr *,html.qf-no-tr *::before,html.qf-no-tr *::after{transition:none!i
 [data-theme="dark"] .leaflet-bar a.leaflet-disabled{background:var(--surface2);color:var(--text3)}
 [data-theme="dark"] .leaflet-popup-content-wrapper,[data-theme="dark"] .leaflet-popup-tip{background:var(--surface);color:var(--text)}
 [data-theme="dark"] .leaflet-control-attribution{background:rgba(28,28,28,.8);color:var(--text3)}
+[data-theme="dark"] #qrCont img,[data-theme="dark"] #qrCont canvas,[data-theme="dark"] #payQrCont img,[data-theme="dark"] #payQrCont canvas{background:#fff;padding:10px;border-radius:8px}
 
 /* ── Layout safety: long names, emails and addresses wrap instead of scrolling sideways ── */
 
