@@ -220,6 +220,41 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);position:sti
   #page-home .hp-why-c:hover,#page-home .hp-step:hover,#page-home .hp-banner-btn:hover{transform:none}
 }
 
+/* ── HOMEPAGE: SAMPLE CUSTOMER REVIEWS (scoped) ─── */
+#page-home .hp-rev{min-width:0;max-width:100%}
+#page-home .hp-rev-hd{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:.8rem 1rem}
+#page-home .hp-rev-vp{position:relative;overflow-x:auto;padding:.5rem 0;margin-bottom:.4rem;min-width:0;max-width:100%;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 8%,#000 92%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 8%,#000 92%,transparent 100%)}
+#page-home .hp-rev-vp:focus-visible{outline:2px solid var(--brand);outline-offset:-2px;border-radius:var(--radius)}
+#page-home .hp-rev-track{display:flex;align-items:stretch;width:max-content}
+#page-home .hp-rev-card{flex:0 0 auto;box-sizing:border-box;width:300px;height:208px;margin-right:.9rem;padding:1.1rem;display:flex;flex-direction:column;gap:.7rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--sh0)}
+#page-home .hp-rev-top{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+#page-home .hp-rev-stars{font-size:.95rem;letter-spacing:2px;line-height:1;color:var(--amber);white-space:nowrap}
+#page-home .hp-rev-stars i{font-style:normal;color:var(--border)}
+#page-home .hp-rev-svc{padding:.22rem .6rem;border-radius:999px;background:var(--brand-light);border:1px solid var(--border);color:var(--brand);font-size:.68rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#page-home .hp-rev-text{flex:1;margin:0;font-size:.85rem;line-height:1.6;color:var(--text2);display:-webkit-box;-webkit-line-clamp:4;line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+#page-home .hp-rev-who{display:flex;align-items:center;gap:.65rem;min-width:0}
+#page-home .hp-rev-av{flex-shrink:0;width:34px;height:34px;border-radius:50%;background:var(--brand-fill);color:#fff;font-family:'Sora',sans-serif;font-size:.8rem;font-weight:700;display:flex;align-items:center;justify-content:center}
+#page-home .hp-rev-meta{display:flex;flex-direction:column;min-width:0}
+#page-home .hp-rev-meta strong{font-size:.82rem;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-home .hp-rev-meta span{font-size:.74rem;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes hpRevLeft{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+@keyframes hpRevRight{from{transform:translate3d(-50%,0,0)}to{transform:translate3d(0,0,0)}}
+@media(prefers-reduced-motion:no-preference){
+  #page-home .hp-rev.is-live .hp-rev-vp{overflow:hidden}
+  #page-home .hp-rev.is-live .hp-rev-l{animation:hpRevLeft 60s linear infinite;will-change:transform}
+  #page-home .hp-rev.is-live .hp-rev-r{animation:hpRevRight 66s linear infinite;will-change:transform}
+  #page-home .hp-rev-vp:focus-visible .hp-rev-track{animation-play-state:paused}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  #page-home .hp-rev-vp:hover .hp-rev-track{animation-play-state:paused}
+}
+@media(prefers-reduced-motion:reduce){
+  #page-home .hp-rev-card[data-clone]{display:none}
+}
+@media(max-width:640px){
+  #page-home .hp-rev-card{width:260px;margin-right:.75rem;padding:1rem}
+}
+
 /* ── HOUSEHELP SUB-CATEGORY PICKER ─── */
 .hhsec{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:1.4rem;margin-bottom:1.25rem;box-shadow:var(--sh0)}
 .hhsec-title{font-size:.9rem;font-weight:700;margin-bottom:1rem;padding-bottom:.6rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:7px;color:var(--text)}

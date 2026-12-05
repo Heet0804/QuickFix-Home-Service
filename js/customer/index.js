@@ -7404,5 +7404,21 @@ setInterval(()=>{
   void checkQuickCoinsRewards();
 },15000);
 
+/* ── HOMEPAGE: SAMPLE CUSTOMER REVIEWS (marquee clones + pause control) ── */
+function initHomeReviews(){
+  const s=document.getElementById('hpReviews');
+  if(!s||s.classList.contains('is-live'))return;
+  s.querySelectorAll('.hp-rev-track').forEach(t=>{
+    Array.from(t.children).forEach(c=>{
+      const k=c.cloneNode(true);
+      k.setAttribute('aria-hidden','true');
+      k.setAttribute('data-clone','');
+      t.appendChild(k);
+    });
+  });
+  s.classList.add('is-live');
+}
+
 /* ── INIT ─────────────────────────────────────────────────── */
 renderHomeCats();
+initHomeReviews();
