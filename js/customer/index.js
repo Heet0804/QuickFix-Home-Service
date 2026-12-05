@@ -1795,7 +1795,13 @@ function renderHomeCats(){
     hhCard+
     mwCard+
     (e?`<div class="qf-static-grid-column-text-align">🚨 Emergency hours — Only Electrician &amp; Plumber available (8:30 PM – 8:30 AM IST)</div>`:'');
+  document.querySelectorAll('#homeCats .catc').forEach(c=>{c.setAttribute('role','button');c.tabIndex=0;});
 }
+document.getElementById('homeCats').addEventListener('keydown',function(ev){
+  if(ev.key!=='Enter'&&ev.key!==' ') return;
+  const c=ev.target.closest('.catc'); if(!c) return;
+  ev.preventDefault(); c.click();
+});
 /* ── HOUSEHELP PICKER ──────────────────────────────────────── */
 function renderHousehelp(){
   document.getElementById('hhSections').innerHTML=HH_SECTIONS.map(sec=>`
