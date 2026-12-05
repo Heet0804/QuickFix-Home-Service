@@ -29,16 +29,24 @@
     <button type="button" class="qf-theme-btn qf-theme-btn--end" data-theme-toggle aria-label="Switch theme"></button>
     <div class="nav-overlay" id="navOverlay" onclick="toggleMenu()"></div>
     <div class="nav-right" id="navRight">
-      <button class="nav-close" onclick="toggleMenu()" aria-label="Close menu">✕</button>
-      <a class="nav-back" href="worker-dashboard.html">← Back to Dashboard</a>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <defs>
+          <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+          <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+          <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H9"/><path d="M16 8l4 4-4 4M20 12H9.5"/></symbol>
+          <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+        </defs>
+      </svg>
+      <a class="nav-back" href="worker-dashboard.html"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Back to Dashboard</a>
       <div class="nav-profile">
-        <div class="nav-av">🔧</div>
-        <div>
+        <div class="nav-av"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg></div>
+        <div class="nav-who">
           <div class="nav-name" id="navName">—</div>
           <div class="nav-role">Professional</div>
         </div>
+        <button class="nav-close" onclick="toggleMenu()" aria-label="Close menu"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
-      <button class="nav-logout" onclick="logout()">Logout</button>
+      <button class="nav-logout" onclick="logout()"><svg class="ic" aria-hidden="true"><use href="#i-out"/></svg>Logout</button>
     </div>
   </div>
 </nav>
