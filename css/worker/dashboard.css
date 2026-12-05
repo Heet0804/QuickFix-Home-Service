@@ -25,12 +25,14 @@ button,input,select,textarea{font-family:'DM Sans',sans-serif}
 
 /* ── NAV ── */
 nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.5rem;flex-shrink:0;position:sticky;top:0;z-index:200}
-.navi{display:flex;align-items:center;justify-content:flex-start;height:62px;gap:1rem}
+.navi{max-width:100%;display:flex;align-items:center;justify-content:space-between;height:60px}
 .logo{display:flex;align-items:center;gap:9px;text-decoration:none;flex-shrink:0}
-.lmark{width:34px;height:34px;background:var(--brand);border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-family:'Sora',sans-serif;font-size:1rem;box-shadow:0 2px 7px rgba(181,101,29,.35);flex-shrink:0}
-.ltxt{font-family:'Sora',sans-serif;font-size:1.15rem;font-weight:800;color:var(--text);white-space:nowrap}
+.lmark{width:34px;height:34px;background:var(--brand);border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-family:'Sora',sans-serif;font-size:1rem;box-shadow:0 2px 7px rgba(181,101,29,.35);flex-shrink:0}
+.ltxt{font-family:'Sora',sans-serif;font-size:1.15rem;font-weight:800;color:var(--text);letter-spacing:-.4px;white-space:nowrap}
 .ltxt span{color:var(--brand)}
-.nav-right{display:flex;align-items:center;gap:.75rem;margin-left:auto}
+.ltxt small{letter-spacing:0}
+.nav-right{display:flex;align-items:center;gap:2px}
+.nav-tools{display:flex;align-items:center;gap:10px}
 
 /* ── AVAILABILITY TOGGLE ── */
 .tgl-row{display:contents}
@@ -65,18 +67,23 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .emerg-toggle input:checked~.emerg-track .emerg-knob{background:var(--danger);transform:translateX(23px)}
 
 /* ── CLOCK ── */
-.clock{display:flex;align-items:center;gap:6px;font-size:.75rem;font-weight:600;color:var(--text2);background:var(--surface3);border:1px solid var(--border);border-radius:50px;padding:5px 13px;white-space:nowrap;flex-shrink:0}
+.clock{display:flex;align-items:center;gap:6px;font-size:.75rem;font-weight:600;color:var(--text2);background:var(--surface3);border:1px solid var(--border);border-radius:50px;padding:5px 13px;white-space:nowrap;flex-shrink:0;transition:var(--tr)}
 .clock .cdot{width:6px;height:6px;border-radius:50%;background:var(--teal);flex-shrink:0}
 .clock .ctm{font-family:'Sora',sans-serif;font-size:.8rem;color:var(--text);font-weight:700}
+.clock .ctz{font-size:.68rem;color:var(--text3)}
 
 .nav-profile{display:flex;align-items:center;gap:7px;padding:5px 10px;border-radius:var(--radius-sm)}
 .nav-av{width:34px;height:34px;border-radius:50%;background:var(--brand-light);border:2px solid var(--brand-mid);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
 .nav-name{font-size:.82rem;font-weight:600;color:var(--text);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nav-role{font-size:.67rem;color:var(--text3)}
-.nav-logout{background:none;border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:5px 12px;font-size:.78rem;font-weight:600;color:var(--text2);cursor:pointer;transition:var(--tr)}
-.nav-logout:hover{border-color:var(--danger);color:var(--danger)}
-.nav-profile-btn{background:none;border:1.5px solid var(--brand-mid);border-radius:var(--radius-sm);padding:5px 12px;font-size:.78rem;font-weight:600;color:var(--brand);cursor:pointer;transition:var(--tr)}
-.nav-profile-btn:hover{background:var(--brand);color:#fff;border-color:var(--brand)}
+.nl{background:none;border:none;cursor:pointer;padding:7px 13px;border-radius:var(--radius-sm);font-size:.85rem;font-weight:500;color:var(--text2);transition:var(--tr)}
+.nl:hover{color:var(--brand);background:var(--brand-light)}
+.nl-signout,.nl-signout:hover{color:var(--danger)}
+/* Nav icons: shown in the profile avatar and the mobile drawer; hidden inside desktop top-bar links */
+.ic{width:20px;height:20px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nl{display:inline-flex;align-items:center;gap:7px}
+.nl .ic{display:block;width:17px;height:17px;opacity:.85}
+.nav-av .ic{display:block;width:18px;height:18px;color:var(--brand)}
 
 /* ── MOBILE NAV DRAWER (identical mechanism to index.html) ── */
 .hbg{display:none;background:none;border:none;cursor:pointer;flex-direction:column;gap:4px;padding:4px}
@@ -116,7 +123,14 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .pc-stats{display:flex;gap:1.25rem;flex-wrap:wrap;width:100%}
 .pc-stat{flex:1;min-width:100px;text-align:center;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:.9rem .875rem}
 .pc-stat strong{display:block;font-family:'Sora',sans-serif;font-size:1.4rem;font-weight:800;color:var(--text)}
-.pc-stat span{font-size:.78rem;color:var(--text3)}
+.pc-stat span{display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:.78rem;color:var(--text3)}
+.pc-stat span .ic,.pc-radius .ic{width:14px;height:14px;stroke-width:2}
+.pc-av .ic{width:28px;height:28px;color:var(--brand)}
+.avail-lbl{display:inline-flex;align-items:center;gap:5px}
+.avail-lbl .ic{width:15px;height:15px;color:var(--danger);stroke-width:2}
+.pc-radius{display:inline-flex;align-items:center;gap:4px}
+.section-hdr .ic{width:16px;height:16px}
+.nav-close .ic{width:16px;height:16px}
 
 /* ── PERFORMANCE GRID ── */
 .perf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.75rem;margin-bottom:1.5rem}
@@ -141,7 +155,7 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .tabs{display:flex;gap:.35rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:4px;width:fit-content;margin-bottom:1.25rem;flex-wrap:wrap}
 .tab{background:none;border:none;cursor:pointer;padding:8px 16px;border-radius:var(--radius-xs);font-size:.82rem;font-weight:600;color:var(--text2);transition:var(--tr);white-space:nowrap;display:flex;align-items:center;gap:5px}
 .tab.on{background:var(--brand);color:#fff;box-shadow:0 2px 7px rgba(181,101,29,.28)}
-.tab-count{background:rgba(255,255,255,.3);color:inherit;border-radius:50px;padding:1px 7px;font-size:.68rem;font-weight:700}
+.tab-count{background:rgba(0,0,0,.22);color:inherit;border-radius:50px;padding:1px 7px;font-size:.68rem;font-weight:700}
 .tab:not(.on) .tab-count{background:var(--border);color:var(--text2)}
 
 /* ── SECTION HEADER ── */
@@ -175,7 +189,7 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .job-addr{font-size:.78rem;color:var(--text2);margin-top:.5rem;display:flex;gap:5px;align-items:flex-start;overflow-wrap:anywhere;min-width:0}
 .job-notes{font-size:.76rem;color:var(--text3);margin-top:.35rem;font-style:italic}
 .job-price{font-family:'Sora',sans-serif;font-weight:800;font-size:1.05rem;color:var(--brand);white-space:nowrap}
-.job-earn{font-size:.68rem;color:var(--teal);font-weight:700;text-align:right;margin-top:1px}
+.job-earn{font-size:.68rem;color:var(--text);font-weight:700;text-align:right;margin-top:1px}
 .badge{display:inline-flex;align-items:center;gap:3px;font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:50px}
 .bdg-emerg{background:var(--danger-light);color:var(--danger)}
 .bdg-status{background:var(--surface3);color:var(--text2)}
@@ -327,45 +341,84 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .tl-meta{font-size:.72rem;color:var(--text3);margin-top:1px}
 .tl-empty{font-size:.82rem;color:var(--text3);text-align:center;padding:.75rem 0}
 
-/* ── MOBILE NAV DRAWER (≤1023px, matches index.html's breakpoint) ── */
-@media(max-width:1023px){
-  .hbg{display:flex}
+/* ── DESKTOP NAV (>1280px): links beside the logo, profile + logout + tools grouped on the right ── */
+@media(min-width:1281px){
+  .navi{gap:.35rem}
+  .logo{margin-right:1.5rem}
+  .nav-right{display:contents}
+
+  /* left: page links */
+  .nav-right>.nl:not(.nl-signout){order:1;padding:8px 14px}
+
+  /* right: profile chip, logout pill, theme + clock */
+  .nav-profile{order:2;margin-left:auto;gap:10px;padding:4px 14px 4px 4px;background:var(--surface3);border:1px solid var(--border);border-radius:999px}
+  .nav-who{line-height:1.2}
+  .nav-right>.nl-signout{order:3;margin-left:.5rem;padding:7px 14px;border:1px solid var(--border);border-radius:999px;font-weight:600}
+  .nav-right>.nl-signout:hover{background:var(--danger-light);border-color:var(--danger)}
+  .nav-tools{order:4;margin-left:.75rem;padding-left:.9rem;border-left:1px solid var(--border)}
+}
+
+/* ── MOBILE NAV DRAWER (≤1280px, identical to index.html) ── */
+@media(max-width:1280px){
   .nav-overlay{display:block}
   .nav-overlay.on{opacity:1;pointer-events:auto}
-  .nav-close{display:flex}
-  nav{padding:0 .75rem}
-  .navi{position:relative}
-  .clock{margin-left:auto;margin-right:.25rem}
+  .nav-close{display:flex;align-self:flex-end}
+  .hbg{display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;flex-shrink:0}
+  nav{padding:0 .5rem}
+  .navi{height:52px;justify-content:flex-start;gap:.15rem}
+  .nav-tools{margin-left:auto;gap:.4rem;flex-shrink:0}
+  nav .qf-theme-btn{width:40px;height:40px}
+  .logo{gap:7px;min-width:0}
+  .lmark{width:30px;height:30px;font-size:.9rem}
+  .ltxt{font-size:1.05rem}
+  .clock{font-size:.68rem;padding:4px 10px;gap:4px;min-height:32px}
+  .clock span:last-child{display:none}
   .nav-right{
     display:flex !important;flex-direction:column;align-items:stretch;
     position:fixed;top:0;left:0;bottom:0;
-    background:var(--surface);gap:.6rem;z-index:499;
+    background:var(--surface);gap:2px;z-index:499;
     width:78vw;max-width:300px;padding:1.25rem 1rem 2rem;
     overflow-y:auto;
-    margin-left:0;
     transform:translateX(-100%);
     visibility:hidden;
     transition:transform .32s cubic-bezier(.4,0,.2,1),visibility 0s linear .32s;
     box-shadow:0 0 40px rgba(0,0,0,.25);
   }
   .nav-right.open{transform:translateX(0);visibility:visible;transition:transform .32s cubic-bezier(.4,0,.2,1)}
-  .nav-close{align-self:flex-end}
+  .nav-right{gap:4px;padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom,0px))}
+
+  /* Profile card with the close button inside it */
   .nav-name,.nav-role{display:block}
-  .nav-profile{display:flex;width:100%;padding-bottom:.75rem;border-bottom:1px solid var(--border2);margin-bottom:.1rem}
-  .nav-profile-btn,.nav-logout{
-    min-height:44px;width:100%;justify-content:center;text-align:center;
+  .nav-profile{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:.75rem .75rem .75rem .85rem;background:var(--surface3);border:1px solid var(--border2);border-radius:16px;margin-bottom:.9rem}
+  .nav-av{width:44px;height:44px;background:var(--surface)}
+  .nav-who{flex:1;min-width:0}
+  .nav-name{max-width:100%;font-size:.98rem}
+  .nav-role{font-size:.74rem;margin-top:1px}
+  .nav-profile .nav-close{align-self:center;margin:0 0 0 auto;background:var(--surface)}
+
+  /* Menu items */
+  .nav-right .nl{width:100%;min-height:48px;display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:12px;padding:.7rem .85rem;box-sizing:border-box;font-size:.95rem;font-weight:500;border-radius:12px}
+  .nav-right .nl .ic{display:block;width:20px;height:20px;opacity:.85}
+  .nav-right .nl:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+  /* touch screens: no sticky hover highlight after a tap */
+  .nav-right .nl:not(.nl-signout):hover{background:none;color:var(--text2)}
+  @media(hover:hover){
+    .nav-right .nl:not(.nl-signout):hover{background:var(--brand-light);color:var(--brand)}
+  }
+
+  /* Logout: full-width soft-danger button pinned to the bottom */
+  .nav-right .nl:nth-last-child(2){margin-bottom:1rem}
+  .nav-right .nl-signout{margin-top:auto;flex-shrink:0;justify-content:center;border:0;border-radius:12px;padding:.75rem .85rem;background:rgba(184,50,50,.1);font-weight:600}
+  .nav-right .nl-signout .ic{opacity:1}
+  @media(hover:hover){
+    .nav-right .nl-signout:hover{background:rgba(184,50,50,.18)}
   }
 }
 
 /* ── MOBILE (≤680px) ──────────────────────────────────────── */
 @media(max-width:680px){
-  /* Nav: shrink logo + clock so hbg/logo/clock never overflow the bar */
-  nav{padding:0 .6rem}
-  .navi{gap:.5rem}
-  .ltxt{font-size:1rem}
+  /* Nav: hide the PROFESSIONAL tag so hbg/logo/clock never overflow the bar */
   .ltxt small{display:none}
-  .clock{font-size:.68rem;padding:4px 9px;gap:5px}
-  .clock .ctm{font-size:.72rem}
 
   /* Wrap */
   .wrap{padding:1rem .875rem 4.5rem}
@@ -413,10 +466,6 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
   .profile-card{padding:1rem}
   .tabs{gap:.2rem}
   .tab{font-size:.72rem;padding:6px 8px}
-  .lmark{width:28px;height:28px;font-size:.85rem}
-  .ltxt{font-size:.92rem}
-  .clock{padding:3px 7px;gap:4px}
-  .clock .ctm{font-size:.68rem}
   .pc-toggles{gap:.6rem;flex-wrap:wrap}
   .pc-toggles .avail-lbl{font-size:.68rem}
 }
@@ -885,7 +934,7 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 }
 
 .qreq-card .qreq-earnings-field .qreq-earnings>strong{
-  color:var(--teal);
+  color:var(--text);
   font-size:clamp(1.05rem,3cqi,1.3rem);
   line-height:1.2;
 }
@@ -1097,12 +1146,12 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
   font-size:1.3rem;
   font-weight:800;
   line-height:1.25;
-  color:var(--brand);
+  color:var(--text);
   overflow-wrap:anywhere;
 }
 .jbtn-call{background:var(--teal,#2f9e5c);color:#fff;text-decoration:none;gap:4px}
 .job-info{min-width:0}
-.earn-amount{color:var(--teal)}
+.earn-amount{color:var(--text)}
 .trk-building{font-size:.78rem;font-weight:600;color:var(--teal,#2f9e5c);text-align:center;margin-top:.3rem}
 .trk-eta-panel{justify-content:center;font-size:.85rem;color:var(--text2,#666)}
 .tl-status{font-size:.65rem;font-weight:700;padding:1px 6px;border-radius:50px;background:var(--surface3);color:var(--text2)}
