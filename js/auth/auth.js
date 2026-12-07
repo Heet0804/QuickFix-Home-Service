@@ -27,6 +27,7 @@ const LEFT_CONTENT={
 
 const params=new URLSearchParams(location.search);
 setRole(params.get('role')||sessionStorage.getItem('qf_role')||'user');
+setForm(params.get('form')==='signup'?'signup':'login');
 loadAreas();
 
 async function loadAreas(){
@@ -38,8 +39,11 @@ async function loadAreas(){
     return;
   }
   areasData=data;
-  sel.innerHTML='<option value="">Select your area…</option>'+
-    data.map(a=>`<option value="${a.id}">${a.name}</option>`).join('');
+  sel.replaceChildren(new Option('Select your area…', ''));
+
+data.forEach(a=>{
+  sel.add(new Option(String(a.name), String(a.id)));
+});
 }
 
 function setRole(role){
