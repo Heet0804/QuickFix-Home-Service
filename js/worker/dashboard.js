@@ -4346,12 +4346,18 @@ async function _buildCustomerTrackMap(b){
   mapEl.id = 'trkc-map-live-'+b.id;
   slot.appendChild(mapEl);
 
-  const map = L.map(mapEl, { zoomControl:true, attributionControl:false })
+  const map = L.map(mapEl, {
+  zoomControl:true,
+  attributionControl:true,
+  zoomSnap:0.5
+})
                .setView([wLat, wLng], CONFIG.TRACKING_ZOOM);
 
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
-    maxZoom:19
-  }).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  maxZoom:19,
+  className:'qf-map-tiles',
+  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
 
   const workerIcon = L.divIcon({
     className: "worker-marker",
@@ -4416,7 +4422,10 @@ async function _buildCustomerTrackMap(b){
       ? st.routeLine.getBounds().pad(0.25)
       : L.latLngBounds([[wLat,wLng],[customer.lat,customer.lng]]).pad(0.35);
 
-    map.fitBounds(bounds, { maxZoom:16, padding:[40,40] }); /* only fitBounds call */
+    map.fitBounds(bounds, {
+  maxZoom:18,
+  padding:[24,24]
+}); /* only fitBounds call */
     st.initialized = true;
   }catch(err){
     console.error('_buildCustomerTrackMap route/fit failed (tracking continues):', err);
