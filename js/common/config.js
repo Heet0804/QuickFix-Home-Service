@@ -24,5 +24,5 @@ window.CONFIG = {
      purpose under two different names: TRACKING_ZOOM in index.js
      (customer tracking the worker) and TRACK_CUSTOMER_ZOOM in
      dashboard.js (worker tracking the customer). */
-  TRACKING_ZOOM: 15
+  TRACKING_ZOOM: 18
 };
