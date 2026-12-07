@@ -983,7 +983,7 @@ let revSelectedTags=new Set();
 /* Booking payment polling: one check per PAYMENT_POLL_INTERVAL_MS, giving up
    after PAYMENT_POLL_MAX_ATTEMPTS checks. Both values live in constants.js. */
 const POLL_MAX=CONSTANTS.PAYMENT_POLL_MAX_ATTEMPTS, POLL_MS=CONSTANTS.PAYMENT_POLL_INTERVAL_MS;
-setInterval(tickClock,CONSTANTS.CLOCK_TICK_INTERVAL_MS); tickClock();
+/* Clock initialized at the end of the script. */
 
 /* ── BROWSER NOTIFICATIONS ────────────────────────────────────
    Native Notification API — no service worker, no push server. Only
@@ -3107,8 +3107,17 @@ async function _openPinPicker(addr, areaId, geo, saved){
   setTimeout(()=>{
     const mapEl = document.getElementById('pinMapEl');
     if(_pinMap){ _pinMap.remove(); _pinMap = null; }
-    _pinMap = L.map(mapEl, { zoomControl:true, attributionControl:false }).setView([startLat, startLng], 17);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19 }).addTo(_pinMap);
+    _pinMap = L.map(mapEl, {
+  zoomControl:true,
+  attributionControl:true,
+  zoomSnap:0.5
+}).setView([startLat, startLng], 18);
+
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom:19,
+  className:'qf-map-tiles',
+  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(_pinMap);
     _pinMarker = L.marker([startLat, startLng], { draggable:true }).addTo(_pinMap);
     _pinMarker.on('dragend', ()=>{});
     _pinMap.on('click', (ev)=>{
@@ -4218,12 +4227,18 @@ async function _buildTrackingMap(b){
   mapEl.id = 'trk-map-live-'+b.id;
   slot.appendChild(mapEl);
 
-  const map = L.map(mapEl, { zoomControl:true, attributionControl:false })
+  const map = L.map(mapEl, {
+  zoomControl:true,
+  attributionControl:true,
+  zoomSnap:0.5
+})
                .setView([lat, lng], CONFIG.TRACKING_ZOOM);
 
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
-    maxZoom:19
-  }).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  maxZoom:19,
+  className:'qf-map-tiles',
+  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
 
   const workerIcon = L.divIcon({
     className: "worker-marker",
@@ -4328,7 +4343,10 @@ async function _buildTrackingMap(b){
       : L.latLngBounds([[lat,lng],[customer.lat,customer.lng]]).pad(0.35);
 
     /* The ONLY fitBounds call in this map instance's lifetime. */
-    map.fitBounds(bounds, { maxZoom:16, padding:[40,40] });
+    map.fitBounds(bounds, {
+  maxZoom:18,
+  padding:[24,24]
+});
     st.initialized = true;
   }catch(err){
     console.error('_buildTrackingMap overview failed (worker tracking continues):', err);
@@ -7527,3 +7545,6 @@ function initHomeReviews(){
 /* ── INIT ─────────────────────────────────────────────────── */
 renderHomeCats();
 initHomeReviews();
+
+tickClock();
+setInterval(tickClock,CONSTANTS.CLOCK_TICK_INTERVAL_MS);
