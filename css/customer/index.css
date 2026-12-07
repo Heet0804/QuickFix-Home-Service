@@ -122,6 +122,17 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);position:sti
   margin:5px 0 0;
 }
 #page-home .hp-cats-card .cats{grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem;margin-bottom:0;flex:1}
+
+/* Prevent stretching during emergency hours */
+#page-home .hp-cats-card:has(#homeCats > .qf-static-grid-column-text-align){
+  align-self:start;
+}
+
+#page-home #homeCats:has(> .qf-static-grid-column-text-align){
+  align-content:start;
+  align-items:start;
+  flex:0 0 auto;
+}
 #page-home .catc{padding:.9rem .45rem .8rem;border-radius:14px;box-shadow:none;background:var(--surface2);border:1px solid var(--border2)}
 #page-home .catc:hover{background:var(--hover-surface);border-color:var(--brand);box-shadow:var(--sh1)}
 #page-home .catic{width:54px;height:54px;border-radius:16px;color:var(--brand);background:linear-gradient(145deg,#fff,#f6e8d8);border:1px solid var(--border2)}
@@ -1120,12 +1131,12 @@ body .bkitem .cbox>img.qf-static-width-height-5{
 .trk-toggle .trk-arr{font-size:.6rem;transition:transform .25s ease}
 .trk-toggle.open .trk-arr{transform:rotate(180deg)}
 .trk-wrap{max-height:0;overflow:hidden;transition:max-height .4s cubic-bezier(.4,0,.2,1),opacity .25s ease;opacity:0;width:100%}
-.trk-wrap.open{max-height:420px;opacity:1}
+.trk-wrap.open{max-height:1000px;opacity:1}
 .trk-body{padding:.75rem 0 .2rem}
-.trk-map{width:100%;height:300px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface3);overflow:hidden}
+.trk-map{width:100%;height:340px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface3);overflow:hidden}
 .trk-meta{display:flex;align-items:center;gap:.5rem;font-size:.75rem;font-weight:600;color:var(--teal);margin-top:.5rem}
 .trk-meta .trk-dot{width:7px;height:7px;border-radius:50%;background:var(--teal);animation:ep 1.4s infinite;flex-shrink:0}
-@media(max-width:640px){.trk-map{height:220px}}
+@media(max-width:640px){.trk-map{height:280px}}
 .tl-body{padding:.9rem 0 .25rem .3rem;border-top:1px solid var(--border);margin-top:.6rem}
 .tl-step{display:flex;align-items:flex-start;gap:.7rem;position:relative;padding-bottom:1.05rem}
 .tl-step:last-child{padding-bottom:0}
@@ -3149,4 +3160,61 @@ body.qf-guest #istClock{
 
 .qf-skip-link:focus{
   transform:translateY(0);
+}
+
+/* Phase 18.18 — Map appearance */
+
+.qf-map-tiles{
+  filter:grayscale(100%) brightness(1.04) contrast(.95);
+}
+
+[data-theme="dark"] .leaflet-tile-pane:has(.qf-map-tiles){
+  filter:none;
+}
+
+[data-theme="dark"] .qf-map-tiles{
+  filter:grayscale(100%) invert(100%)
+         brightness(.82) contrast(.90);
+}
+
+/* Map controls */
+
+.leaflet-container{
+  background:var(--surface3);
+  font-family:'DM Sans',sans-serif;
+}
+
+.leaflet-container .leaflet-bar{
+  border:1px solid var(--border);
+  border-radius:8px;
+  overflow:hidden;
+}
+
+.leaflet-container .leaflet-bar a{
+  background:var(--surface);
+  color:var(--text);
+  border-color:var(--border);
+}
+
+.leaflet-container .leaflet-bar a:hover{
+  background:var(--surface3);
+}
+
+.leaflet-container .leaflet-control-attribution{
+  background:var(--surface);
+  color:var(--text2);
+  font-size:10px;
+}
+
+.leaflet-container .leaflet-control-attribution a{
+  color:var(--text);
+}
+
+[data-theme="dark"] .leaflet-container .leaflet-control-attribution{
+  background:var(--surface);
+  color:var(--text2);
+}
+
+[data-theme="dark"] .leaflet-container .leaflet-control-attribution a{
+  color:var(--text);
 }
