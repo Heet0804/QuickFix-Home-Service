@@ -112,6 +112,15 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);position:sti
 #page-home .hp-cats-card{padding:1.4rem;display:flex;flex-direction:column}
 #page-home .hp-cats-card .sechdr{margin-bottom:1rem}
 #page-home .hp-cats-card .sectit{font-family:'Sora',sans-serif;font-size:1.15rem;font-weight:600;letter-spacing:-.2px}
+
+#page-home .hp-cat-sub{
+  font-family:'DM Sans',sans-serif;
+  font-size:.85rem;
+  font-weight:400;
+  color:var(--text2);
+  line-height:1.5;
+  margin:5px 0 0;
+}
 #page-home .hp-cats-card .cats{grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem;margin-bottom:0;flex:1}
 #page-home .catc{padding:.9rem .45rem .8rem;border-radius:14px;box-shadow:none;background:var(--surface2);border:1px solid var(--border2)}
 #page-home .catc:hover{background:var(--hover-surface);border-color:var(--brand);box-shadow:var(--sh1)}
