@@ -2,22 +2,8 @@
 
 /* sb now comes from js/common/supabase.js, loaded before this file. */
 
-/* Restore an existing login and open the appropriate dashboard. */
-(async()=>{
-  const {data:{session},error}=await sb.auth.getSession();
-
-  if(error || !session?.user) return;
-
-  const role=session.user.user_metadata?.role;
-
-  window.location.replace(
-    role==='worker'
-      ? 'worker-dashboard.html'
-      : role==='admin'
-        ? 'admin.html'
-        : 'index.html'
-  );
-})();
+/* Always display the landing page.
+   Existing sessions are restored on the respective dashboards. */
 
 const params=new URLSearchParams(location.search);
 if(params.get('role'))sessionStorage.setItem('qf_role',params.get('role'));
