@@ -26,8 +26,39 @@
    getSession() — since onAuthStateChange by definition never fires
    until the client is actually synced, there is no race left to hit. */
 let CURRENT_SESSION = null;
+let customerReady = false;
+let customerAuthResolved = false;
+
+function setCustomerMode(authenticated){
+  customerReady = authenticated;
+  document.body.classList.toggle('qf-customer-auth', authenticated);
+  document.body.classList.toggle('qf-guest', !authenticated);
+}
+
+function requireCustomer(){
+  if(customerReady && CURRENT_SESSION?.user) return true;
+
+  if(!customerAuthResolved){
+    showToast('Please wait while we check your session.');
+    return false;
+  }
+
+  const dialog = document.getElementById('guestAuthDialog');
+  if(dialog && !dialog.open) dialog.showModal();
+
+  return false;
+}
+
 sb.auth.onAuthStateChange(async (event, session)=>{
   CURRENT_SESSION = session;
+  if(event === 'SIGNED_OUT'){
+    if(customerReady){
+      setCustomerMode(false);
+      window.location.replace('index.html');
+    }
+    return;
+  }
+
   if(event !== 'INITIAL_SESSION') return;
   /* Phase 5.9 hotfix: raw getSession() here could resolve a moment before
      the Supabase client's REST calls actually carried that session's auth
@@ -39,7 +70,9 @@ sb.auth.onAuthStateChange(async (event, session)=>{
      once the client is fully rehydrated, removing the race entirely. */
   if(!session?.user){
     sessionStorage.clear();
-    window.location.replace('auth.html');
+    localStorage.removeItem('qf_bookings');
+    customerAuthResolved = true;
+    setCustomerMode(false);
     return;
   }
 
@@ -84,6 +117,9 @@ sb.auth.onAuthStateChange(async (event, session)=>{
     : {id:session.user.id, email:session.user.email, name:'', phone:'', role:'user'};
   sessionStorage.setItem('qf_user', JSON.stringify(profile));
   sessionStorage.setItem('qf_role', profile.role);
+
+  customerAuthResolved = true;
+  setCustomerMode(true);
 
   startCustomerNegotiationSounds();
 
@@ -131,7 +167,7 @@ async function signOut(){
   }catch(err){
     console.error('signOut: storage cleanup failed:', err);
   }
-  window.location.replace('auth.html');
+  window.location.replace('index.html');
 }
 window.signOut = signOut;
 
@@ -291,7 +327,7 @@ const DB = {
   bookings: async () => {
     const {data:{session}}=await sb.auth.getSession();
     const user=session?session.user:null;
-    if(!user) return normalizeBookings(getLocalBookings());
+    if(!user) return [];
     const {data,error}=await sb.from('bookings')
       .select('*')
       .eq('user_id',user.id)
@@ -403,14 +439,7 @@ const DB = {
   save: async (bk) => {
     const {data:{session}}=await sb.auth.getSession();
     const user=session?session.user:null;
-    if(!user){
-      const list=getLocalBookings();
-      const next=list.some(x=>String(x.id)===String(bk.id))
-        ?list.map(x=>String(x.id)===String(bk.id)?{...x,...bk,id:String(bk.id)}:x)
-        :[{...bk,id:String(bk.id)}, ...list];
-      setLocalBookings(next);
-      return true;
-    }
+    if(!user) return false;
     const {error:userHealErr}=await sb.from('users').upsert({
       id:    user.id,
       email: user.email,
@@ -470,11 +499,7 @@ const DB = {
   update: async (id, fields) => {
     const {data:{session}}=await sb.auth.getSession();
     const user=session?session.user:null;
-    if(!user){
-      const list=getLocalBookings().map(x=>String(x.id)===String(id)?{...x,...fields}:x);
-      setLocalBookings(list);
-      return;
-    }
+    if(!user) return;
     const {error}=await sb.from('bookings').update(fields).eq('id',String(id));
     if(error) console.error('DB.update:',error.message);
   },
@@ -1073,7 +1098,7 @@ function openCampaignModal(){
   document.getElementById('campaignTitle').textContent = CAMPAIGN_SAMPLE.title;
   document.getElementById('campaignPrice').textContent = CAMPAIGN_SAMPLE.price;
   document.getElementById('campaignPerks').innerHTML =
-    CAMPAIGN_SAMPLE.perks.map(p=>`<li>✓ ${p}</li>`).join('');
+  CAMPAIGN_SAMPLE.perks.map(p=>`<li>✓ ${escHtml(p)}</li>`).join('');
   el.classList.remove('campaign-closing');
   el.classList.add('on');
   _updateCampaignCountdown();
@@ -1320,11 +1345,11 @@ async function renderMyPasses(){
   const fmtDate = d => new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short'});
   grid.innerHTML = data.map(p => `
     <div class="offer-card">
-      <h2 class="campaign-title">${titleById[p.campaign_id] || 'Service Pass'}</h2>
-      <div class="pass-status pass-status-${p.status}">${String(p.status).toUpperCase()}</div>
+      <h2 class="campaign-title">${escHtml(titleById[p.campaign_id] || 'Service Pass')}</h2>
+<div class="pass-status pass-status-${escHtml(p.status)}">${escHtml(String(p.status).toUpperCase())}</div>
       <div class="pass-row"><span>Purchased</span><strong>${fmtDate(p.purchase_date)}</strong></div>
       <div class="pass-row"><span>Expires</span><strong>${fmtDate(p.expiry_date)}</strong></div>
-      <div class="pass-row"><span>Visits Remaining</span><strong>${p.visits_remaining} / ${p.total_visits}</strong></div>
+      <div class="pass-row"><span>Visits Remaining</span><strong>${escHtml(p.visits_remaining)} / ${escHtml(p.total_visits)}</strong></div>
       <ul class="campaign-perks">
         ${p.emergency_included ? '<li>✓ Emergency Included</li>' : ''}
         ${p.priority_booking ? '<li>✓ Priority Booking</li>' : ''}
@@ -1396,12 +1421,12 @@ async function renderOffers(){
       <div class="campaign-badge">🎉 Limited Time Offer</div>
       <div class="campaign-hero">
         <div class="campaign-icon">${c.icon}</div>
-        <h2 class="campaign-title">${c.title}</h2>
+        <h2 class="campaign-title">${escHtml(c.title)}</h2>
         ${c.description ? `<p class="campaign-desc">${escHtml(c.description)}</p>` : ''}
-        <div class="campaign-price-amt">${c.price}</div>
+        <div class="campaign-price-amt">${escHtml(c.price)}</div>
       </div>
       <ul class="campaign-perks">
-        ${c.perks.map(p=>`<li>✓ ${p}</li>`).join('')}
+        ${c.perks.map(p=>`<li>✓ ${escHtml(p)}</li>`).join('')}
       </ul>
       <div class="campaign-countdown">
         <div class="campaign-countdown-lbl">⏳ Offer Ends In</div>
@@ -1513,6 +1538,7 @@ async function refreshCustomerBookings(force=false){
 }
 
 function goPage(id){
+  if(id !== 'home' && !requireCustomer()) return;
   /* Phase 6.6: booking no longer lets a customer browse and pick an
      individual worker — jobs are broadcast to every eligible worker,
      first to accept gets it. Services (browse workers) is retired;
@@ -1784,14 +1810,16 @@ async function doSearch(){
 }
 
 /* ── HOME ──────────────────────────────────────────────────── */
+const CAT_ICO={'Electrician':'i-bolt','Plumber':'i-wrench','Carpenter':'i-hammer','Painter':'i-roller','Cleaner':'i-broom','Mason':'i-bricks','Pest Control':'i-bug','Appliance Repair':'i-plug','Locksmith':'i-key','Packers & Movers':'i-box','Househelp':'i-home','Massage & Wellness':'i-heart'};
+const catIco=id=>`<svg class="ic" aria-hidden="true"><use href="#${CAT_ICO[id]||'i-wrench'}"/></svg>`;
 function renderHomeCats(){
   const e=isEmerg();
   /* Show all cats including Househelp (househelp not available during emergency) */
   const vis=e ? CATS.filter(c=>EROLES.includes(c.id)) : CATS;
-  const hhCard=e?'':'<div class="catc" onclick="openCategory(\'Househelp\')"><div class="catic">🏠</div><div class="catlbl">Househelp</div></div>';
-  const mwCard=e?'':'<div class="catc" onclick="openCategory(\'Massage & Wellness\')"><div class="catic">💆</div><div class="catlbl">Massage & Wellness</div></div>';
+  const hhCard=e?'':`<div class="catc" onclick="openCategory('Househelp')"><div class="catic">${catIco('Househelp')}</div><div class="catlbl">Househelp</div></div>`;
+  const mwCard=e?'':`<div class="catc" onclick="openCategory('Massage & Wellness')"><div class="catic">${catIco('Massage & Wellness')}</div><div class="catlbl">Massage & Wellness</div></div>`;
   document.getElementById('homeCats').innerHTML=
-    vis.map(c=>`<div class="catc" onclick="openCategory('${c.id}')"><div class="catic">${c.em}</div><div class="catlbl">${c.lb}</div></div>`).join('')+
+    vis.map(c=>`<div class="catc" onclick="openCategory('${c.id}')"><div class="catic">${catIco(c.id)}</div><div class="catlbl">${c.lb}</div></div>`).join('')+
     hhCard+
     mwCard+
     (e?`<div class="qf-static-grid-column-text-align">🚨 Emergency hours — Only Electrician &amp; Plumber available (8:30 PM – 8:30 AM IST)</div>`:'');
@@ -2001,7 +2029,7 @@ async function openProfile(id){
     </div>
     <div class="csec"><div class="cst">📖 About</div><p class="qf-static-font-size-color-24">${escHtml(w.desc)} With ${escHtml(w.exp)} of experience, has served 200+ satisfied customers.</p></div>
     <div class="csec"><div class="cst">🛠 Services &amp; Pricing</div><ul class="svlist">${w.svcs.map(s=>`<li class="svitem"><span class="svnm">${s.n}</span><span class="svpr">₹${s.p}</span></li>`).join('')}</ul></div>
-    <div class="csec"><div class="cst">💬 Reviews (${w.revs.length})</div><div class="revlist">${w.revs.map(r=>`<div class="revcard"><div class="revhdr"><span class="revauth">${r.a}</span><span>${stars(r.s)}</span></div><p class="revtxt">${r.t}</p></div>`).join('')}</div></div>`;
+    <div class="csec"><div class="cst">💬 Reviews (${w.revs.length})</div><div class="revlist">${w.revs.map(r=>`<div class="revcard"><div class="revhdr"><span class="revauth">${escHtml(r.a)}</span><span>${stars(Number(r.s)||0)}</span></div><p class="revtxt">${escHtml(r.t)}</p></div>`).join('')}</div></div>`;
   goPage('profile');
 }
 
@@ -2043,16 +2071,18 @@ async function renderAccount(){
   const sorted=[...all].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));
   bc.innerHTML=`<div class="bklist">${sorted.map(b=>`
     <div class="bkitem">
-      <div class="bkico">${b.workerEmoji||'🔧'}</div>
+      <div class="bkico">${escHtml(b.workerEmoji||'🔧')}</div>
       <div class="bkdet">
         <div class="bktit">${escHtml(b.service||'Service')}</div>
         <div class="bkmeta"><span>${fmtDate(b.date)}</span><span>${fmt12(b.time)}</span></div>
       </div>
-      <div class="bkst"><span class="bdg bgg">${b.status||'—'}</span></div>
+      <div class="bkst"><span class="bdg bgg">${escHtml(b.status||'—')}</span></div>
     </div>`).join('')}</div>`;
 }
 
 async function openQuickWallet(){
+  if(!requireCustomer()) return;
+
   document.getElementById('walletModal').classList.add('on');
 
   const {data:{session}}=await sb.auth.getSession();
@@ -2085,7 +2115,7 @@ async function changeAccountPassword(){
 
   const {error}=await sb.auth.updateUser({password:pw});
   if(error){
-    msg.innerHTML=`<p class="qf-static-color-font-size-3">${error.message}</p>`;
+    msg.innerHTML=`<p class="qf-static-color-font-size-3">${escHtml(error.message)}</p>`;
     return;
   }
   msg.innerHTML=`<p class="qf-static-color-font-size-4">✅ Password updated successfully.</p>`;
@@ -2254,6 +2284,8 @@ function updateBookingProblemPlaceholder(category){
 }
 
 async function openBookingForRole(catId){
+  if(!requireCustomer()) return;
+
   _bookingDraftCategory=null;
 
   const cat=CATS.find(c=>c.id===catId);
@@ -2398,8 +2430,11 @@ async function populateAreaDropdown(){
     sel.innerHTML='<option value="">No service areas configured</option>';
     return;
   }
-  sel.innerHTML='<option value="">Select your area…</option>'+
-    areas.map(a=>`<option value="${a.id}">${a.name}</option>`).join('');
+  sel.replaceChildren(new Option('Select your area…', ''));
+
+areas.forEach(a=>{
+  sel.add(new Option(String(a.name), String(a.id)));
+});
   sel.value='';
 }
 
@@ -3008,8 +3043,63 @@ function _showReusePinDialog(addr, areaId, geo, saved){
   };
 }
 
+let _customerLeafletPromise = null;
+
+function _loadCustomerLeaflet(){
+  if(_customerLeafletPromise){
+    return _customerLeafletPromise;
+  }
+
+  const css = document.createElement('link');
+  css.rel = 'stylesheet';
+  css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+  css.integrity = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
+  css.crossOrigin = 'anonymous';
+
+  const script = document.createElement('script');
+  script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+  script.integrity = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
+  script.crossOrigin = 'anonymous';
+
+  function loadAsset(el){
+    return new Promise((resolve,reject)=>{
+      el.onload = resolve;
+      el.onerror = ()=>{
+        reject(new Error('Unable to load map resources.'));
+      };
+      document.head.appendChild(el);
+    });
+  }
+
+  _customerLeafletPromise = Promise.allSettled([
+    loadAsset(css),
+    loadAsset(script)
+  ]).then(results=>{
+    if(results.some(r=>r.status==='rejected') || !window.L){
+      throw new Error('Unable to load Leaflet.');
+    }
+
+    return window.L;
+  }).catch(err=>{
+    css.remove();
+    script.remove();
+    _customerLeafletPromise = null;
+    throw err;
+  });
+
+  return _customerLeafletPromise;
+}
+
 let _pinMap = null, _pinMarker = null;
-function _openPinPicker(addr, areaId, geo, saved){
+async function _openPinPicker(addr, areaId, geo, saved){
+  try{
+    await _loadCustomerLeaflet();
+  }catch(err){
+    console.error('Location map loading failed:', err);
+    showToast('Unable to load the map. Please try again.');
+    return;
+  }
+
   document.getElementById('pinLocationModal').classList.add('on');
   const startLat = geo?.lat ?? saved?.saved_lat;
   const startLng = geo?.lng ?? saved?.saved_lng;
@@ -3047,6 +3137,7 @@ function _openPinPicker(addr, areaId, geo, saved){
 
 /* ── INITIATE BOOKING ─────────────────────────────────────── */
 async function initiateBooking(){
+  if(!requireCustomer()) return;
   if(
     _quotationCheckoutPreparing ||
     _quotationBookingConfirming ||
@@ -3243,8 +3334,6 @@ async function _submitServiceRequest(){
         result?.error || 'Unable to submit service request.'
       );
     }
-
-    console.log('[QuickFix] Service request created:',result.id);
 
     clearBookingDraft(request.workerRole,draftUserId);
 
@@ -4101,6 +4190,21 @@ async function _buildTrackingMap(b){
 
     return;
   }
+
+  try{
+    await _loadCustomerLeaflet();
+  }catch(err){
+    const msgEl = document.getElementById('trk-eta-'+b.id);
+
+    if(msgEl){
+      msgEl.textContent = 'Unable to load tracking map. Please try again.';
+    }
+
+    return;
+  }
+
+  if(!shouldReveal(b) || !_hasFreshWorkerGPS(b)) return;
+  if(_trkState[b.id]?.map) return;
 
   const lat = Number(b.worker_live_lat);
   const lng = Number(b.worker_live_lng);
@@ -6546,6 +6650,7 @@ function renderCustomerNegotiationHistory(events,workerName){
 }
 
 async function renderBookings(){
+  if(!customerReady || !CURRENT_SESSION?.user) return;
   /* Remember which timelines are currently open so we can restore them
      after the list is rebuilt (polling wipes and recreates the DOM). */
   const openTls=new Set(
@@ -6640,7 +6745,7 @@ const cancelBtn=canCancel
         ? 'bkitem-completed'
         : ''
     }">
-      <div class="bkico">${b.workerEmoji}</div>
+      <div class="bkico">${escHtml(b.workerEmoji)}</div>
       <div class="bkdet">
         <div class="bktit">${escHtml(b.service)}
           ${b.isEmergency?'&nbsp;<span class="bdg bge">🚨 Emergency</span>':''}
@@ -6686,7 +6791,7 @@ const cancelBtn=canCancel
           </div>
         </div>`:''}
       </div>
-      <div class="bkst"><span class="bdg ${cls}">${b.status}</span></div>
+      <div class="bkst"><span class="bdg ${cls}">${escHtml(b.status)}</span></div>
     </div>`;
   }).join('')}</div>`;
   /* Restore any timelines that were open before the re-render */
