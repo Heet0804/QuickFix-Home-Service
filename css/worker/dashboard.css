@@ -31,7 +31,11 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
   background:var(--offline-light);border:2px solid #d1d5db;
   transition:all .3s ease;
 }
-.avail-toggle input:checked~.avail-track{background:var(--online-light);border-color:var(--online)}
+.avail-toggle input:checked~.avail-track,
+.emerg-toggle input:checked~.emerg-track{
+  background:#f6e9da;
+  border-color:#a96830;
+}
 .avail-knob{
   position:absolute;top:3px;left:3px;
   width:17px;height:17px;border-radius:50%;
@@ -39,7 +43,11 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
   transition:all .3s cubic-bezier(.34,1.56,.64,1);
   box-shadow:0 1px 3px rgba(0,0,0,.2);
 }
-.avail-toggle input:checked~.avail-track .avail-knob{background:var(--online);transform:translateX(23px)}
+.avail-toggle input:checked~.avail-track .avail-knob,
+.emerg-toggle input:checked~.emerg-track .emerg-knob{
+  background:#a96830;
+  transform:translateX(23px);
+}
 .avail-status{font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:50px}
 .avail-status.on{background:var(--online-light);color:var(--online)}
 .avail-status.off{background:var(--offline-light);color:var(--offline)}
@@ -48,7 +56,7 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .emerg-toggle{position:relative;width:50px;height:27px;cursor:pointer;flex-shrink:0}
 .emerg-toggle input{opacity:0;width:0;height:0;position:absolute}
 .emerg-track{position:absolute;inset:0;border-radius:50px;background:var(--offline-light);border:2px solid #d1d5db;transition:all .3s ease}
-.emerg-toggle input:checked~.emerg-track{background:#fde0e0;border-color:var(--danger)}
+.emerg-toggle input:checked~.emerg-track .emerg-knob{background:var(--danger);transform:translateX(23px)}
 .emerg-knob{position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#9ca3af;transition:all .3s cubic-bezier(.34,1.56,.64,1);box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .emerg-toggle input:checked~.emerg-track .emerg-knob{background:var(--danger);transform:translateX(23px)}
 
