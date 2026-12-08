@@ -2169,7 +2169,7 @@ function showAchievementUnlockPopup(row){
         sessionStorage.removeItem('qf_role');
         sessionStorage.removeItem('qf_bookings_cache');
         await showAlert('You were signed out because this account signed in on another device.',{title:'Signed out',okText:'Sign in again'});
-        window.location.replace('auth.html');
+        window.location.replace('auth.html?role=worker&form=login');
       }
     }catch(e){ /* network blip: ignore, retry next tick */ }
   },60000);
@@ -3224,7 +3224,7 @@ async function logout(){
   sessionStorage.removeItem('qf_user');
   sessionStorage.removeItem('qf_role');
   sessionStorage.removeItem('qf_bookings_cache');
-  window.location.href='auth.html';
+  window.location.replace('auth.html?role=worker&form=login');
 }
 
 /* Forces a banned worker out of an active session — used by both the

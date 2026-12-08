@@ -450,7 +450,7 @@ async function logout(){
   sessionStorage.removeItem('qf_user');
   sessionStorage.removeItem('qf_role');
   sessionStorage.removeItem('qf_bookings_cache');
-  window.location.href='auth.html';
+  window.location.replace('auth.html?role=worker&form=login');
 }
 
 /* showToast now comes from js/common/toast.js, loaded before this file. */
