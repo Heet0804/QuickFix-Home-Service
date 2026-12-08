@@ -1682,3 +1682,15 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 [data-theme="dark"] .leaflet-container .leaflet-control-attribution a{
   color:var(--text);
 }
+
+/* Phase 18.21 — Locked availability controls */
+.avail-toggle input:disabled~.avail-track,
+.emerg-toggle input:disabled~.emerg-track{
+  opacity:.55;
+  cursor:not-allowed;
+}
+
+.avail-toggle:has(input:disabled),
+.emerg-toggle:has(input:disabled){
+  cursor:not-allowed;
+}
