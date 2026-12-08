@@ -2,8 +2,22 @@
 
 /* sb now comes from js/common/supabase.js, loaded before this file. */
 
-/* Always display the landing page.
-   Existing sessions are restored on the respective dashboards. */
+/* Restore an existing customer session on entry. */
+(async()=>{
+  try{
+    const {data:{session},error} = await sb.auth.getSession();
+
+    if(error || !session?.user) return;
+
+    const role = session.user.user_metadata?.role || 'user';
+
+    if(role === 'user'){
+      window.location.replace('index.html');
+    }
+  }catch(err){
+    console.warn('Session restoration failed:', err);
+  }
+})();
 
 const params=new URLSearchParams(location.search);
 if(params.get('role'))sessionStorage.setItem('qf_role',params.get('role'));
