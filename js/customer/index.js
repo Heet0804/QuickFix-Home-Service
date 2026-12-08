@@ -33,6 +33,7 @@ function setCustomerMode(authenticated){
   customerReady = authenticated;
   document.body.classList.toggle('qf-customer-auth', authenticated);
   document.body.classList.toggle('qf-guest', !authenticated);
+  document.body.classList.remove('qf-nav-cached');
 }
 
 function requireCustomer(){
