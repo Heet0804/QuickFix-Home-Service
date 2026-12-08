@@ -2909,9 +2909,13 @@ body button.trk-recenter-btn{position:absolute;bottom:10px;left:50%;transform:tr
 
 /* Phase 18.17 — Guest Mode */
 
-body:not(.qf-customer-auth) #navLinks > .nl:not([data-pg="home"]),
-body:not(.qf-customer-auth) #navAcct{
+body:not(.qf-customer-auth):not(.qf-nav-cached) #navLinks > .nl:not([data-pg="home"]),
+body:not(.qf-customer-auth):not(.qf-nav-cached) #navAcct{
   display:none !important;
+}
+
+body.qf-nav-cached #navLinks{
+  pointer-events:none;
 }
 
 .guest-auth-actions{
