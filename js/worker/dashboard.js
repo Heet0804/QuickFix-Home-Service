@@ -110,7 +110,7 @@ function scheduleWorkerQuotationRefresh(){
     generation===_workerQuotationGeneration &&
     Boolean(workerId) &&
     W?.id===workerId &&
-    W.is_available &&
+    isWorkerEffectivelyAvailable() &&
     Boolean(_workerQuotationChannel);
   _workerQuotationRefreshTimer=setTimeout(async ()=>{
     _workerQuotationRefreshTimer=null;
@@ -189,7 +189,7 @@ function stopWorkerQuotationRealtime(){
 
 function startWorkerQuotationRealtime(){
   const workerId=W?.id;
-  if(!workerId || !W.is_available) return;
+  if(!workerId || !isWorkerEffectivelyAvailable()) return;
   if(
     _workerQuotationChannel &&
     _workerQuotationChannelUser===workerId
@@ -205,7 +205,7 @@ function startWorkerQuotationRealtime(){
   _workerQuotationChannel=channel;
   const onQuotationChange=()=>{
     if(_workerQuotationChannel!==channel) return;
-    if(W?.id!==workerId || !W.is_available) return;
+    if(W?.id!==workerId || !isWorkerEffectivelyAvailable()) return;
     scheduleWorkerQuotationRefresh();
   };
 
@@ -238,7 +238,7 @@ function startWorkerQuotationRealtime(){
         const generation=++_workerQuotationGeneration;
         setTimeout(()=>{
           if(generation!==_workerQuotationGeneration) return;
-          if(W?.id!==workerId || !W.is_available) return;
+          if(W?.id!==workerId || !isWorkerEffectivelyAvailable()) return;
           if(_workerQuotationChannel) return;
           startWorkerQuotationRealtime();
         },2000);
@@ -345,7 +345,7 @@ async function loadRequestTranslations(){
   if(
     _translationLoading ||
     !W?.id ||
-    !W.is_available ||
+    !isWorkerEffectivelyAvailable() ||
     !quotationRequests.length ||
     navigator.onLine===false
   ) return;
@@ -361,7 +361,7 @@ async function loadRequestTranslations(){
 
   const isCurrent=()=>(
     W?.id &&
-    W.is_available &&
+    isWorkerEffectivelyAvailable() &&
     context===_translationContext &&
     context===`${W.id}:${getWorkerTranslationLanguage()}`
   );
@@ -638,14 +638,17 @@ async function loadQuotationRequests(){
   const grid=document.getElementById('quotationRequestGrid');
   const count=document.getElementById('cntQuotationRequests');
   if(!grid || !count) return;
-  if(!W.is_available){
+  if(!isWorkerEffectivelyAvailable()){
     quotationRequests=[];
     count.textContent='0';
     grid.innerHTML=`
       <div class="empty">
         <div class="empty-ico">💤</div>
         <h3>You are offline</h3>
-        <p>Go online to receive quotation requests.</p>
+        <p>${isWorkerEmergencyHours()
+          ? 'Enable emergency availability to receive emergency requests.'
+          : 'Go online to receive quotation requests.'
+        }</p>
       </div>`;
     return;
   }
@@ -659,7 +662,7 @@ async function loadQuotationRequests(){
     quotationRequests=(requests||[]).filter(r=>
       r.status==='open' &&
       new Date(r.expires_at).getTime()>now &&
-      (!r.is_emergency || W.emergency_available)
+      Boolean(r.is_emergency)===isWorkerEmergencyHours()
     );
 
     const {data:quotes,error:quoteError}=await sb
@@ -1127,18 +1130,24 @@ async function submitWorkerQuotation(requestId,btn){
     _workerNegotiationSubmitting
   ) return;
 
-  if(!W?.is_available){
-    showToast('⚠️ Please go online first.');
+  if(!isWorkerEffectivelyAvailable()){
+    showToast('⚠️ Please enable availability for the current shift.');
     return;
   }
 
   const request=quotationRequests.find(r=>r.id===requestId);
+
   if(!request){
     showToast('⚠️ This request is no longer available.');
     return;
   }
 
-  if(request.is_emergency && !W.emergency_available){
+  if(Boolean(request.is_emergency)!==isWorkerEmergencyHours()){
+    showToast('⚠️ This request is outside your current service shift.');
+    return;
+  }
+
+  if(request.is_emergency && !W.emergency_online){
     showToast('⚠️ Enable emergency availability first.');
     return;
   }
@@ -2207,9 +2216,50 @@ function showAchievementUnlockPopup(row){
     },
     (payload) => {
       const newRow = payload.new;
-      if(newRow?.banned_until && new Date(newRow.banned_until) > new Date()){
+
+      if(!newRow || newRow.id!==W?.id) return;
+
+      if(
+        newRow.banned_until &&
+        new Date(newRow.banned_until)>new Date()
+      ){
         _forceBanLogout(newRow.banned_until);
+        return;
       }
+
+      if(_availabilityUpdating) return;
+
+      const availabilityChanged =
+        newRow.is_available !== W.is_available ||
+        newRow.emergency_online !== W.emergency_online ||
+        newRow.emergency_available !== W.emergency_available ||
+        newRow.availability_shift_start !==
+          W.availability_shift_start ||
+        newRow.verification_status !== W.verification_status;
+
+      if(!availabilityChanged) return;
+
+      _availabilityRevision++;
+
+      W = {...W,...newRow};
+
+      sessionStorage.setItem(
+        'qf_user',
+        JSON.stringify(W)
+      );
+
+      renderProfile();
+      syncGPS();
+
+      if(isWorkerEffectivelyAvailable()){
+        startWorkerQuotationRealtime();
+        scheduleWorkerQuotationRefresh();
+      }else{
+        stopWorkerQuotationRealtime();
+      }
+
+      void loadQuotationRequests();
+      void loadBookings(true);
     }
   )
   .subscribe();
@@ -2269,7 +2319,7 @@ function showAchievementUnlockPopup(row){
   window._workerRequestPoll=setInterval(()=>{
     if(
       !W?.id ||
-      !W.is_available ||
+      !isWorkerEffectivelyAvailable() ||
       !navigator.onLine ||
       document.hidden ||
       _quotationLoading ||
@@ -2362,18 +2412,66 @@ function renderProfile(){
   tagScoreCard('pActivityCard',act);
   tagScoreCard('pWorkerScoreCard',wscShown);
 
-  const isAvailable=Boolean(W.is_available);
+  const emergencyHours = isWorkerEmergencyHours();
 
-  if(!_availabilityUpdating){
-    document.getElementById('availToggle').checked=isAvailable;
-  }
-  const statusTxt=document.getElementById('availStatusTxt');
-  statusTxt.textContent=isAvailable?'Online':'Offline';
-  statusTxt.classList.toggle('on',isAvailable);
-  statusTxt.classList.toggle('off',!isAvailable);
-  document.getElementById('offlineBanner').classList.toggle('show',!isAvailable);
+const emergencyEligible =
+  W.emergency_available === true &&
+  ['electrician', 'plumber'].includes(
+    String(W.skill || '').trim().toLowerCase()
+  );
 
-  document.getElementById('emergToggle').checked=Boolean(W.emergency_available);
+const accountEligible =
+  W.verification_status === 'approved' &&
+  !(W.banned_until && new Date(W.banned_until) > new Date());
+
+const isAvailable =
+  !emergencyHours &&
+  accountEligible &&
+  W.is_available === true;
+
+const isEmergencyOnline =
+  emergencyHours &&
+  emergencyEligible &&
+  accountEligible &&
+  W.emergency_online === true;
+
+const availToggle = document.getElementById('availToggle');
+const emergToggle = document.getElementById('emergToggle');
+
+if(!_availabilityUpdating){
+  availToggle.checked = isAvailable;
+  emergToggle.checked = isEmergencyOnline;
+}
+
+availToggle.disabled =
+  _availabilityUpdating ||
+  emergencyHours ||
+  !accountEligible;
+
+emergToggle.disabled =
+  _availabilityUpdating ||
+  !emergencyHours ||
+  !emergencyEligible ||
+  !accountEligible;
+
+availToggle.title = emergencyHours
+  ? 'Normal availability is locked during emergency hours'
+  : 'Normal service availability';
+
+emergToggle.title = !emergencyHours
+  ? 'Emergency services operate from 8:30 PM to 8:30 AM'
+  : !emergencyEligible
+    ? 'Not registered for emergency services'
+    : 'Emergency service availability';
+
+const statusTxt = document.getElementById('availStatusTxt');
+
+statusTxt.textContent = isAvailable ? 'Online' : 'Offline';
+statusTxt.classList.toggle('on', isAvailable);
+statusTxt.classList.toggle('off', !isAvailable);
+
+document.getElementById('offlineBanner')
+  .classList.toggle('show', !isWorkerEffectivelyAvailable());
 }
 function tagScoreCard(id,val){
   const el=document.getElementById(id);
@@ -2392,7 +2490,7 @@ async function loadBookings(skipWorkerRefresh=false){
 
   startWorkerNegotiationSounds();
 
-  if(W.is_available){
+  if(isWorkerEffectivelyAvailable()){
     startWorkerQuotationRealtime();
     scheduleWorkerQuotationRefresh();
   }else{
@@ -2500,13 +2598,27 @@ async function loadBookings(skipWorkerRefresh=false){
         availabilityRevision !== _availabilityRevision
       ){
         workerLive.is_available = W.is_available;
+        workerLive.emergency_online = W.emergency_online;
+        workerLive.emergency_available = W.emergency_available;
+        workerLive.availability_shift_start =
+          W.availability_shift_start;
       }
 
       W = {...W,...workerLive};
+
       sessionStorage.setItem(
         'qf_user',
         JSON.stringify(W)
       );
+
+      syncGPS();
+
+      if(isWorkerEffectivelyAvailable()){
+        startWorkerQuotationRealtime();
+        scheduleWorkerQuotationRefresh();
+      }else{
+        stopWorkerQuotationRealtime();
+      }
     }
   }
 
@@ -2773,10 +2885,11 @@ async function confirmAccept(){
     return;
   }
 
-  /* AUTO OFFLINE: worker is now on a job — stop receiving new requests */
+  /* Normal workers go offline while handling a booking.
+     Emergency commitment remains unchanged. */
   await setWorkerAvailability(false);
 
-  showToast('✅ Job accepted! You are now Offline.');
+  showToast('✅ Job accepted successfully!');
   await loadBookings();
   syncGPS(id); /* push current coords to this booking immediately */
   switchTab('accepted',document.querySelector('.tab[data-tab="accepted"]'));
@@ -3031,10 +3144,11 @@ async function submitCompletionOtp(){
     completionPhotoInput.value = '';
   }
 
-  /* AUTO ONLINE: job finished — worker is free for new bookings */
+  /* Restore normal availability without overriding
+     emergency shift preferences. */
   await setWorkerAvailability(true);
 
-  showToast('🏁 Job completed! You are now Online.');
+  showToast('🏁 Job completed successfully!');
   await loadBookings();
   switchTab('completed', document.querySelector('.tab[data-tab="completed"]'));
 }
@@ -3045,109 +3159,140 @@ async function submitCompletionOtp(){
 let _availabilityUpdating = false;
 let _availabilityRevision = 0;
 
-async function toggleAvailability(){
-  const toggle = document.getElementById('availToggle');
+async function updateWorkerShiftAvailability(
+  emergency,
+  online,
+  notify = true
+){
+  if(!W?.id || _availabilityUpdating) return false;
 
-  if(!toggle || !W?.id || _availabilityUpdating) return;
-
-  const checked = toggle.checked;
   const workerId = W.id;
 
   _availabilityUpdating = true;
   _availabilityRevision++;
-  toggle.disabled = true;
+
+  document.getElementById('availToggle').disabled = true;
+  document.getElementById('emergToggle').disabled = true;
 
   try{
-    if(checked){
-      const locationReady = await _prepareOnlineGPS();
-
-      if(!locationReady) return;
+    if(emergency !== isWorkerEmergencyHours()){
+      throw new Error('This toggle is locked during the current shift.');
     }
 
-    if(W?.id !== workerId) return;
+    if(online){
+      const locationReady = await _prepareOnlineGPS();
 
-    const {data,error}=await sb.from('workers')
-      .update({is_available:checked})
-      .eq('id',workerId)
-      .select('is_available')
-      .single();
+      if(!locationReady) return false;
+    }
+
+    if(W?.id !== workerId) return false;
+
+    const {data,error} = await sb.rpc(
+      'set_worker_availability',
+      {
+        p_emergency: emergency,
+        p_online: online
+      }
+    );
 
     if(error) throw error;
 
-    if(W?.id !== workerId) return;
+    if(!data?.success){
+      throw new Error(data?.error || 'Availability update failed');
+    }
+
+    if(W?.id !== workerId) return false;
 
     W.is_available = Boolean(data.is_available);
+    W.emergency_online = Boolean(data.emergency_online);
+    W.emergency_available = Boolean(data.emergency_available);
+    W.availability_shift_start = data.availability_shift_start;
 
     sessionStorage.setItem('qf_user',JSON.stringify(W));
-    renderProfile();
 
     syncGPS();
 
-    if(W.is_available){
+    if(isWorkerEffectivelyAvailable()){
       startWorkerQuotationRealtime();
     }else{
       stopWorkerQuotationRealtime();
     }
 
-    showToast(W.is_available
-      ? '🟢 You are now Online'
-      : '⚪ You are now Offline');
+    if(notify){
+      showToast(emergency
+        ? (online
+          ? 'Emergency availability ON'
+          : 'Emergency availability OFF')
+        : (online
+          ? '🟢 You are now Online'
+          : '⚪ You are now Offline')
+      );
+    }
 
     await loadQuotationRequests();
 
+    return true;
+
   }catch(error){
-    console.error('toggleAvailability:',error);
-    showToast('⚠️ Could not update availability. Please try again.');
+    console.error('updateWorkerShiftAvailability:',error);
+
+    showToast(
+      '⚠️ '+(error.message || 'Could not update availability.')
+    );
+
+    return false;
 
   }finally{
-    if(W?.id === workerId){
-      toggle.checked = Boolean(W.is_available);
-    }
-
     _availabilityRevision++;
-    toggle.disabled = false;
     _availabilityUpdating = false;
 
-    syncGPS();
+    if(W?.id === workerId){
+      renderProfile();
+      syncGPS();
+    }
   }
+}
+
+async function toggleAvailability(){
+  const toggle = document.getElementById('availToggle');
+
+  if(!toggle || !W?.id || _availabilityUpdating) return;
+
+  await updateWorkerShiftAvailability(
+    false,
+    toggle.checked
+  );
 }
 
 /* Shared helper — sets availability programmatically (accept→offline, complete→online).
    Reuses the exact same Supabase write + local state + UI path as toggleAvailability,
    so the toggle, status badge, offline banner and sessionStorage all update identically. */
 async function setWorkerAvailability(online){
-  const {error}=await sb.from('workers').update({is_available:online}).eq('id',W.id);
-  if(error){ console.error('setWorkerAvailability:',error.message); return; }
-  _availabilityRevision++;
-  W.is_available=online;
-  sessionStorage.setItem('qf_user',JSON.stringify(W));
-  document.getElementById('availToggle').checked=online;
-  renderProfile(); /* renderProfile reads W.is_available and syncs toggle, badge, offline banner */
+  if(!W?.id) return false;
 
-  syncGPS();
+  const emergencyHours = isWorkerEmergencyHours();
 
-  if(online){
-    startWorkerQuotationRealtime();
-    _requestGPSFix(true);
-  }else{
-    stopWorkerQuotationRealtime();
+  if(emergencyHours){
+    syncGPS();
+    return true;
   }
 
-  await loadQuotationRequests();
+  return await updateWorkerShiftAvailability(
+    false,
+    online,
+    false
+  );
 }
 
 async function toggleEmergency(){
-  const checked=document.getElementById('emergToggle').checked;
-  const {error}=await sb.from('workers').update({emergency_available:checked}).eq('id',W.id);
-  if(error){
-    console.error('toggleEmergency:',error.message);
-    showToast('⚠️ Could not update emergency availability: '+error.message);
-    document.getElementById('emergToggle').checked=!checked;
-    return;
-  }
-  W.emergency_available=checked;
-  sessionStorage.setItem('qf_user',JSON.stringify(W));
-  showToast(checked?'🚨 Emergency availability ON':'Emergency availability OFF');
+  const toggle = document.getElementById('emergToggle');
+
+  if(!toggle || !W?.id || _availabilityUpdating) return;
+
+  await updateWorkerShiftAvailability(
+    true,
+    toggle.checked
+  );
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -3206,10 +3351,30 @@ function openAchievements(){
 }
 
 /* closeModal and getIST now come from js/common/utils.js, loaded before this file. */
+let _lastWorkerEmergencyHours = null;
+
 function tickClock(){
   const d=getIST(), h=d.getHours(), m=d.getMinutes(), s=d.getSeconds();
   const str=`${String(h%12||12).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')} ${h<12?'AM':'PM'}`;
   document.getElementById('istTime').textContent=str;
+
+  const emergencyHours = isWorkerEmergencyHours();
+
+  if(_lastWorkerEmergencyHours===null){
+    _lastWorkerEmergencyHours = emergencyHours;
+    return;
+  }
+
+  if(_lastWorkerEmergencyHours!==emergencyHours){
+    _lastWorkerEmergencyHours = emergencyHours;
+
+    if(W?.id){
+      renderProfile();
+      syncGPS();
+
+      void loadBookings();
+    }
+  }
 }
 /* showToast now comes from js/common/toast.js, loaded before this file. */
 
@@ -3499,7 +3664,7 @@ function _shouldTrackGPS(){
     !_gpsShuttingDown &&
     W?.id &&
     (
-      W.is_available === true ||
+      isWorkerEffectivelyAvailable() ||
       _getActiveBookingIds().length > 0
     )
   );
@@ -4622,3 +4787,38 @@ function renderCalendarBookingList(key){
 ['acceptModal','rejectModal','arrivalOtpModal','completionOtpModal','calendarModal','cancelAcceptedModal'].forEach(id=>{
   document.getElementById(id).addEventListener('click',function(e){ if(e.target===this) closeModal(id); });
 });
+
+function isWorkerEmergencyHours(){
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(new Date());
+
+  const hour = Number(parts.find(p => p.type === 'hour').value);
+  const minute = Number(parts.find(p => p.type === 'minute').value);
+  const minutes = hour * 60 + minute;
+
+  return minutes >= 1230 || minutes < 510;
+}
+
+function isWorkerEffectivelyAvailable(){
+  if(!W || W.verification_status !== 'approved'){
+    return false;
+  }
+
+  if(W.banned_until && new Date(W.banned_until) > new Date()){
+    return false;
+  }
+
+  if(isWorkerEmergencyHours()){
+    return W.emergency_available === true
+      && W.emergency_online === true
+      && ['electrician', 'plumber'].includes(
+        String(W.skill || '').trim().toLowerCase()
+      );
+  }
+
+  return W.is_available === true;
+}
