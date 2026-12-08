@@ -176,10 +176,34 @@ function renderHero(){
 
   /* Online status */
   const st=document.getElementById('pcStatus');
-  if(W.is_available){
-    st.textContent='🟢 Online';
+
+  const ist=getIST();
+  const minutes=ist.getHours()*60+ist.getMinutes();
+
+  const emergencyHours =
+    minutes>=1230 || minutes<510;
+
+  const accountEligible =
+    W.verification_status==='approved' &&
+    !(W.banned_until && new Date(W.banned_until)>new Date());
+
+  const online = accountEligible && (
+    emergencyHours
+      ? W.emergency_available===true &&
+        W.emergency_online===true &&
+        ['electrician','plumber'].includes(
+          String(W.skill||'').trim().toLowerCase()
+        )
+      : W.is_available===true
+  );
+
+  if(online){
+    st.textContent=emergencyHours
+      ? '🟢 Emergency Online'
+      : '🟢 Online';
+
     st.className='pc-status online';
-  } else {
+  }else{
     st.textContent='⚪ Offline';
     st.className='pc-status offline';
   }
