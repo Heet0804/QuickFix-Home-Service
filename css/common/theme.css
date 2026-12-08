@@ -117,9 +117,26 @@ html.qf-no-tr *,html.qf-no-tr *::before,html.qf-no-tr *::after{transition:none!i
 [data-theme="dark"] .offline-banner{background:var(--surface2);border-color:var(--border)}
 [data-theme="dark"] .offline-banner h3{color:var(--text2)}
 [data-theme="dark"] .offline-banner p{color:var(--text3)}
-[data-theme="dark"] .avail-track,[data-theme="dark"] .emerg-track{border-color:var(--border)}
-[data-theme="dark"] .avail-knob,[data-theme="dark"] .emerg-knob{background:#8a8a8a}
-[data-theme="dark"] .emerg-toggle input:checked~.emerg-track{background:var(--qf-err-bg)}
+[data-theme="dark"] .avail-track,
+[data-theme="dark"] .emerg-track{
+  border-color:#626262;
+}
+
+[data-theme="dark"] .avail-knob,
+[data-theme="dark"] .emerg-knob{
+  background:#8a8a8a;
+}
+
+[data-theme="dark"] .avail-toggle input:checked~.avail-track,
+[data-theme="dark"] .emerg-toggle input:checked~.emerg-track{
+  background:#3c2f23;
+  border-color:#d49a60;
+}
+
+[data-theme="dark"] .avail-toggle input:checked~.avail-track .avail-knob,
+[data-theme="dark"] .emerg-toggle input:checked~.emerg-track .emerg-knob{
+  background:#d49a60;
+}
 [data-theme="dark"] tbody tr:nth-child(even){background:rgba(255,255,255,.03)}
 
 /* Campaign, offer and notice cards */
