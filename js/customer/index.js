@@ -910,7 +910,7 @@ function isEmerg(){
 }
 function inWork(hhmm){
   const [h,m]=hhmm.split(':').map(Number), mins=h*60+m;
-  return mins>=WS_H*60+WS_M && mins<=WE_H*60+WE_M;
+  return mins>=WS_H*60+WS_M && mins<WE_H*60+WE_M;
 }
 function nowSlot(){
   const d=getIST();
