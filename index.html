@@ -29,6 +29,19 @@
 <link rel="stylesheet" href="css/common/theme.css">
 </head>
 <body class="qf-guest">
+<script>
+  try {
+    const role = sessionStorage.getItem('qf_role');
+    const user = JSON.parse(
+      sessionStorage.getItem('qf_user') || 'null'
+    );
+
+    if (role === 'user' && user?.id) {
+      document.body.classList.remove('qf-guest');
+      document.body.classList.add('qf-nav-cached');
+    }
+  } catch (_) {}
+</script>
 
 <a class="qf-skip-link" href="#main">Skip to main content</a>
 
