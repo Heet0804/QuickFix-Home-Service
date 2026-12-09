@@ -3379,6 +3379,18 @@ function tickClock(){
 /* showToast now comes from js/common/toast.js, loaded before this file. */
 
 async function logout(){
+  try{
+    const {error} = await sb.rpc(
+      'record_worker_session_activity',
+      {p_event_type:'logout'}
+    );
+
+    if(error) throw error;
+
+  }catch(e){
+    console.warn('Worker logout activity recording failed:',e);
+  }
+
   _gpsShuttingDown = true;
   _stopGPS();
 
