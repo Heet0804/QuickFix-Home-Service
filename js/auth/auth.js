@@ -132,6 +132,18 @@ async function doLogin(){
   if(authRole==='worker'){
     try{ await sb.auth.signOut({scope:'others'}); }
     catch(e){ console.error('single-session signOut(others) failed:', e); }
+
+    try{
+      const {error} = await sb.rpc(
+        'record_worker_session_activity',
+        {p_event_type:'login'}
+      );
+
+      if(error) throw error;
+
+    }catch(e){
+      console.warn('Worker login activity recording failed:',e);
+    }
   }
 
   const sess={
