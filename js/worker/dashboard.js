@@ -643,7 +643,7 @@ async function loadQuotationRequests(){
     count.textContent='0';
     grid.innerHTML=`
       <div class="empty">
-        <div class="empty-ico">💤</div>
+        <div class="empty-ico"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg></div>
         <h3>You are offline</h3>
         <p>${isWorkerEmergencyHours()
           ? 'Enable emergency availability to receive emergency requests.'
@@ -814,7 +814,7 @@ function renderQuotationRequests(){
   if(!quotationRequests.length){
     grid.innerHTML=`
       <div class="empty">
-        <div class="empty-ico">📩</div>
+        <div class="empty-ico"><svg class="ic" aria-hidden="true"><use href="#i-inbox"/></svg></div>
         <h3>No incoming requests</h3>
         <p>Eligible customer requests will appear here.</p>
       </div>`;
@@ -2721,14 +2721,14 @@ function renderJobs(){
 
   if(!list.length){
     const emptyMsgs={
-      pending:  ['🔔','No pending requests','New job requests will show up here as soon as they come in.'],
-      accepted: ['🚗','No accepted jobs','Accept a pending request to see it here.'],
-      arrived:  ['📍','No active arrivals','Jobs you have marked as arrived will show up here.'],
-      completed:['✅','No completed jobs yet','Finished jobs will appear here.'],
-      cancelled:['❌','No cancelled or rejected jobs','Rejected or cancelled bookings will show up here.']
+      pending:  ['bell','No pending requests','New job requests will show up here as soon as they come in.'],
+      accepted: ['car','No accepted jobs','Accept a pending request to see it here.'],
+      arrived:  ['pin','No active arrivals','Jobs you have marked as arrived will show up here.'],
+      completed:['check-c','No completed jobs yet','Finished jobs will appear here.'],
+      cancelled:['x-c','No cancelled or rejected jobs','Rejected or cancelled bookings will show up here.']
     };
     const [ico,h,p]=emptyMsgs[curTab];
-    grid.innerHTML=`<div class="empty"><div class="empty-ico">${ico}</div><h3>${h}</h3><p>${p}</p></div>`;
+    grid.innerHTML=`<div class="empty"><div class="empty-ico"><svg class="ic" aria-hidden="true"><use href="#i-${ico}"/></svg></div><h3>${h}</h3><p>${p}</p></div>`;
     return;
   }
 
