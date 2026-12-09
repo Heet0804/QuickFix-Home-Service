@@ -33,6 +33,25 @@
   </button>
 </nav>
 <div class="nav-overlay" id="navOverlay"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"/><path d="M6 10v9.5h12V10M10 19.5v-5h4v5"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z"/></symbol>
+    <symbol id="i-saw" viewBox="0 0 24 24"><path d="m15 12-8.373 8.373a1 1 0 1 1-3-3L12 9"/><path d="m18 15 4-4"/><path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172V7l-2.26-2.26a6 6 0 0 0-4.202-1.756L9 2.96l.92.82A6.18 6.18 0 0 1 12 8.4V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-1 1.5-2.2-.5-1.2.2-2.3 1.6-2.3H17a3.5 3.5 0 0 0 3.5-3.5C20.5 7 16.8 3.5 12 3.5Z"/><path d="M7.5 11h.01M10 7.5h.01M14.5 7.5h.01"/></symbol>
+    <symbol id="i-broom" viewBox="0 0 24 24"><path d="m16 22-1-4"/><path d="M19 14a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v1a1 1 0 0 0 1 1"/><path d="M19 14H5l-1.973 6.767A1 1 0 0 0 4 22h16a1 1 0 0 0 .973-1.233z"/><path d="m8 22 1-4"/></symbol>
+    <symbol id="i-brick" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M3.5 9.7h17M3.5 14.3h17M10 5v4.7M15 9.7v4.6M8 14.3V19"/></symbol>
+    <symbol id="i-bug" viewBox="0 0 24 24"><ellipse cx="12" cy="13.5" rx="4" ry="5.5"/><path d="M9.5 8.5a2.5 2.5 0 0 1 5 0M8 11 4.5 9M16 11l3.5-2M8 14H4M16 14h4M8.5 17.5 5 19.5M15.5 17.5l3.5 2M12 8v11"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3.5v5M15 3.5v5"/><path d="M6.5 8.5h11v3a5.5 5.5 0 0 1-11 0v-3Z"/><path d="M12 17v3.5"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="14.5" r="4"/><path d="m11 11.5 8.5-8.5M16 6l2.5 2.5M13.5 8.5l2 2"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3.5 20 8v8l-8 4.5L4 16V8l8-4.5Z"/><path d="m4 8 8 4.5L20 8M12 12.5v8"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 3v3M16 3v3"/></symbol>
+    <symbol id="i-signal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></symbol>
+    <symbol id="i-check-c" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.5 2.5 4.5-5"/></symbol>
+  </defs>
+</svg>
 
 <main id="main">
 <section class="hero">
@@ -41,7 +60,7 @@
   <p class="hero-sub">Book a verified electrician, plumber, househelper or any local pro — in minutes. No calls, no haggling.</p>
   <div class="path-wrap">
     <a class="path-card path-user" href="index.html">
-      <span class="card-icon">🏠</span>
+      <span class="card-icon"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></span>
       <span class="card-tag">For Homeowners</span>
       <div class="card-title">I Need a Service</div>
       <p class="card-desc">Book trusted professionals for any home repair or service.</p>
@@ -54,7 +73,7 @@
       <span class="card-btn">Book a Service <i class="card-arrow">→</i></span>
     </a>
     <a class="path-card path-worker" href="auth.html?role=worker">
-      <span class="card-icon">🔧</span>
+      <span class="card-icon"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg></span>
       <span class="card-tag">For Professionals</span>
       <div class="card-title">I Want to Work</div>
       <p class="card-desc">Get job requests matching your skill and location, daily.</p>
@@ -78,8 +97,8 @@
   </div>
   <div class="ticker-wrap">
     <div class="ticker">
-          <span class="ticker-item">⚡ Electrician</span><span class="ticker-item">🔧 Plumber</span><span class="ticker-item">🪚 Carpenter</span><span class="ticker-item">🎨 Painter</span><span class="ticker-item">🧹 Cleaner</span><span class="ticker-item">🧱 Mason</span><span class="ticker-item">🐜 Pest Control</span><span class="ticker-item">🔌 Appliance Repair</span><span class="ticker-item">🔑 Locksmith</span><span class="ticker-item">📦 Packers &amp; Movers</span><span class="ticker-item">🏠 Househelp</span>
-    <span class="ticker-item">⚡ Electrician</span><span class="ticker-item">🔧 Plumber</span><span class="ticker-item">🪚 Carpenter</span><span class="ticker-item">🎨 Painter</span><span class="ticker-item">🧹 Cleaner</span><span class="ticker-item">🧱 Mason</span><span class="ticker-item">🐜 Pest Control</span><span class="ticker-item">🔌 Appliance Repair</span><span class="ticker-item">🔑 Locksmith</span><span class="ticker-item">📦 Packers &amp; Movers</span><span class="ticker-item">🏠 Househelp</span>
+          <span class="ticker-item"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg>Electrician</span><span class="ticker-item"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg>Plumber</span><span class="ticker-item"><svg class="ic" aria-hidden="true"><use href="#i-saw"/></svg>Carpenter</span><span class="ticker-item"><svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg>Painter</span><span class="ticker-item"><svg class="ic" aria-hidden="true"><use href="#i-broom"/></svg>Cleaner</span><span class="ticker-item"><svg class="ic" aria-hidden="true"><use href="#i-brick"/></svg>Mason</span><span class="ticker-item"><svg class="ic" aria-hidden="true"><use href="#i-bug"/></svg>Pest Control</span><span class="ticker-item"><svg class="ic" aria-hidden="true"><use href="#i-plug"/></svg>Appliance Repair</span><span class="ticker-item"><svg class="ic" aria-hidden="true"><use href="#i-key"/></svg>Locksmith</span><span class="ticker-item"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg>Packers &amp; Movers</span><span class="ticker-item"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>Househelp</span>
+    <span class="ticker-item"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg>Electrician</span><span class="ticker-item"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg>Plumber</span><span class="ticker-item"><svg class="ic" aria-hidden="true"><use href="#i-saw"/></svg>Carpenter</span><span class="ticker-item"><svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg>Painter</span><span class="ticker-item"><svg class="ic" aria-hidden="true"><use href="#i-broom"/></svg>Cleaner</span><span class="ticker-item"><svg class="ic" aria-hidden="true"><use href="#i-brick"/></svg>Mason</span><span class="ticker-item"><svg class="ic" aria-hidden="true"><use href="#i-bug"/></svg>Pest Control</span><span class="ticker-item"><svg class="ic" aria-hidden="true"><use href="#i-plug"/></svg>Appliance Repair</span><span class="ticker-item"><svg class="ic" aria-hidden="true"><use href="#i-key"/></svg>Locksmith</span><span class="ticker-item"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg>Packers &amp; Movers</span><span class="ticker-item"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>Househelp</span>
     </div>
   </div>
 </section>
@@ -89,10 +108,10 @@
   <h2 class="section-title">Fixed in 4 steps</h2>
   <p class="section-sub">No phone calls. No uncertainty. Just pick, book, and relax.</p>
   <div class="steps-grid">
-    <div class="step-card" data-n="1"><span class="step-ico">🔍</span><div class="step-title">Pick a Category</div><p class="step-desc">Choose from 9 service types. Our smart flow asks what's wrong.</p></div>
-    <div class="step-card" data-n="2"><span class="step-ico">📅</span><div class="step-title">Book a Slot</div><p class="step-desc">Choose a date and time. Add your address. Done in under 2 min.</p></div>
-    <div class="step-card" data-n="3"><span class="step-ico">📡</span><div class="step-title">Professional Assigned</div><p class="step-desc">The nearest available professional accepts your job automatically.</p></div>
-    <div class="step-card" data-n="4"><span class="step-ico">✅</span><div class="step-title">Job Done & Rated</div><p class="step-desc">Confirm with OTP when work is complete. Rate your experience.</p></div>
+    <div class="step-card" data-n="1"><span class="step-ico"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></span><div class="step-title">Pick a Category</div><p class="step-desc">Choose from 9 service types. Our smart flow asks what's wrong.</p></div>
+    <div class="step-card" data-n="2"><span class="step-ico"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></span><div class="step-title">Book a Slot</div><p class="step-desc">Choose a date and time. Add your address. Done in under 2 min.</p></div>
+    <div class="step-card" data-n="3"><span class="step-ico"><svg class="ic" aria-hidden="true"><use href="#i-signal"/></svg></span><div class="step-title">Professional Assigned</div><p class="step-desc">The nearest available professional accepts your job automatically.</p></div>
+    <div class="step-card" data-n="4"><span class="step-ico"><svg class="ic" aria-hidden="true"><use href="#i-check-c"/></svg></span><div class="step-title">Job Done & Rated</div><p class="step-desc">Confirm with OTP when work is complete. Rate your experience.</p></div>
   </div>
 </div>
 
@@ -101,18 +120,9 @@
   <h2 class="section-title">Every home service,<br/>one platform</h2>
   <p class="section-sub">From emergency wiring to weekly cooking help — we've got it.</p>
   <div class="services-grid">
-    <a class="svc-pill" href="index.html"><span class="svc-pill-ico">⚡</span><span class="svc-pill-lbl">Electrician</span></a>
-    <a class="svc-pill" href="index.html"><span class="svc-pill-ico">🔧</span><span class="svc-pill-lbl">Plumber</span></a>
-    <a class="svc-pill" href="index.html"><span class="svc-pill-ico">🪚</span><span class="svc-pill-lbl">Carpenter</span></a>
-    <a class="svc-pill" href="index.html"><span class="svc-pill-ico">🎨</span><span class="svc-pill-lbl">Painter</span></a>
-    <a class="svc-pill" href="index.html"><span class="svc-pill-ico">🧹</span><span class="svc-pill-lbl">Cleaner</span></a>
-    <a class="svc-pill" href="index.html"><span class="svc-pill-ico">🧱</span><span class="svc-pill-lbl">Mason</span></a>
-    <a class="svc-pill" href="index.html"><span class="svc-pill-ico">🐜</span><span class="svc-pill-lbl">Pest Control</span></a>
-    <a class="svc-pill" href="index.html"><span class="svc-pill-ico">🔌</span><span class="svc-pill-lbl">Appliance Repair</span></a>
-    <a class="svc-pill" href="index.html"><span class="svc-pill-ico">🔑</span><span class="svc-pill-lbl">Locksmith</span></a>
-    <a class="svc-pill" href="index.html"><span class="svc-pill-ico">📦</span><span class="svc-pill-lbl">Packers &amp; Movers</span></a>
-    <a class="svc-pill" href="index.html"><span class="svc-pill-ico">🏠</span><span class="svc-pill-lbl">Househelp</span></a>
-  </div>
+    <a class="svc-pill" href="index.html"><span class="svc-pill-ico"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span><span class="svc-pill-lbl">Electrician</span></a>
+    <a class="svc-pill" href="index.html"><span class="svc-pill-ico"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg></span><span class="svc-pill-lbl">Plumber</span></a>
+    <a class="svc-pill" href="index.html"><span class="svc-pill-ico"><svg class="ic" aria-hidden="true"><use href="#i-saw"/></svg></span><span class="svc-pill-lbl">Carpenter</span></a>    <a class="svc-pill" href="index.html"><span class="svc-pill-ico"><svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg></span><span class="svc-pill-lbl">Painter</span></a>    <a class="svc-pill" href="index.html"><span class="svc-pill-ico"><svg class="ic" aria-hidden="true"><use href="#i-broom"/></svg></span><span class="svc-pill-lbl">Cleaner</span></a>    <a class="svc-pill" href="index.html"><span class="svc-pill-ico"><svg class="ic" aria-hidden="true"><use href="#i-brick"/></svg></span><span class="svc-pill-lbl">Mason</span></a>    <a class="svc-pill" href="index.html"><span class="svc-pill-ico"><svg class="ic" aria-hidden="true"><use href="#i-bug"/></svg></span><span class="svc-pill-lbl">Pest Control</span></a>    <a class="svc-pill" href="index.html"><span class="svc-pill-ico"><svg class="ic" aria-hidden="true"><use href="#i-plug"/></svg></span><span class="svc-pill-lbl">Appliance Repair</span></a>    <a class="svc-pill" href="index.html"><span class="svc-pill-ico"><svg class="ic" aria-hidden="true"><use href="#i-key"/></svg></span><span class="svc-pill-lbl">Locksmith</span></a>    <a class="svc-pill" href="index.html"><span class="svc-pill-ico"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg></span><span class="svc-pill-lbl">Packers &amp; Movers</span></a>    <a class="svc-pill" href="index.html"><span class="svc-pill-ico"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></span><span class="svc-pill-lbl">Househelp</span></a>  </div>
 </div>
 </main>
 
