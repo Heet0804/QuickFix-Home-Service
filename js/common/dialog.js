@@ -6,6 +6,12 @@
    window.alert is routed here too, so no browser alert box appears. */
 (function(){
   var queue=[], busy=false, root=null, lastFocus=null;
+  var ICONS={
+    alert:'<path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4.5M12 17.5v.01"/>',
+    check:'<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.5 2.5 4.5-5"/>',
+    info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/>',
+    help:'<circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.5a2.4 2.4 0 1 1 3.4 2.2c-.7.4-1.1.9-1.1 1.6M12 16.5v.01"/>'
+  };
 
   function build(){
     if(root) return;
@@ -25,9 +31,9 @@
   }
 
   function guessIcon(msg){
-    if(/fail|error|could not|couldn.t|unable|invalid|enter a valid|not applied|no .* uploaded/i.test(msg)) return '⚠️';
-    if(/^\s*(✅|saved|success)/i.test(msg)) return '✅';
-    return 'ℹ️';
+    if(/fail|error|could not|couldn.t|unable|invalid|enter a valid|not applied|no .* uploaded/i.test(msg)) return 'alert';
+    if(/^\s*(✅|saved|success)/i.test(msg)) return 'check';
+    return 'info';
   }
 
   function run(){
@@ -36,7 +42,8 @@
     build();
     var job=queue.shift(), o=job.opts;
     var ok=root.querySelector('#qfdOk'), cancel=root.querySelector('#qfdCancel');
-    root.querySelector('#qfdIco').textContent=o.icon||(job.confirm?'❓':guessIcon(job.msg));
+    var ic=o.icon||(job.confirm?'help':guessIcon(job.msg)), ico=root.querySelector('#qfdIco');
+    if(ICONS[ic]) ico.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[ic]+'</svg>'; else ico.textContent=ic;
     root.querySelector('#qfdTitle').textContent=o.title||(job.confirm?'Please confirm':'Notice');
     root.querySelector('#qfdMsg').textContent=job.msg;
     ok.textContent=o.okText||(job.confirm?'Confirm':'OK');
