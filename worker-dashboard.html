@@ -48,6 +48,16 @@
           <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
           <symbol id="i-call" viewBox="0 0 24 24"><path d="M5 4.5h3.5l1.6 4-2.2 1.4a11 11 0 0 0 5.2 5.2l1.4-2.2 4 1.6V18a2 2 0 0 1-2 2A15 15 0 0 1 3 6.5a2 2 0 0 1 2-2Z"/></symbol>
           <symbol id="i-building" viewBox="0 0 24 24"><rect x="5" y="3.5" width="9" height="17" rx="1.5"/><path d="M14 9.5h3.5A1.5 1.5 0 0 1 19 11v9.5M9 8h1M9 12h1M9 16h1M3.5 20.5h17"/></symbol>
+          <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15L6 16.5Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+          <symbol id="i-car" viewBox="0 0 24 24"><path d="M4 17h16v-4l-1.9-5.2a2 2 0 0 0-1.9-1.3H7.8a2 2 0 0 0-1.9 1.3L4 13v4Z"/><path d="M5.5 17v2.5M18.5 17v2.5M4 13h16M7.5 15h.01M16.5 15h.01"/></symbol>
+          <symbol id="i-check-c" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.5 2.5 4.5-5"/></symbol>
+          <symbol id="i-x-c" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
+          <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M7 3.5h10M7 20.5h10M8 3.5v3.5a4 4 0 0 0 1.6 3.2L12 12l-2.4 1.8A4 4 0 0 0 8 17v3.5M16 3.5v3.5a4 4 0 0 1-1.6 3.2L12 12l2.4 1.8A4 4 0 0 1 16 17v3.5"/></symbol>
+          <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.2-2h5.6L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-9Z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+          <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9a1.5 1.5 0 0 1-1.5 1.5h-8L7 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5Z"/></symbol>
+          <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+          <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3.5 13.5 6 5.5h12l2.5 8v5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-5Z"/><path d="M3.5 13.5h5l1 2.5h5l1-2.5h5"/></symbol>
+          <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></symbol>
         </defs>
       </svg>
       <div class="nav-profile">
@@ -148,14 +158,14 @@
   </div>
 
   <!-- BOOKING TIMELINE -->
-  <div class="section-hdr">📅 Upcoming Bookings</div>
+  <div class="section-hdr"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Upcoming Bookings</div>
   <div class="timeline-wrap" id="bookingTimeline">
     <div class="tl-empty">Loading…</div>
   </div>
 
   <!-- OFFLINE BANNER -->
   <div class="offline-banner" id="offlineBanner">
-    <div class="obi">💤</div>
+    <div class="obi"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg></div>
     <h3>You're currently Offline</h3>
     <p>Go online to start receiving job requests in your area.</p>
   </div>
@@ -165,7 +175,7 @@
     <div class="sec-hdr">
       <div>
         <div class="sec-title">
-          📩 Incoming Service Requests
+          <svg class="ic" aria-hidden="true"><use href="#i-inbox"/></svg>Incoming Service Requests
           <span class="tab-count" id="cntQuotationRequests">0</span>
         </div>
         <div class="sec-sub">
@@ -176,7 +186,7 @@
 
     <div class="job-grid" id="quotationRequestGrid">
       <div class="empty">
-        <div class="empty-ico">⏳</div>
+        <div class="empty-ico"><svg class="ic" aria-hidden="true"><use href="#i-hourglass"/></svg></div>
         <h3>Loading requests…</h3>
       </div>
     </div>
@@ -184,11 +194,11 @@
 
   <!-- TABS -->
   <div class="tabs">
-    <button class="tab on" data-tab="pending" onclick="switchTab('pending',this)">🔔 Pending <span class="tab-count" id="cntPending">0</span></button>
-    <button class="tab" data-tab="accepted" onclick="switchTab('accepted',this)">🚗 Accepted <span class="tab-count" id="cntAccepted">0</span></button>
-    <button class="tab" data-tab="arrived" onclick="switchTab('arrived',this)">📍 Arrived <span class="tab-count" id="cntArrived">0</span></button>
-    <button class="tab" data-tab="completed" onclick="switchTab('completed',this)">✅ Completed <span class="tab-count" id="cntCompleted">0</span></button>
-    <button class="tab" data-tab="cancelled" onclick="switchTab('cancelled',this)">❌ Cancelled <span class="tab-count" id="cntCancelled">0</span></button>
+    <button class="tab on" data-tab="pending" onclick="switchTab('pending',this)"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span class="tab-lbl">Pending</span> <span class="tab-count" id="cntPending">0</span></button>
+    <button class="tab" data-tab="accepted" onclick="switchTab('accepted',this)"><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg><span class="tab-lbl">Accepted</span> <span class="tab-count" id="cntAccepted">0</span></button>
+    <button class="tab" data-tab="arrived" onclick="switchTab('arrived',this)"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span class="tab-lbl">Arrived</span> <span class="tab-count" id="cntArrived">0</span></button>
+    <button class="tab" data-tab="completed" onclick="switchTab('completed',this)"><svg class="ic" aria-hidden="true"><use href="#i-check-c"/></svg><span class="tab-lbl">Completed</span> <span class="tab-count" id="cntCompleted">0</span></button>
+    <button class="tab" data-tab="cancelled" onclick="switchTab('cancelled',this)"><svg class="ic" aria-hidden="true"><use href="#i-x-c"/></svg><span class="tab-lbl">Cancelled</span> <span class="tab-count" id="cntCancelled">0</span></button>
   </div>
 
   <div class="sec-hdr">
@@ -199,7 +209,7 @@
   </div>
 
   <div class="job-grid" id="jobGrid">
-    <div class="empty"><div class="empty-ico">⏳</div><h3>Loading…</h3><p>Fetching your bookings.</p></div>
+    <div class="empty"><div class="empty-ico"><svg class="ic" aria-hidden="true"><use href="#i-hourglass"/></svg></div><h3>Loading…</h3><p>Fetching your bookings.</p></div>
   </div>
 
 </main>
@@ -243,18 +253,18 @@
 <!-- ARRIVAL OTP MODAL -->
 <div class="modal-bg" id="arrivalOtpModal">
   <div class="modal">
-    <h3>🚗 Verify Arrival OTP</h3>
+    <h3><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg>Verify Arrival OTP</h3>
     <p>Ask the customer for the 6-digit Arrival OTP and enter it below.</p>
     <input type="text" class="modal-otp-input" id="arrivalOtpInput" maxlength="6" placeholder="······" inputmode="numeric"/>
     <div class="photo-card" id="arrivalPhotoCard">
       <div class="photo-card-hdr">
-        <span class="photo-card-title">📸 Before photo · site condition on arrival</span>
+        <span class="photo-card-title"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>Before photo · site condition on arrival</span>
         <span class="photo-card-tag">Recommended</span>
       </div>
       <p class="photo-card-sub">Optional, but customers see this photo on their booking.</p>
       <input type="file" class="photo-input" id="arrivalPhotoInput" accept="image/jpeg,image/png" capture="environment"/>
       <label class="photo-drop" for="arrivalPhotoInput" id="arrivalPhotoDrop">
-        <span class="photo-drop-ico" aria-hidden="true">📷</span>
+        <span class="photo-drop-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg></span>
         <span class="photo-drop-text">
           <span class="photo-drop-main" id="arrivalPhotoMain" data-default="Tap to add a before photo">Tap to add a before photo</span>
           <span class="photo-drop-sub" id="arrivalPhotoSub" data-default="Opens your camera · JPG or PNG">Opens your camera · JPG or PNG</span>
@@ -272,18 +282,18 @@
 <!-- COMPLETION OTP MODAL -->
 <div class="modal-bg" id="completionOtpModal">
   <div class="modal">
-    <h3>✅ Verify Completion OTP</h3>
+    <h3><svg class="ic" aria-hidden="true"><use href="#i-check-c"/></svg>Verify Completion OTP</h3>
     <p>Ask the customer for the 6-digit Completion OTP and enter it below.</p>
     <input type="text" class="modal-otp-input" id="completionOtpInput" maxlength="6" placeholder="······" inputmode="numeric"/>
     <div class="photo-card" id="completionPhotoCard">
       <div class="photo-card-hdr">
-        <span class="photo-card-title">📸 After photo · completed work</span>
+        <span class="photo-card-title"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>After photo · completed work</span>
         <span class="photo-card-tag">Recommended</span>
       </div>
       <p class="photo-card-sub">Optional, but customers see this photo on their booking.</p>
       <input type="file" class="photo-input" id="completionPhotoInput" accept="image/jpeg,image/png" capture="environment"/>
       <label class="photo-drop" for="completionPhotoInput" id="completionPhotoDrop">
-        <span class="photo-drop-ico" aria-hidden="true">📷</span>
+        <span class="photo-drop-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg></span>
         <span class="photo-drop-text">
           <span class="photo-drop-main" id="completionPhotoMain" data-default="Tap to add an after photo">Tap to add an after photo</span>
           <span class="photo-drop-sub" id="completionPhotoSub" data-default="Opens your camera · JPG or PNG">Opens your camera · JPG or PNG</span>
@@ -302,7 +312,7 @@
 <div class="modal-bg" id="achievementsModal">
   <div class="modal">
     <div class="ach-modal-hdr">
-      <h3>🏆 My Achievements</h3>
+      <h3><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>My Achievements</h3>
       <button aria-label="Close" onclick="closeModal('achievementsModal')" class="cal-close-btn">×</button>
     </div>
     <div id="achievementsBody"></div>
@@ -313,7 +323,7 @@
 <div class="modal-bg" id="calendarModal">
   <div class="modal cal-modal-box">
     <div class="cal-hdr">
-      <h3>📅 Booking Calendar</h3>
+      <h3><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Booking Calendar</h3>
       <button aria-label="Close calendar" class="cal-close-btn" onclick="closeModal('calendarModal')">×</button>
     </div>
     <div class="cal-nav">
@@ -366,7 +376,7 @@
     <div class="negotiation-header">
       <div class="negotiation-header-info">
         <h3 id="workerNegotiationTitle">
-          💬 Price Negotiation
+          <svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>Price Negotiation
         </h3>
 
         <p id="workerNegotiationCategory">
@@ -406,7 +416,7 @@
     </div>
 
     <p class="negotiation-privacy-note">
-      🔒 Private negotiation · Base prices exclude
+      <svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Private negotiation · Base prices exclude
       applicable emergency charges and platform fees.
     </p>
   </div>
