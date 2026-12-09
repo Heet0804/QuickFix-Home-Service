@@ -470,6 +470,18 @@ async function saveProfile(){
 function fmtDate(d){ return _fmtDate(d); }
 
 async function logout(){
+  try{
+    const {error} = await sb.rpc(
+      'record_worker_session_activity',
+      {p_event_type:'logout'}
+    );
+
+    if(error) throw error;
+
+  }catch(e){
+    console.warn('Worker logout activity recording failed:',e);
+  }
+
   await sb.auth.signOut();
   sessionStorage.removeItem('qf_user');
   sessionStorage.removeItem('qf_role');
