@@ -8,6 +8,99 @@ let _allReviews = [];
 let _allWorkerBans = [];
 let _editingId = null;
 
+const ADMIN_ICON_PATHS = {
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+
+  ticket:'<path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM13 5v3m0 3v2m0 3v3"/>',
+
+  star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>',
+
+  ban:'<circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/>',
+
+  alert:'<path d="M12 3 2 21h20L12 3zM12 9v4m0 4h.01"/>',
+
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
+
+  tool:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-7 7a2.1 2.1 0 0 1-3-3l7-7a6 6 0 0 1 7.9-7.9z"/>',
+
+  chart:'<path d="M3 3v18h18M8 16v-4M13 16V7M18 16V4"/>',
+
+  document:'<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/>',
+
+  photo:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m3 17 5-5 4 4 4-5 5 6"/>',
+
+  coin:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6"/>',
+
+  flame:'<path d="M12 22c-4 0-7-3-7-7 0-3 2-6 4-8 0 3 2 4 2 4-1-4 2-7 4-9 0 4 4 7 4 13 0 4-3 7-7 7z"/>',
+
+  payment:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
+
+  check:'<path d="m5 12 4 4L19 6"/>',
+
+  close:'<path d="m6 6 12 12M18 6 6 18"/>',
+
+  pin:'<path d="m9 3 6 0-1 6 4 4H6l4-4-1-6zM12 13v8"/>',
+
+  repeat:'<path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',
+
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/>',
+
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+
+  activity:'<path d="M2 12h5l3-8 4 16 3-8h5"/>',
+
+  bolt:'<path d="m13 2-9 12h7l-1 8 10-12h-7z"/>',
+
+  status:'<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
+
+  arrow:'<path d="M19 12H5m7-7-7 7 7 7"/>',
+
+  logout:'<path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M15 17l5-5-5-5m5 5H9"/>'
+};
+
+function adminIcon(name,filled=false){
+  const path=ADMIN_ICON_PATHS[name];
+
+  if(!path)return '';
+
+  return `<svg class="ui-icon${filled?' filled':''}"
+    viewBox="0 0 24 24"
+    aria-hidden="true">${path}</svg>`;
+}
+
+function adminRatingStars(value){
+  const rating=Math.max(
+    0,
+    Math.min(5,Math.round(Number(value)||0))
+  );
+
+  return `<span class="rating-icons"
+    aria-label="${rating} out of 5 stars">
+    ${Array.from(
+      {length:5},
+      (_,i)=>adminIcon('star',i<rating)
+    ).join('')}
+  </span>`;
+}
+
+function tickAdminClock(){
+  const el=document.getElementById('istTime');
+
+  if(!el)return;
+
+  const d=getIST();
+
+  const h=d.getHours();
+  const m=d.getMinutes();
+  const s=d.getSeconds();
+
+  el.textContent=
+    `${String(h%12||12).padStart(2,'0')}:`+
+    `${String(m).padStart(2,'0')}:`+
+    `${String(s).padStart(2,'0')} `+
+    `${h<12?'AM':'PM'}`;
+}
+
 /* ── AUTH GATE ─────────────────────────────────────────────── */
 /* Phase 5.9 hotfix: calling getSession() the instant this script runs
    could race the Supabase client's own session rehydration on a hard
@@ -49,7 +142,7 @@ function denyAccess(){
   document.getElementById('gate').style.display = 'grid';
   document.getElementById('gateLoginForm').style.display = 'none';
   document.getElementById('gateErr').textContent = '';
-  document.getElementById('gateMsg').textContent = '🚫 Access Denied — this account is not an authorized admin.';
+  document.getElementById('gateMsg').textContent = 'Access Denied — this account is not an authorized admin.';
   /* Phase 5.6.1: was a hardcoded 10000 — now CONSTANTS.ADMIN_ACCESS_DENIED_RETRY_MS */
   setTimeout(()=>{
     document.getElementById('gateMsg').textContent = 'Sign in with an admin account.';
@@ -254,8 +347,7 @@ async function renderDisputesTable(){
     const statusBadgeCls = d.status==='open' ? 'badge-inactive' : d.status==='resolved' ? 'badge-active' : 'badge-rejected';
     const actions = d.status==='open'
       ? `<div class="actionrow">
-           <button class="btn bt bs" onclick="resolveDispute('${d.id}','resolved')">✅ Resolve</button>
-           <button class="btn bd bs" onclick="resolveDispute('${d.id}','dismissed')">✖ Dismiss</button>
+      <td>${adminRatingStars(r.rating)}</td>
          </div>`
       : `<span class="badge ${statusBadgeCls}">${d.status.toUpperCase()}</span>`;
     return `
@@ -293,9 +385,32 @@ async function resolveDispute(disputeId, newStatus){
 /* ── USERS TAB ─────────────────────────────────────────────── */
 let _allUsers = [];
 async function loadUsers(){
-  const {data, error} = await sb.from('users').select('*').order('created_at', {ascending:false});
-  if(error){ console.error('loadUsers:', error.message); _allUsers = []; return; }
-  _allUsers = data || [];
+  const [usersResult, workersResult] = await Promise.all([
+    sb.from('users')
+      .select('*')
+      .eq('role', 'user')
+      .order('created_at', {ascending:false}),
+
+    sb.from('workers')
+      .select('id')
+  ]);
+
+  if(usersResult.error || workersResult.error){
+    console.error(
+      'loadUsers:',
+      usersResult.error || workersResult.error
+    );
+    _allUsers = [];
+    return;
+  }
+
+  const workerIds = new Set(
+    (workersResult.data || []).map(w => w.id)
+  );
+
+  _allUsers = (usersResult.data || []).filter(
+    u => !workerIds.has(u.id)
+  );
 }
 function renderUsersTable(){
   const body = document.getElementById('usersBody');
@@ -308,7 +423,7 @@ function renderUsersTable(){
       <td>${escHtml(u.email || '—')}</td>
       <td>${escHtml(u.phone || '—')}</td>
       <td class="td-wrap td-mw-220">${escHtml(u.saved_address || '—')}</td>
-      <td>${u.quickcoins_balance ?? 0} 🪙</td>
+      <td>${u.quickcoins_balance ?? 0} ${adminIcon('coin')}</td>
       <td>${u.total_completed_bookings ?? 0}</td>
       <td>${_fmtDate(u.created_at)}</td>
     </tr>`).join('');
@@ -360,10 +475,10 @@ function renderWorkersTable(){
   body.innerHTML = _allWorkersFull.map(w=>{
     const status = w.verification_status || 'pending';
     const docBtn = w.document_name
-      ? `<button class="btn bo bs" onclick="openAdminDocView(${escHtml(JSON.stringify(w.document_name))})">📄 View</button>`
+      ? `<button class="btn bo bs" onclick="openAdminDocView(${escHtml(JSON.stringify(w.document_name))})">${adminIcon('document')} View</button>`
       : '—';
     const photoBtn = w.profile_photo_url
-      ? `<button class="btn bo bs" onclick="openAdminImgView(${escHtml(JSON.stringify(w.profile_photo_url))})">🙂 View</button>`
+      ? `<button class="btn bo bs" onclick="openAdminImgView(${escHtml(JSON.stringify(w.profile_photo_url))})">${adminIcon('photo')} View</button>`
       : '—';
     return `
     <tr>
@@ -372,8 +487,8 @@ function renderWorkersTable(){
       <td>${escHtml(w.phone || '—')}</td>
       <td>${escHtml(w.area || '—')}</td>
       <td>${w.radius!=null ? w.radius+' km' : '—'}</td>
-      <td>${Number(w.rating||0).toFixed(1)}★</td>
-      <td>🔥 ${w.positive_streak ?? 0}</td>
+      <td>${Number(w.rating||0).toFixed(1)} ${adminIcon('star')}</td>
+      <td>${adminIcon('flame')} ${w.positive_streak ?? 0}</td>
       <td>₹${Number(w.bonus_balance ?? 0).toLocaleString('en-IN')}</td>
       <td>${docBtn}</td>
       <td>${photoBtn}</td>
@@ -382,8 +497,8 @@ function renderWorkersTable(){
         ${status === 'approved'
           ? '—'
           : `<div class="verify-actions-row">
-               <button class="verify-pill verify-pill-approve" onclick="setWorkerVerification('${w.id}','approved')">✅ Approve</button>
-               <button class="verify-pill verify-pill-reject" onclick="setWorkerVerification('${w.id}','rejected')">❌ Reject</button>
+               <button class="verify-pill verify-pill-approve" onclick="setWorkerVerification('${w.id}','approved')">${adminIcon('check')} Approve</button>
+               <button class="verify-pill verify-pill-reject" onclick="setWorkerVerification('${w.id}','rejected')">${adminIcon('close')} Reject</button>
              </div>`}
       </td>
     </tr>`;
@@ -426,8 +541,753 @@ async function setWorkerVerification(workerId, status){
 }
 
 function switchAdminTab(name){
-  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.dataset.tab===name));
-  document.querySelectorAll('.tabpane').forEach(p=>p.classList.toggle('on', p.id==='tab-'+name));
+  const titles = {
+    campaigns:'Campaigns',
+    passes:'User Passes',
+    analytics:'Analytics',
+    users:'Users',
+    workers:'Professionals',
+    banned:'Banned Professionals',
+    emergency:'Emergency Monitoring',
+    reviews:'Reviews',
+    disputes:'Disputes',
+    pricing:'Services & Prices'
+  };
+
+  if(!Object.prototype.hasOwnProperty.call(titles,name)){
+    return;
+  }
+
+  if(!document.getElementById('tab-'+name)){
+    return;
+  }
+
+  document.querySelectorAll('.admin-sidebar .tab')
+    .forEach(t=>{
+      const active = t.dataset.tab===name;
+
+      t.classList.toggle('on',active);
+
+      if(active){
+        t.setAttribute('aria-current','page');
+      }else{
+        t.removeAttribute('aria-current');
+      }
+    });
+
+  document.querySelectorAll('.tabpane')
+    .forEach(p=>{
+      p.classList.toggle('on',p.id==='tab-'+name);
+    });
+
+  const heading =
+    document.getElementById('adminPageTitle');
+
+  const campaignButton =
+    document.getElementById('adminCreateCampaign');
+
+  if(heading){
+    heading.textContent=titles[name];
+  }
+
+  if(campaignButton){
+    campaignButton.hidden=name!=='campaigns';
+  }
+
+  if(window.matchMedia('(max-width:900px)').matches){
+    closeAdminNav();
+  }
+
+  if(name==='emergency'){
+    closeEmergencyReport();
+
+    const dateInput =
+      document.getElementById('emDate');
+
+    if(!dateInput.value){
+      dateInput.value=emDefaultDate();
+    }
+
+    loadEmergencyMonitoring();
+  }
+}
+
+/* ── PHASE 18.23: EMERGENCY MONITORING ────────────────────── */
+
+let _emRows = [];
+let _emWorkerId = null;
+let _emLoadRevision = 0;
+let _emReportRevision = 0;
+
+const EM_SHIFT_SECONDS = 43200;
+
+function emDefaultDate(){
+  const parts = new Intl.DateTimeFormat('en-GB',{
+    timeZone:'Asia/Kolkata',
+    year:'numeric',
+    month:'2-digit',
+    day:'2-digit',
+    hour:'2-digit',
+    minute:'2-digit',
+    hourCycle:'h23'
+  }).formatToParts(new Date());
+
+  const p = Object.fromEntries(
+    parts.map(x=>[x.type,x.value])
+  );
+
+  const date = new Date(
+    Date.UTC(+p.year,+p.month-1,+p.day)
+  );
+
+  if(+p.hour*60 + +p.minute < 1230){
+    date.setUTCDate(date.getUTCDate()-1);
+  }
+
+  return date.toISOString().slice(0,10);
+}
+
+function emDuration(seconds){
+  if(seconds == null || !Number.isFinite(Number(seconds))){
+    return '—';
+  }
+
+  const n = Math.max(0,Math.floor(Number(seconds)));
+
+  return Math.floor(n/3600)+'h '+
+    String(Math.floor(n%3600/60)).padStart(2,'0')+'m';
+}
+
+function emPercent(value){
+  if(value == null) return '—';
+
+  const n = Number(value);
+
+  return Number.isFinite(n)
+    ? n.toFixed(1)+'%'
+    : '—';
+}
+
+function emTime(value){
+  if(!value) return '—';
+
+  return new Date(value).toLocaleString('en-IN',{
+    timeZone:'Asia/Kolkata',
+    day:'2-digit',
+    month:'short',
+    year:'numeric',
+    hour:'2-digit',
+    minute:'2-digit',
+    second:'2-digit',
+    hour12:true
+  });
+}
+
+function emDateKey(value){
+  const parts = new Intl.DateTimeFormat('en-GB',{
+    timeZone:'Asia/Kolkata',
+    year:'numeric',
+    month:'2-digit',
+    day:'2-digit'
+  }).formatToParts(new Date(value));
+
+  const p = Object.fromEntries(
+    parts.map(x=>[x.type,x.value])
+  );
+
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+function emStatus(row){
+  if(row.status==='excluded') return 'excluded';
+  if(row.status==='active') return 'active';
+
+  if(
+    row.status!=='completed' ||
+    row.tracking_complete!==true ||
+    row.availability_percentage==null
+  ){
+    return 'excluded';
+  }
+
+  return row.potential_violation===true
+    ? 'review'
+    : 'clear';
+}
+
+function emStatusLabel(status){
+  return {
+    clear:'Clear',
+    review:'Needs Review',
+    active:'In Progress',
+    excluded:'Excluded'
+  }[status] || 'Unknown';
+}
+
+function emBadge(status){
+  return `<span class="em-status ${status}">
+    ${emStatusLabel(status)}
+  </span>`;
+}
+
+function emProgress(percent){
+  if(percent==null || !Number.isFinite(Number(percent))){
+    return '<span class="em-unknown" style="width:100%"></span>';
+  }
+
+  const n = Math.max(0,Math.min(100,Number(percent)));
+
+  return `
+    <span class="em-on" style="width:${n}%"></span>
+    <span class="em-off" style="width:${100-n}%"></span>
+  `;
+}
+
+async function emFetchAll(queryFactory){
+  const rows = [];
+  const size = 500;
+
+  for(let offset=0;;offset+=size){
+    const {data,error} = await queryFactory()
+      .range(offset,offset+size-1);
+
+    if(error) throw error;
+
+    rows.push(...(data || []));
+
+    if(!data || data.length<size) break;
+  }
+
+  return rows;
+}
+
+async function loadEmergencyMonitoring(){
+  const revision = ++_emLoadRevision;
+  const date = document.getElementById('emDate').value;
+
+  if(!date) return;
+
+  const body = document.getElementById('emWorkersBody');
+  const empty = document.getElementById('emEmpty');
+
+  _emRows = [];
+  body.innerHTML = '';
+
+  ['emTotal','emCompleted','emFlagged','emAverage']
+    .forEach(id=>{
+      document.getElementById(id).textContent='—';
+    });
+
+  document.getElementById('emOverallBar').innerHTML =
+    emProgress(null);
+
+  empty.style.display='block';
+  empty.querySelector('.empty-title').textContent =
+    'Loading emergency shifts...';
+
+  empty.querySelector('.empty-sub').textContent='';
+
+  try{
+    const [shifts,workers] = await Promise.all([
+      emFetchAll(()=>sb.from('emergency_shift_history')
+        .select('*')
+        .eq('shift_start',date+'T20:30:00+05:30')
+        .order('worker_id')),
+
+      emFetchAll(()=>sb.from('workers')
+        .select('id,name,skill,area,emergency_available,verification_status,banned_until')
+        .order('id'))
+    ]);
+
+    if(revision!==_emLoadRevision) return;
+
+    const workerMap = new Map(
+      workers.map(w=>[w.id,w])
+    );
+
+    _emRows = shifts.map(h=>({
+      ...h,
+      worker:workerMap.get(h.worker_id) || {}
+    }));
+
+    document.getElementById('emShiftLabel').textContent =
+      `${date} · 8:30 PM – next day 8:30 AM IST`;
+
+    renderEmergencyOverview();
+
+  }catch(error){
+    if(revision!==_emLoadRevision) return;
+
+    console.error('Emergency monitoring:',error);
+
+    empty.style.display='block';
+
+    empty.querySelector('.empty-title').textContent =
+      'Could not load emergency shifts';
+
+    empty.querySelector('.empty-sub').textContent =
+      'Please check your connection or admin permissions.';
+  }
+}
+
+function renderEmergencyOverview(){
+  const search = document.getElementById('emSearch')
+    .value.trim().toLowerCase();
+
+  const skill = document.getElementById('emSkill').value;
+  const status = document.getElementById('emStatus').value;
+
+  const completed = _emRows.filter(r=>
+    emStatus(r)==='clear' || emStatus(r)==='review'
+  );
+
+  const flagged = completed.filter(r=>
+    r.potential_violation===true
+  );
+
+  const totalOn = completed.reduce(
+    (sum,r)=>sum+Number(r.available_seconds || 0),0
+  );
+
+  const average = completed.length
+    ? totalOn/(completed.length*EM_SHIFT_SECONDS)*100
+    : null;
+
+  document.getElementById('emTotal').textContent =
+    _emRows.length;
+
+  document.getElementById('emCompleted').textContent =
+    completed.length;
+
+  document.getElementById('emFlagged').textContent =
+    flagged.length;
+
+  document.getElementById('emAverage').textContent =
+    emPercent(average);
+
+  document.getElementById('emOverallBar').innerHTML =
+    emProgress(average);
+
+  const filtered = _emRows.filter(r=>{
+    const w = r.worker;
+
+    return (!search ||
+      (w.name || '').toLowerCase().includes(search))
+      && (!skill ||
+        (w.skill || '').trim().toLowerCase()===skill)
+      && (!status || emStatus(r)===status);
+  });
+
+  const body = document.getElementById('emWorkersBody');
+  const empty = document.getElementById('emEmpty');
+
+  empty.style.display = filtered.length ? 'none' : 'block';
+
+  empty.querySelector('.empty-title').textContent =
+    'No tracked shifts match your filters';
+
+  empty.querySelector('.empty-sub').textContent =
+    'Try another date or adjust your filters.';
+
+  body.innerHTML = filtered.map((r,i)=>{
+    const w = r.worker;
+    const state = emStatus(r);
+
+    const valid =
+      state==='clear' || state==='review';
+
+    const pct = valid ? r.availability_percentage : null;
+
+    const gps = r.last_reachability_status==='reachable'
+      ? 'GPS reachable at last check'
+      : r.last_reachability_status==='unreachable'
+        ? 'GPS unreachable at last check'
+        : 'No current GPS evidence';
+
+    return `
+      <tr>
+        <td>${escHtml(w.name || 'Professional')}</td>
+        <td>${escHtml(w.skill || '—')}</td>
+
+        <td>
+          ${emPercent(pct)}
+          <div class="em-progress">
+            ${emProgress(pct)}
+          </div>
+        </td>
+
+        <td>${emDuration(valid ? r.available_seconds : null)}</td>
+        <td>${emDuration(valid ? r.unavailable_seconds : null)}</td>
+        <td>${emBadge(state)}</td>
+
+        <td title="${escHtml(emTime(r.last_reachability_checked_at))}">
+          ${gps}
+        </td>
+
+        <td>
+          <button class="btn bo bs" data-em-row="${i}">
+            View Report
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  body.querySelectorAll('[data-em-row]').forEach(button=>{
+    button.addEventListener('click',()=>{
+      const row = filtered[Number(button.dataset.emRow)];
+
+      if(row) openEmergencyReport(row);
+    });
+  });
+}
+
+function closeEmergencyReport(){
+  ++_emReportRevision;
+  _emWorkerId = null;
+
+  document.getElementById('emReport').hidden=true;
+  document.getElementById('emOverview').hidden=false;
+}
+
+function openEmergencyReport(row){
+  _emWorkerId = row.worker_id;
+
+  document.getElementById('emOverview').hidden=true;
+  document.getElementById('emReport').hidden=false;
+
+  document.getElementById('emReportDate').value =
+    emDateKey(row.shift_start);
+
+  renderEmergencyReport(row);
+}
+
+async function changeEmergencyReportDate(){
+  if(!_emWorkerId) return;
+
+  const revision = ++_emReportRevision;
+  const workerId = _emWorkerId;
+  const date = document.getElementById('emReportDate').value;
+
+  if(!date) return;
+
+  clearEmergencyReportData();
+
+  try{
+    const {data,error} = await sb
+      .from('emergency_shift_history')
+      .select('*')
+      .eq('worker_id',workerId)
+      .eq('shift_start',date+'T20:30:00+05:30')
+      .maybeSingle();
+
+    if(revision!==_emReportRevision) return;
+    if(error) throw error;
+
+    if(!data){
+      document.getElementById('emTimelineNote').textContent =
+        'No emergency shift was recorded for this date.';
+
+      return;
+    }
+
+    const worker = _emRows.find(
+      r=>r.worker_id===workerId
+    )?.worker || {};
+
+    renderEmergencyReport({
+      ...data,
+      worker
+    });
+
+  }catch(error){
+    if(revision!==_emReportRevision) return;
+
+    console.error('Emergency report:',error);
+
+    document.getElementById('emTimelineNote').textContent =
+      'Unable to load the selected shift.';
+  }
+}
+
+function clearEmergencyReportData(){
+  [
+    'emReportOn',
+    'emReportOff',
+    'emReportPercent',
+    'emReportViolation'
+  ].forEach(id=>{
+    document.getElementById(id).textContent='—';
+  });
+
+  document.getElementById('emReportShiftLabel').textContent='';
+
+  document.getElementById('emTimeline').innerHTML =
+    '<span class="em-unknown" style="width:100%"></span>';
+
+  document.getElementById('emActivityBody').innerHTML='';
+
+  document.getElementById('emHistoryChart').innerHTML='';
+
+  document.getElementById('emTimelineNote').textContent =
+    'Loading shift information...';
+}
+
+async function renderEmergencyReport(row){
+  const revision = ++_emReportRevision;
+
+  clearEmergencyReportData();
+
+  const w = row.worker || {};
+  const status = emStatus(row);
+  const valid = status==='clear' || status==='review';
+
+  document.getElementById('emAvatar').textContent =
+    (w.name || 'P').charAt(0).toUpperCase();
+
+  document.getElementById('emWorkerName').textContent =
+    w.name || 'Professional';
+
+  document.getElementById('emWorkerInfo').textContent =
+    [w.skill,w.area].filter(Boolean).join(' · ');
+
+  document.getElementById('emWorkerBadge').innerHTML =
+    emBadge(status);
+
+  document.getElementById('emReportOn').textContent =
+    emDuration(valid ? row.available_seconds : null);
+
+  document.getElementById('emReportOff').textContent =
+    emDuration(valid ? row.unavailable_seconds : null);
+
+  document.getElementById('emReportPercent').textContent =
+    emPercent(valid ? row.availability_percentage : null);
+
+  document.getElementById('emReportViolation').textContent =
+    valid
+      ? row.potential_violation===true
+        ? 'Needs Review'
+        : 'No'
+      : '—';
+
+  document.getElementById('emReportShiftLabel').textContent =
+    `${emTime(row.shift_start)} – ${emTime(row.shift_end)}`;
+
+  try{
+    const [events,historyResult] = await Promise.all([
+      emFetchAll(()=>sb.from('emergency_activity_logs')
+        .select('id,event_type,event_source,event_time')
+        .eq('shift_id',row.id)
+        .order('event_time')
+        .order('id')),
+
+      sb.from('emergency_shift_history')
+        .select('*')
+        .eq('worker_id',row.worker_id)
+        .lte('shift_start',row.shift_start)
+        .order('shift_start',{ascending:false})
+        .limit(7)
+    ]);
+
+    if(revision!==_emReportRevision) return;
+
+    if(historyResult.error) throw historyResult.error;
+
+    renderEmergencyTimeline(row,events);
+    renderEmergencyActivity(events);
+
+    renderEmergencyHistory(
+      (historyResult.data || []).slice().reverse()
+    );
+
+  }catch(error){
+    if(revision!==_emReportRevision) return;
+
+    console.error('Emergency report details:',error);
+
+    document.getElementById('emTimelineNote').textContent =
+      'Could not load activity records. Please try again.';
+  }
+}
+
+function renderEmergencyTimeline(row,events){
+  const start = new Date(row.shift_start).getTime();
+  const end = new Date(row.shift_end).getTime();
+  const total = end-start;
+
+  const timeline = document.getElementById('emTimeline');
+  const note = document.getElementById('emTimelineNote');
+
+  if(!(total>0)){
+    timeline.innerHTML =
+      '<span class="em-unknown" style="width:100%"></span>';
+
+    note.textContent='Invalid shift duration.';
+    return;
+  }
+
+  const cutoff = Math.min(end,Math.max(start,Date.now()));
+
+  const availableEvents = events.filter(e=>
+    ['automatic_on','automatic_off','manual_on','manual_off']
+      .includes(e.event_type)
+  );
+
+  let cursor=start;
+  let state='unknown';
+
+  const segments=[];
+
+  function addSegment(from,to,type){
+    if(to<=from) return;
+
+    const pct=(to-from)/total*100;
+
+    const label = type==='on'
+      ? 'Emergency ON'
+      : type==='off'
+        ? 'Emergency OFF'
+        : 'No confirmed data';
+
+    segments.push(`
+      <span class="em-${type}"
+            style="width:${pct}%"
+            title="${escHtml(
+              label+' · '+emTime(from)+' – '+emTime(to)
+            )}">
+      </span>
+    `);
+  }
+
+  if(row.tracking_complete!==true){
+    addSegment(start,end,'unknown');
+
+  }else{
+
+    for(const event of availableEvents){
+      let time = new Date(event.event_time).getTime();
+
+      if(!Number.isFinite(time) || time>=cutoff) continue;
+
+      if(
+        state==='unknown' &&
+        event.event_type==='automatic_on' &&
+        time>=start &&
+        time<=start+60000
+      ){
+        time=start;
+      }
+
+      if(time<cursor) continue;
+
+      addSegment(cursor,time,state);
+
+      state = event.event_type.endsWith('_on')
+        ? 'on'
+        : 'off';
+
+      cursor=time;
+    }
+
+    addSegment(cursor,cutoff,state);
+
+    addSegment(cutoff,end,'unknown');
+  }
+
+  timeline.innerHTML = segments.join('');
+
+  note.textContent = row.tracking_complete!==true
+    ? row.exclusion_reason || 'Incomplete tracking.'
+    : row.status==='active'
+      ? 'Shift in progress. Final totals will appear after shift completion.'
+      : 'Timeline represents recorded emergency toggle states. Hover over a segment to see its timestamps.';
+}
+
+function renderEmergencyActivity(events){
+  const names={
+    shift_started:'Shift Started',
+    shift_ended:'Shift Ended',
+    automatic_on:'Automatic Emergency ON',
+    automatic_off:'Automatic Emergency OFF',
+    manual_on:'Manual Emergency ON',
+    manual_off:'Manual Emergency OFF',
+    login:'Login Reported',
+    logout:'Logout Requested',
+    gps_unreachable:'GPS Unreachable',
+    gps_reachable:'GPS Reachable',
+    connection_lost:'Connection Lost',
+    connection_restored:'Connection Restored'
+  };
+
+  const sources={
+    system:'System',
+    worker:'Professional',
+    auth:'Application',
+    connectivity:'GPS Monitoring'
+  };
+
+  document.getElementById('emActivityBody').innerHTML =
+    events.length
+      ? events.map(e=>`
+        <tr>
+          <td>${escHtml(emTime(e.event_time))}</td>
+
+          <td>${escHtml(
+            names[e.event_type] || e.event_type
+          )}</td>
+
+          <td>${escHtml(
+            sources[e.event_source] || e.event_source
+          )}</td>
+        </tr>
+      `).join('')
+      : '<tr><td colspan="3">No recorded activity.</td></tr>';
+}
+
+function renderEmergencyHistory(rows){
+  const chart = document.getElementById('emHistoryChart');
+
+  if(!rows.length){
+    chart.textContent='No recorded shifts.';
+    return;
+  }
+
+  chart.innerHTML = rows.map(r=>{
+    const valid =
+      emStatus(r)==='clear' || emStatus(r)==='review';
+
+    const n = valid
+      ? Math.max(0,Math.min(100,Number(r.availability_percentage)))
+      : null;
+
+    const date = new Date(r.shift_start)
+      .toLocaleDateString('en-IN',{
+        timeZone:'Asia/Kolkata',
+        day:'numeric',
+        month:'short'
+      });
+
+    return `
+      <div class="em-history-day">
+
+        <strong>${emPercent(n)}</strong>
+
+        <div class="em-history-stack"
+             title="${escHtml(date+' · '+emStatusLabel(emStatus(r)))}">
+
+          ${n===null
+            ? '<span class="em-unknown" style="height:100%"></span>'
+            : `
+              <span class="em-on" style="height:${n}%"></span>
+              <span class="em-off" style="height:${100-n}%"></span>
+            `
+          }
+        </div>
+
+        <span>${escHtml(date)}</span>
+      </div>
+    `;
+  }).join('');
 }
 
 /* ── PART 3: LOAD + DISPLAY CAMPAIGNS ─────────────────────────
@@ -471,25 +1331,79 @@ function renderCampaignsTable(){
   if(!rows.length){ body.innerHTML=''; empty.style.display='block'; return; }
   empty.style.display = 'none';
 
-  const methodLabel = { gpay:'📱 GPay', coins:'🪙 Coins' };
+  const methodLabel = {
+    gpay:`${adminIcon('payment')} GPay`,
+    coins:`${adminIcon('coin')} Coins`
+  };
+
   body.innerHTML = rows.map(c => `
     <tr>
-      <td><strong>${escHtml(c.title||'')}</strong></td>
-      <td>${escHtml(c.service||'')}</td>
-      <td>${methodLabel[c.purchase_method]||'📱 GPay'}</td>
-      <td>${c.purchase_method==='coins' ? `${c.coin_price} 🪙` : `₹${c.price ?? 0}`}</td>
-      <td>${c.number_of_visits ?? 1}</td>
-      <td>${c.validity_days ?? '—'} days</td>
-      <td>${_fmtDateTime(c.offer_start_date)}</td>
-      <td>${_fmtDateTime(c.offer_end_date)}</td>
-      <td>${c.priority ?? 1}</td>
-      <td><span class="badge badge-${c.status==='active'?'active':'inactive'}">${(c.status||'').toUpperCase()}</span></td>
-      <td>${_fmtDate(c.created_at)}</td>
-      <td>
+      <td data-label="Title">
+        <strong>${escHtml(c.title||'')}</strong>
+      </td>
+
+      <td data-label="Service">
+        ${escHtml(c.service||'')}
+      </td>
+
+      <td data-label="Method">
+        <span>${methodLabel[c.purchase_method]||methodLabel.gpay}</span>
+      </td>
+
+      <td data-label="Price / Coins">
+        <span>
+          ${c.purchase_method==='coins'
+            ? `${c.coin_price} ${adminIcon('coin')}`
+            : `₹${c.price ?? 0}`}
+        </span>
+      </td>
+
+      <td data-label="Visits">
+        ${c.number_of_visits ?? 1}
+      </td>
+
+      <td data-label="Validity">
+        ${c.validity_days ?? '—'} days
+      </td>
+
+      <td data-label="Start">
+        ${_fmtDateTime(c.offer_start_date)}
+      </td>
+
+      <td data-label="End">
+        ${_fmtDateTime(c.offer_end_date)}
+      </td>
+
+      <td data-label="Priority">
+        ${c.priority ?? 1}
+      </td>
+
+      <td data-label="Status">
+        <span class="badge badge-${c.status==='active'?'active':'inactive'}">
+          ${(c.status||'').toUpperCase()}
+        </span>
+      </td>
+
+      <td data-label="Created">
+        ${_fmtDate(c.created_at)}
+      </td>
+
+      <td data-label="Actions">
         <div class="actionrow">
-          <button class="btn bo bs" onclick="openCampaignForm('${c.id}')">Edit</button>
-          <button class="btn ${c.status==='active'?'bd':'bt'} bs" onclick="toggleCampaignStatus('${c.id}','${c.status}')">${c.status==='active'?'Deactivate':'Activate'}</button>
-          <button class="btn bd bs" onclick="deleteCampaign('${c.id}')">Delete</button>
+          <button class="btn bo bs"
+            onclick="openCampaignForm('${c.id}')">
+            Edit
+          </button>
+
+          <button class="btn ${c.status==='active'?'bd':'bt'} bs"
+            onclick="toggleCampaignStatus('${c.id}','${c.status}')">
+            ${c.status==='active'?'Deactivate':'Activate'}
+          </button>
+
+          <button class="btn bd bs"
+            onclick="deleteCampaign('${c.id}')">
+            Delete
+          </button>
         </div>
       </td>
     </tr>
@@ -755,7 +1669,7 @@ async function renderBannedWorkersTable(){
       <td>${escHtml(w.name || '—')}</td>
       <td>${bans.length}</td>
       <td class="td-mw-340">${historyHtml}</td>
-      <td>${isBanned ? `<span class="badge badge-inactive">🚫 Banned until ${_fmtDateTime(w.banned_until)}</span>` : `<span class="badge badge-active">Active</span>`}</td>
+      <td>${isBanned ? `<span class="badge badge-inactive">${adminIcon('ban')} Banned until ${_fmtDateTime(w.banned_until)}</span>` : `<span class="badge badge-active">Active</span>`}</td>
     </tr>`;
   }).join('');
 }
@@ -842,9 +1756,9 @@ async function renderReviewsTable(){
     const banBtn = !r.worker_id
       ? '—'
       : isBanned
-        ? `<span class="badge badge-inactive">🚫 Banned</span>`
+        ? `<span class="badge badge-inactive">${adminIcon('ban')} Banned</span>`
         : (hasNegativeTag && !isHighRating)
-          ? `<button class="btn bd bs" onclick="openBanModal('${r.worker_id}')">🚫 Ban</button>`
+          ? `<button class="btn bd bs" onclick="openBanModal('${r.worker_id}')">${adminIcon('ban')} Ban</button>`
           : '—';
     const banColsHtml = anyBanned
       ? `<td>${isBanned ? (workerLastBanLabelById[r.worker_id]||'—') : '—'}</td><td>${isBanned ? _fmtDateTime(bannedUntil) : '—'}</td>`
@@ -903,7 +1817,7 @@ async function openBanModal(workerId){
 
   const statusEl = document.getElementById('banCurrentStatus');
   if(w.banned_until && new Date(w.banned_until) > new Date()){
-    statusEl.textContent = `⚠️ Currently banned until ${_fmtDateTime(w.banned_until)}`;
+    statusEl.textContent = `Currently banned until ${_fmtDateTime(w.banned_until)}`;
     statusEl.style.display = '';
   } else {
     statusEl.style.display = 'none';
@@ -950,7 +1864,7 @@ async function confirmBanWorker(){
 
   if(error){ alert('Failed to ban professional: '+error.message); return; }
   if(!updatedRows || !updatedRows.length){
-    alert('⚠️ Ban was not applied — no row was updated. This usually means a permissions (RLS) issue. Please check admin update permissions on the workers table.');
+    alert('Ban was not applied — no row was updated. This usually means a permissions (RLS) issue. Please check admin update permissions on the workers table.');
     return;
   }
 
@@ -1025,27 +1939,196 @@ function renderAnalytics(){
   }).join('');
 }
 
-/* ── Admin nav hamburger (mobile/tablet only; desktop nav/logic unaffected) ── */
+/* ── Admin responsive sidebar navigation ── */
+
+const adminMobileMedia =
+  window.matchMedia('(max-width:900px)');
+
 function toggleAdminNav(){
-  const panel=document.getElementById('navActions');
+  if(!adminMobileMedia.matches)return;
+
+  const panel=document.querySelector('#app .admin-sidebar');
   const overlay=document.getElementById('navOverlay');
   const hbg=document.getElementById('hbg');
+
   if(!panel||!overlay||!hbg)return;
+
   const opening=!panel.classList.contains('open');
+
   panel.classList.toggle('open',opening);
   overlay.classList.toggle('on',opening);
   hbg.classList.toggle('active',opening);
+
   hbg.setAttribute('aria-expanded',String(opening));
+
+  document.body.classList.toggle(
+    'admin-menu-open',
+    opening
+  );
 }
+
 function closeAdminNav(){
-  const panel=document.getElementById('navActions');
+  const panel=document.querySelector('#app .admin-sidebar');
   const overlay=document.getElementById('navOverlay');
   const hbg=document.getElementById('hbg');
-  if(!panel||!overlay||!hbg)return;
-  panel.classList.remove('open');
-  overlay.classList.remove('on');
-  hbg.classList.remove('active');
-  hbg.setAttribute('aria-expanded','false');
+
+  if(panel)panel.classList.remove('open');
+  if(overlay)overlay.classList.remove('on');
+
+  if(hbg){
+    hbg.classList.remove('active');
+    hbg.setAttribute('aria-expanded','false');
+  }
+
+  document.body.classList.remove('admin-menu-open');
 }
-document.querySelectorAll('.navactions .btn').forEach(b=>b.addEventListener('click',closeAdminNav));
-window.addEventListener('resize',()=>{ if(window.innerWidth>860) closeAdminNav(); });
+
+function syncAdminNavigation(){
+  const sidebar=document.querySelector('#app .admin-sidebar');
+  const actions=document.getElementById('navActions');
+  const navbar=document.querySelector('#app nav');
+  const hbg=document.getElementById('hbg');
+
+  if(!sidebar||!actions||!navbar||!hbg)return;
+
+  closeAdminNav();
+
+  if(adminMobileMedia.matches){
+
+    if(actions.parentElement!==sidebar){
+      sidebar.appendChild(actions);
+    }
+
+  }else{
+
+    if(actions.parentElement!==navbar){
+      navbar.insertBefore(actions,hbg);
+    }
+
+  }
+}
+
+document.querySelectorAll('#navActions .btn')
+  .forEach(b=>{
+    b.addEventListener('click',closeAdminNav);
+  });
+
+adminMobileMedia.addEventListener(
+  'change',
+  syncAdminNavigation
+);
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    closeAdminNav();
+  }
+});
+
+syncAdminNavigation();
+
+function initAdminIcons(){
+  const staticIcons={
+    campaignsEmpty:'search',
+    passesEmpty:'ticket',
+    reviewsEmpty:'star',
+    bannedWorkersEmpty:'ban',
+    disputesEmpty:'alert',
+    usersEmpty:'user',
+    workersEmpty:'tool',
+    analyticsEmpty:'chart'
+  };
+
+  Object.entries(staticIcons).forEach(([id,icon])=>{
+    const el=document.querySelector(`#${id} .empty-ic`);
+
+    if(el){
+      el.innerHTML=adminIcon(icon);
+    }
+  });
+
+  const labelIcons={
+    '📌':'pin',
+    '🛠️':'tool',
+    '📝':'document',
+    '💰':'coin',
+    '🔁':'repeat',
+    '💳':'payment',
+    '🪙':'coin',
+    '⏳':'clock',
+    '⭐':'star',
+    '📅':'calendar',
+    '🚑':'activity',
+    '⚡':'bolt',
+    '🚦':'status',
+    '⏱️':'clock',
+    '🚫':'ban'
+  };
+
+  document.querySelectorAll(
+    '#campaignModal label, #banWorkerModal label, #banWorkerModal h2'
+  ).forEach(el=>{
+    Array.from(el.childNodes).forEach(node=>{
+      if(node.nodeType!==Node.TEXT_NODE)return;
+
+      let text=node.textContent;
+
+      const symbol=Object.keys(labelIcons).find(
+        key=>text.includes(key)
+      );
+
+      if(!symbol)return;
+
+      const template=document.createElement('template');
+
+      template.innerHTML=adminIcon(labelIcons[symbol]);
+
+      node.textContent=text.replace(symbol,'').trimStart();
+
+      node.before(template.content);
+    });
+  });
+
+  const gpay=document.querySelector(
+    '#cfPurchaseMethod option[value="gpay"]'
+  );
+
+  const coins=document.querySelector(
+    '#cfPurchaseMethod option[value="coins"]'
+  );
+
+  if(gpay)gpay.textContent='GPay';
+  if(coins)coins.textContent='QuickCoins';
+
+  const back=document.querySelector(
+    '#emReport .em-report-navigation button'
+  );
+
+  if(back){
+    back.innerHTML=adminIcon('arrow')+' All Professionals';
+  }
+
+  const landing=document.querySelector(
+    '#navActions button:first-child'
+  );
+
+  const signOut=document.querySelector(
+    '#navActions button:last-child'
+  );
+
+  if(landing){
+    landing.innerHTML=adminIcon('arrow')+' Landing';
+  }
+
+  if(signOut){
+    signOut.innerHTML=adminIcon('logout')+' Sign Out';
+  }
+}
+
+initAdminIcons();
+
+tickAdminClock();
+
+setInterval(
+  tickAdminClock,
+  CONSTANTS.CLOCK_TICK_INTERVAL_MS
+);
