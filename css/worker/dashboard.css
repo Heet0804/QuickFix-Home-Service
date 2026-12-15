@@ -1713,3 +1713,125 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .emerg-toggle:has(input:disabled){
   cursor:not-allowed;
 }
+
+/* Phase 18.24 — Emergency Standing */
+
+.emergency-standing {
+  margin-left: auto;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 6px 0 6px 12px;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+
+.emergency-standing[hidden] {
+  display: none !important;
+}
+
+.emergency-standing-label {
+  font-size: .72rem;
+  color: var(--text2);
+}
+
+.emergency-standing strong {
+  font-size: .82rem;
+  font-weight: 600;
+}
+
+.emergency-standing[data-tone="good"] strong {
+  color: #16a34a;
+}
+
+.emergency-standing[data-tone="warning"] strong {
+  color: var(--brand);
+}
+
+.emergency-standing[data-tone="danger"] strong {
+  color: #dc2626;
+}
+
+.emergency-standing-dialog {
+  width: min(420px, calc(100% - 32px));
+  max-height: 85dvh;
+  overflow: auto;
+  margin: auto;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface, var(--card, Canvas));
+  color: var(--text, CanvasText);
+  font-family: inherit;
+}
+
+.emergency-standing-dialog::backdrop {
+  background: rgba(0, 0, 0, .42);
+}
+
+.es-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.es-dialog-header h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.es-close {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font-size: 1.4rem;
+  cursor: pointer;
+  min-width: 36px;
+  min-height: 36px;
+}
+
+.es-detail-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: .82rem;
+}
+
+.es-detail-row span {
+  color: var(--text2);
+}
+
+.es-detail-row strong {
+  text-align: right;
+}
+
+.es-dialog-note {
+  font-size: .78rem;
+  line-height: 1.6;
+  color: var(--text2);
+  margin: 14px 0 0;
+}
+
+@media (max-width: 600px) {
+  .emergency-standing {
+    padding-left: 6px;
+  }
+
+  .emergency-standing-label {
+    font-size: .68rem;
+  }
+
+  .emergency-standing strong {
+    font-size: .75rem;
+  }
+}
