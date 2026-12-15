@@ -2233,6 +2233,9 @@ function showAchievementUnlockPopup(row){
         newRow.is_available !== W.is_available ||
         newRow.emergency_online !== W.emergency_online ||
         newRow.emergency_available !== W.emergency_available ||
+        newRow.emergency_revoked !== W.emergency_revoked ||
+        newRow.emergency_disciplinary_banned_until !==
+          W.emergency_disciplinary_banned_until ||
         newRow.availability_shift_start !==
           W.availability_shift_start ||
         newRow.verification_status !== W.verification_status;
@@ -2357,6 +2360,7 @@ function showAchievementUnlockPopup(row){
    All fields come straight from the workers table row (W).
    ════════════════════════════════════════════════════════════ */
 function renderProfile(){
+  refreshEmergencyStanding();
   document.getElementById('navName').textContent=W.name||'—';
   document.getElementById('pcName').textContent=W.name||'—';
   document.getElementById('pcSkill').textContent=W.skill||'—';
@@ -2415,6 +2419,7 @@ function renderProfile(){
   const emergencyHours = isWorkerEmergencyHours();
 
 const emergencyEligible =
+  W.emergency_revoked !== true &&
   W.emergency_available === true &&
   ['electrician', 'plumber'].includes(
     String(W.skill || '').trim().toLowerCase()
@@ -2458,11 +2463,13 @@ availToggle.title = emergencyHours
   ? 'Normal availability is locked during emergency hours'
   : 'Normal service availability';
 
-emergToggle.title = !emergencyHours
-  ? 'Emergency services operate from 8:30 PM to 8:30 AM'
-  : !emergencyEligible
-    ? 'Not registered for emergency services'
-    : 'Emergency service availability';
+emergToggle.title = W.emergency_revoked === true
+  ? 'Emergency eligibility has been revoked'
+  : !emergencyHours
+    ? 'Emergency services operate from 8:30 PM to 8:30 AM'
+    : !emergencyEligible
+      ? 'Not registered for emergency services'
+      : 'Emergency service availability';
 
 const statusTxt = document.getElementById('availStatusTxt');
 
@@ -3288,6 +3295,14 @@ async function toggleEmergency(){
   const toggle = document.getElementById('emergToggle');
 
   if(!toggle || !W?.id || _availabilityUpdating) return;
+
+  if(W.emergency_revoked === true){
+    toggle.checked = false;
+    toggle.disabled = true;
+
+    showToast('Emergency eligibility has been revoked');
+    return;
+  }
 
   await updateWorkerShiftAvailability(
     true,
@@ -4833,4 +4848,200 @@ function isWorkerEffectivelyAvailable(){
   }
 
   return W.is_available === true;
+}
+
+let _emergencyStandingState = null;
+let _emergencyStandingLoading = false;
+
+setInterval(()=>{
+  if(W?.id && document.visibilityState === 'visible'){
+    void refreshEmergencyStanding();
+  }
+},60000);
+
+document.addEventListener('visibilitychange',()=>{
+  if(W?.id && document.visibilityState === 'visible'){
+    void refreshEmergencyStanding();
+  }
+});
+
+function emergencyActionLabel(action){
+  return {
+    none: 'Not applicable',
+    warning: 'Warning',
+    ban_12h: '12-hour suspension',
+    ban_72h_final_warning:
+      '72-hour suspension and final warning',
+    emergency_revoked:
+      'Emergency eligibility revoked'
+  }[action] || '—';
+}
+
+async function refreshEmergencyStanding(){
+  if(!W?.id || _emergencyStandingLoading) return;
+
+  const button =
+    document.getElementById('emergencyStanding');
+
+  const label =
+    document.getElementById('emergencyStandingText');
+
+  if(!button || !label) return;
+
+  _emergencyStandingLoading = true;
+
+  try{
+    const workerId = W.id;
+
+    const {data,error} = await sb.rpc(
+      'get_emergency_disciplinary_state',
+      {p_worker_id:workerId}
+    );
+
+    if(error) throw error;
+    if(!data || W?.id !== workerId) return;
+
+    _emergencyStandingState = data;
+
+    const count = Number(data.active_violations || 0);
+
+    const eligible =
+      W.emergency_available === true ||
+      data.emergency_revoked === true ||
+      count > 0;
+
+    button.hidden = !eligible;
+
+    if(!eligible) return;
+
+    let status = 'Good Standing';
+    let tone = 'good';
+
+    if(data.emergency_revoked){
+      status = 'Revoked';
+      tone = 'danger';
+    }else if(data.currently_banned && count >= 2){
+      status = 'Suspended';
+      tone = 'danger';
+    }else if(count >= 3){
+      status = 'Final Warning';
+      tone = 'danger';
+    }else if(count === 2){
+      status = 'Second Violation';
+      tone = 'warning';
+    }else if(count === 1){
+      status = 'Warning';
+      tone = 'warning';
+    }
+
+    label.textContent = status + ' ›';
+    button.dataset.tone = tone;
+
+    if(data.emergency_revoked){
+      const toggle =
+        document.getElementById('emergToggle');
+
+      if(toggle){
+        toggle.checked = false;
+        toggle.disabled = true;
+        toggle.title =
+          'Emergency eligibility has been revoked';
+      }
+    }
+
+  }catch(error){
+    console.error(
+      'Emergency standing:',
+      error.message
+    );
+  }finally{
+    _emergencyStandingLoading = false;
+  }
+}
+
+async function openEmergencyStanding(){
+  await refreshEmergencyStanding();
+
+  const state = _emergencyStandingState;
+
+  if(!state){
+    showToast('Unable to load emergency standing');
+    return;
+  }
+
+  const count = Number(state.active_violations || 0);
+  const clean = Number(state.clean_shifts || 0);
+  const target = Number(state.reset_target || 30);
+
+  const old =
+    document.getElementById('emergencyStandingDialog');
+
+  if(old) old.remove();
+
+  const dialog = document.createElement('dialog');
+
+  dialog.id = 'emergencyStandingDialog';
+  dialog.className = 'emergency-standing-dialog';
+
+  dialog.innerHTML = `
+    <div class="es-dialog-header">
+      <h3>Emergency Standing</h3>
+      <button type="button"
+              class="es-close"
+              aria-label="Close">×</button>
+    </div>
+
+    <div class="es-detail-row">
+      <span>Active violations</span>
+      <strong>${count} / 4</strong>
+    </div>
+
+    <div class="es-detail-row">
+      <span>Clean shifts</span>
+      <strong>${clean} / ${target}</strong>
+    </div>
+
+    <div class="es-detail-row">
+      <span>Action on next violation</span>
+      <strong>
+        ${escHtml(emergencyActionLabel(state.next_action))}
+      </strong>
+    </div>
+
+    ${state.currently_banned && state.banned_until ? `
+      <div class="es-detail-row">
+        <span>Account suspension ends</span>
+        <strong>
+          ${escHtml(new Date(state.banned_until)
+            .toLocaleString('en-IN',{
+              timeZone:'Asia/Kolkata'
+            }))} IST
+        </strong>
+      </div>
+    ` : ''}
+
+    <p class="es-dialog-note">
+      ${state.emergency_revoked
+        ? 'Emergency services are unavailable until an administrator reinstates your eligibility.'
+        : count > 0
+          ? 'Complete ' +
+            Math.max(0,target-clean) +
+            ' more eligible clean shifts to reset your active violations.'
+          : 'You have no active emergency violations.'}
+    </p>
+
+    <p class="es-dialog-note">
+      Emergency violations are assessed only during
+      eligible emergency shifts.
+    </p>
+  `;
+
+  document.body.appendChild(dialog);
+
+  dialog.querySelector('.es-close')
+    .addEventListener('click',()=>dialog.close());
+
+  dialog.addEventListener('close',()=>dialog.remove());
+
+  dialog.showModal();
 }
