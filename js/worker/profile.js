@@ -189,7 +189,8 @@ function renderHero(){
 
   const online = accountEligible && (
     emergencyHours
-      ? W.emergency_available===true &&
+      ? W.emergency_revoked!==true &&
+        W.emergency_available===true &&
         W.emergency_online===true &&
         ['electrician','plumber'].includes(
           String(W.skill||'').trim().toLowerCase()
