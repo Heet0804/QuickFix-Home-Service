@@ -1291,3 +1291,383 @@ tbody tr:hover td{
     justify-content:flex-start;
   }
 }
+
+/* Phase 18.24 — Disciplinary controls */
+
+.em-status.confirmed {
+  color: #dc2626;
+  background: rgba(220, 38, 38, .08);
+}
+
+.em-status.dismissed {
+  color: var(--text2);
+  background: rgba(128, 128, 128, .08);
+}
+
+.em-review-link {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.em-review-link:hover {
+  text-decoration: underline;
+}
+
+#emDisciplinaryButton {
+  white-space: nowrap;
+}
+
+.em-disciplinary-dialog {
+  width: min(520px, calc(100% - 32px));
+  max-height: 85dvh;
+  overflow: auto;
+  margin: auto;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface, var(--card, Canvas));
+  color: var(--text, CanvasText);
+  font-family: inherit;
+}
+
+.em-disciplinary-dialog::backdrop {
+  background: rgba(0, 0, 0, .42);
+}
+
+.em-disc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.em-disc-header h3 {
+  font-size: 1.05rem;
+  margin: 0;
+}
+
+.em-disc-header p {
+  color: var(--text2);
+  font-size: .8rem;
+  margin: 5px 0 0;
+}
+
+.em-disc-close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.4rem;
+  min-width: 36px;
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.em-disc-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: .82rem;
+}
+
+.em-disc-row span {
+  color: var(--text2);
+}
+
+.em-disc-row strong {
+  text-align: right;
+}
+
+.em-disc-review {
+  margin-top: 18px;
+}
+
+.em-disc-review h4 {
+  font-size: .9rem;
+  margin: 0 0 8px;
+}
+
+.em-disc-review p,
+.em-disc-history p {
+  font-size: .8rem;
+  line-height: 1.6;
+  color: var(--text2);
+}
+
+.em-disc-review label {
+  display: block;
+  font-size: .8rem;
+  margin: 12px 0 6px;
+}
+
+.em-disc-review textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: .82rem;
+  margin-bottom: 12px;
+}
+
+.em-disc-review textarea::placeholder {
+  color: var(--text2);
+}
+
+.em-disc-review textarea:focus {
+  outline: 1px solid var(--brand);
+}
+
+.em-disc-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.em-disc-history {
+  border-top: 1px solid var(--border);
+  margin-top: 18px;
+  padding-top: 14px;
+}
+
+.em-disc-history summary {
+  font-size: .85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.em-disc-history-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.em-disc-history-item strong {
+  font-size: .82rem;
+}
+
+.em-disc-history-item span {
+  font-size: .74rem;
+  color: var(--text2);
+}
+
+.em-disc-history-item p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.em-disc-message {
+  font-size: .8rem;
+  color: var(--text2);
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+
+.em-disc-message:empty {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .em-disciplinary-dialog {
+    padding: 16px;
+  }
+
+  #emDisciplinaryButton {
+    white-space: normal;
+  }
+
+  .em-disc-actions > button {
+    flex: 1;
+    min-height: 44px;
+  }
+}
+
+/* Emergency Monitoring — Responsive tables */
+
+@media (max-width: 1200px) {
+
+  #emOverview,
+  #emReport {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #emOverview .tablewrap,
+  #emReport .tablewrap {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow: visible;
+    box-sizing: border-box;
+  }
+
+  .em-table,
+  .em-table tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .em-table thead {
+    display: none;
+  }
+
+  .em-table tbody tr {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .em-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .em-table tbody td {
+    display: grid;
+    grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+    align-items: center;
+    gap: 6px 12px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 10px 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
+
+  .em-table tbody td::before {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: .75rem;
+    font-weight: 600;
+    color: var(--text2);
+    text-align: left;
+  }
+
+  /* Emergency overview labels */
+
+  #emWorkersBody td:nth-child(1)::before {
+    content: "Name";
+  }
+
+  #emWorkersBody td:nth-child(2)::before {
+    content: "Skill";
+  }
+
+  #emWorkersBody td:nth-child(3)::before {
+    content: "Availability";
+  }
+
+  #emWorkersBody td:nth-child(4)::before {
+    content: "ON Duration";
+  }
+
+  #emWorkersBody td:nth-child(5)::before {
+    content: "OFF Duration";
+  }
+
+  #emWorkersBody td:nth-child(6)::before {
+    content: "Shift Status";
+  }
+
+  #emWorkersBody td:nth-child(7)::before {
+    content: "GPS Evidence";
+  }
+
+  #emWorkersBody td:nth-child(8)::before {
+    content: "Actions";
+  }
+
+  #emWorkersBody .em-progress {
+    grid-column: 2;
+    width: 100%;
+    max-width: 115px;
+    min-width: 0;
+    justify-self: end;
+    margin-top: 0;
+  }
+
+  .em-table .em-status {
+    justify-self: end;
+    max-width: 100%;
+    box-sizing: border-box;
+    white-space: normal;
+    text-align: center;
+  }
+
+  #emWorkersBody td:last-child .btn {
+    justify-self: end;
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  /* Individual report — Activity Log */
+
+  #emActivityBody td:nth-child(1)::before {
+    content: "Date & Time";
+  }
+
+  #emActivityBody td:nth-child(2)::before {
+    content: "Event";
+  }
+
+  #emActivityBody td:nth-child(3)::before {
+    content: "Source";
+  }
+
+  #emActivityBody td[colspan] {
+    display: block;
+    text-align: center;
+  }
+
+  #emActivityBody td[colspan]::before {
+    content: none;
+  }
+}
+
+@media (max-width: 600px) {
+
+  .em-table tbody tr {
+    padding: 8px 12px;
+  }
+
+  .em-table tbody td {
+    font-size: .8rem;
+  }
+
+  #emWorkersBody td:last-child .btn {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 1200px) {
+
+  .em-table tbody,
+  .em-table tbody tr,
+  .em-table tbody tr:hover,
+  .em-table tbody tr:nth-child(even),
+  .em-table tbody tr:nth-child(odd),
+  .em-table tbody td,
+  .em-table tbody tr:hover td {
+    background: transparent !important;
+  }
+
+}
