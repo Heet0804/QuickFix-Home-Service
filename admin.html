@@ -430,7 +430,9 @@
           <select id="emStatus" onchange="renderEmergencyOverview()">
             <option value="">All Statuses</option>
             <option value="clear">Clear</option>
-            <option value="review">Needs Review</option>
+            <option value="review">Pending Review</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="dismissed">Dismissed</option>
             <option value="active">In Progress</option>
             <option value="excluded">Excluded</option>
           </select>
@@ -495,6 +497,13 @@
           </div>
 
           <span id="emWorkerBadge"></span>
+
+          <button type="button"
+                  class="btn bo bs"
+                  id="emDisciplinaryButton"
+                  onclick="openDisciplinaryDetails()">
+            Disciplinary Details
+          </button>
         </div>
 
         <div class="em-summary">
