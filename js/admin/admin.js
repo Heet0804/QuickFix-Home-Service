@@ -698,6 +698,9 @@ function emDateKey(value){
   return `${p.year}-${p.month}-${p.day}`;
 }
 
+let _emDisciplinaryRecords = new Map();
+let _emSelectedDisciplinaryShift = null;
+
 function emStatus(row){
   if(row.status==='excluded') return 'excluded';
   if(row.status==='active') return 'active';
@@ -710,15 +713,36 @@ function emStatus(row){
     return 'excluded';
   }
 
+  const record = _emDisciplinaryRecords.get(row.id);
+
+  if(record?.decision === 'confirmed'){
+    return 'confirmed';
+  }
+
+  if(record?.decision === 'dismissed'){
+    return 'dismissed';
+  }
+
   return row.potential_violation===true
     ? 'review'
     : 'clear';
 }
 
+function emIsCompleted(status){
+  return [
+    'clear',
+    'review',
+    'confirmed',
+    'dismissed'
+  ].includes(status);
+}
+
 function emStatusLabel(status){
   return {
     clear:'Clear',
-    review:'Needs Review',
+    review:'Pending Review',
+    confirmed:'Confirmed',
+    dismissed:'Dismissed',
     active:'In Progress',
     excluded:'Excluded'
   }[status] || 'Unknown';
@@ -799,7 +823,17 @@ async function loadEmergencyMonitoring(){
         .order('id'))
     ]);
 
+    const disciplinaryRecords = await emFetchAll(
+      ()=>sb.from('emergency_disciplinary_records')
+        .select('*')
+        .order('id')
+    );
+
     if(revision!==_emLoadRevision) return;
+
+    _emDisciplinaryRecords = new Map(
+      disciplinaryRecords.map(r=>[r.shift_id,r])
+    );
 
     const workerMap = new Map(
       workers.map(w=>[w.id,w])
@@ -838,7 +872,7 @@ function renderEmergencyOverview(){
   const status = document.getElementById('emStatus').value;
 
   const completed = _emRows.filter(r=>
-    emStatus(r)==='clear' || emStatus(r)==='review'
+    emIsCompleted(emStatus(r))
   );
 
   const flagged = completed.filter(r=>
@@ -894,7 +928,7 @@ function renderEmergencyOverview(){
     const state = emStatus(r);
 
     const valid =
-      state==='clear' || state==='review';
+      emIsCompleted(state);
 
     const pct = valid ? r.availability_percentage : null;
 
@@ -910,7 +944,7 @@ function renderEmergencyOverview(){
         <td>${escHtml(w.skill || '—')}</td>
 
         <td>
-          ${emPercent(pct)}
+          ${pct == null ? '' : emPercent(pct)}
           <div class="em-progress">
             ${emProgress(pct)}
           </div>
@@ -918,7 +952,15 @@ function renderEmergencyOverview(){
 
         <td>${emDuration(valid ? r.available_seconds : null)}</td>
         <td>${emDuration(valid ? r.unavailable_seconds : null)}</td>
-        <td>${emBadge(state)}</td>
+        <td>
+          ${state==='review'
+            ? `<button type="button"
+                       class="em-status review em-review-link"
+                       data-em-row="${i}">
+                 Pending Review
+               </button>`
+            : emBadge(state)}
+        </td>
 
         <td title="${escHtml(emTime(r.last_reachability_checked_at))}">
           ${gps}
@@ -1011,6 +1053,14 @@ async function changeEmergencyReportDate(){
 }
 
 function clearEmergencyReportData(){
+  _emSelectedDisciplinaryShift = null;
+
+  const disciplinaryButton =
+    document.getElementById('emDisciplinaryButton');
+
+  if(disciplinaryButton){
+    disciplinaryButton.disabled = true;
+  }
   [
     'emReportOn',
     'emReportOff',
@@ -1038,9 +1088,18 @@ async function renderEmergencyReport(row){
 
   clearEmergencyReportData();
 
+  _emSelectedDisciplinaryShift = row;
+
+  const disciplinaryButton =
+    document.getElementById('emDisciplinaryButton');
+
+  if(disciplinaryButton){
+    disciplinaryButton.disabled = false;
+  }
+
   const w = row.worker || {};
   const status = emStatus(row);
-  const valid = status==='clear' || status==='review';
+  const valid = emIsCompleted(status);
 
   document.getElementById('emAvatar').textContent =
     (w.name || 'P').charAt(0).toUpperCase();
@@ -1065,9 +1124,9 @@ async function renderEmergencyReport(row){
 
   document.getElementById('emReportViolation').textContent =
     valid
-      ? row.potential_violation===true
-        ? 'Needs Review'
-        : 'No'
+      ? status==='clear'
+        ? 'No'
+        : emStatusLabel(status)
       : '—';
 
   document.getElementById('emReportShiftLabel').textContent =
@@ -1254,7 +1313,7 @@ function renderEmergencyHistory(rows){
 
   chart.innerHTML = rows.map(r=>{
     const valid =
-      emStatus(r)==='clear' || emStatus(r)==='review';
+      emIsCompleted(emStatus(r));
 
     const n = valid
       ? Math.max(0,Math.min(100,Number(r.availability_percentage)))
@@ -1646,7 +1705,11 @@ async function renderBannedWorkersTable(){
   empty.style.display = 'none';
 
   const workerIds = [...new Set(_allWorkerBans.map(b=>b.worker_id))];
-  const {data:workerRows} = await sb.from('workers').select('id,name,banned_until').in('id', workerIds.length?workerIds:['00000000-0000-0000-0000-000000000000']);
+  const {data:workerRows} = await sb.from('workers')
+    .select('id,name,banned_until,emergency_disciplinary_banned_until')
+    .in('id', workerIds.length
+      ? workerIds
+      : ['00000000-0000-0000-0000-000000000000']);
   const workerById = {};
   (workerRows||[]).forEach(w=>{ workerById[w.id]=w; });
 
@@ -1660,7 +1723,15 @@ async function renderBannedWorkersTable(){
   body.innerHTML = Object.keys(grouped).map(workerId=>{
     const w = workerById[workerId] || {};
     const bans = grouped[workerId];
-    const isBanned = w.banned_until && new Date(w.banned_until).getTime() > now;
+    const isBanned =
+      w.banned_until &&
+      new Date(w.banned_until).getTime() > now;
+
+    const disciplinaryLocked =
+      w.emergency_disciplinary_banned_until &&
+      new Date(
+        w.emergency_disciplinary_banned_until
+      ).getTime() > now;
     const historyHtml = bans.map(b=>
       `<div class="ban-hist-line">${b.duration_label} — banned ${_fmtDateTime(b.banned_at)}, until ${_fmtDateTime(b.banned_until)}</div>`
     ).join('');
@@ -1669,7 +1740,25 @@ async function renderBannedWorkersTable(){
       <td>${escHtml(w.name || '—')}</td>
       <td>${bans.length}</td>
       <td class="td-mw-340">${historyHtml}</td>
-      <td>${isBanned ? `<span class="badge badge-inactive">${adminIcon('ban')} Banned until ${_fmtDateTime(w.banned_until)}</span>` : `<span class="badge badge-active">Active</span>`}</td>
+      <td>
+        ${isBanned
+          ? `<span class="badge badge-inactive">
+               ${adminIcon('ban')}
+               Banned until ${_fmtDateTime(w.banned_until)}
+             </span>`
+          : `<span class="badge badge-active">
+               Active
+             </span>`}
+
+        ${disciplinaryLocked
+          ? `<div class="ban-hist-line">
+               Disciplinary suspension until
+               ${_fmtDateTime(
+                 w.emergency_disciplinary_banned_until
+               )}
+             </div>`
+          : ''}
+      </td>
     </tr>`;
   }).join('');
 }
@@ -1804,7 +1893,10 @@ async function openBanModal(workerId){
   if(!workerId){ alert('No professional linked to this review.'); return; }
   _pendingBanWorkerId = workerId;
 
-  const {data:w, error} = await sb.from('workers').select('id,name,ban_count,banned_until').eq('id',workerId).single();
+  const {data:w, error} = await sb.from('workers')
+    .select('id,name,ban_count,banned_until,emergency_disciplinary_banned_until')
+    .eq('id',workerId)
+    .single();
   if(error || !w){ alert('Could not load professional: '+(error?.message||'not found')); return; }
 
   const banCount = w.ban_count || 0;
@@ -1817,7 +1909,17 @@ async function openBanModal(workerId){
 
   const statusEl = document.getElementById('banCurrentStatus');
   if(w.banned_until && new Date(w.banned_until) > new Date()){
-    statusEl.textContent = `Currently banned until ${_fmtDateTime(w.banned_until)}`;
+    const disciplinaryLocked =
+      w.emergency_disciplinary_banned_until &&
+      new Date(
+        w.emergency_disciplinary_banned_until
+      ) > new Date();
+
+    statusEl.textContent =
+      `Currently banned until ${_fmtDateTime(w.banned_until)}` +
+      (disciplinaryLocked
+        ? `. Active disciplinary suspension cannot be shortened.`
+        : '');
     statusEl.style.display = '';
   } else {
     statusEl.style.display = 'none';
@@ -1868,20 +1970,36 @@ async function confirmBanWorker(){
     return;
   }
 
-  /* Permanent history row — independent of workers.banned_until, which
-     only ever reflects the current/latest ban. This is what powers the
-     Banned Workers tab's full history list. */
-  const {error:banHistErr} = await sb.from('worker_bans').insert({
-    worker_id: _pendingBanWorkerId,
-    duration_label: durationLabel,
-    banned_at: bannedAt,
-    banned_until: bannedUntil
-  });
-  if(banHistErr) console.error('worker_bans insert:', banHistErr.message);
+  const effectiveBannedUntil =
+    updatedRows[0].banned_until || bannedUntil;
+
+  /* Store the effective expiry returned by Supabase.
+     The database preserves longer active suspensions. */
+  const {error:banHistErr} = await sb
+    .from('worker_bans')
+    .insert({
+      worker_id: _pendingBanWorkerId,
+      duration_label: durationLabel,
+      banned_at: bannedAt,
+      banned_until: effectiveBannedUntil
+    });
+
+  if(banHistErr){
+    console.error(
+      'worker_bans insert:',
+      banHistErr.message
+    );
+  }
 
   closeBanModal();
+
   document.getElementById('banSuccessMsg').textContent =
-    'Professional banned until '+_fmtDateTime(bannedUntil)+'. If they are currently logged in, they will be signed out automatically.';
+    'Professional banned until ' +
+    _fmtDateTime(effectiveBannedUntil) +
+    '. If they are currently logged in, they will be signed out automatically.' +
+    (banHistErr
+      ? ' The ban was applied, but its history entry could not be saved.'
+      : '');
   _replayBanTickAnimation();
   document.getElementById('banSuccessModal').classList.add('on');
   await Promise.all([loadReviews(), loadBannedWorkers()]);
@@ -2132,3 +2250,432 @@ setInterval(
   tickAdminClock,
   CONSTANTS.CLOCK_TICK_INTERVAL_MS
 );
+
+function emDisciplinaryActionLabel(action){
+  return {
+    none:'No disciplinary action',
+    warning:'Warning',
+    ban_12h:'12-hour suspension',
+    ban_72h_final_warning:
+      '72-hour suspension + final warning',
+    emergency_revoked:
+      'Emergency eligibility revoked'
+  }[action] || '—';
+}
+
+let _emDisciplinaryModalLoading = false;
+
+async function openDisciplinaryDetails(){
+  const row = _emSelectedDisciplinaryShift;
+
+  if(!row || _emDisciplinaryModalLoading) return;
+
+  _emDisciplinaryModalLoading = true;
+
+  try{
+    const [stateResult,records,reinstatements] =
+      await Promise.all([
+
+        sb.rpc(
+          'get_emergency_disciplinary_state',
+          {p_worker_id:row.worker_id}
+        ),
+
+        emFetchAll(
+          ()=>sb.from('emergency_disciplinary_records')
+            .select('*')
+            .eq('worker_id',row.worker_id)
+            .order('reviewed_at',{ascending:false})
+            .order('id')
+        ),
+
+        emFetchAll(
+          ()=>sb.from('emergency_reinstatement_history')
+            .select('*')
+            .eq('worker_id',row.worker_id)
+            .order('reinstated_at',{ascending:false})
+            .order('id')
+        )
+      ]);
+
+    if(stateResult.error) throw stateResult.error;
+
+    if(_emSelectedDisciplinaryShift?.id !== row.id){
+      return;
+    }
+
+    const state = stateResult.data;
+
+    if(!state){
+      throw new Error('Disciplinary state unavailable');
+    }
+
+    records.forEach(record=>{
+      _emDisciplinaryRecords.set(
+        record.shift_id,
+        record
+      );
+    });
+
+    const record =
+      _emDisciplinaryRecords.get(row.id);
+
+    const status = emStatus(row);
+
+    const pending = Number(state.pending_reviews || 0);
+
+    const canReview =
+      status==='review' && !record;
+
+    const canReinstate =
+      state.emergency_revoked === true &&
+      pending === 0;
+
+    const old =
+      document.getElementById('emDisciplinaryDialog');
+
+    if(old) old.remove();
+
+    const dialog = document.createElement('dialog');
+
+    dialog.id = 'emDisciplinaryDialog';
+    dialog.className = 'em-disciplinary-dialog';
+
+    dialog.innerHTML = `
+      <div class="em-disc-header">
+        <div>
+          <h3>Disciplinary Details</h3>
+          <p>
+            ${escHtml(row.worker?.name || 'Professional')}
+          </p>
+        </div>
+
+        <button type="button"
+                class="em-disc-close"
+                aria-label="Close">×</button>
+      </div>
+
+      <div class="em-disc-row">
+        <span>Active violations</span>
+        <strong>
+          ${Number(state.active_violations || 0)} / 4
+        </strong>
+      </div>
+
+      <div class="em-disc-row">
+        <span>Clean shifts</span>
+        <strong>
+          ${Number(state.clean_shifts || 0)} / 30
+        </strong>
+      </div>
+
+      <div class="em-disc-row">
+        <span>Pending reviews</span>
+        <strong>${pending}</strong>
+      </div>
+
+      <div class="em-disc-row">
+        <span>Action on next violation</span>
+        <strong>
+          ${escHtml(
+            emDisciplinaryActionLabel(state.next_action)
+          )}
+        </strong>
+      </div>
+
+      <div class="em-disc-row">
+        <span>Emergency eligibility</span>
+        <strong>
+          ${state.emergency_revoked
+            ? 'Revoked'
+            : 'Not revoked'}
+        </strong>
+      </div>
+
+      ${state.currently_banned && state.banned_until ? `
+        <div class="em-disc-row">
+          <span>Account suspension ends</span>
+          <strong>
+            ${escHtml(emTime(state.banned_until))}
+          </strong>
+        </div>
+      ` : ''}
+
+      ${canReview ? `
+        <section class="em-disc-review">
+          <h4>Review selected shift</h4>
+
+          <p>
+            Unavailable:
+            <strong>
+              ${escHtml(emDuration(row.unavailable_seconds))}
+            </strong>
+            · Allowed: 6 hours
+          </p>
+
+          <p>
+            Review the oldest pending shift first.
+            The database determines the final punishment.
+          </p>
+
+          <label for="emDiscReason">
+            Review reason
+          </label>
+
+          <textarea id="emDiscReason"
+                    maxlength="1000"
+                    rows="3"
+                    placeholder="Enter the reason..."
+                    required></textarea>
+
+          <div class="em-disc-actions">
+            <button type="button"
+                    class="btn bo"
+                    data-disc-action="dismissed">
+              Dismiss
+            </button>
+
+            ${!state.emergency_revoked ? `
+              <button type="button"
+                      class="btn bo"
+                      data-disc-action="confirmed">
+                Confirm Violation
+              </button>
+            ` : ''}
+          </div>
+        </section>
+      ` : ''}
+
+      ${record ? `
+        <section class="em-disc-review">
+          <h4>Selected shift decision</h4>
+
+          <p>
+            ${escHtml(emStatusLabel(record.decision))}
+            ·
+            ${escHtml(
+              emDisciplinaryActionLabel(record.action_taken)
+            )}
+          </p>
+
+          <p>${escHtml(record.review_reason || '')}</p>
+        </section>
+      ` : ''}
+
+      ${state.emergency_revoked ? `
+        <section class="em-disc-review">
+          <h4>Emergency reinstatement</h4>
+
+          ${canReinstate ? `
+            <label for="emReinstateReason">
+              Reinstatement reason
+            </label>
+
+            <textarea id="emReinstateReason"
+                      maxlength="1000"
+                      rows="3"
+                      placeholder="Enter the reason..."
+                      required></textarea>
+
+            <button type="button"
+                    class="btn bo"
+                    data-disc-action="reinstate">
+              Reinstate Emergency Eligibility
+            </button>
+          ` : `
+            <p>
+              Resolve all pending reviews before
+              reinstating emergency eligibility.
+            </p>
+          `}
+        </section>
+      ` : ''}
+
+      <details class="em-disc-history">
+        <summary>Disciplinary History</summary>
+
+        ${records.length ? records.map(r=>`
+          <div class="em-disc-history-item">
+            <strong>
+              ${escHtml(
+                emDisciplinaryActionLabel(r.action_taken)
+              )}
+            </strong>
+
+            <span>
+              ${escHtml(emTime(r.reviewed_at))}
+              · ${escHtml(r.decision)}
+            </span>
+
+            <p>${escHtml(r.review_reason || '')}</p>
+          </div>
+        `).join('') : '<p>No disciplinary records.</p>'}
+
+        ${reinstatements.map(r=>`
+          <div class="em-disc-history-item">
+            <strong>Emergency eligibility reinstated</strong>
+
+            <span>
+              ${escHtml(emTime(r.reinstated_at))}
+            </span>
+
+            <p>${escHtml(r.reason || '')}</p>
+          </div>
+        `).join('')}
+      </details>
+
+      <p id="emDiscMessage"
+         class="em-disc-message"
+         role="status"></p>
+    `;
+
+    document.body.appendChild(dialog);
+
+    dialog.querySelector('.em-disc-close')
+      .addEventListener('click',()=>dialog.close());
+
+    dialog.addEventListener(
+      'close',
+      ()=>dialog.remove()
+    );
+
+    dialog.querySelectorAll('[data-disc-action]')
+      .forEach(button=>{
+        button.addEventListener('click',()=>{
+          submitEmergencyDisciplinaryAction(
+            row,
+            button.dataset.discAction,
+            dialog
+          );
+        });
+      });
+
+    dialog.showModal();
+
+  }catch(error){
+    console.error('Disciplinary details:',error);
+
+    window.alert(
+      error.message ||
+      'Unable to load disciplinary details'
+    );
+  }finally{
+    _emDisciplinaryModalLoading = false;
+  }
+}
+
+async function submitEmergencyDisciplinaryAction(
+  row,
+  action,
+  dialog
+){
+  const reasonField = dialog.querySelector(
+    action==='reinstate'
+      ? '#emReinstateReason'
+      : '#emDiscReason'
+  );
+
+  const message =
+    dialog.querySelector('#emDiscMessage');
+
+  const reason = reasonField?.value.trim() || '';
+
+  if(!reason || reason.length > 1000){
+    message.textContent =
+      'Enter a valid reason before continuing.';
+
+    reasonField?.focus();
+    return;
+  }
+
+  const confirmationMessage =
+    action === 'confirmed'
+      ? 'Confirm this emergency violation? The applicable disciplinary action will be enforced automatically.'
+      : action === 'dismissed'
+        ? 'Dismiss this potential violation without disciplinary action?'
+        : 'Reinstate this professional’s emergency eligibility? Existing active account suspensions will remain in effect.';
+
+  if(!window.confirm(confirmationMessage)){
+    return;
+  }
+
+  const buttons = Array.from(
+    dialog.querySelectorAll('[data-disc-action]')
+  );
+
+  buttons.forEach(button=>{
+    button.disabled = true;
+  });
+
+  message.textContent = 'Processing...';
+
+  let completed = false;
+
+  try{
+    const result = action==='reinstate'
+      ? await sb.rpc(
+          'reinstate_emergency_eligibility',
+          {
+            p_worker_id:row.worker_id,
+            p_reason:reason
+          }
+        )
+      : await sb.rpc(
+          'review_emergency_violation',
+          {
+            p_shift_id:row.id,
+            p_decision:action,
+            p_reason:reason
+          }
+        );
+
+    if(result.error) throw result.error;
+
+    if(result.data?.success !== true){
+      throw new Error(
+        result.data?.message ||
+        'Disciplinary action was not completed'
+      );
+    }
+
+    completed = true;
+
+    message.textContent =
+      'Disciplinary action completed successfully.';
+
+    dialog.close();
+
+    await Promise.all([
+      loadEmergencyMonitoring(),
+      loadBannedWorkers(),
+      loadReviews()
+    ]);
+
+    await renderBannedWorkersTable();
+    await renderReviewsTable();
+
+    if(_emWorkerId === row.worker_id){
+      await changeEmergencyReportDate();
+    }
+
+  }catch(error){
+    console.error('Disciplinary action:',error);
+
+    message.textContent =
+      error.message ||
+      'Unable to complete disciplinary action';
+
+    if(completed){
+      window.alert(
+        'Action saved. Please refresh the report.'
+      );
+    }
+
+  }finally{
+    if(!completed){
+      buttons.forEach(button=>{
+        button.disabled = false;
+      });
+    }
+  }
+}
