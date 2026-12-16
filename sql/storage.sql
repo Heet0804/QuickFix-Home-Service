@@ -9,19 +9,19 @@
 -- 1. Storage Buckets
 -- ------------------------------------------------------------
 
--- Bucket: worker-photos (public, 10 MB)
+-- Bucket: worker-photos (public, 5 MB)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('worker-photos', 'worker-photos', true, 10485760,
-        ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'])
+values ('worker-photos', 'worker-photos', true, 5242880,
+        ARRAY['image/jpeg', 'image/png'])
 on conflict (id) do update
 set public = excluded.public,
     file_size_limit = excluded.file_size_limit,
     allowed_mime_types = excluded.allowed_mime_types;
 
--- Bucket: worker-documents (private, 10 MB)
+-- Bucket: worker-documents (private, 5 MB)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('worker-documents', 'worker-documents', false, 10485760,
-        ARRAY['application/pdf', 'image/jpeg', 'image/png'])
+values ('worker-documents', 'worker-documents', false, 5242880,
+        ARRAY['image/jpeg', 'image/png'])
 on conflict (id) do update
 set public = excluded.public,
     file_size_limit = excluded.file_size_limit,
