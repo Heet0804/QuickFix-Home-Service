@@ -1,12 +1,78 @@
 {
   "trailingSlash": false,
   "redirects": [
-  {
-    "source": "/",
-    "destination": "/landing.html",
-    "permanent": false
-  }
-],
+    {
+      "source": "/",
+      "destination": "/landing",
+      "permanent": false
+    },
+    {
+      "source": "/landing.html",
+      "destination": "/landing",
+      "permanent": false
+    },
+    {
+      "source": "/index.html",
+      "destination": "/index",
+      "permanent": false
+    },
+    {
+      "source": "/services.html",
+      "destination": "/index",
+      "permanent": false
+    },
+    {
+      "source": "/services",
+      "destination": "/index",
+      "permanent": false
+    },
+    {
+      "source": "/auth.html",
+      "destination": "/auth",
+      "permanent": false
+    },
+    {
+      "source": "/worker-dashboard.html",
+      "destination": "/professional/dashboard",
+      "permanent": false
+    },
+    {
+      "source": "/worker-profile.html",
+      "destination": "/professional/profile",
+      "permanent": false
+    },
+    {
+      "source": "/admin.html",
+      "destination": "/admin",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/landing",
+      "destination": "/landing.html"
+    },
+    {
+      "source": "/index",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/auth",
+      "destination": "/auth.html"
+    },
+    {
+      "source": "/professional/dashboard",
+      "destination": "/worker-dashboard.html"
+    },
+    {
+      "source": "/professional/profile",
+      "destination": "/worker-profile.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

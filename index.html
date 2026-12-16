@@ -6,13 +6,13 @@
 <title>QuickFix – Local Service Booking</title>
 <meta name="description" content="Book verified electricians, plumbers, cleaners and other home service professionals near you. Track your professional live and pay securely with QuickFix.">
 
-<link rel="canonical" href="https://quickfix-phi-bice.vercel.app/index.html">
+<link rel="canonical" href="https://quickfix-phi-bice.vercel.app/index">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="QuickFix">
 <meta property="og:title" content="QuickFix – Local Service Booking">
 <meta property="og:description" content="Compare quotations, book home services and track your professional with QuickFix.">
-<meta property="og:url" content="https://quickfix-phi-bice.vercel.app/index.html">
+<meta property="og:url" content="https://quickfix-phi-bice.vercel.app/index">
 
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="QuickFix – Local Service Booking">
@@ -24,9 +24,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
 <noscript><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/></noscript>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
-<script src="js/common/theme.js" data-page="customer"></script>
-<link rel="stylesheet" href="css/customer/index.css">
-<link rel="stylesheet" href="css/common/theme.css">
+<script src="/js/common/theme.js" data-page="customer"></script>
+<link rel="stylesheet" href="/css/customer/index.css">
+<link rel="stylesheet" href="/css/common/theme.css">
 </head>
 <body class="qf-guest">
 <script>
@@ -102,7 +102,7 @@
           <div class="nav-sec">Account</div>
           <button class="nl" onclick="openAccount()" data-pg="account"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>Profile</button>
           <button class="nl" onclick="openQuickWallet()"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg>Quick Wallet</button>
-          <a class="nl nl-back qf-static-text-decoration-color" href="landing.html"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Back to Home</a>
+          <a class="nl nl-back qf-static-text-decoration-color" href="/landing.html"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Back to Home</a>
           <button class="nl" onclick="signOutOtherDevices()"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg>Sign out other devices</button>
           <button class="nl nl-signout qf-static-color" onclick="signOut()"><svg class="ic" aria-hidden="true"><use href="#i-out"/></svg>Sign Out</button>
         </div>
@@ -113,8 +113,8 @@
       <button type="button" class="qf-theme-btn theme-toggle" data-theme-toggle aria-label="Switch theme"></button>
 
       <div class="guest-auth-actions">
-        <a class="nl guest-login" href="auth.html?role=user&form=login">Login</a>
-        <a class="nl ncta guest-signup" href="auth.html?role=user&form=signup">Sign Up</a>
+        <a class="nl guest-login" href="/auth.html?role=user&form=login">Login</a>
+        <a class="nl ncta guest-signup" href="/auth.html?role=user&form=signup">Sign Up</a>
       </div>
       <div class="clock" id="istClock"><div class="cdot"></div><span class="ctm" id="istTime">--:-- --</span><span class="qf-static-color-font-size">IST</span></div>
     </div>
@@ -1268,11 +1268,11 @@
   <p>Login or create an account to book services and receive quotations from professionals.</p>
 
   <div class="guest-dialog-actions">
-    <a class="btn bp" href="auth.html?role=user&form=login">
+    <a class="btn bp" href="/auth.html?role=user&form=login">
       Login
     </a>
 
-    <a class="btn bo" href="auth.html?role=user&form=signup">
+    <a class="btn bo" href="/auth.html?role=user&form=signup">
       Create an Account
     </a>
 
@@ -1288,13 +1288,13 @@
 <div class="toast" id="toast"></div>
 <footer><strong>QuickFix</strong><span>Trusted local service booking · © 2026</span></footer>
 
-<script defer src="js/common/supabase.js"></script>
-<script defer src="js/common/config.js"></script>
-<script defer src="js/common/constants.js"></script>
-<script defer src="js/common/utils.js"></script>
-<script defer src="js/common/toast.js"></script>
-<script defer src="js/common/dialog.js"></script>
-<script defer src="js/common/maps.js"></script>
-<script defer src="js/customer/index.js"></script>
+<script defer src="/js/common/supabase.js"></script>
+<script defer src="/js/common/config.js"></script>
+<script defer src="/js/common/constants.js"></script>
+<script defer src="/js/common/utils.js"></script>
+<script defer src="/js/common/toast.js"></script>
+<script defer src="/js/common/dialog.js"></script>
+<script defer src="/js/common/maps.js"></script>
+<script defer src="/js/customer/index.js"></script>
 </body>
 </html>

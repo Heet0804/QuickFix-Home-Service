@@ -16,11 +16,23 @@
 <noscript><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous"/></noscript>
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
-<script src="js/common/theme.js" data-page="worker"></script>
-<link rel="stylesheet" href="css/worker/dashboard.css">
-<link rel="stylesheet" href="css/common/theme.css">
+<script src="/js/common/theme.js" data-page="worker"></script>
+<link rel="stylesheet" href="/css/worker/dashboard.css">
+<link rel="stylesheet" href="/css/common/theme.css">
 </head>
-<body>
+<body data-qf-access-pending>
+
+<div id="qfAccessStatus" role="status" aria-live="polite">
+  <p id="qfAccessMessage">Checking access…</p>
+
+  <button
+    type="button"
+    id="qfAccessRetry"
+    hidden
+    onclick="window.location.reload()">
+    Retry
+  </button>
+</div>
 
 <nav>
   <div class="navi">
@@ -68,7 +80,7 @@
         </div>
         <button class="nav-close" onclick="toggleMenu()" aria-label="Close menu"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
-      <button class="nl" onclick="window.location.href='worker-profile.html'"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>My Profile</button>
+      <button class="nl" onclick="window.location.href='/worker-profile.html'"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>My Profile</button>
       <button class="nl" onclick="openAchievements()"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Achievements</button>
       <button class="nl" onclick="openCalendar()"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Calendar</button>
       <button class="nl nl-signout" onclick="logout()"><svg class="ic" aria-hidden="true"><use href="#i-out"/></svg>Logout</button>
@@ -436,14 +448,14 @@
 
 <div class="toast" id="toast"></div>
 
-<script defer src="js/common/supabase.js"></script>
-<script defer src="js/common/config.js"></script>
-<script defer src="js/common/constants.js"></script>
-<script defer src="js/common/utils.js"></script>
-<script defer src="js/common/toast.js"></script>
-<script defer src="js/common/dialog.js"></script>
-<script defer src="js/common/maps.js"></script>
-<script defer src="js/common/nav.js"></script>
-<script defer src="js/worker/dashboard.js"></script>
+<script defer src="/js/common/supabase.js"></script>
+<script defer src="/js/common/config.js"></script>
+<script defer src="/js/common/constants.js"></script>
+<script defer src="/js/common/utils.js"></script>
+<script defer src="/js/common/toast.js"></script>
+<script defer src="/js/common/dialog.js"></script>
+<script defer src="/js/common/maps.js"></script>
+<script defer src="/js/common/nav.js"></script>
+<script defer src="/js/worker/dashboard.js"></script>
 </body>
 </html>
