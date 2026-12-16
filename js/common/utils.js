@@ -74,6 +74,31 @@ function escHtml(s){
    times reasonable. Falls back to the original file untouched if
    anything goes wrong (unsupported format, canvas failure, etc.) —
    compression is a nice-to-have, never a blocker on upload. */
+function validateWorkerImage(file){
+  if(!file){
+    return 'Please select an image.';
+  }
+
+  const allowedTypes=['image/jpeg','image/png'];
+  const allowedExtensions=['jpg','jpeg','png'];
+  const extension=file.name.split('.').pop().toLowerCase();
+
+  if(!allowedTypes.includes(file.type) ||
+     !allowedExtensions.includes(extension)){
+    return 'Invalid file format. Only JPG, JPEG and PNG images are allowed.';
+  }
+
+  if(file.size===0){
+    return 'The selected image is empty.';
+  }
+
+  if(file.size>5242880){
+    return 'Image too large. Maximum allowed size is 5MB.';
+  }
+
+  return null;
+}
+
 function compressImageFile(file, maxDimension=1280, quality=0.75){
   return new Promise((resolve)=>{
     if(!file || !file.type.startsWith('image/')){ resolve(file); return; }
