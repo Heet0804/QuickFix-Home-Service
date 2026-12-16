@@ -3,20 +3,25 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>QuickFix – Local Service Booking</title>
-<meta name="description" content="Book verified electricians, plumbers, cleaners and other home service professionals near you. Track your professional live and pay securely with QuickFix.">
-
+<title>QuickFix – Browse Home Services</title>
+<meta name="description" content="Explore 12 home service categories, compare quotations, negotiate prices and track bookings. Payments are simulated in this personal demo.">
 <link rel="canonical" href="https://quickfix-phi-bice.vercel.app/index">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="QuickFix">
-<meta property="og:title" content="QuickFix – Local Service Booking">
-<meta property="og:description" content="Compare quotations, book home services and track your professional with QuickFix.">
+<meta property="og:title" content="QuickFix – Browse Home Services">
+<meta property="og:description" content="Explore 12 home service categories, compare quotations, negotiate prices and track bookings. Payments are simulated in this personal demo.">
 <meta property="og:url" content="https://quickfix-phi-bice.vercel.app/index">
+<meta property="og:image" content="https://quickfix-phi-bice.vercel.app/assets/images/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="QuickFix home services demo">
 
-<meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="QuickFix – Local Service Booking">
-<meta name="twitter:description" content="Compare quotations and book home services with QuickFix.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="QuickFix – Browse Home Services">
+<meta name="twitter:description" content="Explore 12 home service categories, compare quotations, negotiate prices and track bookings. Payments are simulated in this personal demo.">
+<meta name="twitter:image" content="https://quickfix-phi-bice.vercel.app/assets/images/og-cover.png">
+<meta name="twitter:image:alt" content="QuickFix home services demo">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>"/>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -138,7 +143,7 @@
 <div class="page on" id="page-home">
   <div class="wrap">
     <div class="hero">
-      <div class="hbadge"><div class="dot"></div> 500+ Verified Professionals</div>
+      <div class="hbadge"><div class="dot"></div> Home services demo</div>
       <h1>Trusted local repair<br/>crew, on demand</h1>
       <p>Pick a category, describe your issue, receive quotations from nearby professionals, and choose the best offer for you.</p>
       <div class="hsrch">
@@ -146,10 +151,10 @@
         <button onclick="doSearch()"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>Search</button>
       </div>
       <div class="hstats">
-        <div><strong>4.9★</strong><span>Avg Rating</span></div>
-        <div><strong>2k+</strong><span>Jobs Done</span></div>
-        <div><strong>2 min</strong><span>Acceptance</span></div>
-        <div><strong>24/7</strong><span>Emergency</span></div>
+        <div><strong>12</strong><span>Categories</span></div>
+        <div><strong>3</strong><span>Quote Rounds</span></div>
+        <div><strong>OTP</strong><span>Job Start</span></div>
+        <div><strong>Live</strong><span>Tracking</span></div>
       </div>
     </div>
     <div class="hp-top">
@@ -175,13 +180,13 @@
 </div>
         </div>
         <div class="hp-card hp-promise">
-          <div class="hp-promise-h">Our promises</div>
+          <div class="hp-promise-h">Platform features</div>
           <ul>
             <li>Compare quotations before you book</li>
             <li>Professional starts only after you confirm arrival with OTP</li>
             <li>Track your professional live</li>
             <li>Free cancellation up to 10 min before</li>
-            <li>Emergency help for Electrician &amp; Plumber, 8:30 PM – 8:30 AM IST</li>
+            <li>Electrician &amp; Plumber emergency requests, 8:30 PM – 8:30 AM IST (subject to availability)</li>
           </ul>
         </div>
       </aside>
@@ -239,7 +244,7 @@
 
           <div class="hp-step-top"><div class="hp-ico" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></div><span class="hp-stepno">STEP 3</span></div>
           <h3>Confirm &amp; track</h3>
-          <p>Pay with Google Pay or cash, track your professional live and confirm arrival with your OTP.</p>
+          <p>Try simulated payments, track your professional live and confirm arrival with an OTP.</p>
         </article>
 
       </div>
@@ -248,8 +253,8 @@
     <section class="hp-sec hp-rev" id="hpReviews" aria-labelledby="hpRevT">
       <div class="hp-sec-hd hp-rev-hd">
         <div>
-          <h2 class="hp-h2" id="hpRevT">What Our Customers Say</h2>
-          <p class="hp-sub">Sample testimonials shown until genuine customer reviews are available.</p>
+          <h2 class="hp-h2" id="hpRevT">Sample Customer Feedback</h2>
+          <p class="hp-sub">Illustrative feedback for this demo, not real customer reviews.</p>
         </div>
       </div>
 
@@ -411,6 +416,10 @@
         <p class="hp-sub">Quick answers about booking with QuickFix.</p>
       </div>
       <div class="hp-faq">
+        <details name="hp-faq">
+          <summary>What is QuickFix?</summary>
+          <p>QuickFix is a personal demo of a home services marketplace. It covers Electrician, Plumber, Carpenter, Painter, Cleaner, Mason, Pest Control, Appliance Repair, Locksmith, Packers &amp; Movers, Househelp and Massage &amp; Wellness. Availability depends on registered professionals and location. Payments are simulated; use test data only.</p>
+        </details>
         <details name="hp-faq" open>
           <summary>How do I book a professional?</summary>
           <p>Choose a category above, select the service, describe your issue and submit your request. Nearby professionals respond with quotations and you choose the offer you prefer.</p>
@@ -425,7 +434,7 @@
         </details>
         <details name="hp-faq">
           <summary>What are Emergency Hours?</summary>
-          <p>Between 8:30 PM and 8:30 AM IST, only Electrician and Plumber services are available. All categories are available outside these hours.</p>
+          <p>Emergency requests are limited to Electricians and Plumbers from 8:30 PM to 8:30 AM IST. All categories can receive normal requests outside these hours, subject to professional availability.</p>
         </details>
         <details name="hp-faq">
           <summary>How can I pay?</summary>
@@ -441,7 +450,7 @@
         </details>
         <details name="hp-faq">
           <summary>What are Offers and Passes?</summary>
-          <p>Offers lists limited-time service passes. Passes you buy appear under My Passes and are paid through Google Pay.</p>
+          <p>Offers lists limited-time service passes. Passes you buy appear under My Passes; payments are simulated.</p>
         </details>
       </div>
     </section>
@@ -739,19 +748,19 @@
       <div class="csec">
         <div class="cst">🪪 Verification</div>
         <div class="rg">
-          <div class="fg"><label class="flabel">Aadhaar Number *</label><input type="text" class="finput" id="rAadhaar" placeholder="XXXX XXXX XXXX" maxlength="14"/></div>
-          <div class="fg"><label class="flabel">PAN (Optional)</label><input type="text" class="finput" id="rPan" placeholder="ABCDE1234F" maxlength="10"/></div>
+          <div class="fg"><label class="flabel">Sample ID Number *</label><input type="text" class="finput" id="rAadhaar" placeholder="XXXX XXXX XXXX" maxlength="14"/></div>
+          <div class="fg"><label class="flabel">Sample PAN (Optional)</label><input type="text" class="finput" id="rPan" placeholder="ABCDE1234F" maxlength="10"/></div>
         </div>
         <div class="fg">
-          <label class="flabel">Aadhaar Card Photo * <span class="qf-static-font-size-color-6">(Front side · JPG/PNG · Max 5MB)</span></label>
+          <label class="flabel">Sample ID Photo * <span class="qf-static-font-size-color-6">(Front side · JPG/PNG · Max 5MB)</span></label>
           <div class="upzone" id="upZone">
             <input type="file" id="rAadhaarPhoto" accept="image/*" onchange="handleUpload(this)"/>
             <div class="uzi">🪪</div>
-            <div class="uzt">Click or drag to upload Aadhaar card photo</div>
+            <div class="uzt">Click or drag to upload a sample ID image</div>
             <div class="uzs">Front side only</div>
           </div>
           <div class="upprev" id="upPrev"><img id="upPrevImg" src="" alt="Aadhaar preview"/></div>
-          <div class="upok" id="upOk">✅ Aadhaar photo uploaded successfully</div>
+          <div class="upok" id="upOk">✅ Sample ID image uploaded successfully</div>
         </div>
       </div>
       <button class="btn bp blg bfull" onclick="submitReg()">✅ Submit Registration</button>
@@ -764,12 +773,12 @@
   <div class="wrap qf-static-max-width-margin">
     <div class="qf-static-font-size-margin-bottom">🎉</div>
     <h2 class="qf-static-font-size-font-weight-2">Application Submitted!</h2>
-    <p class="qf-static-font-size-color-7">Thank you for registering with QuickFix.<br/>We'll call you within <strong>24 hours</strong> on <strong id="successPhone"></strong>.<br/>Your Aadhaar will be verified before activation.</p>
+    <p class="qf-static-font-size-color-7">Thank you for registering with QuickFix.<br/>Application phone: <strong id="successPhone"></strong>.<br/>An admin reviews your application before activation.</p>
     <div class="qf-static-background-border-radius">
       <div class="qf-static-font-size-font-weight-3">What happens next:</div>
       <div class="qf-static-display-flex-direction">
-        <div class="qf-static-display-gap"><span>📞</span><span>Our team will call to verify your details</span></div>
-        <div class="qf-static-display-gap"><span>🪪</span><span>Aadhaar verification within 24 hours</span></div>
+        <div class="qf-static-display-gap"><span>📞</span><span>No phone call is required for this demo</span></div>
+        <div class="qf-static-display-gap"><span>🪪</span><span>Admin reviews the submitted sample document</span></div>
         <div class="qf-static-display-gap"><span>✅</span><span>Once approved, your profile goes live and you start receiving jobs</span></div>
       </div>
     </div>

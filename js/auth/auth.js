@@ -6,8 +6,8 @@ let curRole='user',curForm='login';
 let areasData=[];
 
 const LEFT_CONTENT={
-  user:{tag:'For Homeowners',heading:'Book trusted<br/><span>pros instantly</span>',desc:'Find verified local professionals for any home repair or service — booked in under 2 minutes.',perks:['Browse 9 service categories','Live job tracking with OTP safety','Pay cash or UPI — your choice','Rate your experience after each job']},
-  worker:{tag:'For Professionals',heading:'Get jobs that<br/><span>match your skill</span>',desc:'Receive job requests filtered by your skill and radius. Go online when ready, offline anytime.',perks:['Jobs matched to your exact skill','Set your own work radius','Toggle availability anytime','Fast payments after each job']}
+  user:{tag:'For Homeowners',heading:'Find local<br/><span>home services</span>',desc:'Explore home services, compare quotations and try the booking process.',perks:['Browse 12 service categories','Live job tracking with OTP safety','Try simulated payments','Rate your experience after each job']},
+  worker:{tag:'For Professionals',heading:'Get jobs that<br/><span>match your skill</span>',desc:'Receive job requests filtered by your skill and radius. Manage your availability.',perks:['Jobs matched to your exact skill','Set your own work radius','Manage shift availability','Track earnings after each job']}
 };
 
 /* ── AUTO-REDIRECT if already logged in ──────────────────────

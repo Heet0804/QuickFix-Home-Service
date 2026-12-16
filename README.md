@@ -11,7 +11,7 @@
 
 ---
 
-> ⚠️ **Demo project — no real payments.** QuickFix is a learning and portfolio project. Payments (Google Pay QR and cash) are simulated and confirm automatically; no money is ever charged or collected, and the QR codes are for demonstration only. Please use test data only: do not upload real ID documents (Aadhaar/PAN) or enter real personal or banking details.
+> ⚠️ **Demo project — no real payments.** QuickFix is a personal hobby project and interactive demo. Payments (Google Pay QR and cash) are simulated and confirm automatically; no money is ever charged or collected, and the QR codes are for demonstration only. Please use test data only: do not upload real ID documents (Aadhaar/PAN) or enter real personal or banking details.
 
 ## 📖 About the Project
 
@@ -19,7 +19,7 @@ QuickFix is a modern home service booking platform that connects customers with 
 
 Unlike a simple booking website, QuickFix manages the complete service lifecycle—from booking creation, address validation, permanent building-location pinning and professional assignment, to live GPS + road-route tracking with real-time ETA, OTP verification, payments, QuickCoins rewards, service passes, reviews, achievements, professional analytics and a full admin portal.
 
-The project was built as a major academic project with a focus on solving real-world service booking problems while implementing production-style workflows.
+The project began as a personal idea for a home services marketplace and was built as a hobby project.
 
 ---
 
@@ -642,7 +642,7 @@ MIT — see [`LICENSE`](./LICENSE).
 
 B.Tech Computer Science Engineering
 
-Developed as a major project to demonstrate full-stack web development, database management, real-time systems and modern service marketplace architecture.
+Developed as a personal hobby project exploring full-stack web development, database management and real-time service marketplace workflows.
 
 ---
 

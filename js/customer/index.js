@@ -1926,7 +1926,7 @@ async function renderStep(step){
     const noW=pool.length===0;
     const nearest=pool[0];
     document.getElementById('ss3').innerHTML=
-      (e?`<div class="ebanner"><div class="ebi">🚨</div><div><h3>Emergency Hours (8:30 PM – 8:30 AM IST)</h3><p>Only 24/7 emergency professionals shown. Nearest professional auto-assigned.</p></div></div>`:'')+
+      (e?`<div class="ebanner"><div class="ebi">🚨</div><div><h3>Emergency Hours (8:30 PM – 8:30 AM IST)</h3><p>Requests go to eligible emergency professionals, subject to availability.</p></div></div>`:'')+
       (noW?`<div class="hnotice emerg"><span class="hi">⚠️</span><div><strong>No professionals available right now</strong><br/>Please try again shortly or choose a different category.</div></div>`:'')+
       `<div class="ibox qf-static-margin-bottom-4">
         <div class="qf-static-font-size-color-21">Your request:</div>
