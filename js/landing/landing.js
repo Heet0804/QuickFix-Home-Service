@@ -5,17 +5,21 @@
 /* Restore an existing customer session on entry. */
 (async()=>{
   try{
-    const {data:{session},error} = await sb.auth.getSession();
+    const {data:{session},error} =
+      await sb.auth.getSession();
 
     if(error || !session?.user) return;
 
-    const role = session.user.user_metadata?.role || 'user';
+    const role=await qfResolveRole(session.user);
 
-    if(role === 'user'){
-      window.location.replace('index.html');
+    if(role==='user'){
+      window.location.replace(
+        qfDashboardPath(role)
+      );
     }
+
   }catch(err){
-    console.warn('Session restoration failed:', err);
+    console.warn('Session restoration failed:',err);
   }
 })();
 
@@ -54,7 +58,7 @@ document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
       count=0;
       clearTimeout(timer);
       timer=null;
-      window.location.href="admin.html";
+      window.location.href="/admin.html";
     }
   });
 })();
