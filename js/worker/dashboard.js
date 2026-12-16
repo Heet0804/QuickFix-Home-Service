@@ -3028,7 +3028,24 @@ function _photoCardRender(kind){
 
 ['arrival','completion'].forEach(kind=>{
   const input=document.getElementById(kind+'PhotoInput');
-  if(input) input.addEventListener('change',()=>_photoCardRender(kind));
+  if(input){
+    input.addEventListener('change',()=>{
+      const file=input.files[0];
+
+      if(file){
+        const validationError=validateWorkerImage(file);
+
+        if(validationError){
+          input.value='';
+          _photoCardRender(kind);
+          showToast('⚠️ '+validationError);
+          return;
+        }
+      }
+
+      _photoCardRender(kind);
+    });
+  }
 });
 
 async function submitArrivalOtp() {
@@ -3069,17 +3086,40 @@ async function submitArrivalOtp() {
      upload never blocks the actual status transition. */
   const arrivalPhotoInput = document.getElementById('arrivalPhotoInput');
   const arrivalFile = arrivalPhotoInput?.files[0];
+
   if(arrivalFile){
-    try{
-      const compressedArrival = await compressImageFile(arrivalFile);
-      const ext = compressedArrival.name.split('.').pop().toLowerCase();
-      const fileName = `arrival_${b.id}_${Date.now()}.${ext}`;
-      const {error: upErr} = await sb.storage.from('booking-photos').upload(fileName, compressedArrival);
-      if(!upErr){
-        const {data: pub} = sb.storage.from('booking-photos').getPublicUrl(fileName);
-        await sb.from('bookings').update({arrival_photo_url: pub.publicUrl}).eq('id', b.id);
+    const validationError=validateWorkerImage(arrivalFile);
+
+    if(validationError){
+      showToast('⚠️ '+validationError);
+    }else{
+      try{
+        const compressedArrival = await compressImageFile(arrivalFile);
+        const ext = compressedArrival.name.split('.').pop().toLowerCase();
+        const fileName = `arrival_${b.id}_${Date.now()}.${ext}`;
+
+        const {error: upErr} = await sb.storage
+          .from('booking-photos')
+          .upload(fileName, compressedArrival);
+
+        if(upErr) throw upErr;
+
+        const {data: pub} = sb.storage
+          .from('booking-photos')
+          .getPublicUrl(fileName);
+
+        const {error: updateErr}=await sb.from('bookings')
+          .update({arrival_photo_url: pub.publicUrl})
+          .eq('id', b.id);
+
+        if(updateErr) throw updateErr;
+
+      }catch(e){
+        console.error('arrival photo upload:', e);
+        showToast('⚠️ Arrival confirmed, but photo upload failed.');
       }
-    }catch(e){ console.error('arrival photo upload:', e); }
+    }
+
     arrivalPhotoInput.value = '';
   }
 
@@ -3137,17 +3177,40 @@ async function submitCompletionOtp(){
      after the status transition already succeeded. */
   const completionPhotoInput = document.getElementById('completionPhotoInput');
   const completionFile = completionPhotoInput?.files[0];
+
   if(completionFile){
-    try{
-      const compressedCompletion = await compressImageFile(completionFile);
-      const ext = compressedCompletion.name.split('.').pop().toLowerCase();
-      const fileName = `completion_${b.id}_${Date.now()}.${ext}`;
-      const {error: upErr} = await sb.storage.from('booking-photos').upload(fileName, compressedCompletion);
-      if(!upErr){
-        const {data: pub} = sb.storage.from('booking-photos').getPublicUrl(fileName);
-        await sb.from('bookings').update({completion_photo_url: pub.publicUrl}).eq('id', b.id);
+    const validationError=validateWorkerImage(completionFile);
+
+    if(validationError){
+      showToast('⚠️ '+validationError);
+    }else{
+      try{
+        const compressedCompletion = await compressImageFile(completionFile);
+        const ext = compressedCompletion.name.split('.').pop().toLowerCase();
+        const fileName = `completion_${b.id}_${Date.now()}.${ext}`;
+
+        const {error: upErr} = await sb.storage
+          .from('booking-photos')
+          .upload(fileName, compressedCompletion);
+
+        if(upErr) throw upErr;
+
+        const {data: pub} = sb.storage
+          .from('booking-photos')
+          .getPublicUrl(fileName);
+
+        const {error: updateErr}=await sb.from('bookings')
+          .update({completion_photo_url: pub.publicUrl})
+          .eq('id', b.id);
+
+        if(updateErr) throw updateErr;
+
+      }catch(e){
+        console.error('completion photo upload:', e);
+        showToast('⚠️ Job completed, but photo upload failed.');
       }
-    }catch(e){ console.error('completion photo upload:', e); }
+    }
+
     completionPhotoInput.value = '';
   }
 
