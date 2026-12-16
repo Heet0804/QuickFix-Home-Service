@@ -230,3 +230,41 @@ html.qf-no-tr *,html.qf-no-tr *::before,html.qf-no-tr *::after{transition:none!i
   --hover-brand:#ad5912;
   --hover-shadow:0 6px 18px rgba(0,0,0,.3);
 }
+
+/* Phase 18.27 — Hide protected worker pages until authorization. */
+
+body[data-qf-access-pending] > :not(#qfAccessStatus){
+  display:none!important;
+}
+
+#qfAccessStatus{
+  display:none;
+}
+
+body[data-qf-access-pending] #qfAccessStatus{
+  position:fixed;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  padding:24px;
+  background:var(--bg);
+  color:var(--text2);
+  text-align:center;
+  font-size:.9rem;
+}
+
+#qfAccessRetry{
+  padding:8px 16px;
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  background:var(--surface);
+  color:var(--text);
+  cursor:pointer;
+}
+
+#qfAccessRetry[hidden]{
+  display:none!important;
+}
