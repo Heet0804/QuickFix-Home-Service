@@ -25,6 +25,68 @@ let _quotationSubmitting=false;
 let _workerNegotiationSoundChannel=null;
 const _workerHeardNegotiationEvents=new Set();
 
+function workerQuoteSoundKey(workerId,quoteId,action,round){
+  return 'worker:quote:'+workerId+':'+quoteId+':'+action+':'+Number(round||0);
+}
+
+let _workerRequestSoundSeen=null;
+
+function checkWorkerRequestSounds(requests,workerId){
+  const ids=requests.map(r=>String(r.id));
+
+  if(!_workerRequestSoundSeen){
+    _workerRequestSoundSeen=new Set(ids);
+    return;
+  }
+
+  const fresh=ids.filter(id=>!_workerRequestSoundSeen.has(id));
+  ids.forEach(id=>_workerRequestSoundSeen.add(id));
+
+  if(fresh.length){
+    playNotifySound(
+      fresh.map(id=>'worker:request:'+workerId+':'+id)
+    );
+  }
+}
+
+function checkWorkerQuoteSounds(nextQuotes,workerId){
+  const previous=new Map(workerQuotes.map(q=>[q.id,q]));
+  const keys=[];
+
+  for(const q of nextQuotes){
+    const old=previous.get(q.id);
+
+    if(!old) continue;
+
+    let action=null;
+
+    if(q.status==='countered' &&
+       (old.status!=='countered' ||
+        Number(old.round)!==Number(q.round))){
+      action='counter_offer';
+
+    }else if(q.status==='agreed' &&
+             old.status==='quoted' &&
+             !_workerNegotiationSubmitting){
+      action='offer_accepted';
+
+    }else if(q.status==='accepted' &&
+             old.status!=='accepted'){
+      action='booking_confirmed';
+    }
+
+    if(action){
+      keys.push(
+        workerQuoteSoundKey(workerId,q.id,action,q.round)
+      );
+    }
+  }
+
+  if(keys.length){
+    playNotifySound(keys);
+  }
+}
+
 function startWorkerNegotiationSounds(){
   const workerId=W?.id;
 
@@ -49,13 +111,16 @@ function startWorkerNegotiationSounds(){
 
       const event=payload.new;
 
-      if(event?.sender_role!=='customer') return;
+      if(!event?.quote_id) return;
 
-      if(![
-        'counter_offer',
-        'offer_accepted',
-        'offer_declined'
-      ].includes(event.action)) return;
+      const incomingCustomer=event.sender_role==='customer' &&
+        ['counter_offer','offer_accepted','offer_declined']
+          .includes(event.action);
+
+      const confirmedBooking=event.sender_role==='system' &&
+        event.action==='booking_confirmed';
+
+      if(!incomingCustomer && !confirmedBooking) return;
 
       if(event.id==null) return;
 
@@ -66,7 +131,7 @@ function startWorkerNegotiationSounds(){
       _workerHeardNegotiationEvents.add(eventId);
 
       try{
-        playNotifySound();
+        playNotifySound(workerQuoteSoundKey(workerId,event.quote_id,event.action,event.round));
       }catch(err){
         console.warn(
           '[QuickFix] Negotiation sound:',err
@@ -670,6 +735,8 @@ async function loadQuotationRequests(){
       .select('*')
       .eq('worker_id',W.id);
     if(quoteError) throw quoteError;
+    checkWorkerRequestSounds(quotationRequests,W.id);
+    checkWorkerQuoteSounds(quotes||[],W.id);
     workerQuotes=quotes||[];
     count.textContent=String(quotationRequests.length);
 
@@ -1193,6 +1260,7 @@ async function submitWorkerQuotation(requestId,btn){
     showToast('✅ Quotation submitted successfully!');
     await loadQuotationRequests();
   }catch(err){
+    window.QFSound?.feedback('error');
     console.error('[QuickFix] Submit quotation:',err);
     showToast('⚠️ '+(err.message||'Quotation failed.'));
   }finally{
@@ -1285,6 +1353,7 @@ async function openWorkerNegotiation(
       !modal.classList.contains('on')
     ) return;
 
+    checkWorkerQuoteSounds([quote],W.id);
     workerQuotes=workerQuotes.map(
       q=>q.id===quoteId ? quote : q
     );
@@ -1472,6 +1541,7 @@ async function withdrawWorkerQuotation(quoteId,btn){
       );
     }
   }catch(err){
+    window.QFSound?.feedback('error');
     console.error(
       '[QuickFix] Withdraw quotation:',
       err
@@ -1825,6 +1895,7 @@ async function submitWorkerNegotiationResponse(
     );
 
     if(action==='accept'){
+      window.QFSound?.feedback('success');
       showToast(
         '✅ Offer accepted! Awaiting customer checkout.'
       );
@@ -1854,6 +1925,7 @@ async function submitWorkerNegotiationResponse(
 
     await loadQuotationRequests();
   }catch(err){
+    window.QFSound?.feedback('error');
     console.error(
       '[QuickFix] Worker negotiation response:',
       err
@@ -2586,12 +2658,20 @@ async function loadBookings(skipWorkerRefresh=false){
   if(!availErr){
     try{
       const _ids=new Set((availableJobs||[]).map(b=>String(b.id)));
-      if(window._qfSeenJobIds){
-        let _fresh=false;
-        _ids.forEach(id=>{ if(!window._qfSeenJobIds.has(id)) _fresh=true; });
-        if(_fresh) playNotifySound();
+      if(!window._qfSeenJobIds){
+        window._qfSeenJobIds=_ids;
+      }else{
+        const seen=window._qfSeenJobIds;
+        const fresh=[..._ids].filter(id=>!seen.has(id));
+
+        _ids.forEach(id=>seen.add(id));
+
+        if(fresh.length){
+          playNotifySound(
+            fresh.map(id=>'worker:job:'+W.id+':'+id)
+          );
+        }
       }
-      window._qfSeenJobIds=_ids;
     }catch(e){
       console.warn('New-job sound check failed:',e);
     }
@@ -2898,6 +2978,7 @@ async function confirmAccept(){
   });
 
   if(error){
+    window.QFSound?.feedback('error');
     console.error('confirmAccept:',error);
     showToast('⚠️ Could not accept job: '+error.message);
     return;
@@ -2905,6 +2986,7 @@ async function confirmAccept(){
 
   if(!result?.success){
     const message=result?.error || 'Unable to accept this booking.';
+    window.QFSound?.feedback('error');
     console.error('confirmAccept:',message);
     showToast('⚠️ '+message);
     await loadBookings();
@@ -2915,6 +2997,7 @@ async function confirmAccept(){
      Emergency commitment remains unchanged. */
   await setWorkerAvailability(false);
 
+  window.QFSound?.feedback('success');
   showToast('✅ Job accepted successfully!');
   await loadBookings();
   syncGPS(id); /* push current coords to this booking immediately */
@@ -3179,6 +3262,7 @@ async function submitCompletionOtp(){
   });
 
   if (rpcErr || !result?.success) {
+    if(rpcErr) window.QFSound?.feedback('error');
     showToast('❌ ' + (result?.error || rpcErr?.message || 'Incorrect Completion OTP'));
     return;
   }
@@ -3237,6 +3321,7 @@ async function submitCompletionOtp(){
      emergency shift preferences. */
   await setWorkerAvailability(true);
 
+  window.QFSound?.feedback('success');
   showToast('🏁 Job completed successfully!');
   await loadBookings();
   switchTab('completed', document.querySelector('.tab[data-tab="completed"]'));
@@ -3308,6 +3393,7 @@ async function updateWorkerShiftAvailability(
     }
 
     if(notify){
+      window.QFSound?.availability(emergency ? W.emergency_online : W.is_available);
       showToast(emergency
         ? (online
           ? 'Emergency availability ON'

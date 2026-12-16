@@ -567,6 +567,7 @@ const DB = {
       created_at:  new Date().toISOString()
     });
     if(revErr) console.error('DB.saveReview reviews insert:',revErr.message);
+
   },
 
   /* Worker registration — saves to profiles table for now */
@@ -1035,12 +1036,13 @@ async function _ensureNotifPermission(){
   const perm = await Notification.requestPermission();
   return perm==='granted';
 }
-async function notifyIfBackground(title, body){
+async function notifyIfBackground(title, body, soundKey){
   if(document.visibilityState==='visible') return; /* toast already covers this */
   const ok = await _ensureNotifPermission();
   if(!ok) return;
-  try{ new Notification(title, {body, icon:'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>'}); }
+  try{ new Notification(title, {body, silent:true, icon:'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>'}); }
   catch(e){ console.error('Notification failed:', e); }
+  if(soundKey) playNotifySound(soundKey);
 }
 
 /* ── HELPERS ───────────────────────────────────────────────── */
@@ -1226,6 +1228,7 @@ async function _confirmCoinsPurchase(campaign){
   if(ok){
     document.getElementById('payCoinsSection').style.display='none';
     document.getElementById('payOk').classList.add('on');
+    window.QFSound?.feedback('success');
     showToast('🎉 Pass activated! Check My Passes.');
     _removeOfferCardFromGrid(campaign.id);
     setTimeout(closePaymentModal, CONSTANTS.PASS_PAYMENT_MODAL_CLOSE_DELAY_MS);
@@ -1294,6 +1297,7 @@ async function _onPaymentSuccess(){
   await new Promise(r=>setTimeout(r, CONSTANTS.PASS_ACTIVATION_DELAY_MS));
   const ok = await activatePass(_paymentState.campaign);
   if(ok){
+    window.QFSound?.feedback('success');
     showToast('🎉 Pass activated! Check My Passes.');
     _removeOfferCardFromGrid(_paymentState.campaign.id);
   }
@@ -1317,6 +1321,7 @@ function _removeOfferCardFromGrid(campaignId){
 
 function _onPaymentExpired(){
   if(_paymentState.succeeded) return;
+  window.QFSound?.feedback('error');
   _paymentState.expired = true;
   _clearPaymentTimers();
   const statusEl = document.getElementById('payStatus');
@@ -1344,6 +1349,7 @@ async function activatePass(campaign){
   const {data:result, error} = await sb.rpc('activate_pass', { p_campaign_id: campaign.id });
 
   if(error || !result?.success){
+    window.QFSound?.feedback('error');
     console.error('activatePass:', result?.error || error?.message);
     showToast('⚠️ ' + (result?.error || 'Could not activate pass — please contact support.'));
     return false;
@@ -1642,12 +1648,12 @@ function _checkNotifiableTransitions(all){
     if(prev===undefined){ _notifLastStatus.set(b.id, b.status); return; }
     if(prev!==b.status){
       if(b.status===CONSTANTS.BOOKING_STATUS.ACCEPTED){
-        playNotifySound();
+        playNotifySound('customer:booking:'+CURRENT_SESSION?.user?.id+':'+b.id+':accepted');
         notifyIfBackground('Professional Assigned! 🔧', `A ${b.workerRole} has accepted your booking.`);
       } else if(b.status===CONSTANTS.BOOKING_STATUS.ARRIVED){
-        notifyIfBackground('Professional Has Arrived 📍', 'Your professional is at your location.');
+        notifyIfBackground('Professional Has Arrived 📍', 'Your professional is at your location.', 'customer:booking:'+CURRENT_SESSION?.user?.id+':'+b.id+':arrived');
       } else if(b.status===CONSTANTS.BOOKING_STATUS.COMPLETED){
-        notifyIfBackground('Job Completed ✅', 'The professional has completed the service — don\'t forget to rate it!');
+        notifyIfBackground('Job Completed ✅', 'The professional has completed the service — don\'t forget to rate it!', 'customer:booking:'+CURRENT_SESSION?.user?.id+':'+b.id+':completed');
       }
     }
     _notifLastStatus.set(b.id, b.status);
@@ -3391,6 +3397,7 @@ async function _submitServiceRequest(){
     document.getElementById('bkNotes').value='';
     goPage('requests');
   }catch(err){
+    window.QFSound?.feedback('error');
     console.error('[QuickFix] Request submission failed:',err);
     showToast(
       '⚠️ '+(err.message || 'Unable to submit request.')
@@ -3431,7 +3438,7 @@ function startPoll(){
     qrSecs--;
     const mn=Math.floor(qrSecs/60), sc=qrSecs%60;
     document.getElementById('qrCountdown').textContent=`${mn}:${String(sc).padStart(2,'0')}`;
-    if(qrSecs<=0){ clearInterval(qrInt); stopPoll(); document.getElementById('qrExpiry').textContent='❌ QR expired — please try again'; }
+    if(qrSecs<=0){ clearInterval(qrInt); stopPoll(); window.QFSound?.feedback('error'); document.getElementById('qrExpiry').textContent='❌ QR expired — please try again'; }
   },1000);
   const booking=pendBk;
   const currentPoll=setInterval(async()=>{
@@ -3453,6 +3460,7 @@ function startPoll(){
     pollCnt++;
     if(pollCnt>POLL_MAX){
       stopPoll();
+      window.QFSound?.feedback('error');
       showToast(
         '⚠️ Payment timeout. Try again or choose Cash.'
       );
@@ -3643,10 +3651,12 @@ async function startBroadcast(){
 
   const saved = await DB.save(bk);
   if(!saved){
+    window.QFSound?.feedback('error');
     showToast('⚠️ Booking could not be saved. Please try again.');
     return;
   }
 
+  if(paymentMethod==='gpay') window.QFSound?.feedback('success');
   pendBkId = bkId;
   pendBk._bk = bk;
 
@@ -3659,7 +3669,7 @@ async function startBroadcast(){
 
       if(current && current.status === CONSTANTS.BOOKING_STATUS.ACCEPTED){
         clearInterval(accInt);
-        playNotifySound();
+        playNotifySound('customer:booking:'+CURRENT_SESSION?.user?.id+':'+current.id+':accepted');
         closeModal('acceptModal');
 
         // show confirmation modal immediately
@@ -4539,7 +4549,7 @@ function startCustomerNegotiationSounds(){
       _customerHeardNegotiationEvents.add(eventId);
 
       try{
-        playNotifySound();
+        playNotifySound('customer:negotiation:'+userId+':'+eventId);
       }catch(err){
         console.warn(
           '[QuickFix] Negotiation sound:',err
@@ -5558,6 +5568,7 @@ async function confirmQuotationBooking(method){
       q=>q.request_id!==checkout.requestId
     );
 
+    window.QFSound?.feedback('success');
     showToast('✅ Booking confirmed successfully!');
     goPage('bookings');
     if(Number(result.milestone_discount||0)>0){
@@ -5576,6 +5587,7 @@ async function confirmQuotationBooking(method){
       }
     );
   }catch(err){
+    window.QFSound?.feedback('error');
     console.error(
       '[QuickFix] Confirm quotation booking:',
       err
@@ -5821,6 +5833,7 @@ async function openQuotationCheckout(quoteId,btn){
       customerLng:request.customer_lng
     };
 
+    window.QFSound?.feedback('success');
     const confirmed=await showConfirm(
       'Professional: '+checkout.workerName+
       '\nAgreed service price: ₹'+checkout.agreedAmount+
@@ -5906,6 +5919,7 @@ async function openQuotationCheckout(quoteId,btn){
 
     await continueQuotationCheckout(prepared);
   }catch(err){
+    window.QFSound?.feedback('error');
     console.error(
       '[QuickFix] Prepare quotation checkout:',
       err
@@ -5982,6 +5996,7 @@ async function acceptCustomerQuote(
     );
 
     ++_customerNegotiationLoadVersion;
+    window.QFSound?.feedback('success');
     showToast(
       '✅ Price agreed! Complete checkout to confirm your booking.'
     );
@@ -6006,6 +6021,7 @@ async function acceptCustomerQuote(
 
     scheduleCustomerQuotationRefresh();
   }catch(err){
+    window.QFSound?.feedback('error');
     console.error(
       '[QuickFix] Accept quotation:',
       err
@@ -6078,6 +6094,7 @@ async function declineCustomerQuote(quoteId,btn){
 
     await loadCustomerRequests();
   }catch(err){
+    window.QFSound?.feedback('error');
     console.error(
       '[QuickFix] Decline quotation:',
       err
@@ -6572,6 +6589,7 @@ async function submitCustomerCounterOffer(
 
     await loadCustomerRequests();
   }catch(err){
+    window.QFSound?.feedback('error');
     console.error(
       '[QuickFix] Customer counter offer:',
       err
@@ -6982,11 +7000,13 @@ async function verifyOtp(){
     });
 
     if(rpcErr || !result?.success){
+      if(rpcErr) window.QFSound?.feedback('error');
       showToast('❌ ' + (result?.error || rpcErr?.message || 'Incorrect Completion OTP'));
       return;
     }
 
     closeModal('otpModal');
+    window.QFSound?.feedback('success');
     showToast('🎉 Service marked as Completed!');
     await renderBookings();
   }

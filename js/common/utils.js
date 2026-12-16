@@ -129,52 +129,228 @@ function compressImageFile(file, maxDimension=1280, quality=0.75){
   });
 }
 
-/* ── Notification sound ─────────────────────────────────────
-   Short two-tone beep made with the Web Audio API (no audio file).
-   Browsers keep audio locked until the person has clicked, tapped or
-   pressed a key on the page once, so the first interaction unlocks it.
-   Calls within 3 seconds of the last beep are ignored, so two code
-   paths reacting to the same event never double-ring. */
+/* Phase 18.29 - Selective action and notification sounds */
 (function(){
-  function unlockAudio(){
+  'use strict';
+
+  let ctx=null, resumeTask=null, uiUntil=0;
+  let lastFeedbackAt=-Infinity, lastFeedbackKind='';
+
+  const sounds={
+    success:[[660,0,.085,.075],[990,.075,.12,.075]],
+    error:[[420,0,.085,.06],[300,.075,.12,.06]]
+  };
+
+  function unlock(){
     try{
       const AC=window.AudioContext||window.webkitAudioContext;
       if(!AC) return;
-      if(!window._qfAudioCtx) window._qfAudioCtx=new AC();
-      if(window._qfAudioCtx.state==='suspended') window._qfAudioCtx.resume();
+      if(!ctx) ctx=new AC();
+
+      if(ctx.state!=='running'){
+        resumeTask=ctx.resume().then(flushPendingNotifications).catch(()=>{});
+      }else{
+        flushPendingNotifications();
+      }
     }catch(e){}
-    ['click','touchstart','keydown'].forEach(ev=>document.removeEventListener(ev,unlockAudio,true));
   }
-  ['click','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,unlockAudio,true));
+
+  function emit(kind,queueUI){
+    try{
+      if(!ctx || ctx.state!=='running') return false;
+
+      const start=queueUI
+        ? Math.max(ctx.currentTime+.005,uiUntil)
+        : ctx.currentTime+.02;
+
+      let end=start;
+
+      sounds[kind].forEach(([freq,offset,duration,volume])=>{
+        const t=start+offset;
+        const osc=ctx.createOscillator();
+        const gain=ctx.createGain();
+        const attack=.008;
+
+        osc.type='sine';
+        osc.frequency.value=freq;
+
+        gain.gain.setValueAtTime(.0001,t);
+        gain.gain.exponentialRampToValueAtTime(volume,t+attack);
+        gain.gain.exponentialRampToValueAtTime(
+          .0001,
+          t+duration-.005
+        );
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.onended=()=>{
+          osc.disconnect();
+          gain.disconnect();
+        };
+
+        osc.start(t);
+        osc.stop(t+duration);
+
+        end=Math.max(end,t+duration);
+      });
+
+      if(queueUI) uiUntil=end+.008;
+
+      return true;
+    }catch(e){
+      return false;
+    }
+  }
+
+  function ui(kind){
+    if(ctx?.state==='running'){
+      emit(kind,true);
+    }else if(resumeTask){
+      const requested=Date.now();
+
+      resumeTask.then(()=>{
+        if(Date.now()-requested<500){
+          emit(kind,true);
+        }
+      }).catch(()=>{});
+    }
+  }
+
+  function feedback(kind){
+    if(kind!=='success' && kind!=='error') return;
+    if(!ctx) return;
+
+    const now=Date.now();
+
+    if(lastFeedbackKind===kind && now-lastFeedbackAt<250){
+      return;
+    }
+
+    lastFeedbackKind=kind;
+    lastFeedbackAt=now;
+
+    ui(kind);
+  }
+
+  // Unlock audio without playing routine interaction sounds.
+  for(const event of ['click','keydown','touchend']){
+    document.addEventListener(event,e=>{
+      if(!e.isTrusted) return;
+      if(window.navigator?.userActivation &&
+         !window.navigator.userActivation.isActive) return;
+      unlock();
+    },true);
+  }
+
+  // Event-based notification deduplication.
+  const heardNotifications=new Set();
+  const audioHistoryKey='qf_audio_history_v2';
+  const pendingNotifications=new Map();
+
+  function notify(eventKeys){
+    const keys=(Array.isArray(eventKeys)?eventKeys:[eventKeys])
+      .filter(Boolean).map(String);
+
+    keys.forEach(key=>{
+      if(!heardNotifications.has(key) &&
+         !pendingNotifications.has(key)){
+        pendingNotifications.set(key,Date.now());
+      }
+    });
+
+    flushPendingNotifications();
+
+    if(ctx && ctx.state!=='running' && pendingNotifications.size &&
+       window.navigator?.userActivation?.hasBeenActive){
+      unlock();
+    }
+  }
+
+  function flushPendingNotifications(){
+    const time=Date.now();
+
+    for(const [key,receivedAt] of pendingNotifications){
+      if(time-receivedAt>60000){
+        pendingNotifications.delete(key);
+      }
+    }
+
+    if(ctx?.state!=='running' || !pendingNotifications.size) return;
+
+    const entries=[...pendingNotifications];
+    pendingNotifications.clear();
+
+    const keys=entries.map(([key])=>key);
+
+    const playOnce=()=>{
+      const now=Date.now();
+
+      if(ctx?.state!=='running'){
+        entries.forEach(([key,t])=>pendingNotifications.set(key,t));
+        return;
+      }
+
+      let history=new Map();
+
+      try{
+        const saved=JSON.parse(
+          localStorage.getItem(audioHistoryKey)||'[]'
+        );
+
+        if(Array.isArray(saved)){
+          history=new Map(saved.filter(row=>
+            Array.isArray(row) &&
+            typeof row[0]==='string' &&
+            Number.isFinite(row[1]) &&
+            now-row[1]<86400000
+          ));
+        }
+      }catch(e){}
+
+      const fresh=keys.filter(key=>
+        !heardNotifications.has(key) &&
+        !history.has(key)
+      );
+
+      if(!fresh.length || !emit('success',true)) return;
+
+      fresh.forEach(key=>{
+        heardNotifications.add(key);
+        history.set(key,now);
+      });
+
+      try{
+        localStorage.setItem(
+          audioHistoryKey,
+          JSON.stringify(
+            [...history]
+              .sort((a,b)=>a[1]-b[1])
+              .slice(-300)
+          )
+        );
+      }catch(e){}
+    };
+
+    if(window.navigator?.locks?.request){
+      window.navigator.locks
+        .request('qf-notification-audio-v1',playOnce)
+        .catch(playOnce);
+    }else{
+      playOnce();
+    }
+  }
+
+  window.QFSound={
+    feedback,
+    availability(online){
+      ui('success');
+    },
+
+    notify
+  };
 })();
 
-function playNotifySound(){
-  try{
-    const now=Date.now();
-    if(window._qfLastBeep && now-window._qfLastBeep<3000) return;
-    window._qfLastBeep=now;
-
-    const AC=window.AudioContext||window.webkitAudioContext;
-    if(!AC) return;
-    if(!window._qfAudioCtx) window._qfAudioCtx=new AC();
-    const ctx=window._qfAudioCtx;
-    if(ctx.state==='suspended') ctx.resume();
-
-    const t0=ctx.currentTime+0.02;
-    [[880,0],[1175,0.18]].forEach(([freq,offset])=>{
-      const osc=ctx.createOscillator();
-      const gain=ctx.createGain();
-      osc.type='sine';
-      osc.frequency.value=freq;
-      gain.gain.setValueAtTime(0.0001,t0+offset);
-      gain.gain.exponentialRampToValueAtTime(0.25,t0+offset+0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001,t0+offset+0.16);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(t0+offset);
-      osc.stop(t0+offset+0.18);
-    });
-  }catch(e){
-    console.warn('Notification sound failed:',e);
-  }
+function playNotifySound(eventKeys){
+  window.QFSound.notify(eventKeys);
 }

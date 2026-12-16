@@ -194,11 +194,15 @@ async function adminLogin(){
   const pw = document.getElementById('gatePw').value;
   const errEl = document.getElementById('gateErr');
   errEl.textContent = '';
-  if(!email || !pw){ errEl.textContent = 'Enter email and password.'; return; }
+  if(!email || !pw){
+    errEl.textContent = 'Enter email and password.';
+    return;
+  }
 
   const {data, error} = await sb.auth.signInWithPassword({email, password:pw});
   if(error || !data?.user){ denyAccess(); return; }
   await checkAdminRole(data.user);
+
 }
 
 async function adminLogout(){
@@ -1592,14 +1596,18 @@ async function publishCampaign(){
   const purchaseMethod = document.getElementById('cfPurchaseMethod').value;
   const coinPrice = parseInt(document.getElementById('cfCoinPrice').value) || 0;
 
-  if(!title){ errEl.textContent = 'Campaign title is required.'; return; }
-  if(!service){ errEl.textContent = 'Service is required.'; return; }
-  if(purchaseMethod === 'gpay' && (isNaN(price) || price < 0)){ errEl.textContent = 'Enter a valid price.'; return; }
-  if(!visits || visits < 1){ errEl.textContent = 'Number of visits must be at least 1.'; return; }
-  if(!validity || validity < 1){ errEl.textContent = 'Pass validity must be at least 1 day.'; return; }
-  if(!start || !end){ errEl.textContent = 'Campaign start and end dates are required.'; return; }
-  if(new Date(end) <= new Date(start)){ errEl.textContent = 'Campaign end must be after campaign start.'; return; }
-  if(purchaseMethod === 'coins' && coinPrice < 1){ errEl.textContent = 'Enter a valid QuickCoins price.'; return; }
+  const campaignError=msg=>{
+    errEl.textContent=msg;
+  };
+
+  if(!title){ campaignError('Campaign title is required.'); return; }
+  if(!service){ campaignError('Service is required.'); return; }
+  if(purchaseMethod === 'gpay' && (isNaN(price) || price < 0)){ campaignError('Enter a valid price.'); return; }
+  if(!visits || visits < 1){ campaignError('Number of visits must be at least 1.'); return; }
+  if(!validity || validity < 1){ campaignError('Pass validity must be at least 1 day.'); return; }
+  if(!start || !end){ campaignError('Campaign start and end dates are required.'); return; }
+  if(new Date(end) <= new Date(start)){ campaignError('Campaign end must be after campaign start.'); return; }
+  if(purchaseMethod === 'coins' && coinPrice < 1){ campaignError('Enter a valid QuickCoins price.'); return; }
 
   const payload = {
     title, service,
@@ -1627,7 +1635,11 @@ async function publishCampaign(){
   }
 
   btn.disabled = false; btn.textContent = 'Publish Campaign';
-  if(error){ errEl.textContent = 'Save failed: ' + error.message; return; }
+  if(error){
+    errEl.textContent = 'Save failed: ' + error.message;
+    return;
+  }
+
   closeCampaignForm();
   await loadCampaigns();
   renderCampaignsTable();

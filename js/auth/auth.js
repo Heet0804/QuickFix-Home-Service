@@ -531,6 +531,8 @@ function setBtn(bid,tid,loading,txt){
 /* markErr now comes from js/common/utils.js, loaded before this file. */
 /* showToast now comes from js/common/toast.js, loaded before this file. */
 function showErr(msg){
+  window.QFSound?.feedback('error');
+
   const b=document.getElementById('errBanner');
   b.textContent='⚠️ '+msg;
   b.style.display='flex';
