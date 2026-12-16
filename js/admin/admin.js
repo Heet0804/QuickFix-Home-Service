@@ -114,10 +114,31 @@ function tickAdminClock(){
    onAuthStateChange's first event (INITIAL_SESSION) fires only once the
    client has fully finished rehydrating from storage, so gating
    checkAdminRole on that instead removes the race. */
-sb.auth.onAuthStateChange((event, session)=>{
-  if(event !== 'INITIAL_SESSION') return;
-  if(!session?.user){ showLoginForm(); return; }
-  checkAdminRole(session.user.email);
+let adminAppStarted=false;
+
+sb.auth.onAuthStateChange((event,session)=>{
+  if(event==='SIGNED_OUT'){
+    if(adminAppStarted){
+      document.getElementById('app')
+        .style.display='none';
+
+      window.location.reload();
+    }
+
+    return;
+  }
+
+  if(event!=='INITIAL_SESSION') return;
+
+  if(!session?.user){
+    showLoginForm();
+    return;
+  }
+
+  setTimeout(
+    ()=>checkAdminRole(session.user),
+    0
+  );
 });
 
 function showLoginForm(){
@@ -126,16 +147,34 @@ function showLoginForm(){
   document.getElementById('gateLoginForm').style.display = 'block';
 }
 
-async function checkAdminRole(email){
-  const {data:a, error} = await sb.from('admins').select('is_active').eq('email', email).maybeSingle();
-  if(error || !a || a.is_active !== true){
-    await sb.auth.signOut();
-    denyAccess();
+async function checkAdminRole(user){
+  const role=await qfResolveRole(user);
+
+  if(role!=='admin'){
+    document.getElementById('app')
+      .style.display='none';
+
+    if(role){
+      window.location.replace(
+        qfDashboardPath(role)
+      );
+    }else{
+      denyAccess();
+    }
+
     return;
   }
-  document.getElementById('gate').style.display = 'none';
-  document.getElementById('app').style.display = 'block';
-  initAdminApp();
+
+  document.getElementById('gate')
+    .style.display='none';
+
+  document.getElementById('app')
+    .style.display='block';
+
+  if(!adminAppStarted){
+    adminAppStarted=true;
+    initAdminApp();
+  }
 }
     
 function denyAccess(){
@@ -159,7 +198,7 @@ async function adminLogin(){
 
   const {data, error} = await sb.auth.signInWithPassword({email, password:pw});
   if(error || !data?.user){ denyAccess(); return; }
-  await checkAdminRole(data.user.email);
+  await checkAdminRole(data.user);
 }
 
 async function adminLogout(){
