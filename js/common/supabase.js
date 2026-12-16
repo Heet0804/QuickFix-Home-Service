@@ -16,3 +16,103 @@ window.sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     detectSessionInUrl: false
   }
 });
+
+/* Phase 18.27 — Resolve routing from authenticated database records. */
+
+async function qfResolveRole(user){
+  if(!user?.id) return null;
+
+  try{
+    const {data:verified,error:userError} =
+      await sb.auth.getUser();
+
+    if(userError || verified?.user?.id !== user.id){
+      return null;
+    }
+
+    const {data:admin,error:adminError} =
+      await sb.rpc('is_admin');
+
+    if(adminError) throw adminError;
+
+    if(admin === true){
+      return 'admin';
+    }
+
+    const {data:worker,error:workerError} =
+      await sb.from('workers')
+        .select('id')
+        .eq('id',user.id)
+        .maybeSingle();
+
+    if(workerError) throw workerError;
+
+    if(worker){
+      return 'worker';
+    }
+
+    /* Incomplete professional/admin setup must not
+       silently become a customer account. */
+
+    if(
+      ['worker','admin'].includes(
+        verified.user.user_metadata?.role
+      )
+    ){
+      return null;
+    }
+
+    return 'user';
+
+  }catch(error){
+    console.error(
+      'QuickFix role verification failed:',
+      error
+    );
+
+    return null;
+  }
+}
+
+function qfDashboardPath(role){
+  return {
+    admin:'/admin.html',
+    worker:'/worker-dashboard.html',
+    user:'/index.html'
+  }[role] || '/auth.html';
+}
+
+/* Revalidate access when restoring a page from
+   the browser's Back/Forward cache. */
+
+window.addEventListener('pageshow',event=>{
+  if(event.persisted){
+    window.location.reload();
+  }
+});
+
+/* Worker route loading state. */
+
+function qfRevealWorkerPage(){
+  document.body.removeAttribute(
+    'data-qf-access-pending'
+  );
+}
+
+function qfWorkerAccessError(message){
+  const messageEl=document.getElementById(
+    'qfAccessMessage'
+  );
+
+  const retryEl=document.getElementById(
+    'qfAccessRetry'
+  );
+
+  if(messageEl){
+    messageEl.textContent=message;
+  }
+
+  if(retryEl){
+    retryEl.hidden=false;
+  }
+}
