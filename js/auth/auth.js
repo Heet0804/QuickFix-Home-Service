@@ -181,28 +181,23 @@ function handleDocUpload(input){
   const label=document.getElementById('swDocLabel');
   const nameEl=document.getElementById('swDocName');
   const mainEl=label.querySelector('.file-upload-main');
-  if(!file){
+
+  const validationError=file ? validateWorkerImage(file) : null;
+
+  if(!file || validationError){
+    input.value='';
     label.classList.remove('has-file');
     nameEl.style.display='none';
     nameEl.textContent='';
     mainEl.textContent='Click to upload or drag & drop';
+
+    if(validationError){
+      showErr(validationError);
+    }
     return;
   }
-  const allowed=['image/jpeg','image/jpg','image/png','application/pdf'];
-  if(!allowed.includes(file.type)){
-    showErr('Invalid file type. Please upload JPG, JPEG, PNG, or PDF.');
-    input.value='';
-    label.classList.remove('has-file');
-    nameEl.style.display='none';
-    return;
-  }
-  if(file.size>CONSTANTS.MAX_UPLOAD_FILE_SIZE_BYTES){
-    showErr('File too large. Maximum size is 5MB.');
-    input.value='';
-    label.classList.remove('has-file');
-    nameEl.style.display='none';
-    return;
-  }
+
+  hideErr();
   label.classList.add('has-file');
   nameEl.textContent='✅ '+file.name;
   nameEl.style.display='block';
@@ -215,28 +210,23 @@ function handlePhotoUpload(input){
   const label=document.getElementById('swPhotoLabel');
   const nameEl=document.getElementById('swPhotoName');
   const mainEl=label.querySelector('.file-upload-main');
-  if(!file){
+
+  const validationError=file ? validateWorkerImage(file) : null;
+
+  if(!file || validationError){
+    input.value='';
     label.classList.remove('has-file');
     nameEl.style.display='none';
     nameEl.textContent='';
     mainEl.textContent='Click to upload or take a photo';
+
+    if(validationError){
+      showErr(validationError);
+    }
     return;
   }
-  const allowed=['image/jpeg','image/jpg','image/png'];
-  if(!allowed.includes(file.type)){
-    showErr('Invalid file type. Please upload a JPG or PNG photo.');
-    input.value='';
-    label.classList.remove('has-file');
-    nameEl.style.display='none';
-    return;
-  }
-  if(file.size>CONSTANTS.MAX_UPLOAD_FILE_SIZE_BYTES){
-    showErr('File too large. Maximum size is 5MB.');
-    input.value='';
-    label.classList.remove('has-file');
-    nameEl.style.display='none';
-    return;
-  }
+
+  hideErr();
   label.classList.add('has-file');
   nameEl.textContent='✅ '+file.name;
   nameEl.style.display='block';
@@ -340,10 +330,23 @@ async function doSignup(role){
     const docFile=docInput&&docInput.files[0]?docInput.files[0]:null;
     if(!docFile){showErr('Please upload a valid government ID proof.');return;}
 
+    const docValidationError=validateWorkerImage(docFile);
+    if(docValidationError){
+      showErr('Government ID: '+docValidationError);
+      return;
+    }
+
     /* Profile photo validation — separate mandatory field */
     const photoInput=document.getElementById('swPhotoFile');
     const photoFile=photoInput&&photoInput.files[0]?photoInput.files[0]:null;
     if(!photoFile){showErr('Please upload a profile photo.');return;}
+
+    const photoValidationError=validateWorkerImage(photoFile);
+    if(photoValidationError){
+      showErr('Profile photo: '+photoValidationError);
+      return;
+    }
+
     setBtn('signupWorkerBtn','swBtnTxt',true,'Registering…');
 
     /* Phase 6.6: storage RLS policies on worker-documents and
@@ -370,7 +373,7 @@ async function doSignup(role){
     /* Step 2: Upload document to Supabase Storage — now authenticated */
     let docUrl='',docFileName='';
     try{
-      const compressedDoc = docFile.type.startsWith('image/') ? await compressImageFile(docFile) : docFile;
+      const compressedDoc = docFile;
       const ext=compressedDoc.name.split('.').pop().toLowerCase();
       docFileName='worker_'+Date.now()+'_'+Math.random().toString(36).slice(2,8)+'.'+ext;
       const {error:uploadErr}=await sb.storage
