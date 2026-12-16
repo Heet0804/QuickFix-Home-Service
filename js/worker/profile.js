@@ -20,22 +20,32 @@ let UnlockedAchievements=[];  /* worker_achievements rows — profile never deci
   const {data:{session},error:sessionError}=await sb.auth.getSession();
 
   if(sessionError){
-    console.error('Failed to restore session:',sessionError.message);
-    showToast('⚠️ Could not restore your session. Please retry.');
+    console.error(
+      'Failed to restore session:',
+      sessionError.message
+    );
+
+    qfWorkerAccessError(
+      'Could not restore your session. Please retry.'
+    );
+
     return;
   }
 
   if(!session?.user){
-    window.location.replace('auth.html?role=worker');
+    window.location.replace('/auth.html?role=worker');
     return;
   }
 
-  const role=session.user.user_metadata?.role;
+  const role=await qfResolveRole(session.user);
 
   if(role!=='worker'){
     window.location.replace(
-      role==='admin'?'admin.html':'index.html'
+      role
+        ? qfDashboardPath(role)
+        : '/auth.html?role=worker'
     );
+
     return;
   }
 
@@ -45,15 +55,30 @@ let UnlockedAchievements=[];  /* worker_achievements rows — profile never deci
     .single();
 
   if(we||!wp){
-    console.error('Failed to load worker profile:',we?.message);
-    showToast('⚠️ Could not load profile. Please retry.');
+    console.error(
+      'Failed to load worker profile:',
+      we?.message
+    );
+
+    qfWorkerAccessError(
+      'Could not load profile. Please retry.'
+    );
+
     return;
   }
 
-  if(wp.banned_until && new Date(wp.banned_until)>new Date()){
-    window.location.replace('worker-dashboard.html');
+  if(
+    wp.banned_until &&
+    new Date(wp.banned_until)>new Date()
+  ){
+    window.location.replace(
+      '/worker-dashboard.html'
+    );
+
     return;
   }
+
+  qfRevealWorkerPage();
 
   W={
     id:session.user.id,
@@ -487,7 +512,7 @@ async function logout(){
   sessionStorage.removeItem('qf_user');
   sessionStorage.removeItem('qf_role');
   sessionStorage.removeItem('qf_bookings_cache');
-  window.location.replace('auth.html?role=worker&form=login');
+  window.location.replace('/auth.html?role=worker&form=login');
 }
 
 /* showToast now comes from js/common/toast.js, loaded before this file. */

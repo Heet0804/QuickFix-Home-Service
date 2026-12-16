@@ -2098,22 +2098,32 @@ function showAchievementUnlockPopup(row){
   const {data:{session},error:sessionError}=await sb.auth.getSession();
 
   if(sessionError){
-    console.error('Failed to restore session:',sessionError.message);
-    showToast('⚠️ Could not restore your session. Please retry.');
+    console.error(
+      'Failed to restore session:',
+      sessionError.message
+    );
+
+    qfWorkerAccessError(
+      'Could not restore your session. Please retry.'
+    );
+
     return;
   }
 
   if(!session?.user){
-    window.location.replace('auth.html?role=worker');
+    window.location.replace('/auth.html?role=worker');
     return;
   }
 
-  const role=session.user.user_metadata?.role;
+  const role=await qfResolveRole(session.user);
 
   if(role!=='worker'){
     window.location.replace(
-      role==='admin'?'admin.html':'index.html'
+      role
+        ? qfDashboardPath(role)
+        : '/auth.html?role=worker'
     );
+
     return;
   }
 
@@ -2129,10 +2139,19 @@ function showAchievementUnlockPopup(row){
     .single();
 
   if(we||!wp){
-    console.error('Failed to load worker record:',we?.message);
-    showToast('⚠️ Could not load your professional profile. Please retry.');
+    console.error(
+      'Failed to load worker record:',
+      we?.message
+    );
+
+    qfWorkerAccessError(
+      'Could not load your professional profile. Please retry.'
+    );
+
     return;
   }
+
+  qfRevealWorkerPage();
 
   sessionStorage.setItem('qf_role','worker');
 
@@ -2178,7 +2197,7 @@ function showAchievementUnlockPopup(row){
         sessionStorage.removeItem('qf_role');
         sessionStorage.removeItem('qf_bookings_cache');
         await showAlert('You were signed out because this account signed in on another device.',{title:'Signed out',okText:'Sign in again'});
-        window.location.replace('auth.html?role=worker&form=login');
+        window.location.replace('/auth.html?role=worker&form=login');
       }
     }catch(e){ /* network blip: ignore, retry next tick */ }
   },60000);
@@ -3479,7 +3498,7 @@ async function logout(){
   sessionStorage.removeItem('qf_user');
   sessionStorage.removeItem('qf_role');
   sessionStorage.removeItem('qf_bookings_cache');
-  window.location.replace('auth.html?role=worker&form=login');
+  window.location.replace('/auth.html?role=worker&form=login');
 }
 
 /* Forces a banned worker out of an active session — used by both the
@@ -3516,7 +3535,7 @@ function _replayBanCrossAnimation(){
 }
 
 function _confirmBanLogoutRedirect(){
-  window.location.href='auth.html?role=worker';
+  window.location.href='/auth.html?role=worker';
 }
 
 /* ════════════════════════════════════════════════════════════
