@@ -20,9 +20,15 @@ const LEFT_CONTENT={
 
   if(error || !session?.user) return;
 
-  const role=session.user.user_metadata?.role||'user';
+  const role=await qfResolveRole(session.user);
 
-  redirect(role);
+  if(role){
+    redirect(role);
+  }else{
+    showErr(
+      'Could not verify your account. Please sign in again.'
+    );
+  }
 })();
 
 const params=new URLSearchParams(location.search);
@@ -47,11 +53,24 @@ data.forEach(a=>{
 }
 
 function setRole(role){
-  curRole=role;sessionStorage.setItem('qf_role',role);
-  document.getElementById('tabUser').classList.toggle('on',role==='user');
-  document.getElementById('tabWorker').classList.toggle('on',role==='worker');
-  updateLeftPanel(role);updateAuthText();
-  if(curForm==='signup')showSignupPanel(role);
+  role=role==='worker'?'worker':'user';
+
+  curRole=role;
+  sessionStorage.setItem('qf_role',role);
+
+  document.getElementById('tabUser')
+    .classList.toggle('on',role==='user');
+
+  document.getElementById('tabWorker')
+    .classList.toggle('on',role==='worker');
+
+  updateLeftPanel(role);
+  updateAuthText();
+
+  if(curForm==='signup'){
+    showSignupPanel(role);
+  }
+
   hideErr();
 }
 function setForm(form){
@@ -107,7 +126,27 @@ async function doLogin(){
     return;
   }
 
-  const authRole=data.user.user_metadata?.role||'user';
+  const authRole=await qfResolveRole(data.user);
+
+  if(!authRole){
+    setBtn(
+      'loginBtn',
+      'loginBtnTxt',
+      false,
+      'Sign In →'
+    );
+
+    showErr(
+      'Could not verify your account. Please try again.'
+    );
+
+    return;
+  }
+
+  if(authRole==='admin'){
+    redirect('admin');
+    return;
+  }
   const {data:profile,error:pe}=authRole==='worker'
     ? await sb.from('workers').select('*').eq('id',data.user.id).single()
     : await sb.from('users').select('*').eq('id',data.user.id).single();
@@ -478,7 +517,11 @@ async function forgotPassword(e){
 }
 
 /* ── HELPERS ── */
-function redirect(role){window.location.replace(role==='admin'?'admin.html':role==='worker'?'worker-dashboard.html':'index.html');}
+function redirect(role){
+  window.location.replace(
+    qfDashboardPath(role)
+  );
+}
 
 function setBtn(bid,tid,loading,txt){
   document.getElementById(bid).classList.toggle('loading',loading);
