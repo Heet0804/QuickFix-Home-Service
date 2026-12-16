@@ -50,17 +50,27 @@ function requireCustomer(){
   return false;
 }
 
-sb.auth.onAuthStateChange(async (event, session)=>{
+sb.auth.onAuthStateChange((event, session)=>{
   CURRENT_SESSION = session;
+
   if(event === 'SIGNED_OUT'){
     if(customerReady){
       setCustomerMode(false);
-      window.location.replace('index.html');
+      window.location.replace('/index.html');
     }
+
     return;
   }
 
   if(event !== 'INITIAL_SESSION') return;
+
+  setTimeout(
+    ()=>initializeCustomerSession(session),
+    0
+  );
+});
+
+async function initializeCustomerSession(session){
   /* Phase 5.9 hotfix: raw getSession() here could resolve a moment before
      the Supabase client's REST calls actually carried that session's auth
      header (same race fixed in admin.js). Any RLS-protected query fired
@@ -82,14 +92,32 @@ sb.auth.onAuthStateChange(async (event, session)=>{
      so an admin landing here (e.g. reusing the same browser after
      logging into admin.html) gets sent to the admin portal instead of
      being silently onboarded as a customer. */
-  const {data:adminRow} = await sb.from('admins').select('is_active').eq('email', session.user.email).maybeSingle();
-  if(adminRow?.is_active){
-    window.location.replace('admin.html');
+  const role=await qfResolveRole(session.user);
+
+  if(
+    CURRENT_SESSION?.user?.id !== session.user.id
+  ){
     return;
   }
 
-  if(session.user.user_metadata?.role==='worker'){
-    window.location.replace('worker-dashboard.html');
+  if(role==='admin' || role==='worker'){
+    window.location.replace(
+      qfDashboardPath(role)
+    );
+
+    return;
+  }
+
+  if(role!=='user'){
+    CURRENT_SESSION=null;
+    customerAuthResolved=true;
+
+    setCustomerMode(false);
+
+    showToast(
+      'Could not verify your account. Please sign in again.'
+    );
+
     return;
   }
 
@@ -130,13 +158,20 @@ sb.auth.onAuthStateChange(async (event, session)=>{
      refresh never re-shows it) but is wiped by signOut()'s existing
      sessionStorage.clear() and by the no-session branch above — so
      logging out and back in shows it again, exactly as specified. */
-  if(profile.role === 'user' && !sessionStorage.getItem('qf_campaign_shown')){
+  if(
+    profile.role === 'user' &&
+    !sessionStorage.getItem('qf_campaign_shown')
+  ){
     await _loadActiveCampaignForPopup();
+
     if(CAMPAIGN_SAMPLE){
-      setTimeout(openCampaignModal, CONSTANTS.CAMPAIGN_POPUP_DELAY_MS);
+      setTimeout(
+        openCampaignModal,
+        CONSTANTS.CAMPAIGN_POPUP_DELAY_MS
+      );
     }
   }
-});
+}
 
 /* Sign out
    - Explicitly attached to window so onclick="signOut()" resolves even if
@@ -146,7 +181,7 @@ sb.auth.onAuthStateChange(async (event, session)=>{
      local cleanup and redirect.
    - Clears BOTH sessionStorage and the qf_bookings key in localStorage so
      no cached user/session/booking data survives the logout.
-   - Uses location.replace() (not .href) so 'index.html' is dropped from
+   - Uses location.replace() (not .href) so '/index.html' is dropped from
      browser history — pressing Back after logout cannot re-show a
      bfcache'd authenticated page or restore the previous session. */
 async function signOut(){
@@ -168,7 +203,7 @@ async function signOut(){
   }catch(err){
     console.error('signOut: storage cleanup failed:', err);
   }
-  window.location.replace('index.html');
+  window.location.replace('/index.html');
 }
 window.signOut = signOut;
 
