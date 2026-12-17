@@ -414,75 +414,289 @@ function renderFeedbackTags(){
    experience, area, radius — as confirmed by the dashboard's
    renderProfile() usage and bumpWorkerCounter() schema.
    ════════════════════════════════════════════════════════════ */
+let qfProfileAreas=[];
+let qfProfileAreaBusy=false;
+let qfProfileSaving=false;
+
+async function qfLoadProfileAreas(){
+  if(qfProfileAreaBusy||qfProfileSaving) return;
+
+  const sel=document.getElementById('eArea');
+  const note=document.getElementById('eAreaNote');
+  const retry=document.getElementById('eAreaRetry');
+  const save=document.getElementById('saveBtn');
+
+  qfProfileAreaBusy=true;
+  qfProfileAreas=[];
+  sel.disabled=true;
+  save.disabled=true;
+  retry.style.display='none';
+
+  sel.replaceChildren(new Option('Loading areas…',''));
+  note.textContent='Loading service areas…';
+
+  try{
+    const {data,error}=await sb.from('areas')
+      .select('id,name,lat,lng')
+      .order('name',{ascending:true})
+      .abortSignal(AbortSignal.timeout(10000));
+
+    if(error) throw error;
+
+    qfProfileAreas=data||[];
+
+    if(!qfProfileAreas.length){
+      sel.replaceChildren(
+        new Option('No service areas available','')
+      );
+
+      note.textContent='No service areas are currently configured.';
+      retry.style.display='inline-flex';
+      return;
+    }
+
+    sel.replaceChildren(
+      new Option('Select your area…','')
+    );
+
+    qfProfileAreas.forEach(a=>{
+      sel.add(new Option(a.name,String(a.id)));
+    });
+
+    const current=qfProfileAreas.find(
+      a=>a.name===W.area
+    );
+
+    if(current) sel.value=String(current.id);
+
+    note.textContent=current
+      ? 'Your selected area is used for nearby job matching.'
+      : 'Select a valid service area before saving.';
+
+    sel.disabled=false;
+    save.disabled=false;
+
+  }catch(err){
+    qfProfileAreas=[];
+
+    console.error('Profile areas:',err);
+
+    sel.replaceChildren(
+      new Option('Could not load areas','')
+    );
+
+    note.textContent='Could not load service areas. Please retry.';
+    retry.style.display='inline-flex';
+
+  }finally{
+    qfProfileAreaBusy=false;
+  }
+}
+
 function startEdit(){
-  /* Pre-fill form from current W */
+  if(!W||qfProfileSaving) return;
+
   document.getElementById('eName').value=W.name||'';
   document.getElementById('ePhone').value=W.phone||'';
   document.getElementById('eSkill').value=W.skill||'';
   document.getElementById('eExperience').value=W.exp||'';
-  document.getElementById('eArea').value=W.area||'';
-  document.getElementById('eRadius').value=W.radius!=null?W.radius:'';
+  document.getElementById('eRadius').value=
+    W.radius!=null?String(W.radius):'';
 
-  document.getElementById('viewMode').classList.add('hide');
-  document.getElementById('editMode').classList.add('on');
-  document.getElementById('editBtn').style.display='none';
-  document.getElementById('saveBtn').style.display='inline-flex';
-  document.getElementById('cancelBtn').style.display='inline-flex';
+  document.getElementById('viewMode')
+    .classList.add('hide');
+
+  document.getElementById('editMode')
+    .classList.add('on');
+
+  document.getElementById('editBtn')
+    .style.display='none';
+
+  document.getElementById('saveBtn')
+    .style.display='inline-flex';
+
+  document.getElementById('cancelBtn')
+    .style.display='inline-flex';
+
+  qfLoadProfileAreas();
 }
 
 function cancelEdit(){
-  document.getElementById('editMode').classList.remove('on');
-  document.getElementById('viewMode').classList.remove('hide');
-  document.getElementById('editBtn').style.display='inline-flex';
-  document.getElementById('saveBtn').style.display='none';
-  document.getElementById('cancelBtn').style.display='none';
-  /* Clear errors */
-  ['eName','ePhone','eSkill','eExperience','eRadius'].forEach(id=>
-    document.getElementById(id).classList.remove('err'));
+  if(qfProfileSaving) return;
+
+  document.getElementById('editMode')
+    .classList.remove('on');
+
+  document.getElementById('viewMode')
+    .classList.remove('hide');
+
+  document.getElementById('editBtn')
+    .style.display='inline-flex';
+
+  document.getElementById('saveBtn')
+    .style.display='none';
+
+  document.getElementById('cancelBtn')
+    .style.display='none';
+
+  [
+    'eName',
+    'ePhone',
+    'eSkill',
+    'eExperience',
+    'eArea',
+    'eRadius'
+  ].forEach(id=>
+    document.getElementById(id)
+      .classList.remove('err')
+  );
 }
 
 async function saveProfile(){
+  if(
+    !W ||
+    qfProfileSaving ||
+    qfProfileAreaBusy ||
+    !document.getElementById('editMode')
+      .classList.contains('on')
+  ) return;
+
   const name=document.getElementById('eName').value.trim();
   const phone=document.getElementById('ePhone').value.trim();
   const skill=document.getElementById('eSkill').value;
   const experience=document.getElementById('eExperience').value.trim();
-  const area=document.getElementById('eArea').value.trim();
+
+  const areaId=document.getElementById('eArea').value;
+
+  const area=qfProfileAreas.find(
+    a=>String(a.id)===areaId
+  );
+
   const radiusRaw=document.getElementById('eRadius').value.trim();
   const radius=radiusRaw?Number(radiusRaw):null;
 
-  /* Validation */
   let valid=true;
-  if(!name){ document.getElementById('eName').classList.add('err'); valid=false; }
-  if(!qfAuthPhoneValid(phone)){ document.getElementById('ePhone').classList.add('err'); valid=false; }
-  if(!skill){ document.getElementById('eSkill').classList.add('err'); valid=false; }
-  if(experience&&experience!==String(W.exp??'').trim()&&!/^\d+(\.\d+)?$/.test(experience)){
-    document.getElementById('eExperience').classList.add('err');
+
+  if(!name){
+    document.getElementById('eName').classList.add('err');
+    valid=false;
+  }
+
+  if(!qfAuthPhoneValid(phone)){
+    document.getElementById('ePhone').classList.add('err');
+    valid=false;
+  }
+
+  if(!skill){
+    document.getElementById('eSkill').classList.add('err');
+    valid=false;
+  }
+
+  if(!area){
+    document.getElementById('eArea').classList.add('err');
+    valid=false;
+  }
+
+  if(
+    experience &&
+    experience!==String(W.exp??'').trim() &&
+    !/^\d+(\.\d+)?$/.test(experience)
+  ){
+    document.getElementById('eExperience')
+      .classList.add('err');
+
     showToast('⚠️ Enter experience in years, e.g. 0.5 or 5');
     return;
   }
-  if(radiusRaw&&(!Number.isInteger(radius)||radius<1||radius>100)){
-    document.getElementById('eRadius').classList.add('err'); valid=false;
+
+  if(
+    radiusRaw &&
+    (!Number.isInteger(radius)||radius<1||radius>100)
+  ){
+    document.getElementById('eRadius')
+      .classList.add('err');
+
+    valid=false;
   }
-  if(!valid){ showToast('⚠️ Please fix the highlighted fields'); return; }
 
-  const updates={name,phone,skill};
-  if(experience) updates.exp=experience;
-  if(area) updates.area=area;
-  if(radius!=null) updates.radius=radius;
-
-  const {error}=await sb.from('workers').update(updates).eq('id',W.id);
-  if(error){
-    console.error('saveProfile:',error.message);
-    showToast('⚠️ Could not save profile: '+error.message);
+  if(!valid){
+    showToast('⚠️ Please fix the highlighted fields');
     return;
   }
 
-  /* Merge into W and persist to sessionStorage */
+  const updates={
+    name,
+    phone,
+    skill,
+    area:area.name,
+    lat:area.lat,
+    lng:area.lng
+  };
+
+  if(experience) updates.exp=experience;
+  if(radius!=null) updates.radius=radius;
+
+  const fields=[
+    'eName',
+    'ePhone',
+    'eSkill',
+    'eExperience',
+    'eArea',
+    'eRadius'
+  ].map(id=>document.getElementById(id));
+
+  const save=document.getElementById('saveBtn');
+  const cancel=document.getElementById('cancelBtn');
+  const saveText=save.textContent;
+
+  qfProfileSaving=true;
+  save.disabled=true;
+  cancel.disabled=true;
+
+  fields.forEach(el=>el.disabled=true);
+
+  save.textContent='Saving…';
+
+  try{
+    const {data,error}=await sb.from('workers')
+      .update(updates)
+      .eq('id',W.id)
+      .select('id')
+      .single();
+
+    if(error||!data){
+      throw error||new Error('No profile was updated');
+    }
+
+  }catch(err){
+    console.error('saveProfile:',err);
+
+    showToast(
+      '⚠️ Could not confirm the profile update. Please retry.'
+    );
+
+    return;
+
+  }finally{
+    qfProfileSaving=false;
+    save.disabled=false;
+    cancel.disabled=false;
+
+    fields.forEach(el=>el.disabled=false);
+
+    save.textContent=saveText;
+  }
+
   W={...W,...updates};
-  sessionStorage.setItem('qf_user',JSON.stringify(W));
+
+  sessionStorage.setItem(
+    'qf_user',
+    JSON.stringify(W)
+  );
 
   cancelEdit();
   renderAll();
+
   showToast('✅ Profile updated successfully');
 }
 
