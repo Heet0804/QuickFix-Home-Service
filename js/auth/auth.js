@@ -5,6 +5,7 @@
 let curRole='user',curForm='login';
 let qfAuthBusy=false, qfAuthRedirecting=false;
 let areasData=[];
+let qfAuthAreasBusy=false;
 
 const qfRecoveryMode =
   new URLSearchParams(location.search).get('recovery')==='1' ||
@@ -48,19 +49,72 @@ setForm(params.get('form')==='signup'?'signup':'login');
 if(!qfRecoveryMode) loadAreas();
 
 async function loadAreas(){
-  const sel=document.getElementById('swArea');
-  const {data,error}=await sb.from('areas').select('id,name,lat,lng').order('name',{ascending:true});
-  if(error||!data||!data.length){
-    sel.innerHTML='<option value="">No areas available</option>';
-    console.error('loadAreas:',error?.message);
-    return;
-  }
-  areasData=data;
-  sel.replaceChildren(new Option('Select your area…', ''));
+  if(qfAuthAreasBusy) return;
 
-data.forEach(a=>{
-  sel.add(new Option(String(a.name), String(a.id)));
-});
+  const sel=document.getElementById('swArea');
+  const note=document.getElementById('swAreaStatus');
+  const retry=document.getElementById('swAreaRetry');
+  const previous=sel.value;
+
+  qfAuthAreasBusy=true;
+  areasData=[];
+  sel.disabled=true;
+  retry.style.display='none';
+
+  sel.replaceChildren(new Option('Loading areas…',''));
+  note.textContent='Loading service areas…';
+
+  try{
+    const {data,error}=await sb.from('areas')
+      .select('id,name,lat,lng')
+      .order('name',{ascending:true})
+      .abortSignal(AbortSignal.timeout(10000));
+
+    if(error) throw error;
+
+    areasData=data||[];
+
+    if(!areasData.length){
+      sel.replaceChildren(
+        new Option('No service areas available','')
+      );
+
+      note.textContent='No service areas are currently configured.';
+      retry.style.display='inline-flex';
+      return;
+    }
+
+    sel.replaceChildren(
+      new Option('Select your area…','')
+    );
+
+    areasData.forEach(a=>{
+      sel.add(new Option(String(a.name),String(a.id)));
+    });
+
+    if(areasData.some(a=>String(a.id)===previous)){
+      sel.value=previous;
+    }
+
+    sel.disabled=false;
+    sel.classList.remove('err');
+    note.textContent='';
+
+  }catch(err){
+    areasData=[];
+
+    console.error('loadAreas:',err);
+
+    sel.replaceChildren(
+      new Option('Could not load areas','')
+    );
+
+    note.textContent='Could not load service areas. Please retry.';
+    retry.style.display='inline-flex';
+
+  }finally{
+    qfAuthAreasBusy=false;
+  }
 }
 
 function setRole(role){
@@ -508,11 +562,11 @@ async function qfDoSignupImpl(role){
     /* Document validation */
     const docInput=document.getElementById('swDocFile');
     const docFile=docInput&&docInput.files[0]?docInput.files[0]:null;
-    if(!docFile){showErr('Please upload a valid government ID proof.');return;}
+    if(!docFile){showErr('Please upload a fictional sample ID image.');return;}
 
     const docValidationError=validateWorkerImage(docFile);
     if(docValidationError){
-      showErr('Government ID: '+docValidationError);
+      showErr('Sample ID image: '+docValidationError);
       return;
     }
 
@@ -681,9 +735,21 @@ async function forgotPassword(e){
 /* ── HELPERS ── */
 function redirect(role){
   qfAuthRedirecting=true;
-  window.location.replace(
-    qfDashboardPath(role)
-  );
+
+  let target=qfDashboardPath(role);
+
+  const category=new URLSearchParams(
+    location.search
+  ).get('service');
+
+  if(
+    role==='user' &&
+    CONSTANTS.SERVICE_CATEGORIES.includes(category)
+  ){
+    target+='?service='+encodeURIComponent(category);
+  }
+
+  window.location.replace(target);
 }
 
 function setBtn(bid,tid,loading,txt){
@@ -700,6 +766,8 @@ function showErr(msg){
   const b=document.getElementById('errBanner');
   b.textContent='⚠️ '+msg;
   b.style.display='flex';
+
+  qfAnnounceToast(msg,true);
   b.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function hideErr(){document.getElementById('errBanner').style.display='none';}
