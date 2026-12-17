@@ -22,7 +22,7 @@
 <meta name="twitter:description" content="Explore 12 home service categories, compare quotations, negotiate prices and track bookings. Payments are simulated in this personal demo.">
 <meta name="twitter:image" content="https://quickfix-phi-bice.vercel.app/assets/images/og-cover.png">
 <meta name="twitter:image:alt" content="QuickFix home services demo">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>"/>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23A45D1B%22%2F%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%2229%22%20r%3D%2215%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%227%22%2F%3E%3Cpath%20d%3D%22M36%2036l13%2013%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E"/>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -112,7 +112,7 @@
           <button class="nl nl-signout qf-static-color" onclick="signOut()"><svg class="ic" aria-hidden="true"><use href="#i-out"/></svg>Sign Out</button>
         </div>
       </div>
-      <button class="nl ncta" onclick="goPage('services')"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Book Now</button>
+      <button class="nl ncta" onclick="qfBookNow()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Book Now</button>
     </div>
     <div class="qf-static-display-align-items">
       <button type="button" class="qf-theme-btn theme-toggle" data-theme-toggle aria-label="Switch theme"></button>
@@ -161,7 +161,7 @@
       <section class="hp-card hp-cats-card" aria-labelledby="hpCatTitle">
         <div class="sechdr">
   <div>
-    <h2 class="sectit" id="hpCatTitle">What do you need fixed?</h2>
+    <h2 class="sectit" id="hpCatTitle" tabindex="-1">What do you need fixed?</h2>
     <p class="hp-cat-sub">Choose from 12 home service categories.</p>
   </div>
 </div>
@@ -237,14 +237,14 @@
         <article class="hp-step">
           <div class="hp-step-top"><div class="hp-ico" aria-hidden="true"><svg class="ic"><use href="#i-swap"/></svg></div><span class="hp-stepno">STEP 2</span></div>
           <h3>Compare &amp; negotiate</h3>
-          <p>Review quotes and discuss the service price before booking.</p>
+          <p>Review quotes and negotiate up to 3 rounds before booking.</p>
         </article>
 
         <article class="hp-step">
 
           <div class="hp-step-top"><div class="hp-ico" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></div><span class="hp-stepno">STEP 3</span></div>
           <h3>Confirm &amp; track</h3>
-          <p>Try a demo payment. Track arrival and use a one-time password (OTP) to start the job.</p>
+          <p>Try a demo payment. Track arrival, use a one-time password (OTP) to start the job, then rate it.</p>
         </article>
 
       </div>
@@ -567,8 +567,8 @@
       <div id="acctPwMsg"></div>
       <form onsubmit="return false" autocomplete="off">
         <input type="text" id="acctUsername" autocomplete="username" style="display:none" readonly/>
-        <div class="fg"><label class="flabel">New Password</label><input type="password" class="finput" id="acctNewPw" placeholder="At least 6 characters" autocomplete="new-password"/></div>
-        <div class="fg"><label class="flabel">Confirm Password</label><input type="password" class="finput" id="acctConfirmPw" placeholder="Re-enter new password" autocomplete="new-password"/></div>
+        <div class="fg"><label for="acctNewPw" class="flabel">New Password</label><input type="password" class="finput" id="acctNewPw" placeholder="At least 6 characters" autocomplete="new-password"/></div>
+        <div class="fg"><label for="acctConfirmPw" class="flabel">Confirm Password</label><input type="password" class="finput" id="acctConfirmPw" placeholder="Re-enter new password" autocomplete="new-password"/></div>
         <button type="button" class="btn bp" onclick="changeAccountPassword()">Update Password</button>
       </form>
     </div>
@@ -586,7 +586,7 @@
         <div class="cst">📋 Booking Details</div>
         <div id="bkWorkerInfo" class="qf-static-margin-bottom-2"></div>
         <div class="fg">
-  <label class="flabel">Service Category</label>
+  <label for="bkCategory" class="flabel">Service Category</label>
   <input
     type="text"
     class="finput"
@@ -598,14 +598,46 @@
     Professionals will provide quotations based on your problem description.
   </div>
 </div>
-        <div class="fg" id="bkQtyGrp" style="display:none"><label class="flabel">Quantity</label><select class="fselect" id="bkQty" onchange="updatePrice()"></select></div>
-        <div class="fg" id="bkSizeGrp" style="display:none"><label class="flabel">Job size <span class="qf-static-font-weight-color">(pick what matches your problem)</span></label><select class="fselect" id="bkSize" onchange="updatePrice()"><option value="small">Small</option><option value="standard" selected>Standard</option><option value="large">Large</option></select><div id="bkSizeHelp" class="sz-help"></div></div>
+        <div class="fg" id="bkQtyGrp" style="display:none"><label for="bkQty" class="flabel">Quantity</label><select class="fselect" id="bkQty" onchange="updatePrice()"></select></div>
+        <div class="fg" id="bkSizeGrp" style="display:none"><label for="bkSize" class="flabel">Job size <span class="qf-static-font-weight-color">(pick what matches your problem)</span></label><select class="fselect" id="bkSize" onchange="updatePrice()"><option value="small">Small</option><option value="standard" selected>Standard</option><option value="large">Large</option></select><div id="bkSizeHelp" class="sz-help"></div></div>
         <div class="bk-date-time-row">
-          <div class="fg"><label class="flabel">Date <span id="bkDateAuto" style="display:none;font-weight:500;color:var(--text3)">(auto — emergency)</span></label><input type="date" class="finput" id="bkDate" onchange="onDateChange()"/></div>
-          <div class="fg" id="bkTimeGrp"><label class="flabel">Time (8:30 AM – 8:30 PM)</label><select class="fselect" id="bkTime" onchange="onTimeChange()"><option value="">Select time…</option></select></div>
+          <div class="fg"><label for="bkDate" class="flabel">Date <span id="bkDateAuto" style="display:none;font-weight:500;color:var(--text3)">(auto — emergency)</span></label><input type="date" class="finput" id="bkDate" onchange="onDateChange()"/></div>
+          <div class="fg" id="bkTimeGrp"><label for="bkTime" class="flabel">Time (8:30 AM – 8:30 PM)</label><select class="fselect" id="bkTime" onchange="onTimeChange()"><option value="">Select time…</option></select></div>
         </div>
-        <div class="fg"><label class="flabel">Your Address</label><input type="text" class="finput" id="bkAddr" placeholder="Enter your full address…"/><div id="bkAddrAreaWarn" class="qf-static-font-size-color-4"></div></div>
-        <div class="fg"><label class="flabel">Service Area</label><select class="fselect" id="bkArea" onchange="onAreaChange()"><option value="">Select your area…</option></select><div id="bkAreaNote" class="qf-static-font-size-color-3"></div></div>
+        <div class="fg"><label for="bkAddr" class="flabel">Your Address</label><input type="text" class="finput" id="bkAddr" autocomplete="street-address" placeholder="Enter your full address…"/><div id="bkAddrAreaWarn" class="qf-static-font-size-color-4"></div></div>
+        <div class="fg">
+  <label class="flabel" for="bkArea">Service Area</label>
+
+  <select
+    class="fselect"
+    id="bkArea"
+    onchange="onAreaChange()"
+    aria-describedby="bkAreaLoadStatus"
+  >
+    <option value="">Select your area…</option>
+  </select>
+
+  <div
+    id="bkAreaLoadStatus"
+    role="status"
+    class="qf-static-font-size-color-3"
+  ></div>
+
+  <button
+    type="button"
+    class="btn bo"
+    id="bkAreaRetry"
+    style="display:none;margin-top:.5rem"
+    onclick="populateAreaDropdown(true)"
+  >
+    Retry
+  </button>
+
+  <div
+    id="bkAreaNote"
+    class="qf-static-font-size-color-3"
+  ></div>
+</div>
         <div class="fg">
   <label class="flabel" for="bkNotes">Describe Your Problem *</label>
   <textarea
@@ -623,14 +655,25 @@
   </div>
 </div>
         <div class="fg">
-          <label class="flabel">🔁 Repeat this booking</label>
-          <select class="fselect" id="bkRecurrence">
+          <label class="flabel" for="bkRecurrence">
+            Repeat this booking
+          </label>
+          <select
+            class="fselect"
+            id="bkRecurrence"
+            aria-describedby="bkRecurrenceHint"
+          >
             <option value="">Don't repeat</option>
             <option value="weekly">Every week</option>
             <option value="monthly">Every month</option>
           </select>
+          <div
+            id="bkRecurrenceHint"
+            class="qf-static-font-size-color-3"
+            role="status"
+          ></div>
         </div>
-        <div class="fg" id="bkRedeemGrp"><label class="flabel">🪙 Redeem QuickCoins</label><select class="fselect" id="bkRedeem" onchange="updatePrice()"><option value="0">Don't redeem coins</option></select></div>
+        <div class="fg" id="bkRedeemGrp"><label for="bkRedeem" class="flabel">🪙 Redeem QuickCoins</label><select class="fselect" id="bkRedeem" onchange="updatePrice()"><option value="0">Don't redeem coins</option></select></div>
 
         <div hidden>
           <span id="pSvc">—</span>
@@ -642,7 +685,7 @@
         </div>
 
         <div style="margin-top:1rem">
-          <button class="btn bp bfull blg" id="bkBtn" onclick="initiateBooking()">📡 Request Quotations</button>
+          <button class="btn bp bfull blg" id="bkBtn" onclick="initiateBooking()"><svg class="ic" aria-hidden="true"><use href="#i-req"/></svg> Request Quotations</button>
         </div>
       </div>
     </div>
@@ -721,25 +764,25 @@
       <div class="csec">
         <div class="cst">👤 Personal Details</div>
         <div class="rg">
-          <div class="fg"><label class="flabel">Full Name *</label><input type="text" class="finput" id="rName" placeholder="Your full name"/></div>
-          <div class="fg"><label class="flabel">Phone *</label><input type="tel" class="finput" id="rPhone" placeholder="+91 98765 43210"/></div>
+          <div class="fg"><label for="rName" class="flabel">Full Name *</label><input type="text" class="finput" id="rName" autocomplete="name" placeholder="Your full name"/></div>
+          <div class="fg"><label for="rPhone" class="flabel">Phone *</label><input type="tel" class="finput" id="rPhone" autocomplete="tel" placeholder="+91 98765 43210"/></div>
         </div>
-        <div class="fg"><label class="flabel">Email *</label><input type="email" class="finput" id="rEmail" placeholder="you@email.com"/></div>
-        <div class="fg"><label class="flabel">Home Area *</label><input type="text" class="finput" id="rArea" placeholder="Your locality"/></div>
+        <div class="fg"><label for="rEmail" class="flabel">Email *</label><input type="email" class="finput" id="rEmail" autocomplete="email" placeholder="you@email.com"/></div>
+        <div class="fg"><label for="rArea" class="flabel">Home Area *</label><input type="text" class="finput" id="rArea" placeholder="Your locality"/></div>
       </div>
       <div class="csec">
         <div class="cst">🔧 Professional Details</div>
         <div class="rg">
-          <div class="fg"><label class="flabel">Category *</label>
+          <div class="fg"><label for="rCat" class="flabel">Category *</label>
             <select class="fselect" id="rCat"><option value="">Select…</option><option>Electrician</option><option>Plumber</option><option>Carpenter</option><option>Painter</option><option>Cleaner</option><option>Mason</option><option>Pest Control</option><option>Appliance Repair</option><option>Locksmith</option><option>Packers &amp; Movers</option><option>Househelp</option><option>Massage &amp; Wellness</option></select>
           </div>
-          <div class="fg"><label class="flabel">Experience (yrs) *</label><input type="number" class="finput" id="rExp" placeholder="e.g. 0.5 or 5" min="0" step="any"/></div>
+          <div class="fg"><label for="rExp" class="flabel">Experience (yrs) *</label><input type="number" class="finput" id="rExp" placeholder="e.g. 0.5 or 5" min="0" step="any"/></div>
         </div>
         <div class="rg">
-          <div class="fg"><label class="flabel">Service Radius (km)</label><input type="number" class="finput" id="rRadius" placeholder="e.g. 10" min="1"/></div>
-          <div class="fg"><label class="flabel">Starting Price (₹) *</label><input type="number" class="finput" id="rPrice" placeholder="e.g. 199"/></div>
+          <div class="fg"><label for="rRadius" class="flabel">Service Radius (km)</label><input type="number" class="finput" id="rRadius" placeholder="e.g. 10" min="1"/></div>
+          <div class="fg"><label for="rPrice" class="flabel">Starting Price (₹) *</label><input type="number" class="finput" id="rPrice" placeholder="e.g. 199"/></div>
         </div>
-        <div class="fg"><label class="flabel">Short Bio *</label><textarea class="finput qf-static-resize" id="rBio" rows="3" placeholder="Describe your skills…"></textarea></div>
+        <div class="fg"><label for="rBio" class="flabel">Short Bio *</label><textarea class="finput qf-static-resize" id="rBio" rows="3" placeholder="Describe your skills…"></textarea></div>
         <div class="fg qf-static-display-align-items">
           <input type="checkbox" id="rEmerg" class="qf-static-width-height"/>
           <label for="rEmerg" class="qf-static-font-size-font-weight">🚨 Available for Emergency (24/7) service</label>
@@ -747,19 +790,24 @@
       </div>
       <div class="csec">
         <div class="cst">🪪 Verification</div>
+
+        <p id="sampleIdNotice" class="qf-static-font-size-color-3">
+          Use fictional sample details and images only.
+          Do not enter or upload real identity documents or ID numbers.
+        </p>
         <div class="rg">
-          <div class="fg"><label class="flabel">Sample ID Number *</label><input type="text" class="finput" id="rAadhaar" placeholder="XXXX XXXX XXXX" maxlength="14"/></div>
-          <div class="fg"><label class="flabel">Sample PAN (Optional)</label><input type="text" class="finput" id="rPan" placeholder="ABCDE1234F" maxlength="10"/></div>
+          <div class="fg"><label for="rAadhaar" class="flabel">Sample ID Number *</label><input type="text" class="finput" id="rAadhaar" autocomplete="off" aria-describedby="sampleIdNotice" placeholder="XXXX XXXX XXXX" maxlength="14"/></div>
+          <div class="fg"><label for="rPan" class="flabel">Sample PAN (Optional)</label><input type="text" class="finput" id="rPan" autocomplete="off" aria-describedby="sampleIdNotice" placeholder="ABCDE1234F" maxlength="10"/></div>
         </div>
         <div class="fg">
-          <label class="flabel">Sample ID Photo * <span class="qf-static-font-size-color-6">(Front side · JPG/PNG · Max 5MB)</span></label>
+          <label class="flabel" for="rAadhaarPhoto">Sample ID Photo * <span class="qf-static-font-size-color-6">(Front side · JPG/PNG · Max 5MB)</span></label>
           <div class="upzone" id="upZone">
-            <input type="file" id="rAadhaarPhoto" accept="image/*" onchange="handleUpload(this)"/>
+            <input type="file" id="rAadhaarPhoto" aria-describedby="sampleIdNotice" accept="image/*" onchange="handleUpload(this)"/>
             <div class="uzi">🪪</div>
             <div class="uzt">Click or drag to upload a sample ID image</div>
             <div class="uzs">Front side only</div>
           </div>
-          <div class="upprev" id="upPrev"><img id="upPrevImg" src="" alt="Aadhaar preview"/></div>
+          <div class="upprev" id="upPrev"><img id="upPrevImg" src="" alt="Sample ID preview"/></div>
           <div class="upok" id="upOk">✅ Sample ID image uploaded successfully</div>
         </div>
       </div>
@@ -791,24 +839,33 @@
 <!-- PAYMENT MODAL -->
 <div class="overlay" id="payModal">
   <div class="modal" style="max-width:460px">
-    <div class="mico" style="background:#e8f4ef">💳</div>
+    <div class="mico" style="background:#e8f4ef"><svg class="ic" aria-hidden="true"><use href="#i-coin"/></svg></div>
     <h2>Choose Payment</h2>
     <p>How would you like to pay for this service?</p>
     <div class="demo-note"><span class="dn-ico" aria-hidden="true">🧪</span><span><strong>Demo only — no real payments.</strong> Nothing is charged. Payment is simulated and confirms automatically.</span></div>
     <div class="payopts">
-      <div class="payopt" id="pGpay" onclick="selectPay('gpay')"><div class="poi">📱</div><div class="pol">Google Pay</div><div class="pos">Scan &amp; pay instantly</div></div>
-      <div class="payopt" id="pCash" onclick="selectPay('cash')"><div class="poi">💵</div><div class="pol">Cash</div><div class="pos">Pay on arrival</div></div>
+      <button type="button" class="payopt" id="pGpay" aria-pressed="false" onclick="selectPay('gpay')">
+        <span class="poi" aria-hidden="true">📱</span>
+        <span class="pol">Google Pay</span>
+        <span class="pos">Simulate payment</span>
+      </button>
+
+      <button type="button" class="payopt" id="pCash" aria-pressed="false" onclick="selectPay('cash')">
+        <span class="poi" aria-hidden="true">💵</span>
+        <span class="pol">Cash</span>
+        <span class="pos">Simulate cash on arrival</span>
+      </button>
     </div>
     <div id="gpaySection" style="display:none">
       <div class="qrwrap">
         <div id="qrCont" style="display:flex;flex-direction:column;align-items:center;min-height:200px;justify-content:center"></div>
         <div class="qrexpiry" id="qrExpiry">⏱ QR expires in <span id="qrCountdown">5:00</span></div>
       </div>
-      <div class="gpayok" id="gpayOk"><div class="goi">✅</div><h3>Payment Received!</h3><p>Finding your nearest professional now…</p></div>
+      <div class="gpayok" id="gpayOk"><div class="goi">✅</div><h3>Demo Payment Confirmed!</h3><p>Finding your nearest professional now…</p></div>
     </div>
     <div id="cashSection" style="display:none">
       <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:1rem;margin-bottom:1rem;text-align:left;border:1px solid var(--border)">
-        <div style="font-size:.82rem;color:var(--text2);line-height:1.6">💵 You'll pay <strong id="cashAmt"></strong> in cash when the professional arrives.<br/>Professional only starts after you confirm arrival with OTP.</div>
+        <div style="font-size:.82rem;color:var(--text2);line-height:1.6">💵 Demo cash amount: <strong id="cashAmt"></strong>. No money is collected.<br/>Professional only starts after you confirm arrival with OTP.</div>
       </div>
       <button class="btn bt bfull blg" onclick="onCashConfirm()">✔ Confirm &amp; Find Professional</button>
     </div>
@@ -819,12 +876,13 @@
 <!-- PHASE 4.6: REUSE SAVED LOCATION MODAL -->
 <div class="overlay" id="reusePinModal">
   <div class="modal qf-static-max-width-2">
-    <div class="mico qf-static-background">📍</div>
+    <div class="mico qf-static-background"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg></div>
     <h2>Use your previously pinned location?</h2>
     <p class="qf-static-font-size-color-8">This address matches your last booking exactly. Reuse the exact spot you pinned before, or pin it again.</p>
     <div class="qf-static-display-gap-2">
       <button class="btn bp" id="reusePinYes">YES</button>
       <button class="btn bo" id="reusePinAgain">Pin Again</button>
+      <button type="button" class="btn bo" onclick="closeModal('reusePinModal')">Cancel</button>
     </div>
   </div>
 </div>
@@ -832,11 +890,12 @@
 <!-- PHASE 4.6: CUSTOMER LOCATION PIN PICKER MODAL -->
 <div class="overlay" id="pinLocationModal">
   <div class="modal qf-static-max-width-3">
-    <div class="mico qf-static-background">🏠</div>
+    <div class="mico qf-static-background"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></div>
     <h2>Pin Your Exact Building Location</h2>
     <p class="qf-static-font-size-color-8">Drag the marker, or tap the map, to place it exactly on your building.</p>
     <div id="pinMapEl" class="qf-static-width-height-2"></div>
     <button class="btn bp bfull blg" id="confirmPinBtn">Confirm Location</button>
+    <button type="button" class="btn bo bfull" onclick="closeModal('pinLocationModal')">Cancel</button>
   </div>
 </div>
 
@@ -851,7 +910,7 @@
 <!-- BROADCAST MODAL -->
 <div class="overlay" id="acceptModal">
   <div class="modal">
-    <div class="mico qf-static-background-2">📡</div>
+    <div class="mico qf-static-background-2"><svg class="ic" aria-hidden="true"><use href="#i-req"/></svg></div>
     <h2>Broadcasting…</h2>
     <p>Notifying nearby professionals. The closest one who accepts gets your job.</p>
     <div class="sdots"><span></span><span></span><span></span></div>
@@ -911,7 +970,7 @@
 <!-- NOT ARRIVED MODAL -->
 <div class="overlay" id="notArrivedModal">
   <div class="modal">
-    <div class="mico qf-static-background-3">⚠️</div>
+    <div class="mico qf-static-background-3"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></div>
     <h2>Professional Has Not Arrived</h2>
     <p>15-minute window passed. Extend by 5 minutes or cancel?</p>
     <div class="qf-static-display-gap-3">
@@ -924,7 +983,7 @@
 <!-- OTP MODAL -->
 <div class="overlay" id="otpModal">
   <div class="modal">
-    <div class="mico qf-static-background-4">🔐</div>
+    <div class="mico qf-static-background-4"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></div>
     <h2 id="otpTitle">Verify OTP</h2>
     <p id="otpDesc">Enter the 6-digit OTP.</p>
     <div class="fg qf-static-margin-bottom-5">
@@ -943,16 +1002,24 @@
     <div class="mico qf-static-background-2">⭐</div>
     <h2>Rate Your Experience</h2>
     <p id="reviewDesc" class="qf-static-font-size-color-11"></p>
-    <p class="qf-static-font-size-color-12">A star rating is required to continue — everything else is optional.</p>
-    <div class="starinput" id="starInput">
-      <span onclick="setRating(1)">★</span><span onclick="setRating(2)">★</span><span onclick="setRating(3)">★</span><span onclick="setRating(4)">★</span><span onclick="setRating(5)">★</span>
+    <p class="qf-static-font-size-color-12">
+      Choose a star rating to submit your review. You can also rate later.
+    </p>
+
+    <div class="starinput" id="starInput" role="group" aria-label="Star rating">
+      <button type="button" aria-label="Rate 1 star" aria-pressed="false" onclick="setRating(1)">★</button>
+      <button type="button" aria-label="Rate 2 stars" aria-pressed="false" onclick="setRating(2)">★</button>
+      <button type="button" aria-label="Rate 3 stars" aria-pressed="false" onclick="setRating(3)">★</button>
+      <button type="button" aria-label="Rate 4 stars" aria-pressed="false" onclick="setRating(4)">★</button>
+      <button type="button" aria-label="Rate 5 stars" aria-pressed="false" onclick="setRating(5)">★</button>
     </div>
     <div class="revtags" id="revTags"></div>
     <div class="fg" id="reviewCommentGrp" style="margin-bottom:.95rem;display:none">
-      <textarea class="finput qf-static-resize" id="reviewComment" rows="3" placeholder="Tell us more…"></textarea>
+      <textarea class="finput qf-static-resize" id="reviewComment" aria-label="Optional review comment" rows="3" placeholder="Tell us more…"></textarea>
     </div>
     <div class="qf-static-display-gap-4">
-      <button class="btn bp" onclick="submitReview()">Submit Rating ⭐</button>
+      <button type="button" class="btn bo" id="reviewCancelBtn" onclick="cancelReview()">Rate Later</button>
+      <button type="button" class="btn bp" id="reviewSubmitBtn" onclick="submitReview()">Submit Rating</button>
     </div>
   </div>
 </div>
@@ -1021,11 +1088,11 @@
 <!-- DISPUTE MODAL -->
 <div class="overlay" id="disputeModal">
   <div class="modal">
-    <div class="mico qf-static-background-3">⚠️</div>
+    <div class="mico qf-static-background-3"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></div>
     <h2>Report an Issue</h2>
     <p class="qf-static-font-size-color-14">Tell us what went wrong with this booking. Our team will review and get back to you.</p>
     <div class="fg">
-      <label class="flabel">Reason</label>
+      <label for="disputeReason" class="flabel">Reason</label>
       <select class="fselect" id="disputeReason">
         <option value="poor_quality">Poor quality of work</option>
         <option value="incomplete">Job left incomplete</option>
@@ -1036,7 +1103,7 @@
       </select>
     </div>
     <div class="fg">
-      <label class="flabel">Details</label>
+      <label for="disputeDescription" class="flabel">Details</label>
       <textarea class="finput qf-static-resize" id="disputeDescription" rows="4" placeholder="Please describe what happened…"></textarea>
     </div>
     <div class="qf-static-display-gap-4">
@@ -1048,13 +1115,38 @@
 
 <!-- CLEAR HISTORY MODAL -->
 <div class="overlay" id="clrModal">
-  <div class="modal qf-static-max-width-4">
+  <div class="modal qf-static-max-width-4"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="clearHistoryTitle"
+       aria-describedby="clearHistoryDescription">
+
     <div class="mico qf-static-background-3">🗑</div>
-    <h2>Clear History?</h2>
-    <p>This will permanently delete all booking records. Cannot be undone.</p>
+
+    <h2 id="clearHistoryTitle">Clear Booking History?</h2>
+
+    <p id="clearHistoryDescription">
+      Rated completed, cancelled and rejected bookings will be hidden
+      from your booking history. Active bookings and bookings awaiting
+      a rating will remain visible. No records will be deleted.
+    </p>
+
     <div class="qf-static-display-gap-4">
-      <button class="btn bo" onclick="closeModal('clrModal')">Cancel</button>
-      <button class="btn bd" onclick="clrConfirmed()">Yes, Clear All</button>
+
+      <button type="button"
+              class="btn bo"
+              id="clearHistoryCancel"
+              onclick="closeModal('clrModal')">
+        Cancel
+      </button>
+
+      <button type="button"
+              class="btn bd"
+              id="clearHistoryConfirm"
+              onclick="clrConfirmed()">
+        Clear History
+      </button>
+
     </div>
   </div>
 </div>
@@ -1155,7 +1247,7 @@
      booking-flow code is touched. -->
 <div class="overlay" id="paymentModal">
   <div class="modal" style="max-width:420px">
-    <div class="mico" style="background:#e8f4ef">💳</div>
+    <div class="mico" style="background:#e8f4ef"><svg class="ic" aria-hidden="true"><use href="#i-coin"/></svg></div>
     <h2 id="payTitle">Service Pass</h2>
     <p id="payMethodNote">Passes are GPay only — prepaid digital product.</p>
     <div class="demo-note"><span class="dn-ico" aria-hidden="true">🧪</span><span><strong>Demo only — no real payments.</strong> Nothing is charged. Payment is simulated and confirms automatically.</span></div>
@@ -1173,7 +1265,7 @@
       <p class="payment-status" id="payStatus">Waiting for payment...</p>
     </div>
 
-    <div class="gpayok" id="payOk"><div class="goi">✅</div><h3>Payment Successful</h3><p>Activating Pass...</p></div>
+    <div class="gpayok" id="payOk"><div class="goi">✅</div><h3>Demo Payment Successful</h3><p>Activating Pass...</p></div>
 
     <div style="margin-top:.75rem"><button class="btn bo bfull" onclick="closePaymentModal()">Close</button></div>
   </div>
@@ -1277,11 +1369,11 @@
   <p>Login or create an account to book services and receive quotations from professionals.</p>
 
   <div class="guest-dialog-actions">
-    <a class="btn bp" href="/auth.html?role=user&form=login">
+    <a class="btn bp" id="guestAuthLogin" href="/auth.html?role=user&form=login">
       Login
     </a>
 
-    <a class="btn bo" href="/auth.html?role=user&form=signup">
+    <a class="btn bo" id="guestAuthSignup" href="/auth.html?role=user&form=signup">
       Create an Account
     </a>
 
@@ -1294,7 +1386,21 @@
   </div>
 </dialog>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" aria-hidden="true"></div>
+
+<div
+  class="qf-sr-only"
+  id="qfToastStatus"
+  role="status"
+  aria-atomic="true"
+></div>
+
+<div
+  class="qf-sr-only"
+  id="qfToastAlert"
+  role="alert"
+  aria-atomic="true"
+></div>
 <footer><strong>QuickFix</strong><span>Trusted local service booking · © 2026</span></footer>
 
 <script defer src="/js/common/supabase.js"></script>
