@@ -17,8 +17,26 @@
 <link rel="stylesheet" href="/css/admin/admin.css">
 <link rel="stylesheet" href="/css/common/theme.css">
 
+<style>
+.qf-skip-link {
+    position: fixed;
+    top: -100px;
+    left: 12px;
+    z-index: 999999;
+    padding: 12px 18px;
+    background: #fff;
+    color: #111;
+    border: 2px solid #111;
+    border-radius: 6px;
+    font-weight: 600;
+}
+.qf-skip-link:focus {
+    top: 12px;
+}
+</style>
 </head>
 <body>
+<a class="qf-skip-link" href="#main">Skip to main content</a>
 
 <!-- ══════════ ADMIN AUTH GATE ══════════
      Any visitor lands here first. We check the existing Supabase
@@ -27,7 +45,7 @@
      context and shown a plain "not authorized" message, they are NOT
      redirected into index.html/worker-dashboard.html automatically
      (avoids surprising a logged-in user by bouncing them elsewhere). -->
-<main id="main">
+<main id="main" tabindex="-1">
 <div id="gate">
   <div class="left">
     <div class="logo-mark">Q</div>
