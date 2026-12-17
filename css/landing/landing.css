@@ -244,72 +244,21 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role="button"]:focus
   }
 
   .path-wrap{
-    gap:.65rem;
-    margin-bottom:1.4rem;
+    grid-template-columns:minmax(0,1fr);
+    gap:1.25rem;
+    margin-bottom:2rem;
   }
 
   .path-card{
-    padding:.8rem .9rem;
-    display:grid;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    padding:2rem 1.5rem;
     text-align:left;
-
-    grid-template-columns:2.1rem minmax(0,1fr);
-
-    grid-template-areas:
-      "icon tag"
-      "icon title"
-      "desc desc"
-      "cta cta";
-
-    column-gap:.7rem;
-    row-gap:.3rem;
-    align-items:center;
   }
 
   .path-card:hover{
     transform:none;
-  }
-
-  .card-icon{
-    grid-area:icon;
-    margin:0;
-  }
-
-  .card-icon .ic{
-    width:2rem;
-    height:2rem;
-  }
-
-  .card-tag{
-    grid-area:tag;
-    margin:0;
-    justify-self:start;
-    padding:.15rem .5rem;
-    font-size:.68rem;
-  }
-
-  .card-title{
-    grid-area:title;
-    font-size:1.15rem;
-    margin:0;
-  }
-
-  .card-desc{
-    grid-area:desc;
-    font-size:.85rem;
-    line-height:1.4;
-    margin:0;
-  }
-
-  .card-perks{
-    display:none;
-  }
-
-  .card-btn{
-    grid-area:cta;
-    margin:.3rem 0 0;
-    min-height:44px;
-    padding:.5rem .75rem;
   }
 
   .stats-strip{
