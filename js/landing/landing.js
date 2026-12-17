@@ -26,8 +26,25 @@
 const params=new URLSearchParams(location.search);
 if(params.get('role'))sessionStorage.setItem('qf_role',params.get('role'));
 
-const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('on')});},{threshold:.15});
-document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+   'IntersectionObserver' in window){
+
+  const obs=new IntersectionObserver((entries,observer)=>{
+
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        entry.target.classList.add('on');
+        observer.unobserve(entry.target);
+      }
+    });
+
+  },{threshold:.15});
+
+  document.querySelectorAll('.reveal').forEach(el=>{
+    el.classList.add('qf-reveal-ready');
+    obs.observe(el);
+  });
+}
 
 (function(){
   const toggle=document.getElementById('navToggle');
