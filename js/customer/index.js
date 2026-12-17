@@ -36,7 +36,7 @@ function setCustomerMode(authenticated){
   document.body.classList.remove('qf-nav-cached');
 }
 
-function requireCustomer(){
+function requireCustomer(category=null){
   if(customerReady && CURRENT_SESSION?.user) return true;
 
   if(!customerAuthResolved){
@@ -45,9 +45,49 @@ function requireCustomer(){
   }
 
   const dialog = document.getElementById('guestAuthDialog');
-  if(dialog && !dialog.open) dialog.showModal();
+  if(dialog){
+    const service=CONSTANTS.SERVICE_CATEGORIES.includes(category)
+      ? '&service='+encodeURIComponent(category)
+      : '';
+
+    document.getElementById('guestAuthLogin').href=
+      '/auth.html?role=user&form=login'+service;
+
+    document.getElementById('guestAuthSignup').href=
+      '/auth.html?role=user&form=signup'+service;
+
+    if(!dialog.open) dialog.showModal();
+  }
 
   return false;
+}
+
+function qfResumeServiceIntent(){
+  const url=new URL(location.href);
+
+  if(!url.searchParams.has('service')) return;
+
+  const category=url.searchParams.get('service');
+
+  url.searchParams.delete('service');
+
+  history.replaceState(
+    history.state,
+    '',
+    url.pathname+url.search+url.hash
+  );
+
+  if(!CONSTANTS.SERVICE_CATEGORIES.includes(category)){
+    return;
+  }
+
+  sst={
+    catId:category,
+    item:'',
+    issue:''
+  };
+
+  void openBookingForRole(category);
 }
 
 sb.auth.onAuthStateChange((event, session)=>{
@@ -84,6 +124,7 @@ async function initializeCustomerSession(session){
     localStorage.removeItem('qf_bookings');
     customerAuthResolved = true;
     setCustomerMode(false);
+    qfResumeServiceIntent();
     return;
   }
 
@@ -151,6 +192,7 @@ async function initializeCustomerSession(session){
   setCustomerMode(true);
 
   startCustomerNegotiationSounds();
+  qfResumeServiceIntent();
 
   /* Campaign popup (Phase 2A): show once per login session only, and
      only if an active campaign actually exists in the campaigns table.
@@ -259,8 +301,13 @@ function normalizeBookings(raw){
 const DB = {
   /* Fetch all service areas (id, name, lat, lng) for the Area dropdown */
   areas: async () => {
-    const {data,error}=await sb.from('areas').select('*').order('name',{ascending:true});
-    if(error){console.error('DB.areas:',error.message);return[];}
+    const {data,error}=await sb.from('areas')
+      .select('id,name,lat,lng')
+      .order('name',{ascending:true})
+      .abortSignal(AbortSignal.timeout(10000));
+
+    if(error) throw error;
+
     return data||[];
   },
 
@@ -360,16 +407,16 @@ const DB = {
   },
 
   /* Fetch all bookings for the logged-in user */
-  bookings: async () => {
+  bookings: async (strict=false) => {
     const {data:{session}}=await sb.auth.getSession();
     const user=session?session.user:null;
-    if(!user) return [];
+    if(!user){if(strict) throw Error('Session unavailable');return [];}
     const {data,error}=await sb.from('bookings')
       .select('*')
       .eq('user_id',user.id)
       .eq('hidden_by_user', false)
       .order('created_at',{ascending:false});
-    if(error){console.error('DB.bookings:',error.message);return [];}
+    if(error){console.error('DB.bookings:',error.message);if(strict) throw error;return [];}
 
     /* Profile photos, name, and phone all live on `workers`, not
        `bookings` — fetch in one bulk call, same pattern as
@@ -445,20 +492,25 @@ const DB = {
     })));
   },
 
-  clearAll: async () => {
-    const {data:{session}} = await sb.auth.getSession();
-    const user = session ? session.user : null;
+  clearAll: async (expectedUserId) => {
+    const {data:{session},error:sessionError} = await sb.auth.getSession();
 
-    if(user){
-      await sb
-        .from('bookings')
-        .update({ hidden_by_user: true })
-        .eq('user_id', user.id);
+    if(sessionError) throw sessionError;
+    if(!session?.user || session.user.id !== expectedUserId){
+      throw new Error('Please sign in again.');
     }
 
-    setLocalBookings([]);
-    sessionStorage.removeItem('qf_bookings_cache');
-    return true;
+    const {data,error} = await sb
+      .from('bookings')
+      .update({hidden_by_user:true})
+      .eq('user_id',session.user.id)
+      .eq('hidden_by_user',false)
+      .or('status.in.(Cancelled,Rejected),and(status.eq.Completed,rated.eq.true)')
+      .select('id');
+
+    if(error) throw error;
+
+    return (data || []).length;
   },
 
   /* Save a single booking object to Supabase.
@@ -846,6 +898,8 @@ const EROLES = ['Electrician','Plumber'];
    to undefined and the distance-cap check below always fails. */
 const MAX_ASSIGN_KM = CONSTANTS.MAX_ASSIGN_KM;
 let AREAS_CACHE = null;   /* populated once on first booking-form open */
+let AREAS_LOADING=null;
+let AREAS_LOAD_FAILED=false;
 
 /* Haversine formula — great-circle distance in km between two lat/lng points */
 function haversineKm(lat1, lng1, lat2, lng2){
@@ -859,9 +913,29 @@ function haversineKm(lat1, lng1, lat2, lng2){
 
 /* Load areas table once and cache for the session (re-fetches if empty) */
 async function loadAreas(){
-  if(AREAS_CACHE && AREAS_CACHE.length) return AREAS_CACHE;
-  AREAS_CACHE = await DB.areas();
-  return AREAS_CACHE;
+  if(AREAS_CACHE?.length) return AREAS_CACHE;
+
+  if(!AREAS_LOADING){
+    AREAS_LOADING=(async()=>{
+      try{
+        AREAS_CACHE=await DB.areas();
+        AREAS_LOAD_FAILED=false;
+
+      }catch(err){
+        console.error('DB.areas:',err);
+
+        AREAS_CACHE=[];
+        AREAS_LOAD_FAILED=true;
+      }
+
+      return AREAS_CACHE;
+
+    })().finally(()=>{
+      AREAS_LOADING=null;
+    });
+  }
+
+  return AREAS_LOADING;
 }
 
 /* Given a role + selected area, return workers eligible by:
@@ -969,9 +1043,9 @@ function tickClock(){
   if(e!==prev){
     if(isActivePage('home')) renderHomeCats();
     if(isActivePage('services')) renderServices();
-    if(isActivePage('booking')) syncBkDate(e);
+    if(isActivePage('booking')) qfSyncBookingShift(e);
   }
-  if(isActivePage('booking')&&!document.getElementById('bkTime').value) setBkBtn(e);
+  if(isActivePage('booking')&&e&&document.getElementById('bkDate').value!==istDateStr()) qfSyncBookingShift(e);
 }
 function isActivePage(id){ return document.getElementById('page-'+id).classList.contains('on'); }
 function syncEmergFilters(e){
@@ -1021,7 +1095,7 @@ async function notifyIfBackground(title, body, soundKey){
   if(document.visibilityState==='visible') return; /* toast already covers this */
   const ok = await _ensureNotifPermission();
   if(!ok) return;
-  try{ new Notification(title, {body, silent:true, icon:'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>'}); }
+  try{ new Notification(title, {body, silent:true, icon:'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23A45D1B%22%2F%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%2229%22%20r%3D%2215%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%227%22%2F%3E%3Cpath%20d%3D%22M36%2036l13%2013%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E'}); }
   catch(e){ console.error('Notification failed:', e); }
   if(soundKey) playNotifySound(soundKey);
 }
@@ -1082,7 +1156,7 @@ function _mapCampaignRow(row){
   };
 }
 
-async function fetchActiveCampaigns(){
+async function fetchActiveCampaigns(strict=false){
   const nowIso = new Date().toISOString();
   const {data, error} = await sb.from('campaigns')
     .select('*')
@@ -1094,6 +1168,7 @@ async function fetchActiveCampaigns(){
 
   if(error){
     console.error('fetchActiveCampaigns:', error.message);
+    if(strict) throw error;
     return [];
   }
   const mapped = (data||[]).map(_mapCampaignRow);
@@ -1173,7 +1248,7 @@ function openPaymentModal(campaign){
   } else {
     gpaySection.style.display = '';
     coinsSection.style.display = 'none';
-    methodNote.textContent = 'Passes are GPay only — prepaid digital product.';
+    methodNote.textContent = 'This pass uses simulated Google Pay. No money is charged.';
     const statusEl = document.getElementById('payStatus');
     statusEl.textContent = 'Waiting for payment...';
     statusEl.classList.remove('payment-expired');
@@ -1229,29 +1304,7 @@ function _updatePaymentTimerDisplay(){
 /* Same QRCode library and lazy-load pattern as the booking flow's
    drawQR() — reused, not modified. Pass-specific amount/title/UPI id. */
 function drawPassQR(campaign){
-  const upi = `upi://pay?pa=quickfix.demo@invalid&pn=${encodeURIComponent('QuickFix')}&am=${campaign.priceValue}&cu=INR&tn=${encodeURIComponent(campaign.title)}`;
-  const cont = document.getElementById('payQrCont');
-  cont.innerHTML = '';
-  function render(){
-    try{
-      new QRCode(cont,{text:upi, width:190, height:190, colorDark:'#1a1a1a', colorLight:'#fff', correctLevel:QRCode.CorrectLevel.M});
-      const d = document.createElement('div');
-      d.innerHTML = `<div class="qramt">${campaign.price}</div><div class="qrnote">Demo QR · payment is simulated</div>`;
-      cont.appendChild(d);
-    } catch(e){ showFallback(); }
-  }
-  function showFallback(){
-    cont.innerHTML = `<div style="padding:1rem;text-align:center"><div style="font-size:.78rem;color:var(--text2);margin-bottom:.5rem">Open in GPay:</div><a href="${upi}" style="color:var(--brand);font-weight:600;font-size:.78rem;word-break:break-all">${upi}</a><div class="qramt" style="margin-top:.75rem">${campaign.price}</div></div>`;
-  }
-  if(typeof QRCode !== 'undefined'){ render(); }
-  else {
-    const s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
-    s.onload = render;
-    s.onerror = showFallback;
-    s.setAttribute('crossorigin','anonymous');
-    document.head.appendChild(s);
-  }
+  qfDemoQR('payQrCont',campaign.price,'Service Pass',190);
 }
 
 function _simulatePaymentProvider(onSuccess){
@@ -1354,8 +1407,12 @@ async function renderMyPasses(){
     .eq('user_id', session.user.id)
     .order('purchase_date', {ascending:false});
 
-  if(error || !data || !data.length){
-    if(error) console.error('renderMyPasses:', error.message);
+  if(error){
+    console.error('renderMyPasses:',error.message);
+    qfLoadError(grid,'passes',renderMyPasses);
+    return;
+  }
+  if(!data || !data.length){
     grid.innerHTML = '';
     empty.style.display = 'flex';
     return;
@@ -1402,7 +1459,7 @@ function _updateCampaignCountdown(){
 }
 let _offerCountdownTimers = {};
 
-async function _getOwnedActiveCampaignIds(){
+async function _getOwnedActiveCampaignIds(strict=false){
   const {data:{session}} = await sb.auth.getSession();
   if(!session?.user) return new Set();
   const {data, error} = await sb.from('user_passes')
@@ -1411,6 +1468,7 @@ async function _getOwnedActiveCampaignIds(){
     .eq('status', 'active');
   if(error){
     console.error('_getOwnedActiveCampaignIds:', error.message);
+    if(strict) throw error;
     return new Set();
   }
   return new Set((data||[]).map(r=>r.campaign_id));
@@ -1427,10 +1485,17 @@ async function renderOffers(){
   empty.style.display = 'none';
   grid.innerHTML = '<p class="qf-static-color-font-size-2">Loading offers…</p>';
 
-  const [allCampaigns, ownedIds] = await Promise.all([
-    fetchActiveCampaigns(),
-    _getOwnedActiveCampaignIds()
-  ]);
+  let allCampaigns,ownedIds;
+  try{
+    [allCampaigns,ownedIds]=await Promise.all([
+      fetchActiveCampaigns(true),
+      _getOwnedActiveCampaignIds(true)
+    ]);
+  }catch(err){
+    console.warn('Offers load failed:',err);
+    qfLoadError(grid,'offers',renderOffers);
+    return;
+  }
   const campaigns = allCampaigns.filter(c => !ownedIds.has(c.id));
 
   if(!campaigns.length){
@@ -1533,7 +1598,7 @@ async function refreshCustomerBookings(force=false){
   _customerBookingPollLastRun=Date.now();
 
   try{
-    const all=normalizeBookings(await DB.bookings());
+    const all=normalizeBookings(await DB.bookings(true));
 
     if(
       CURRENT_SESSION?.user?.id!==userId ||
@@ -1560,7 +1625,7 @@ async function refreshCustomerBookings(force=false){
   }
 }
 
-function goPage(id){
+function goPage(id,fromHistory=false){
   if(id !== 'home' && !requireCustomer()) return;
   /* Phase 6.6: booking no longer lets a customer browse and pick an
      individual worker — jobs are broadcast to every eligible worker,
@@ -1573,9 +1638,22 @@ function goPage(id){
 
   const pg=document.getElementById('page-'+id);
   if(!pg) return;
+
+  if(!fromHistory && history.state?.qfCustomerPage!==id){
+    const state={...history.state,qfCustomerPage:id};
+
+    if(history.state?.qfCustomerPage==='booking' &&
+       ['requests','bookings'].includes(id)){
+      history.replaceState(state,'');
+    }else{
+      history.pushState(state,'');
+    }
+  }
+
   pg.classList.add('on');
 
   if(id==='booking'){
+    qfSyncBookingShift(isEmerg());
     startAreaAvailabilityRefresh();
   }else{
     stopAreaAvailabilityRefresh();
@@ -1673,6 +1751,29 @@ document.querySelectorAll('#navLinks a, #navLinks button').forEach(function(el){
     closeAcctMenu();
   });
 });
+function qfBookNow(){
+  if(!requireCustomer()) return;
+
+  goPage('home');
+
+  requestAnimationFrame(()=>{
+    const target=document.getElementById('hpCatTitle');
+
+    if(!target||!isActivePage('home')) return;
+
+    target.focus({preventScroll:true});
+
+    target.scrollIntoView({
+      behavior:window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+      ).matches
+        ? 'auto'
+        : 'smooth',
+      block:'start'
+    });
+  });
+}
+
 function goBack(){ sst.catId?goPage('smart'):goPage('services'); }
 async function doSearch(){
   const input = document.getElementById('homeSearch');
@@ -1779,7 +1880,7 @@ async function doSearch(){
     .map(([category, terms]) => {
       const score = Math.max(
         0,
-        ...terms.map(term => {
+        ...[category,...terms].map(term => {
           const word = normalize(term);
 
           if(query === word){
@@ -1790,6 +1891,13 @@ async function doSearch(){
             return word.length;
           }
 
+          if(query.length>=2 && (
+            word.startsWith(query) ||
+            word.split(' ').some(part=>part.startsWith(query))
+          )){
+            return 1;
+          }
+
           return 0;
         })
       );
@@ -1798,6 +1906,7 @@ async function doSearch(){
     })
     .filter(item => item.score > 0)
     .sort((a,b) => b.score - a.score);
+
 
   if(!matches.length){
     showToast('Service not found. Please select a service category.');
@@ -2086,9 +2195,14 @@ async function renderAccount(){
   if(acctUsernameEl) acctUsernameEl.value = u?.email || session.user.email || '';
 
   const bc=document.getElementById('acctBookings');
-  const all=await DB.bookings();
+  let all;
+  try{all=await DB.bookings(true);}
+  catch(err){
+    qfLoadError(document.getElementById('acctBookings'),'booking history',renderAccount);
+    return;
+  }
   if(!all.length){
-    bc.innerHTML=`<div class="empty"><div class="emptyico">📋</div><h3>No bookings yet</h3><p>Your bookings will appear here.</p></div>`;
+    bc.innerHTML=`<div class="empty"><div class="emptyico qf-service-icon"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></div><h3>No bookings yet</h3><p>Your bookings will appear here.</p></div>`;
     return;
   }
   const sorted=[...all].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));
@@ -2307,7 +2421,20 @@ function updateBookingProblemPlaceholder(category){
 }
 
 async function openBookingForRole(catId){
-  if(!requireCustomer()) return;
+
+  if(!CONSTANTS.SERVICE_CATEGORIES.includes(catId)){
+    showToast('Please select a valid service category.');
+    return;
+  }
+
+  if(isEmerg() && !EROLES.includes(catId)){
+    showToast(
+      'Only Electrician and Plumber services are available during emergency hours.'
+    );
+    return;
+  }
+
+  if(!requireCustomer(catId)) return;
 
   _bookingDraftCategory=null;
 
@@ -2326,7 +2453,7 @@ async function openBookingForRole(catId){
   document.getElementById('bkCategory').value=label;
   document.getElementById('bkWorkerInfo').innerHTML=`
     <div class="qf-static-display-align-items-6">
-      <div class="qf-static-width-height-4">${emoji}</div>
+      <div class="qf-static-width-height-4 qf-service-icon">${catIco(catId)}</div>
       <div>
         <div class="qf-static-font-weight-font-size">${label} Service</div>
         <div class="qf-static-font-size-color-25">Your request will be sent to nearby eligible professionals. Compare their quotations and choose the professional that suits you best.</div>
@@ -2354,6 +2481,7 @@ async function openBookingForRole(catId){
   document.getElementById('bkRecurrence').value='';
 
   restoreBookingDraft(catId);
+  qfSyncRecurrence();
   _bookingDraftCategory=catId;
 
   setBkBtn(e); updatePrice(); goPage('booking');
@@ -2420,6 +2548,8 @@ async function openLegacyBooking(id){
   await populateAreaDropdown();
   document.getElementById('bkAreaNote').textContent='';
   document.getElementById('bkNotice').innerHTML=e?`<div class="hnotice emerg"><span class="hi">🚨</span><div><strong>Emergency Hours Active (8:30 PM – 8:30 AM IST)</strong><br/>Professional dispatched immediately. Date and time are set to now automatically.</div></div>`:'';
+  document.getElementById('bkRecurrence').value='';
+  qfSyncRecurrence();
   setBkBtn(e); updatePrice(); goPage('booking');
 }
 
@@ -2432,33 +2562,99 @@ function syncBkDate(e){
     d.min=t; d.max=t; d.value=t; d.disabled=true;
     d.classList.remove('err');
   } else {
+    const max=getIST();
+    max.setDate(max.getDate()+30);
+
+    d.min=istDateStr();
+    d.max=max.getFullYear()+'-'+
+      String(max.getMonth()+1).padStart(2,'0')+'-'+
+      String(max.getDate()).padStart(2,'0');
+
     d.disabled=false;
+
+    if(d.value&&(d.value<d.min||d.value>d.max)) d.value='';
   }
   if(tag) tag.style.display=e?'':'none';
+  qfSyncRecurrence();
+}
+
+function qfSyncRecurrence(){
+  const select=document.getElementById('bkRecurrence');
+  const note=document.getElementById('bkRecurrenceHint');
+
+  if(!select||!note) return;
+
+  const time=document.getElementById('bkTime').value;
+
+  const blocked=isEmerg() ||
+    Boolean(time&&!inWork(time));
+
+  if(blocked) select.value='';
+
+  select.disabled=blocked;
+
+  note.textContent=blocked
+    ? 'Repeat bookings are unavailable during emergency hours.'
+    : '';
 }
 
 function setBkBtn(e){
   const b=document.getElementById('bkBtn');
-  b.textContent=e?'🚨 Request Emergency Quotations':'📡 Request Quotations';
+  b.innerHTML=e?'<svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg> Request Emergency Quotations':'<svg class="ic" aria-hidden="true"><use href="#i-req"/></svg> Request Quotations';
   b.className=`btn ${e?'be':'bp'} bfull blg`;
 }
 
 /* ── AREA DROPDOWN (area-based assignment) ───────────────────
    Populates from the areas table — no external geocoding API.
    Selected area's lat/lng drive Haversine-based worker matching. */
-async function populateAreaDropdown(){
+async function populateAreaDropdown(preserveSelection=false){
   const sel=document.getElementById('bkArea');
+  const note=document.getElementById('bkAreaLoadStatus');
+  const retry=document.getElementById('bkAreaRetry');
+
+  const previous=preserveSelection?sel.value:'';
+
+  sel.disabled=true;
+  retry.style.display='none';
+
+  sel.replaceChildren(new Option('Loading areas…',''));
+  note.textContent='Loading service areas…';
+
   const areas=await loadAreas();
+
   if(!areas.length){
-    sel.innerHTML='<option value="">No service areas configured</option>';
+    sel.replaceChildren(
+      new Option(
+        AREAS_LOAD_FAILED
+          ? 'Could not load areas'
+          : 'No service areas available',
+        ''
+      )
+    );
+
+    note.textContent=AREAS_LOAD_FAILED
+      ? 'Could not load service areas. Please retry.'
+      : 'No service areas are currently configured.';
+
+    retry.style.display='inline-flex';
     return;
   }
-  sel.replaceChildren(new Option('Select your area…', ''));
 
-areas.forEach(a=>{
-  sel.add(new Option(String(a.name), String(a.id)));
-});
-  sel.value='';
+  sel.replaceChildren(
+    new Option('Select your area…','')
+  );
+
+  areas.forEach(a=>{
+    sel.add(new Option(String(a.name),String(a.id)));
+  });
+
+  if(areas.some(a=>String(a.id)===previous)){
+    sel.value=previous;
+  }
+
+  sel.disabled=false;
+  note.textContent='';
+  sel.classList.remove('err');
 }
 
 let _areaAvailabilityTimer=null;
@@ -2653,6 +2849,7 @@ async function onAreaChange(background=false){
     ]);
 
     if(!isCurrent()) return;
+    if(AREAS_LOAD_FAILED) throw new Error('Service areas could not be loaded');
 
     const area=areas.find(
       a=>String(a.id)===String(areaId)
@@ -2780,7 +2977,7 @@ function buildSlots(){
   const ist=getIST(), isToday=(dateVal===istDateStr()), nowMins=ist.getHours()*60+ist.getMinutes();
   sel.innerHTML='<option value="">Select time…</option>';
   const startMins=WS_H*60+WS_M, endMins=WE_H*60+WE_M;
-  for(let t=startMins;t<=endMins;t+=15){
+  for(let t=startMins;t<endMins;t+=15){
     if(isToday&&t<=nowMins) continue;
     const h=Math.floor(t/60), m=t%60;
     const hh=String(h).padStart(2,'0'), mm=String(m).padStart(2,'0');
@@ -2789,8 +2986,18 @@ function buildSlots(){
   if(isToday&&sel.options.length===1) sel.innerHTML='<option value="">No more slots today — pick tomorrow</option>';
 }
 
-function onDateChange(){ if(!isEmerg()){ buildSlots(); document.getElementById('bkNotice').innerHTML=''; } }
+function onDateChange(){
+  if(!isEmerg()){
+    buildSlots();
+    document.getElementById('bkNotice').innerHTML='';
+  }
+
+  qfSyncRecurrence();
+}
+
 function onTimeChange(){
+  qfSyncRecurrence();
+
   if(isEmerg()) return;
   const t=document.getElementById('bkTime').value, el=document.getElementById('bkNotice');
   if(!t){el.innerHTML='';return;}
@@ -3196,12 +3403,29 @@ async function initiateBooking(){
 }
 
 async function _initiateBookingInner(){
+  if(!curW?.role||(isEmerg()&&!EROLES.includes(curW.role))){
+    showToast('Only Electrician and Plumber requests are available during emergency hours.');
+    return;
+  }
   const date=isEmerg()?istDateStr():document.getElementById('bkDate').value;
   const addr=document.getElementById('bkAddr').value.trim();
   const areaId=document.getElementById('bkArea').value;
   const e=isEmerg();
   let time=document.getElementById('bkTime').value;
   if(e) time=nowSlot();
+
+  if(
+    (e || (time&&!inWork(time))) &&
+    !EROLES.includes(curW?.role)
+  ){
+    showToast(
+      'Only Electrician and Plumber services are available during emergency hours.'
+    );
+    return;
+  }
+
+  qfSyncRecurrence();
+
   const problemDescription=document.getElementById('bkNotes').value.trim();
 
   let ok=true;
@@ -3227,6 +3451,10 @@ async function _initiateBookingInner(){
      worker exists within radius/MAX_ASSIGN_KM before a booking is even
      created. This is enforced again server-side in onAccepted(). */
   const areas=await loadAreas();
+  if(AREAS_LOAD_FAILED){
+    showToast('Could not load service areas. Please try again.');
+    return;
+  }
   const area=areas.find(a=>String(a.id)===String(areaId));
   if(!area || area.lat==null || area.lng==null){
     showToast('⚠️ Selected area has no coordinates — cannot validate assignment.');
@@ -3282,7 +3510,9 @@ async function _initiateBookingInner(){
     areaLng:area.lng,
     customerLat:null,
     customerLng:null,
-    recurrence:document.getElementById('bkRecurrence')?.value || null
+    recurrence:(e||!inWork(time))
+      ? null
+      : (document.getElementById('bkRecurrence')?.value || null)
   };
 
   await _resolveCustomerPin(addr, areaId, geo);
@@ -3312,12 +3542,13 @@ function _continueAfterPin(){
   }
 
   paymentMethod=null;
-  ['pGpay','pCash'].forEach(id=>document.getElementById(id).classList.remove('sel'));
+  qfSyncPaymentChoice(null);
   document.getElementById('gpaySection').style.display='none';
   document.getElementById('cashSection').style.display='none';
   document.getElementById('gpayOk').classList.remove('on');
   document.getElementById('cashAmt').textContent=`₹${pendBk.price}`;
   document.getElementById('payModal').classList.add('on');
+  document.getElementById('pGpay').focus();
 }
 
 let _requestSubmitting=false;
@@ -3326,6 +3557,14 @@ async function _submitServiceRequest(){
   if(_requestSubmitting || !pendBk?.isServiceRequest) return;
 
   const request=pendBk;
+
+  if(Boolean(request.isEmergency)!==isEmerg()||
+     (isEmerg()&&request.date!==istDateStr())){
+    showToast('Service hours changed. Review the booking date and time, then try again.');
+    qfSyncBookingShift(isEmerg());
+    return;
+  }
+
   const draftUserId=CURRENT_SESSION?.user?.id;
   const btn=document.getElementById('bkBtn');
 
@@ -3397,10 +3636,25 @@ async function _submitServiceRequest(){
 }
 
 /* ── PAYMENT ──────────────────────────────────────────────── */
+function qfSyncPaymentChoice(method){
+  [['pGpay','gpay'],['pCash','cash']].forEach(([id,value])=>{
+    const button=document.getElementById(id);
+    const selected=value===method;
+
+    button.classList.toggle('sel',selected);
+
+    button.setAttribute(
+      'aria-pressed',
+      String(selected)
+    );
+  });
+}
+
 function selectPay(m){
+  if(m!=='gpay' && m!=='cash') return;
+
   paymentMethod=m;
-  document.getElementById('pGpay').classList.toggle('sel',m==='gpay');
-  document.getElementById('pCash').classList.toggle('sel',m==='cash');
+  qfSyncPaymentChoice(m);
   if(m==='gpay'){
     document.getElementById('gpaySection').style.display='';
     document.getElementById('cashSection').style.display='none';
@@ -3418,6 +3672,12 @@ function startPoll(){
   stopPoll(); pollCnt=0;
   let qrSecs=CONSTANTS.QR_PAYMENT_EXPIRY_SECONDS;
   document.getElementById('qrExpiry').style.display='';
+
+  document.getElementById('qrExpiry').innerHTML=
+    'Demo session expires in <span id="qrCountdown"></span>';
+
+  document.getElementById('qrCountdown').textContent=
+    Math.floor(qrSecs/60)+':'+String(qrSecs%60).padStart(2,'0');
   qrInt=setInterval(()=>{
     qrSecs--;
     const mn=Math.floor(qrSecs/60), sc=qrSecs%60;
@@ -3508,28 +3768,7 @@ function onCashConfirm(){
 }
 
 function drawQR(amount){
-  const url=`upi://pay?pa=quickfix.demo@invalid&pn=${encodeURIComponent('QuickFix')}&am=${amount}&cu=INR&tn=${encodeURIComponent('QuickFix Service Booking')}`;
-  const cont=document.getElementById('qrCont'); cont.innerHTML='';
-  function render(){
-    try{
-      new QRCode(cont,{text:url,width:190,height:190,colorDark:'#1a1a1a',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});
-      const d=document.createElement('div');
-      d.innerHTML=`<div class="qramt">₹${amount}</div><div class="qrnote">Demo QR · payment is simulated</div>`;
-      cont.appendChild(d);
-    } catch(e){ showQRFallback(); }
-  }
-  function showQRFallback(){
-    cont.innerHTML=`<div style="padding:1rem;text-align:center"><div style="font-size:.78rem;color:var(--text2);margin-bottom:.5rem">Open in UPI app:</div><a href="${url}" style="color:var(--brand);font-weight:600;font-size:.78rem;word-break:break-all">${url}</a><div class="qramt" style="margin-top:.75rem">₹${amount}</div></div>`;
-  }
-  if(typeof QRCode!=='undefined'){ render(); }
-  else {
-    const s=document.createElement('script');
-    s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
-    s.onload=render;
-    s.onerror=showQRFallback;
-    s.setAttribute('crossorigin','anonymous');
-    document.head.appendChild(s);
-  }
+  qfDemoQR('qrCont','INR '+amount,'Service Booking');
 }
 
 /* ── BROADCAST ────────────────────────────────────────────── */
@@ -4482,6 +4721,7 @@ function updateTrackingMaps(bookingList){
 
 /* ── MY BOOKINGS ──────────────────────────────────────────── */
 let customerRequests=[];
+let qfExpiredRequests=[];
 let customerQuotes=[];
 let quotationWorkers=new Map();
 let quotationDistances=new Map();
@@ -4832,6 +5072,10 @@ async function loadCustomerRequests(){
       r.status==='open' &&
       new Date(r.expires_at).getTime()>now
     );
+    qfExpiredRequests=(requests||[]).filter(r=>
+      r.status==='expired'||
+      (r.status==='open'&&r.expires_at&&new Date(r.expires_at).getTime()<=now)
+    );
     customerQuotes=[];
     quotationWorkers=new Map();
     quotationDistances=new Map();
@@ -4938,13 +5182,14 @@ function renderCustomerRequests(){
       )
     : null;
 
+  const expiredOpen=Boolean(list.querySelector('.qf-expired-requests[open]'));
   if(!customerRequests.length){
     list.innerHTML=`
       <div class="empty">
-        <div class="emptyico">📩</div>
+        <div class="emptyico qf-service-icon"><svg class="ic" aria-hidden="true"><use href="#i-req"/></svg></div>
         <h3>No active service requests</h3>
         <p>Your open requests will appear here.</p>
-      </div>`;
+      </div>`+qfExpiredRequestHtml(expiredOpen);
     return;
   }
 
@@ -5000,6 +5245,7 @@ function renderCustomerRequests(){
       </div>`;
   }).join('');
 
+  list.insertAdjacentHTML('beforeend',qfExpiredRequestHtml(expiredOpen));
   if(focusedQuote && focusedControl && !document.hidden){
     const card=[...list.querySelectorAll('.quotation-card')]
       .find(el=>el.dataset.quoteId===focusedQuote);
@@ -5498,6 +5744,7 @@ async function continueQuotationCheckout(checkout){
   ).classList.add('on');
 
   selectPay('cash');
+  document.getElementById('pCash').focus();
 }
 
 async function confirmQuotationBooking(method){
@@ -6780,7 +7027,18 @@ async function renderBookings(){
     [...document.querySelectorAll('.trk-wrap.open')]
       .map(el=>el.id.replace('trk-wrap-',''))
   );
-  const all=normalizeBookings(await DB.bookings());
+  const bookingUser=CURRENT_SESSION?.user?.id;
+  let all;
+  try{
+    all=normalizeBookings(await DB.bookings(true));
+  }catch(err){
+    console.warn('Booking load failed:',err);
+    if(CURRENT_SESSION?.user?.id===bookingUser && isActivePage('bookings')){
+      qfLoadError(document.getElementById('bkList'),'bookings',renderBookings);
+    }
+    return;
+  }
+  if(CURRENT_SESSION?.user?.id!==bookingUser || !isActivePage('bookings')) return;
 
   /* Display any pending database-credited QuickCoins reward. */
   void checkQuickCoinsRewards();
@@ -6793,7 +7051,7 @@ async function renderBookings(){
   if(curTab==='cancelled') list=all.filter(b=>b.status===CONSTANTS.BOOKING_STATUS.CANCELLED);
   const c=document.getElementById('bkList');
   if(!list.length){
-    c.innerHTML=`<div class="empty"><div class="emptyico">📋</div><h3>No bookings here</h3><p>Your bookings will appear here.</p>${curTab==='all'?`<button class="btn bp qf-static-margin-top-4" onclick="goPage('services')">Browse Services</button>`:''}</div>`;
+    c.innerHTML=`<div class="empty"><div class="emptyico qf-service-icon"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></div><h3>No bookings here</h3><p>Your bookings will appear here.</p>${curTab==='all'?`<button class="btn bp qf-static-margin-top-4" onclick="goPage('services')">Browse Services</button>`:''}</div>`;
     return;
   }
   const photoUser = CURRENT_SESSION?.user?.id;
@@ -7001,14 +7259,60 @@ async function cancelBk(id){
     qfCancelInFlight.delete(bookingId);
   }
 }
-function clearHistory(){ document.getElementById('clrModal').classList.add('on'); }
+let qfClearHistoryPending = false;
+
+function clearHistory(){
+  if(qfClearHistoryPending || !requireCustomer()) return;
+  document.getElementById('clrModal').classList.add('on');
+}
+
 async function clrConfirmed(){
-  closeModal('clrModal');
-  await DB.clearAll();
-  curTab='all';
-  document.querySelectorAll('.tab').forEach((b,i)=>b.classList.toggle('on',i===0));
-  showToast('🗑 Booking history cleared');
-  await renderBookings();
+  if(qfClearHistoryPending || !requireCustomer()) return;
+
+  const userId = CURRENT_SESSION.user.id;
+  const confirmBtn = document.getElementById('clearHistoryConfirm');
+  const cancelBtn = document.getElementById('clearHistoryCancel');
+
+  qfClearHistoryPending = true;
+  confirmBtn.disabled = true;
+  cancelBtn.disabled = true;
+  confirmBtn.textContent = 'Clearing...';
+
+  try{
+    const count = await DB.clearAll(userId);
+
+    if(CURRENT_SESSION?.user?.id !== userId) return;
+
+    closeModal('clrModal');
+    curTab = 'all';
+    document.querySelectorAll('#page-bookings .tab')
+      .forEach((b,i)=>b.classList.toggle('on',i===0));
+
+    showToast(count > 0
+      ? 'Booking history cleared'
+      : 'No eligible booking history to clear');
+
+    window._bookingSnapshot = null;
+
+    try{
+      await renderBookings();
+    }catch(refreshError){
+      console.error('Booking refresh:',refreshError);
+      showToast('History updated. Refresh to see your bookings.');
+    }
+  }catch(error){
+    console.error('clearHistory:',error);
+
+    if(CURRENT_SESSION?.user?.id === userId){
+      closeModal('clrModal');
+      showToast('Could not clear booking history. Please try again.');
+    }
+  }finally{
+    qfClearHistoryPending = false;
+    confirmBtn.disabled = false;
+    cancelBtn.disabled = false;
+    confirmBtn.textContent = 'Clear History';
+  }
 }
 function switchTab(tab,btn){
   curTab=tab; document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
@@ -7394,11 +7698,13 @@ const REVIEW_TAGS=[
 
 function renderReviewTags(){
   document.getElementById('revTags').innerHTML=REVIEW_TAGS.map(t=>
-    `<button type="button" class="revtag ${t.type}" data-id="${t.id}" onclick="toggleReviewTag('${t.id}')">${t.label}</button>`
+    `<button type="button" class="revtag ${t.type}" data-id="${t.id}" aria-pressed="false" onclick="toggleReviewTag('${t.id}')">${t.label}</button>`
   ).join('');
 }
 
 function toggleReviewTag(id){
+  if(qfReviewSubmitting) return;
+
   const tag=REVIEW_TAGS.find(t=>t.id===id);
   if(!tag) return;
   const btn=document.querySelector(`.revtag[data-id="${id}"]`);
@@ -7409,6 +7715,11 @@ function toggleReviewTag(id){
     revSelectedTags.add(id);
     btn.classList.add('sel');
   }
+  btn.setAttribute(
+    'aria-pressed',
+    String(revSelectedTags.has(id))
+  );
+
   /* Comment box opens automatically when "Other" is picked, OR when
      any negative tag is picked (so the user can explain what went
      wrong) — but stays hidden for positive-only selections, since
@@ -7427,20 +7738,102 @@ function toggleReviewTag(id){
   }
 }
 
+let qfReviewOpening=false;
+let qfReviewSubmitting=false;
+let qfReviewOpener=null;
+
 async function openReview(bkId){
-  revId=String(bkId); revRat=0; revSelectedTags=new Set();
-  const all=await DB.bookings();
-  const b=all.find(x=>String(x.id)===String(bkId));
-  if(!b){ showToast('⚠️ Booking not found'); return; }
-  document.getElementById('reviewDesc').innerHTML=`How was your <strong>${escHtml(b.workerRole||b.worker_role||'service')}</strong> experience?`;
-  setRating(0);
-  renderReviewTags();
-  document.getElementById('reviewComment').value='';
-  document.getElementById('reviewCommentGrp').style.display='none';
-  document.getElementById('reviewModal').classList.add('on');
+  if(qfReviewOpening||qfReviewSubmitting) return;
+
+  qfReviewOpening=true;
+
+  const opener=document.activeElement;
+
+  try{
+    const all=await DB.bookings();
+
+    const b=all.find(
+      x=>String(x.id)===String(bkId)
+    );
+
+    if(!b){
+      showToast('⚠️ Booking not found');
+      return;
+    }
+
+    if(
+      b.rated ||
+      b.status!==CONSTANTS.BOOKING_STATUS.COMPLETED
+    ){
+      showToast('This booking is not available for review.');
+      return;
+    }
+
+    qfReviewOpener=opener;
+    revId=String(bkId);
+    revSelectedTags=new Set();
+
+    document.getElementById('reviewDesc').innerHTML=
+      `How was your <strong>${escHtml(b.workerRole||b.worker_role||'service')}</strong> experience?`;
+
+    setRating(0);
+    renderReviewTags();
+
+    document.getElementById('reviewComment').value='';
+
+    document.getElementById('reviewCommentGrp')
+      .style.display='none';
+
+    document.getElementById('reviewModal')
+      .classList.add('on');
+
+    document.querySelector('#starInput button')?.focus();
+
+  }catch(err){
+    console.error('openReview:',err);
+
+    showToast('⚠️ Could not load review. Please try again.');
+
+  }finally{
+    qfReviewOpening=false;
+  }
 }
-function setRating(r){ revRat=r; document.querySelectorAll('#starInput span').forEach((s,i)=>s.classList.toggle('lit',i<r)); }
-let qfReviewSubmitting = false;
+
+function setRating(r){
+  if(qfReviewSubmitting) return;
+
+  if(!Number.isInteger(r)||r<0||r>5) return;
+
+  revRat=r;
+
+  document.querySelectorAll('#starInput button')
+    .forEach((button,i)=>{
+      button.classList.toggle('lit',i<r);
+
+      button.setAttribute(
+        'aria-pressed',
+        String(i+1===r)
+      );
+    });
+}
+
+function cancelReview(){
+  if(qfReviewSubmitting) return;
+
+  closeModal('reviewModal');
+
+  revId=null;
+
+  setRating(0);
+  revSelectedTags.clear();
+
+  if(qfReviewOpener?.isConnected){
+    qfReviewOpener.focus();
+  }
+
+  qfReviewOpener=null;
+}
+
 
 async function submitReview(){
   if(qfReviewSubmitting) return;
@@ -7466,6 +7859,22 @@ async function submitReview(){
   }
 
   qfReviewSubmitting = true;
+
+  const modal=document.getElementById('reviewModal');
+
+  const controls=[
+    ...modal.querySelectorAll('button,textarea')
+  ];
+
+  const previousDisabled=controls.map(el=>el.disabled);
+
+  const submit=document.getElementById('reviewSubmitBtn');
+
+  const submitText=submit.textContent;
+
+  controls.forEach(el=>el.disabled=true);
+
+  submit.textContent='Submitting…';
 
   try{
     const result = await DB.saveReview(
@@ -7499,6 +7908,12 @@ async function submitReview(){
     showToast('⚠️ Could not save review. Please try again.');
   }finally{
     qfReviewSubmitting = false;
+
+    controls.forEach(
+      (el,i)=>el.disabled=previousDisabled[i]
+    );
+
+    submit.textContent=submitText;
   }
 }
 
@@ -7579,7 +7994,7 @@ async function submitReg(){
     showToast('⚠️ Please enter valid years of experience');
     return;
   }
-  if(!aadhaarData){ showToast('⚠️ Please upload your Aadhaar card photo'); ok=false; }
+  if(!aadhaarData){ showToast('⚠️ Please upload a fictional sample ID image'); ok=false; }
   if(!ok){ showToast('⚠️ Please fill all required fields'); return; }
   const entry={};
   fields.forEach(id=>entry[id]=document.getElementById(id).value.trim());
@@ -7603,7 +8018,16 @@ async function submitReg(){
 /* ── BACKDROP CLOSE ───────────────────────────────────────── */
 ['payModal','confirmModal','noAcceptModal','otpModal','clrModal','reviewModal'].forEach(id=>{
   document.getElementById(id).addEventListener('click',function(e){
-    if(e.target===this){ if(id==='payModal') stopPoll(); closeModal(id); }
+    if(e.target!==this) return;
+
+    if(id==='reviewModal'){
+      cancelReview();
+      return;
+    }
+
+    if(id==='payModal') stopPoll();
+
+    closeModal(id);
   });
 });
 window.addEventListener('focus',()=>{
@@ -7671,3 +8095,188 @@ setInterval(tickClock,CONSTANTS.CLOCK_TICK_INTERVAL_MS);
 
     qfSyncMobileMenuA11y();
 })();
+
+
+function qfLoadError(container,label,retry){
+  if(!container) return;
+
+  const wrap=document.createElement('div');
+  wrap.className='empty';
+  wrap.setAttribute('role','status');
+
+  const title=document.createElement('h3');
+  title.textContent='Unable to load '+label;
+
+  const text=document.createElement('p');
+  text.textContent='Check your connection and try again.';
+
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='btn bp';
+  button.textContent='Retry';
+
+  button.addEventListener('click',async()=>{
+    button.disabled=true;
+    try{await retry();}
+    catch(err){
+      console.warn('Retry failed:',err);
+      button.disabled=false;
+    }
+  });
+
+  wrap.append(title,text,button);
+  container.replaceChildren(wrap);
+}
+
+
+;(()=>{
+  const stable=new Set([
+    'home','bookings','requests','offers','passes','account'
+  ]);
+
+  history.replaceState({...history.state,qfCustomerPage:'home'},'');
+
+  window.addEventListener('popstate',event=>{
+    let page=event.state?.qfCustomerPage;
+
+    if(document.querySelector('.overlay.on,dialog[open]')){
+      const active=document.querySelector('.page.on')?.id.slice(5)||'home';
+      history.replaceState({...history.state,qfCustomerPage:active},'');
+      return;
+    }
+
+    if(page==='booking'&&customerReady&&curW?.role&&
+       _bookingDraftCategory===curW.role){
+      goPage('booking',true);
+      return;
+    }
+
+    if(!stable.has(page)||(page!=='home'&&!customerReady)){
+      page='home';
+    }
+
+    history.replaceState({...history.state,qfCustomerPage:page},'');
+    goPage(page,true);
+  });
+})();
+
+
+function qfExpiredRequestHtml(open){
+  if(!qfExpiredRequests.length) return '';
+
+  return '<details class="qf-expired-requests" '+(open?'open':'')+'>'+
+    '<summary>Expired requests ('+qfExpiredRequests.length+')</summary>'+
+    qfExpiredRequests.map(r=>
+      '<article class="qf-expired-card"><strong>'+
+      escHtml(r.category||'Service')+
+      '</strong><span>Expired</span><p>'+
+      escHtml(r.description_original||'')+'</p><small>'+
+      escHtml(r.scheduled_date||'')+' '+
+      escHtml(r.scheduled_time||'')+
+      ' - Start a new request from Home.</small></article>'
+    ).join('')+'</details>';
+}
+
+
+function qfSyncBookingShift(emergency){
+  const time=document.getElementById('bkTime');
+  const previousTime=time.value;
+  const notice=document.getElementById('bkNotice');
+
+  syncBkDate(emergency);
+
+  document.getElementById('bkTimeGrp').style.display=
+    emergency?'none':'';
+
+  if(emergency){
+    time.value='';
+
+    notice.textContent=EROLES.includes(curW?.role)
+      ?'Emergency hours: date and time are automatic. The emergency price multiplier applies.'
+      :'This category is unavailable during emergency hours. Choose Electrician or Plumber, or return during daytime.';
+
+  }else{
+    buildSlots();
+
+    if([...time.options].some(o=>o.value===previousTime)){
+      time.value=previousTime;
+    }
+
+    onTimeChange();
+  }
+
+  if(!document.getElementById('bkBtn').disabled){
+    setBkBtn(emergency);
+  }
+}
+
+
+let qfDemoQRLibrary=null;
+
+function qfDemoQR(id,amount,purpose,size=150){
+  const container=document.getElementById(id);
+
+  const token=document.createElement('div');
+  const total=document.createElement('div');
+  const note=document.createElement('div');
+
+  total.className='qramt';
+  total.textContent=String(amount);
+
+  note.className='qrnote';
+  note.textContent='Simulation only - do not scan or send money.';
+
+  container.replaceChildren(token,total,note);
+
+  const render=()=>{
+    if(!token.isConnected) return;
+
+    try{
+      new QRCode(token,{
+        text:'QuickFix demo only. '+purpose+'. No money is payable.',
+        width:size,
+        height:size,
+        colorDark:'#1a1a1a',
+        colorLight:'#fff',
+        correctLevel:QRCode.CorrectLevel.M
+      });
+
+    }catch(e){
+      token.textContent='DEMO PAYMENT';
+    }
+  };
+
+  if(typeof QRCode!=='undefined'){
+    render();
+    return;
+  }
+
+  token.textContent='DEMO PAYMENT';
+
+  if(!qfDemoQRLibrary){
+    qfDemoQRLibrary=new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+
+      script.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+      script.crossOrigin='anonymous';
+      script.onload=resolve;
+
+      script.onerror=()=>{
+        script.remove();
+        reject(Error('QR unavailable'));
+      };
+
+      document.head.appendChild(script);
+
+    }).catch(()=>{
+      qfDemoQRLibrary=null;
+    });
+  }
+
+  qfDemoQRLibrary.then(()=>{
+    if(token.isConnected&&typeof QRCode!=='undefined'){
+      token.textContent='';
+      render();
+    }
+  });
+}
