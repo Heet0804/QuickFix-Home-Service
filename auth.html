@@ -16,8 +16,26 @@
 <script src="/js/common/theme.js" data-page="auth"></script>
 <link rel="stylesheet" href="/css/auth/auth.css">
 <link rel="stylesheet" href="/css/common/theme.css">
+<style>
+.qf-skip-link {
+    position: fixed;
+    top: -100px;
+    left: 12px;
+    z-index: 999999;
+    padding: 12px 18px;
+    background: #fff;
+    color: #111;
+    border: 2px solid #111;
+    border-radius: 6px;
+    font-weight: 600;
+}
+.qf-skip-link:focus {
+    top: 12px;
+}
+</style>
 </head>
 <body>
+<a class="qf-skip-link" href="#main">Skip to main content</a>
 
 <div class="left">
   <a class="left-logo" href="/landing.html">
@@ -29,7 +47,7 @@
   <div class="left-footer">© 2026 QuickFix &nbsp;·&nbsp; <a href="/landing.html">Home</a></div>
 </div>
 
-<main class="right" id="main">
+<main class="right" id="main" tabindex="-1">
   <button type="button" class="qf-theme-btn qf-theme-btn--float" data-theme-toggle aria-label="Switch theme"></button>
   <a class="back-link" href="/landing.html">← Back to Home</a>
   <div class="role-toggle">
