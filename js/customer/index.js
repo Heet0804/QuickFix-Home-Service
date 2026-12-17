@@ -3674,7 +3674,7 @@ function startPoll(){
   document.getElementById('qrExpiry').style.display='';
 
   document.getElementById('qrExpiry').innerHTML=
-    'Demo session expires in <span id="qrCountdown"></span>';
+    'Payment session expires in <span id="qrCountdown"></span>';
 
   document.getElementById('qrCountdown').textContent=
     Math.floor(qrSecs/60)+':'+String(qrSecs%60).padStart(2,'0');
@@ -8233,7 +8233,7 @@ function qfDemoQR(id,amount,purpose,size=150){
 
     try{
       new QRCode(token,{
-        text:'QuickFix demo only. '+purpose+'. No money is payable.',
+        text:'QuickFix simulated payment. '+purpose+'. No money is payable.',
         width:size,
         height:size,
         colorDark:'#1a1a1a',
@@ -8242,7 +8242,7 @@ function qfDemoQR(id,amount,purpose,size=150){
       });
 
     }catch(e){
-      token.textContent='DEMO PAYMENT';
+      token.textContent='SIMULATED PAYMENT';
     }
   };
 
@@ -8251,7 +8251,7 @@ function qfDemoQR(id,amount,purpose,size=150){
     return;
   }
 
-  token.textContent='DEMO PAYMENT';
+  token.textContent='SIMULATED PAYMENT';
 
   if(!qfDemoQRLibrary){
     qfDemoQRLibrary=new Promise((resolve,reject)=>{
