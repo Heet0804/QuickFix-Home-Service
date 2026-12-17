@@ -413,41 +413,85 @@ async function renderDisputesTable(){
 
   body.innerHTML = _allDisputes.map(d=>{
     const statusBadgeCls = d.status==='open' ? 'badge-inactive' : d.status==='resolved' ? 'badge-active' : 'badge-rejected';
+    const status = escHtml(String(d.status).toUpperCase());
+    const disputeId = escHtml(d.id);
+    const disabled = _disputePending.has(String(d.id)) ? ' disabled' : '';
+
     const actions = d.status==='open'
       ? `<div class="actionrow">
-      <td>${adminRatingStars(r.rating)}</td>
+          <button type="button" class="btn bt" data-dispute-id="${disputeId}" onclick="resolveDispute(this.dataset.disputeId,'resolved')"${disabled}>Resolve</button>
+          <button type="button" class="btn bd" data-dispute-id="${disputeId}" onclick="resolveDispute(this.dataset.disputeId,'dismissed')"${disabled}>Dismiss</button>
          </div>`
-      : `<span class="badge ${statusBadgeCls}">${d.status.toUpperCase()}</span>`;
+      : `<span class="badge ${statusBadgeCls}">${status}</span>`;
+
     return `
     <tr>
-      <td>${userById[d.user_id] || '—'}</td>
-      <td>${workerById[d.worker_id] || '—'}</td>
+      <td>${escHtml(userById[d.user_id] || '—')}</td>
+      <td>${escHtml(workerById[d.worker_id] || '—')}</td>
       <td>${escHtml(DISPUTE_REASON_LABELS[d.reason] || d.reason)}</td>
       <td class="td-wrap td-mw-260">${escHtml(d.description || '—')}</td>
-      <td><span class="badge ${statusBadgeCls}">${d.status.toUpperCase()}</span></td>
+      <td><span class="badge ${statusBadgeCls}">${status}</span></td>
       <td>${_fmtDate(d.created_at)}</td>
       <td>${actions}</td>
     </tr>`;
   }).join('');
 }
 
+const _disputePending = new Set();
+
 async function resolveDispute(disputeId, newStatus){
-  const {error} = await sb.from('disputes').update({
-    status: newStatus,
-    resolved_at: new Date().toISOString()
-  }).eq('id', disputeId);
-  if(error){ alert('Failed to update dispute: '+error.message); return; }
+  const id = String(disputeId);
+
+  if(!['resolved','dismissed'].includes(newStatus) ||
+     _disputePending.has(id)) return;
 
   const isResolve = newStatus === 'resolved';
-  _renderVerifyResultIcon(isResolve);
-  document.getElementById('verifyResultTitle').textContent = isResolve ? 'Dispute Resolved' : 'Dispute Dismissed';
-  document.getElementById('verifyResultMsg').textContent = isResolve
-    ? 'This dispute has been marked as resolved.'
-    : 'This dispute has been dismissed.';
-  document.getElementById('workerVerifyResultModal').classList.add('on');
+  const action = isResolve ? 'Resolve' : 'Dismiss';
+  _disputePending.add(id);
 
-  await loadDisputes();
-  renderDisputesTable();
+  try{
+    if(!(await showConfirm(
+      action + ' this dispute?',
+      {title:action + ' dispute',okText:action,danger:!isResolve}
+    ))) return;
+
+    document.querySelectorAll('[data-dispute-id]').forEach(btn=>{
+      if(btn.dataset.disputeId===id) btn.disabled=true;
+    });
+
+    const {data,error} = await sb.from('disputes').update({
+      status:newStatus,
+      resolved_at:new Date().toISOString()
+    }).eq('id',id).eq('status','open').select('id').maybeSingle();
+
+    if(error) throw error;
+
+    if(!data){
+      await loadDisputes();
+      await renderDisputesTable();
+      await showAlert('This dispute is no longer open or could not be updated. Please refresh and try again.');
+      return;
+    }
+
+    _renderVerifyResultIcon(isResolve);
+    document.getElementById('verifyResultTitle').textContent =
+      isResolve ? 'Dispute Resolved' : 'Dispute Dismissed';
+    document.getElementById('verifyResultMsg').textContent =
+      isResolve ? 'This dispute has been marked as resolved.' :
+                  'This dispute has been dismissed.';
+    document.getElementById('workerVerifyResultModal').classList.add('on');
+
+    await loadDisputes();
+    await renderDisputesTable();
+  }catch(error){
+    console.error('resolveDispute:',error);
+    await showAlert('Could not update the dispute. Please try again.');
+  }finally{
+    _disputePending.delete(id);
+    document.querySelectorAll('[data-dispute-id]').forEach(btn=>{
+      if(btn.dataset.disputeId===id) btn.disabled=false;
+    });
+  }
 }
 
 /* ── USERS TAB ─────────────────────────────────────────────── */
