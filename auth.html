@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>QuickFix — Sign In</title>
 <meta name="robots" content="noindex, nofollow">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>"/>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23A45D1B%22%2F%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%2229%22%20r%3D%2215%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%227%22%2F%3E%3Cpath%20d%3D%22M36%2036l13%2013%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E"/>
 <meta name="description" content="Sign in or create an account on QuickFix to book home services or start receiving job requests as a service professional.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -99,8 +99,8 @@
 
     <!-- LOGIN -->
     <div class="form-panel on" id="fLogin">
-      <div class="fg"><label class="flabel">Email Address</label><input type="email" class="finput" id="lEmail" placeholder="you@email.com" onkeydown="if(event.key==='Enter')doLogin()"/></div>
-      <div class="fg"><label class="flabel">Password</label><input type="password" class="finput" id="lPass" placeholder="Your password" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+      <div class="fg"><label for="lEmail" class="flabel">Email Address</label><input type="email" class="finput" id="lEmail" autocomplete="username" required placeholder="you@email.com" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+      <div class="fg"><label for="lPass" class="flabel">Password</label><input type="password" class="finput" id="lPass" autocomplete="current-password" required placeholder="Your password" onkeydown="if(event.key==='Enter')doLogin()"/></div>
       <div class="forgot-row"><a href="#" onclick="forgotPassword(event)" class="forgot-link">Forgot password?</a></div>
       <button class="submit-btn" id="loginBtn" onclick="doLogin()"><span id="loginBtnTxt">Sign In →</span></button>
     </div>
@@ -108,31 +108,31 @@
     <!-- SIGNUP USER -->
     <div class="form-panel" id="fSignupUser">
       <div class="frow">
-        <div class="fg"><label class="flabel">First Name *</label><input type="text" class="finput" id="suFname" placeholder="Rahul"/></div>
-        <div class="fg"><label class="flabel">Last Name</label><input type="text" class="finput" id="suLname" placeholder="Sharma"/></div>
+        <div class="fg"><label for="suFname" class="flabel">First Name *</label><input type="text" class="finput" id="suFname" autocomplete="given-name" required placeholder="Rahul"/></div>
+        <div class="fg"><label for="suLname" class="flabel">Last Name</label><input type="text" class="finput" id="suLname" autocomplete="family-name" placeholder="Sharma"/></div>
       </div>
-      <div class="fg"><label class="flabel">Email Address *</label><input type="email" class="finput" id="suEmail" placeholder="you@email.com"/></div>
-      <div class="fg"><label class="flabel">Phone Number *</label><input type="tel" class="finput" id="suPhone" placeholder="+91 98765 43210"/></div>
-      <div class="fg"><label class="flabel">Your Language *</label>
-        <select class="fselect" id="suLang">
+      <div class="fg"><label for="suEmail" class="flabel">Email Address *</label><input type="email" class="finput" id="suEmail" autocomplete="email" required placeholder="you@email.com"/></div>
+      <div class="fg"><label for="suPhone" class="flabel">Phone Number *</label><input type="tel" class="finput" id="suPhone" autocomplete="tel" required placeholder="+91 98765 43210"/></div>
+      <div class="fg"><label for="suLang" class="flabel">Your Language *</label>
+        <select class="fselect" id="suLang" required>
   <option value="en">English</option>
   <option value="hinglish">Hinglish (Hindi + English)</option>
 </select>
       </div>
-      <div class="fg"><label class="flabel">Password * <span class="flabel-hint">(min 6 characters)</span></label><input type="password" class="finput" id="suPass" placeholder="Create a password"/></div>
+      <div class="fg"><label for="suPass" class="flabel">Password * <span class="flabel-hint">(min 6 characters)</span></label><input type="password" class="finput" id="suPass" autocomplete="new-password" required placeholder="Create a password"/></div>
       <button class="submit-btn" id="signupUserBtn" onclick="doSignup('user')"><span id="suBtnTxt">Create Account →</span></button>
     </div>
 
     <!-- SIGNUP WORKER -->
     <div class="form-panel" id="fSignupWorker">
       <div class="frow">
-        <div class="fg"><label class="flabel">Full Name *</label><input type="text" class="finput" id="swName" placeholder="Your name"/></div>
-        <div class="fg"><label class="flabel">Phone *</label><input type="tel" class="finput" id="swPhone" placeholder="+91 98765 43210"/></div>
+        <div class="fg"><label for="swName" class="flabel">Full Name *</label><input type="text" class="finput" id="swName" autocomplete="name" required placeholder="Your name"/></div>
+        <div class="fg"><label for="swPhone" class="flabel">Phone *</label><input type="tel" class="finput" id="swPhone" autocomplete="tel" required placeholder="+91 98765 43210"/></div>
       </div>
-      <div class="fg"><label class="flabel">Email Address *</label><input type="email" class="finput" id="swEmail" placeholder="you@email.com"/></div>
+      <div class="fg"><label for="swEmail" class="flabel">Email Address *</label><input type="email" class="finput" id="swEmail" autocomplete="email" required placeholder="you@email.com"/></div>
       <div class="frow">
-        <div class="fg"><label class="flabel">Skill / Category *</label>
-          <select class="fselect" id="swSkill" onchange="toggleEmergencyField()">
+        <div class="fg"><label for="swSkill" class="flabel">Skill / Category *</label>
+          <select class="fselect" id="swSkill" required onchange="toggleEmergencyField()">
             <option value="">Select…</option>
             <option>Electrician</option><option>Plumber</option><option>Carpenter</option>
             <option>Painter</option><option>Cleaner</option>
@@ -140,18 +140,40 @@
             <option>Appliance Repair</option><option>Locksmith</option>
             <option>Packers &amp; Movers</option>
             <option>Househelp</option>
+<option>Massage &amp; Wellness</option>
           </select>
         </div>
-        <div class="fg"><label class="flabel">Work Radius (km) *</label><input type="number" class="finput" id="swRadius" placeholder="e.g. 10" min="1"/></div>
+        <div class="fg"><label for="swRadius" class="flabel">Work Radius (km) *</label><input type="number" class="finput" id="swRadius" required placeholder="e.g. 10" min="1"/></div>
       </div>
-      <div class="fg"><label class="flabel">Area *</label>
-        <select class="fselect" id="swArea">
-          <option value="">Loading areas…</option>
-        </select>
+      <div class="fg"><label for="swArea" class="flabel">Area *</label>
+        <select
+  class="fselect"
+  id="swArea" required
+  aria-describedby="swAreaStatus"
+  disabled
+>
+  <option value="">Loading areas…</option>
+</select>
+
+<div
+  id="swAreaStatus"
+  role="status"
+  style="font-size:.75rem;color:var(--text2);margin-top:.35rem"
+></div>
+
+<button
+  type="button"
+  class="sbtn"
+  id="swAreaRetry"
+  style="display:none;margin-top:.5rem"
+  onclick="loadAreas()"
+>
+  Retry
+</button>
       </div>
-      <div class="fg"><label class="flabel">Years of Experience *</label><input type="number" class="finput" id="swExp" placeholder="e.g. 0.5 or 3" min="0" step="any"/></div>
-      <div class="fg"><label class="flabel">Language you read best *</label>
-        <select class="fselect" id="swLang">
+      <div class="fg"><label for="swExp" class="flabel">Years of Experience *</label><input type="number" class="finput" id="swExp" required placeholder="e.g. 0.5 or 3" min="0" step="any"/></div>
+      <div class="fg"><label for="swLang" class="flabel">Language you read best *</label>
+        <select class="fselect" id="swLang" required>
   <option value="en">English</option>
   <option value="hinglish">Hinglish (Hindi + English)</option>
 </select>
@@ -163,38 +185,59 @@
         </label>
       </div>
       <div class="fg">
-        <label class="flabel">ID Document (sample only) *</label>
+        <label class="flabel" id="swDocTitle" for="swDocFile">Sample ID Image *</label>
+
+        <p class="flabel-hint" id="swDocNotice">
+          Demo only. Use a fictional sample image.
+          Do not upload a real Aadhaar, PAN, passport,
+          driving licence or other sensitive document.
+        </p>
         <label class="file-upload-label" id="swDocLabel" for="swDocFile">
           <span class="file-upload-icon">📄</span>
           <span class="file-upload-main">Click to upload or drag &amp; drop</span>
           <span class="file-upload-sub">Accepted: JPG, JPEG, PNG · Max 5MB</span>
 <span class="file-upload-name" id="swDocName" style="display:none"></span>
-<input type="file" id="swDocFile" accept=".jpg,.jpeg,.png,image/jpeg,image/png" onchange="handleDocUpload(this)"/>
+<input type="file" id="swDocFile" aria-labelledby="swDocTitle" aria-describedby="swDocNotice" required accept=".jpg,.jpeg,.png,image/jpeg,image/png" onchange="handleDocUpload(this)"/>
         </label>
       </div>
       <div class="fg">
-        <label class="flabel">Profile Photo *</label>
+        <label class="flabel" id="swPhotoTitle" for="swPhotoFile">Profile Photo *</label>
+
+        <p class="flabel-hint" id="swPhotoNotice">
+          Use a sample image for this demo.
+          Profile photos may be publicly visible.
+        </p>
         <label class="file-upload-label" id="swPhotoLabel" for="swPhotoFile">
           <span class="file-upload-icon">🙂</span>
           <span class="file-upload-main">Click to upload or take a photo</span>
           <span class="file-upload-sub">Accepted: JPG, JPEG, PNG · Max 5MB</span>
           <span class="file-upload-name" id="swPhotoName" style="display:none"></span>
-          <input type="file" id="swPhotoFile" accept=".jpg,.jpeg,.png,image/jpeg,image/png" capture="user" onchange="handlePhotoUpload(this)"/>
+          <input type="file" id="swPhotoFile" aria-labelledby="swPhotoTitle" aria-describedby="swPhotoNotice" required accept=".jpg,.jpeg,.png,image/jpeg,image/png" capture="user" onchange="handlePhotoUpload(this)"/>
         </label>
       </div>
-      <div class="fg"><label class="flabel">Password * <span class="flabel-hint">(min 6 characters)</span></label><input type="password" class="finput" id="swPass" placeholder="Create a password"/></div>
+      <div class="fg"><label for="swPass" class="flabel">Password * <span class="flabel-hint">(min 6 characters)</span></label><input type="password" class="finput" id="swPass" autocomplete="new-password" required placeholder="Create a password"/></div>
       <button class="submit-btn" id="signupWorkerBtn" onclick="doSignup('worker')"><span id="swBtnTxt">Register as Professional →</span></button>
     </div>
 
-    <div class="divider">or continue with</div>
-    <div class="social-btns">
-      <button class="sbtn" onclick="showToast('📌 Google auth coming soon')">🔵 Google</button>
-      <button class="sbtn" onclick="showToast('📌 Phone OTP coming soon')">📱 Phone OTP</button>
-    </div>
+    <!-- Email and password authentication is currently supported. -->
   </div>
 </main>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" aria-hidden="true"></div>
+
+<div
+  class="qf-sr-only"
+  id="qfToastStatus"
+  role="status"
+  aria-atomic="true"
+></div>
+
+<div
+  class="qf-sr-only"
+  id="qfToastAlert"
+  role="alert"
+  aria-atomic="true"
+></div>
 
 <script defer src="/js/common/supabase.js"></script>
 <script defer src="/js/common/constants.js"></script>
