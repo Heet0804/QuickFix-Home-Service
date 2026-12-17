@@ -5632,7 +5632,7 @@ async function getEligibleQuotationPass(checkout){
 
     if(
       checkout.isEmergency &&
-      !campaign.emergency_included
+      !pass.emergency_included
     ) continue;
 
     const {count,error:bookingError}=await sb
@@ -5640,7 +5640,9 @@ async function getEligibleQuotationPass(checkout){
       .select('id',{count:'exact',head:true})
       .eq('user_id',checkout.userId)
       .eq('pass_id',pass.id)
-      .not('status','in','("Cancelled","Rejected")');
+      .not('status','in','("Cancelled","Rejected")')
+      .eq('pass_consumed',false)
+      .eq('pass_visit_consumed',false);
     if(bookingError) throw bookingError;
     if(Number(count||0)>=Number(pass.visits_remaining)){
       continue;
@@ -5648,7 +5650,7 @@ async function getEligibleQuotationPass(checkout){
 
     return {
       ...pass,
-      priority_booking:Boolean(campaign.priority_booking)
+      priority_booking:Boolean(pass.priority_booking)
     };
   }
 
