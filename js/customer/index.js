@@ -6985,9 +6985,35 @@ openTrks.forEach(id=>{
   updateTrackingMaps(all);
 }
 
+const qfCancelInFlight = new Set();
+
 async function cancelBk(id){
-  await DB.update(id,{status:CONSTANTS.BOOKING_STATUS.CANCELLED});
-  showToast('🗑 Booking cancelled'); renderBookings();
+  const bookingId = String(id);
+
+  if(qfCancelInFlight.has(bookingId)) return;
+
+  qfCancelInFlight.add(bookingId);
+
+  try {
+    const {data,error} = await sb.rpc('cancel_booking_by_customer',{
+      p_booking_id: bookingId
+    });
+
+    if(error || !data?.success){
+      showToast('⚠️ ' + (data?.error || 'Could not cancel booking.'));
+      await renderBookings();
+      return;
+    }
+
+    showToast('🗑 Booking cancelled');
+    await renderBookings();
+
+  } catch(error){
+    console.error('cancelBk:',error);
+    showToast('⚠️ Could not cancel booking. Please try again.');
+  } finally {
+    qfCancelInFlight.delete(bookingId);
+  }
 }
 function clearHistory(){ document.getElementById('clrModal').classList.add('on'); }
 async function clrConfirmed(){

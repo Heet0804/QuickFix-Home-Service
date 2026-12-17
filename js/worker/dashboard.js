@@ -2751,12 +2751,7 @@ function bookingsByTab(tab){
   }
 
   if(tab==='accepted'){
-    /* Some accept_booking RPC paths may set status='Accepted' without
-       also setting w_status (or vice versa) — checking both means a
-       job that was genuinely just accepted never silently disappears
-       from this tab regardless of which field actually got written. */
     return bookings.filter(b=>
-      b.w_status===CONSTANTS.BOOKING_STATUS.ACCEPTED ||
       b.status===CONSTANTS.BOOKING_STATUS.ACCEPTED
     );
   }
@@ -3043,26 +3038,31 @@ function promptCancelAccepted(id){
 }
 async function confirmCancelAccepted(){
   closeModal('cancelAcceptedModal');
+
   if(!pendCancelAcceptedId)return;
-  const id=pendCancelAcceptedId; pendCancelAcceptedId=null;
 
-  const {error}=await sb.from('bookings').update({
-    status:CONSTANTS.BOOKING_STATUS.CANCELLED,
-    w_status:CONSTANTS.BOOKING_STATUS.CANCELLED
-  }).eq('id',id).eq('status',CONSTANTS.BOOKING_STATUS.ACCEPTED); /* guard: only ever cancels a still-Accepted booking */
+  const id=pendCancelAcceptedId;
+  pendCancelAcceptedId=null;
 
-  if(error){
-    console.error('confirmCancelAccepted:',error.message);
-    showToast('⚠️ Could not cancel job: '+error.message);
-    return;
+  try {
+    const {data,error}=await sb.rpc('cancel_accepted_booking',{
+      p_booking_id:String(id)
+    });
+
+    if(error || !data?.success){
+      showToast('⚠️ '+(data?.error || 'Could not cancel job.'));
+      await loadBookings();
+      return;
+    }
+
+    showToast('Booking cancelled.');
+    _destroyCustomerTrackMap(id);
+    await loadBookings();
+
+  } catch(error){
+    console.error('confirmCancelAccepted:',error);
+    showToast('⚠️ Could not cancel job. Please try again.');
   }
-
-  showToast('Booking cancelled.');
-  /* 4.9.6: the only other way a tracked booking leaves the active
-     status set (besides Arrival, which already calls this). Without
-     it, cancelling while Track Customer is open leaks the map. */
-  _destroyCustomerTrackMap(id);
-  await loadBookings();
 }
 
 /* ════════════════════════════════════════════════════════════
