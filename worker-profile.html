@@ -16,8 +16,26 @@
 <script src="/js/common/theme.js" data-page="worker"></script>
 <link rel="stylesheet" href="/css/worker/profile.css">
 <link rel="stylesheet" href="/css/common/theme.css">
+<style>
+.qf-skip-link {
+    position: fixed;
+    top: -100px;
+    left: 12px;
+    z-index: 999999;
+    padding: 12px 18px;
+    background: #fff;
+    color: #111;
+    border: 2px solid #111;
+    border-radius: 6px;
+    font-weight: 600;
+}
+.qf-skip-link:focus {
+    top: 12px;
+}
+</style>
 </head>
 <body data-qf-access-pending>
+<a class="qf-skip-link" href="#main">Skip to main content</a>
 
 <div id="qfAccessStatus" role="status" aria-live="polite">
   <p id="qfAccessMessage">Checking access…</p>
@@ -34,7 +52,7 @@
 <!-- ── NAV ── -->
 <nav>
   <div class="navi">
-    <button class="hbg" onclick="toggleMenu()" aria-label="Open menu"><span></span><span></span><span></span></button>
+    <button class="hbg" onclick="toggleMenu()" aria-label="Open menu" aria-expanded="false" aria-controls="navRight"><span></span><span></span><span></span></button>
     <a class="logo" href="/worker-dashboard.html">
       <div class="lmark">Q</div>
       <span class="ltxt">Quick<span>Fix</span> <small class="logo-role">PROFESSIONAL</small></span>
@@ -65,7 +83,7 @@
 </nav>
 
 <!-- ── MAIN ── -->
-<main class="wrap" id="main">
+<main class="wrap" id="main" tabindex="-1">
 
   <!-- Loading -->
   <div class="loading-overlay" id="loadingState">
