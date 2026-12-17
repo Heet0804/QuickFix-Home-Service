@@ -115,6 +115,21 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 }
 .btn-cancel:hover{border-color:var(--danger);color:var(--danger)}
 
+.btn-edit:disabled,
+.btn-cancel:disabled{
+  opacity:.6;
+  cursor:not-allowed;
+}
+
+.btn-edit.save:disabled:hover{
+  background:var(--teal);
+}
+
+.btn-cancel:disabled:hover{
+  border-color:var(--border);
+  color:var(--text2);
+}
+
 /* ── PERFORMANCE GRID (reusing exact dashboard style) ── */
 .perf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:.75rem;margin-bottom:1.25rem}
 .perf-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.9rem 1rem;box-shadow:var(--sh0);min-width:0;overflow-wrap:anywhere}
