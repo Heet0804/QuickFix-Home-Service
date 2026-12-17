@@ -189,7 +189,32 @@ function denyAccess(){
   }, CONSTANTS.ADMIN_ACCESS_DENIED_RETRY_MS);
 }
 
+let qfAdminLoginBusy=false;
+
 async function adminLogin(){
+  if(qfAdminLoginBusy) return;
+
+  qfAdminLoginBusy=true;
+
+  const btn=document.querySelector(
+    '#gateLoginForm button[type="submit"]'
+  );
+
+  if(btn) btn.disabled=true;
+
+  try{
+    await qfAdminLoginImpl();
+  }catch(error){
+    console.error('Admin login:',error);
+    document.getElementById('gateErr').textContent=
+      'Sign-in failed. Please try again.';
+  }finally{
+    qfAdminLoginBusy=false;
+    if(btn) btn.disabled=false;
+  }
+}
+
+async function qfAdminLoginImpl(){
   const email = document.getElementById('gateEmail').value.trim();
   const pw = document.getElementById('gatePw').value;
   const errEl = document.getElementById('gateErr');

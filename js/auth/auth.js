@@ -3,7 +3,16 @@
 /* sb now comes from js/common/supabase.js, loaded before this file. */
 
 let curRole='user',curForm='login';
+let qfAuthBusy=false, qfAuthRedirecting=false;
 let areasData=[];
+
+const qfRecoveryMode =
+  new URLSearchParams(location.search).get('recovery')==='1' ||
+  new URLSearchParams(location.hash.slice(1)).get('type')==='recovery';
+
+let qfRecoveryUserId=null;
+let qfRecoveryBusy=false;
+let qfRecoveryDone=false;
 
 const LEFT_CONTENT={
   user:{tag:'For Homeowners',heading:'Find local<br/><span>home services</span>',desc:'Explore home services, compare quotations and try the booking process.',perks:['Browse 12 service categories','Live job tracking with OTP safety','Try simulated payments','Rate your experience after each job']},
@@ -16,6 +25,8 @@ const LEFT_CONTENT={
    profile cache from the authenticated account.
    ────────────────────────────────────────────────────────── */
 (async()=>{
+  if(qfRecoveryMode) return;
+
   const {data:{session},error}=await sb.auth.getSession();
 
   if(error || !session?.user) return;
@@ -34,7 +45,7 @@ const LEFT_CONTENT={
 const params=new URLSearchParams(location.search);
 setRole(params.get('role')||sessionStorage.getItem('qf_role')||'user');
 setForm(params.get('form')==='signup'?'signup':'login');
-loadAreas();
+if(!qfRecoveryMode) loadAreas();
 
 async function loadAreas(){
   const sel=document.getElementById('swArea');
@@ -53,6 +64,7 @@ data.forEach(a=>{
 }
 
 function setRole(role){
+  if(qfAuthBusy || qfAuthRedirecting) return;
   role=role==='worker'?'worker':'user';
 
   curRole=role;
@@ -74,6 +86,7 @@ function setRole(role){
   hideErr();
 }
 function setForm(form){
+  if(qfAuthBusy || qfAuthRedirecting) return;
   curForm=form;
   document.getElementById('ftLogin').classList.toggle('on',form==='login');
   document.getElementById('ftSignup').classList.toggle('on',form==='signup');
@@ -108,13 +121,112 @@ function updateAuthText(){
 }
 
 /* ── LOGIN ── */
-async function doLogin(){
+async function qfRunAuth(action,bid,tid,label){
+  if(qfAuthBusy || qfAuthRedirecting) return;
+
+  qfAuthBusy=true;
+  document.getElementById(bid).disabled=true;
+
+  try{
+    await action();
+  }catch(error){
+    console.error('Authentication request failed:',error);
+    showErr('Request failed. Please try again.');
+  }finally{
+    if(!qfAuthRedirecting){
+      qfAuthBusy=false;
+      setBtn(bid,tid,false,label);
+    }else{
+      document.getElementById(bid).disabled=true;
+    }
+  }
+}
+
+function doLogin(){
+  return qfRunAuth(
+    qfDoLoginImpl,'loginBtn','loginBtnTxt','Sign In →'
+  );
+}
+
+function doSignup(role){
+  if(role!=='user' && role!=='worker') return;
+
+  return role==='user'
+    ? qfRunAuth(
+        ()=>qfDoSignupImpl(role),
+        'signupUserBtn','suBtnTxt','Create Account →'
+      )
+    : qfRunAuth(
+        ()=>qfDoSignupImpl(role),
+        'signupWorkerBtn','swBtnTxt','Register as Professional →'
+      );
+}
+
+async function qfCreateOrResumeSignup(email,pass,name,role){
+  let response=await sb.auth.signUp({
+    email,password:pass,options:{data:{name,role}}
+  });
+
+  const duplicate=response.error && (
+    response.error.code==='user_already_exists' ||
+    /already registered|already exists/i.test(response.error.message||'')
+  );
+
+  if(duplicate || (!response.error && !response.data?.session)){
+    response=await sb.auth.signInWithPassword({
+      email,password:pass
+    });
+
+    if(response.error){
+      return {error:{
+        message:'Confirm your email if required, then retry with the same email and password. Existing accounts should sign in.'
+      }};
+    }
+
+    const uid=response.data?.user?.id;
+
+    if(!uid || response.data.user.user_metadata?.role!==role){
+      await sb.auth.signOut({scope:'local'});
+      return {error:{
+        message:'This account belongs to a different role. Sign in instead.'
+      }};
+    }
+
+    const [admin,user,worker]=await Promise.all([
+      sb.rpc('is_admin'),
+      sb.from('users').select('id').eq('id',uid).maybeSingle(),
+      sb.from('workers').select('id').eq('id',uid).maybeSingle()
+    ]);
+
+    if(admin.error || user.error || worker.error ||
+       admin.data===true || user.data || worker.data){
+      await sb.auth.signOut({scope:'local'});
+      return {error:{
+        message:'Existing account or account verification unavailable. Sign in instead.'
+      }};
+    }
+  }
+
+  if(response.error) return response;
+
+  if(!response.data?.session || !response.data?.user?.id ||
+     response.data.session.user?.id!==response.data.user.id){
+    return {error:{
+      message:'Confirm your email and retry registration.'
+    }};
+  }
+
+  return response;
+}
+
+async function qfDoLoginImpl(){
   hideErr();
   const email=document.getElementById('lEmail').value.trim();
-  const pass=document.getElementById('lPass').value.trim();
+  const pass=document.getElementById('lPass').value;
   if(!email)markErr('lEmail');
   if(!pass)markErr('lPass');
   if(!email||!pass){showErr('Please fill in all fields.');return;}
+  if(!qfAuthEmailValid(email)){markErr('lEmail');showErr('Enter a valid email address.');return;}
   setBtn('loginBtn','loginBtnTxt',true,'Signing in…');
 
   const {data,error}=await sb.auth.signInWithPassword({email,password:pass});
@@ -152,7 +264,8 @@ async function doLogin(){
     : await sb.from('users').select('*').eq('id',data.user.id).single();
   if(pe||!profile){
     setBtn('loginBtn','loginBtnTxt',false,'Sign In →');
-    showErr('Profile not found. Please sign up.');
+    await sb.auth.signOut({scope:'local'});
+    showErr('Profile not found. Retry signup with the same email and password.');
     return;
   }
 
@@ -211,7 +324,8 @@ async function doLogin(){
   sessionStorage.setItem('qf_user',JSON.stringify(sess));
   sessionStorage.setItem('qf_role',authRole);
   showToast('✅ Signed in! Redirecting…');
-  setTimeout(()=>redirect(authRole),CONSTANTS.AUTH_REDIRECT_DELAY_MS);
+  qfAuthRedirecting=true;
+    setTimeout(()=>redirect(authRole),CONSTANTS.AUTH_REDIRECT_DELAY_MS);
 }
 
 /* ── DOCUMENT UPLOAD PREVIEW ── */
@@ -273,7 +387,7 @@ function handlePhotoUpload(input){
 }
 
 /* ── SIGNUP ── */
-async function doSignup(role){
+async function qfDoSignupImpl(role){
   hideErr();
 
   /* ── USER SIGNUP ── */
@@ -282,7 +396,7 @@ async function doSignup(role){
     const lname=document.getElementById('suLname').value.trim();
     const email=document.getElementById('suEmail').value.trim();
     const phone=document.getElementById('suPhone').value.trim();
-    const pass =document.getElementById('suPass').value.trim();
+    const pass =document.getElementById('suPass').value;
     const prefLang=document.getElementById('suLang').value||'en';
 
     if(!fname)markErr('suFname');
@@ -292,14 +406,22 @@ async function doSignup(role){
     if(!fname||!email||!phone||!pass){showErr('Please fill in all required fields.');return;}
     if(pass.length<CONSTANTS.MIN_PASSWORD_LENGTH){showErr('Password must be at least 6 characters.');return;}
 
+    if(!qfAuthEmailValid(email)){
+      markErr('suEmail');
+      showErr('Enter a valid email address.');
+      return;
+    }
+
+    if(!qfAuthPhoneValid(phone)){
+      markErr('suPhone');
+      showErr('Enter a valid Indian mobile number.');
+      return;
+    }
+
     const name=(fname+' '+lname).trim();
     setBtn('signupUserBtn','suBtnTxt',true,'Creating account…');
 
-    const {data:a,error:ae}=await sb.auth.signUp({
-      email,
-      password:pass,
-      options:{data:{name,role:'user'}}
-    });
+    const {data:a,error:ae}=await qfCreateOrResumeSignup(email,pass,name,'user');
     if(ae){
       setBtn('signupUserBtn','suBtnTxt',false,'Create Account →');
       showErr(ae.message.includes('already registered')?'Email already registered. Try signing in.':ae.message);
@@ -316,7 +438,8 @@ async function doSignup(role){
     });
     if(de){
       setBtn('signupUserBtn','suBtnTxt',false,'Create Account →');
-      showErr('Profile save failed: '+de.message);
+      showErr('Profile save failed. Retry registration with the same email and password.');
+      await sb.auth.signOut({scope:'local'});
       return;
     }
 
@@ -324,6 +447,7 @@ async function doSignup(role){
     sessionStorage.setItem('qf_role','user');
     setBtn('signupUserBtn','suBtnTxt',false,'Create Account →');
     showToast('🎉 Account created! Redirecting…');
+    qfAuthRedirecting=true;
     setTimeout(()=>redirect('user'),CONSTANTS.AUTH_REDIRECT_DELAY_MS);
 
   /* ── WORKER SIGNUP ── */
@@ -335,7 +459,7 @@ async function doSignup(role){
     const radius=document.getElementById('swRadius').value.trim();
     const areaId=document.getElementById('swArea').value;
     const expVal=document.getElementById('swExp').value.trim();
-    const pass  =document.getElementById('swPass').value.trim();
+    const pass  =document.getElementById('swPass').value;
     const prefLang=document.getElementById('swLang').value||'en';
     const emergencyAvailable=(skill==='Electrician'||skill==='Plumber')&&document.getElementById('swEmerg').checked;
 
@@ -348,17 +472,34 @@ async function doSignup(role){
     if(!pass)  markErr('swPass');
     if(!name||!email||!phone||!skill||!radius||!areaId||!pass){showErr('Please fill in all required fields.');return;}
     if(pass.length<CONSTANTS.MIN_PASSWORD_LENGTH){showErr('Password must be at least 6 characters.');return;}
-    if(isNaN(parseInt(radius))||parseInt(radius)<1){markErr('swRadius');showErr('Work radius must be a number greater than 0.');return;}
+    if(!qfAuthEmailValid(email)){
+      markErr('swEmail');
+      showErr('Enter a valid email address.');
+      return;
+    }
+
+    if(!qfAuthPhoneValid(phone)){
+      markErr('swPhone');
+      showErr('Enter a valid Indian mobile number.');
+      return;
+    }
+
+    if(!Number.isInteger(Number(radius))||
+       Number(radius)<1||Number(radius)>100){
+      markErr('swRadius');
+      showErr('Work radius must be a whole number from 1 to 100 km.');
+      return;
+    }
 
     const selectedArea=areasData.find(a=>String(a.id)===String(areaId));
     if(!selectedArea){markErr('swArea');showErr('Please select a valid area.');return;}
 
-    const radiusInt=parseInt(radius);
+    const radiusInt=Number(radius);
     const expNumber=Number(expVal);
 
-    if(!expVal||!Number.isFinite(expNumber)||expNumber<0){
+    if(!expVal||!Number.isFinite(expNumber)||expNumber<0||expNumber>80){
       markErr('swExp');
-      showErr('Please enter valid years of experience, e.g. 0.5 or 3.');
+      showErr('Enter experience between 0 and 80 years, e.g. 0.5 or 3.');
       return;
     }
 
@@ -396,11 +537,7 @@ async function doSignup(role){
        authenticated user. */
 
     /* Step 1: Create auth account */
-    const {data:a,error:ae}=await sb.auth.signUp({
-      email,
-      password:pass,
-      options:{data:{name,role:'worker'}}
-    });
+    const {data:a,error:ae}=await qfCreateOrResumeSignup(email,pass,name,'worker');
     if(ae){
       setBtn('signupWorkerBtn','swBtnTxt',false,'Register as Professional →');
       showErr(ae.message.includes('already registered')?'Email already registered. Try signing in.':ae.message);
@@ -414,18 +551,18 @@ async function doSignup(role){
     try{
       const compressedDoc = docFile;
       const ext=compressedDoc.name.split('.').pop().toLowerCase();
-      docFileName='worker_'+Date.now()+'_'+Math.random().toString(36).slice(2,8)+'.'+ext;
+      docFileName='worker_'+uid+'.'+ext;
       const {error:uploadErr}=await sb.storage
         .from('worker-documents')
-        .upload(docFileName,compressedDoc,{cacheControl:CONSTANTS.STORAGE_UPLOAD_CACHE_CONTROL,upsert:false});
+        .upload(docFileName,compressedDoc,{cacheControl:CONSTANTS.STORAGE_UPLOAD_CACHE_CONTROL,upsert:true});
       if(uploadErr)throw uploadErr;
       const {data:publicData}=sb.storage.from('worker-documents').getPublicUrl(docFileName);
       docUrl=publicData.publicUrl||'';
     }catch(uploadEx){
       console.error('Document upload error:', uploadEx?.message || uploadEx);
-      alert(uploadEx?.message || JSON.stringify(uploadEx,null,2));
+      showErr('Document upload failed. Retry using the same email and password.');
       setBtn('signupWorkerBtn','swBtnTxt',false,'Register as Professional →');
-      await sb.auth.signOut();
+      await sb.auth.signOut({scope:'local'});
       return;
     }
 
@@ -435,18 +572,18 @@ async function doSignup(role){
     try{
       const compressedPhoto = await compressImageFile(photoFile);
       const pext=compressedPhoto.name.split('.').pop().toLowerCase();
-      const photoFileName='profile_'+Date.now()+'_'+Math.random().toString(36).slice(2,8)+'.'+pext;
+      const photoFileName='profile_'+uid+'.'+pext;
       const {error:photoUploadErr}=await sb.storage
         .from('worker-photos')
-        .upload(photoFileName,compressedPhoto,{cacheControl:CONSTANTS.STORAGE_UPLOAD_CACHE_CONTROL,upsert:false});
+        .upload(photoFileName,compressedPhoto,{cacheControl:CONSTANTS.STORAGE_UPLOAD_CACHE_CONTROL,upsert:true});
       if(photoUploadErr)throw photoUploadErr;
       const {data:photoPublicData}=sb.storage.from('worker-photos').getPublicUrl(photoFileName);
       photoUrl=photoPublicData.publicUrl||'';
     }catch(photoUploadEx){
       console.error("PHOTO UPLOAD ERROR:", photoUploadEx);
-      alert(photoUploadEx?.message || JSON.stringify(photoUploadEx,null,2));
+      showErr('Photo upload failed. Retry using the same email and password.');
       setBtn('signupWorkerBtn','swBtnTxt',false,'Register as Professional →');
-      await sb.auth.signOut();
+      await sb.auth.signOut({scope:'local'});
       return;
     }
 
@@ -479,8 +616,8 @@ async function doSignup(role){
       }else{
         showErr('Professional profile save failed: '+we.message);
       }
-      await sb.from('workers').delete().eq('id',uid);
-      await sb.auth.signOut();
+
+      await sb.auth.signOut({scope:'local'});
       return;
     }
 
@@ -502,6 +639,7 @@ async function doSignup(role){
     sessionStorage.setItem('qf_role','worker');
     setBtn('signupWorkerBtn','swBtnTxt',false,'Register as Professional →');
     showToast('🎉 Registration successful. Document uploaded successfully.');
+    qfAuthRedirecting=true;
     setTimeout(()=>redirect('worker'),CONSTANTS.AUTH_REDIRECT_DELAY_MS);
   }
 }
@@ -509,21 +647,47 @@ async function doSignup(role){
 /* ── FORGOT PASSWORD ── */
 async function forgotPassword(e){
   e.preventDefault();
+
+  if(qfAuthBusy || qfAuthRedirecting || qfRecoveryMode) return;
+
   const email=document.getElementById('lEmail').value.trim();
-  if(!email){markErr('lEmail');showErr('Enter your email address above first.');return;}
-  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+'/auth.html'});
-  if(error)showErr(error.message);
-  else showToast('📧 Password reset email sent! Check your inbox.');
+
+  if(!qfAuthEmailValid(email)){
+    markErr('lEmail');
+    showErr('Enter your valid email address above first.');
+    return;
+  }
+
+  qfAuthBusy=true;
+
+  try{
+    const redirectTo=location.origin+location.pathname+'?recovery=1';
+
+    const {error}=await sb.auth.resetPasswordForEmail(email,{
+      redirectTo
+    });
+
+    if(error) throw error;
+
+    showToast('If an account exists, a reset link has been sent. Check your inbox.');
+
+  }catch(error){
+    showErr('Could not send the reset request. Please wait and try again.');
+  }finally{
+    qfAuthBusy=false;
+  }
 }
 
 /* ── HELPERS ── */
 function redirect(role){
+  qfAuthRedirecting=true;
   window.location.replace(
     qfDashboardPath(role)
   );
 }
 
 function setBtn(bid,tid,loading,txt){
+  document.getElementById(bid).disabled=loading;
   document.getElementById(bid).classList.toggle('loading',loading);
   document.getElementById(tid).innerHTML=loading?`<span class="spin"></span> ${txt}`:txt;
 }
@@ -565,3 +729,172 @@ document.querySelectorAll('.finput,.fselect').forEach(el=>{
   el.addEventListener('input', ()=>el.classList.remove('err'));
   el.addEventListener('change',()=>el.classList.remove('err'));
 });
+
+async function qfInitRecovery(){
+  qfRecoveryBusy=true;
+
+  for(const selector of [
+    '.role-toggle','.form-tabs','.divider','.social-btns'
+  ]){
+    document.querySelectorAll(selector).forEach(
+      el=>el.style.display='none'
+    );
+  }
+
+  for(const id of ['fLogin','fSignupUser','fSignupWorker']){
+    document.getElementById(id).classList.remove('on');
+  }
+
+  document.getElementById('fRecovery').classList.add('on');
+  document.getElementById('authTitle').textContent='Reset your password';
+  document.getElementById('authSub').textContent='Verifying your password reset link…';
+
+  const hash=new URLSearchParams(location.hash.slice(1));
+  const query=new URLSearchParams(location.search);
+  const accessToken=hash.get('access_token');
+  const refreshToken=hash.get('refresh_token');
+  const code=query.get('code');
+
+  history.replaceState(null,'',location.pathname+'?recovery=1');
+
+  let established=false;
+
+  try{
+    let result;
+
+    if(hash.get('type')==='recovery' && accessToken && refreshToken){
+      result=await sb.auth.setSession({
+        access_token:accessToken,
+        refresh_token:refreshToken
+      });
+
+    }else if(query.get('recovery')==='1' && code){
+      result=await sb.auth.exchangeCodeForSession(code);
+
+    }else{
+      throw new Error('Missing recovery session');
+    }
+
+    if(result.error || !result.data?.session?.user?.id){
+      throw new Error('Invalid recovery session');
+    }
+
+    established=true;
+
+    const {data,error}=await sb.auth.getUser();
+
+    if(error || data?.user?.id!==result.data.session.user.id){
+      throw new Error('Recovery verification failed');
+    }
+
+    qfRecoveryUserId=data.user.id;
+
+    document.getElementById('authSub').textContent=
+      'Choose and confirm your new password.';
+
+    document.getElementById('resetPasswordBtn').disabled=false;
+
+  }catch(error){
+    if(established){
+      try{
+        await sb.auth.signOut({scope:'local'});
+      }catch(_){}
+    }
+
+    document.getElementById('authSub').textContent=
+      'Request a new password reset link.';
+
+    showErr('This password reset link is invalid or expired.');
+
+  }finally{
+    qfRecoveryBusy=false;
+  }
+}
+
+async function qfExitRecovery(){
+  if(qfRecoveryBusy) return;
+
+  qfRecoveryBusy=true;
+
+  try{
+    if(qfRecoveryUserId){
+      const {error}=await sb.auth.signOut({scope:'local'});
+      if(error) throw error;
+    }
+
+    sessionStorage.removeItem('qf_user');
+    sessionStorage.removeItem('qf_role');
+
+    location.replace(location.pathname);
+
+  }catch(error){
+    showErr('Could not sign out. Please try returning to Sign In again.');
+  }finally{
+    qfRecoveryBusy=false;
+  }
+}
+
+async function qfUpdateRecoveryPassword(){
+  if(qfRecoveryBusy || qfRecoveryDone || !qfRecoveryUserId) return;
+
+  const password=document.getElementById('resetPass').value;
+  const confirm=document.getElementById('resetPassConfirm').value;
+
+  if(password.length<CONSTANTS.MIN_PASSWORD_LENGTH || !password.trim()){
+    markErr('resetPass');
+    showErr('Password must be at least 6 characters.');
+    return;
+  }
+
+  if(password!==confirm){
+    markErr('resetPassConfirm');
+    showErr('Passwords do not match.');
+    return;
+  }
+
+  qfRecoveryBusy=true;
+  hideErr();
+
+  setBtn('resetPasswordBtn','resetPasswordTxt',true,'Updating…');
+
+  try{
+    const {data,error}=await sb.auth.getUser();
+
+    if(error || data?.user?.id!==qfRecoveryUserId){
+      qfRecoveryUserId=null;
+      throw new Error('Recovery session expired');
+    }
+
+    const {error:updateError}=await sb.auth.updateUser({
+      password
+    });
+
+    if(updateError) throw updateError;
+
+    qfRecoveryDone=true;
+
+    document.getElementById('resetPass').value='';
+    document.getElementById('resetPassConfirm').value='';
+
+    showToast('Password updated successfully.');
+
+  }catch(error){
+    showErr('Could not update password. Check the reset link and choose a new password.');
+  }finally{
+    qfRecoveryBusy=false;
+
+    setBtn(
+      'resetPasswordBtn',
+      'resetPasswordTxt',
+      false,
+      'Update Password'
+    );
+
+    document.getElementById('resetPasswordBtn').disabled=
+      qfRecoveryDone || !qfRecoveryUserId;
+  }
+
+  if(qfRecoveryDone) await qfExitRecovery();
+}
+
+if(qfRecoveryMode) void qfInitRecovery();

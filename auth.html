@@ -46,6 +46,39 @@
     </div>
     <div class="err-banner" id="errBanner"></div>
 
+    <form class="form-panel" id="fRecovery"
+          onsubmit="event.preventDefault();qfUpdateRecoveryPassword();return false;">
+
+      <div class="fg">
+        <label class="flabel" for="resetPass">
+          New Password
+        </label>
+        <input type="password" class="finput"
+               id="resetPass" minlength="6"
+               autocomplete="new-password" required/>
+      </div>
+
+      <div class="fg">
+        <label class="flabel" for="resetPassConfirm">
+          Confirm New Password
+        </label>
+        <input type="password" class="finput"
+               id="resetPassConfirm" minlength="6"
+               autocomplete="new-password" required/>
+      </div>
+
+      <button type="submit" class="submit-btn"
+              id="resetPasswordBtn" disabled>
+        <span id="resetPasswordTxt">Update Password</span>
+      </button>
+
+      <button type="button" class="sbtn"
+              onclick="qfExitRecovery()">
+        Back to Sign In
+      </button>
+
+    </form>
+
     <!-- LOGIN -->
     <div class="form-panel on" id="fLogin">
       <div class="fg"><label class="flabel">Email Address</label><input type="email" class="finput" id="lEmail" placeholder="you@email.com" onkeydown="if(event.key==='Enter')doLogin()"/></div>

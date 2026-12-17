@@ -354,3 +354,12 @@ function compressImageFile(file, maxDimension=1280, quality=0.75){
 function playNotifySound(eventKeys){
   window.QFSound.notify(eventKeys);
 }
+
+function qfAuthEmailValid(value){
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value).trim());
+}
+
+function qfAuthPhoneValid(value){
+  const phone=String(value).replace(/[\s()-]/g,'');
+  return /^(?:\+?91)?[6-9]\d{9}$/.test(phone);
+}

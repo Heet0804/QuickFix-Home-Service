@@ -453,14 +453,14 @@ async function saveProfile(){
   /* Validation */
   let valid=true;
   if(!name){ document.getElementById('eName').classList.add('err'); valid=false; }
-  if(!phone){ document.getElementById('ePhone').classList.add('err'); valid=false; }
+  if(!qfAuthPhoneValid(phone)){ document.getElementById('ePhone').classList.add('err'); valid=false; }
   if(!skill){ document.getElementById('eSkill').classList.add('err'); valid=false; }
   if(experience&&experience!==String(W.exp??'').trim()&&!/^\d+(\.\d+)?$/.test(experience)){
     document.getElementById('eExperience').classList.add('err');
     showToast('⚠️ Enter experience in years, e.g. 0.5 or 5');
     return;
   }
-  if(radiusRaw&&(isNaN(radius)||radius<1||radius>100)){
+  if(radiusRaw&&(!Number.isInteger(radius)||radius<1||radius>100)){
     document.getElementById('eRadius').classList.add('err'); valid=false;
   }
   if(!valid){ showToast('⚠️ Please fix the highlighted fields'); return; }
