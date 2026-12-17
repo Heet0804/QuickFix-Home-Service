@@ -1,19 +1,63 @@
-# Changelog
-## QuickFix — On-Demand Home Services Marketplace
+# Changelog - QuickFix
 
-This changelog follows the [Keep a Changelog](https://keepachangelog.com/) format, adapted to this project's actual versioning reality: **no semantic version tags (e.g. `v1.0.0`), release dates, or Git tags exist anywhere in the inspected project.** The only version-like identifiers found in the source are phase-numbered code comments (`Phase 4.5`, `Phase 4.7`, `Phase 5.3.2` through `Phase 5.3.7.1`) and this conversation's own documentation-phase label (`Phase 5.4`). This changelog uses those verified phase numbers as its version identifiers rather than inventing a semantic-versioning scheme the project does not have. No date is fabricated for any entry; every entry is labeled by phase only.
+Project milestones are identified using phase numbers rather than fabricated semantic versions.
 
----
+## Phase 18.31 - Documentation Modernization, Part 1
 
-# Project
+- Updated the main README and technical documentation.
+- Documented the current quotation-first marketplace.
+- Updated customer, professional and administrator workflows.
+- Updated architecture, deployment, security and testing references.
+- Generated database and RPC inventories from repository source.
+- Distinguished the historical SQL snapshot from current reported backend behavior.
+- Preserved existing historical changelog entries.
+- Reserved screenshots and visual documentation for Part 2.
 
-| Field | Detail |
-|---|---|
-| Project Name | QuickFix |
-| Purpose | An on-demand home-services marketplace connecting customers with verified local professionals (electrician, plumber, carpenter, painter, cleaner, AC repair, mason, pest control, househelp) for booking, live GPS tracking, OTP-verified service delivery, payment, and post-service review, per `docs/PRD.md` |
-| Current Version | **Phase 5.4 — Documentation** (in progress; see `docs/ROADMAP.md` §3). No numbered application release exists beyond the phase-labeled milestones below. |
+No application functionality, SQL definitions or image assets changed in this documentation update.
 
----
+## Phase 18.30 and UI/UX Refinement
+
+- Strengthened database access and booking lifecycle protections.
+- Updated private booking photo access.
+- Improved review authorization and reward protection.
+- Strengthened pass reservation and consumption.
+- Improved recurring request persistence and duplicate protection.
+- Improved payment validation and history protection.
+- Applied thirty-one UI/UX corrections.
+- Improved accessibility, navigation, authentication and form handling.
+- Improved category search and service-selection continuity.
+- Improved feedback, error states and FAQ interactions.
+- Updated documentation-related release verification requirements.
+
+Reported JavaScript syntax and Git diff checks passed. Full end-to-end verification remains pending.
+
+## Phase 18.29
+
+- Standardized meaningful success and error sounds.
+- Removed unnecessary sound feedback.
+- Improved notification sound consistency.
+
+## Phase 18.27-18.28
+
+- Implemented clean Vercel application routes.
+- Improved role-based routing and access handling.
+- Improved metadata, social previews, readability and accessibility.
+
+## Earlier Phase 18 Development
+
+- Improved quotation and booking workflows.
+- Standardized the twelve service categories.
+- Consolidated AC Repair into Appliance Repair.
+- Added decimal professional experience support.
+- Refined smart search, themes and customer navigation.
+- Improved location tracking, professional availability and emergency monitoring.
+- Improved administrator moderation and disciplinary interfaces.
+
+## Historical Development Archive
+
+The original version history below is preserved.
+
+Historical statements describe earlier project states and should not be interpreted as current functionality, security status or remaining work.
 
 # Version History
 
@@ -263,3 +307,5 @@ Complete, pending manual sign-off against an updated `docs/VERIFICATION.md`.
 
 ### Status
 Complete.
+
+Documentation baseline: source commit `bb49549`. Updated in Phase 18.31, Part 1.
