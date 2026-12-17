@@ -1,3 +1,36 @@
+# QuickFix SQL Package
+
+## Current Documentation Status
+
+The included SQL package is a historical database snapshot dated 2026-12-03.
+
+Phase 18.31 Part 1 updates documentation only. No SQL definitions have been modified.
+
+## Important Limitations
+
+Later security, recurring request, booking lifecycle, review, payment and pass-related changes may not be represented in this snapshot.
+
+Known differences include:
+
+- The current post_request call includes recurrence input.
+- The frontend calls newer review-related operations.
+- Booking photo storage was subsequently reported as private.
+- Later database grants, triggers, policies and function signatures require reconciliation.
+
+Do not treat this package as a current live database export or execute it against the deployed database.
+
+## Fresh Development Environment
+
+Obtain an approved current database definition and required reference data before installing a new backend.
+
+Use a disposable Supabase project for installation and destructive testing.
+
+Never execute rollback.sql against a live project.
+
+## Historical Snapshot Instructions
+
+The original installation and validation notes below are preserved for reference to the dated SQL package only.
+
 QuickFix SQL package — 2026-12-03
 Snapshot of live definitions, not an upgrade script for the deployed project. Never run these scripts against production. No live customer, worker, booking, OTP or credential data is included.
 Fresh Supabase installation (disposable project)
@@ -8,3 +41,5 @@ Rollback
 rollback.sql is destructive teardown, not a production rollback. Only on a disposable project, explicitly set SET quickfix.allow_dev_teardown = 'yes'; in the same session before running. It intentionally retains storage buckets/files and platform-managed objects. No CASCADE; external dependencies or missing relations can cause a safe failure. It is not a partial-install recovery script.
 Validation status
 21 tables, 250 columns, 111 constraints, seven sequences; 65 application function definitions plus one platform helper recorded for reference, 21 regular triggers, 58 public policies and nine storage policies, 418 exported table privilege entries, 17 secondary indexes, seven realtime tables. Function bodies and policy expressions copied from exports; index/bucket/realtime configuration based on recorded earlier results. Combined script uses the previously generated schema snapshot. Numeric typmods, column-level grants, platform configuration and exact index parity have not been independently established. No PostgreSQL execution or end-to-end test performed. Existing security audit findings remain open; this is synchronization, not security signoff. Existing historical migration remains available in Git history. No payment logic intentionally changed.
+
+Documentation baseline: source commit `bb49549`. Updated in Phase 18.31, Part 1.
