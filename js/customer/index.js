@@ -6721,6 +6721,67 @@ function renderCustomerNegotiationHistory(events,workerName){
     : previousScroll;
 }
 
+const qfBookingPhotoCache = new Map();
+
+async function qfSignedBookingPhoto(value, bookingId, kind, userId) {
+  if (!value || !userId) return '';
+
+  let path = String(value);
+
+  try {
+    if (/^https?:/i.test(path)) {
+      const url = new URL(path);
+      const prefix = '/storage/v1/object/public/booking-photos/';
+
+      if (
+        url.origin !== new URL(SUPABASE_URL).origin ||
+        !url.pathname.startsWith(prefix)
+      ) return '';
+
+      path = decodeURIComponent(url.pathname.slice(prefix.length));
+    }
+
+    const expected = kind + '_' + String(bookingId) + '_';
+
+    if (
+      !path.startsWith(expected) ||
+      !/^\d+\.(?:jpe?g|png)$/i.test(path.slice(expected.length))
+    ) return '';
+
+    const key = userId + ':' + path;
+    const cached = qfBookingPhotoCache.get(key);
+
+    if (cached && cached.expires > Date.now()) {
+      return cached.promise;
+    }
+
+    const promise = (async () => {
+      const {data,error} = await sb.storage
+        .from('booking-photos')
+        .createSignedUrl(path, 300);
+
+      if (error || !data?.signedUrl) {
+        throw error || new Error('Photo unavailable');
+      }
+
+      return data.signedUrl;
+    })().catch(() => {
+      qfBookingPhotoCache.delete(key);
+      return '';
+    });
+
+    qfBookingPhotoCache.set(key, {
+      promise,
+      expires: Date.now() + 240000
+    });
+
+    return promise;
+
+  } catch (_) {
+    return '';
+  }
+}
+
 async function renderBookings(){
   if(!customerReady || !CURRENT_SESSION?.user) return;
   /* Remember which timelines are currently open so we can restore them
@@ -6749,6 +6810,28 @@ async function renderBookings(){
     c.innerHTML=`<div class="empty"><div class="emptyico">📋</div><h3>No bookings here</h3><p>Your bookings will appear here.</p>${curTab==='all'?`<button class="btn bp qf-static-margin-top-4" onclick="goPage('services')">Browse Services</button>`:''}</div>`;
     return;
   }
+  const photoUser = CURRENT_SESSION?.user?.id;
+  const photoTab = curTab;
+
+  list = await Promise.all(list.map(async b => {
+    const [before, after] = await Promise.all([
+      qfSignedBookingPhoto(b.arrival_photo_url,b.id,'arrival',photoUser),
+      qfSignedBookingPhoto(b.completion_photo_url,b.id,'completion',photoUser)
+    ]);
+
+    return {
+      ...b,
+      arrival_photo_url: before,
+      completion_photo_url: after
+    };
+  }));
+
+  if (
+    !customerReady ||
+    CURRENT_SESSION?.user?.id !== photoUser ||
+    curTab !== photoTab
+  ) return;
+
   const sMap={Scheduled:'bgb',Confirmed:'bgbr','Worker on Way':'bga',Arrived:'bgt',Completed:'bgn',Cancelled:'bgr',Pending:'bgg'};
   c.innerHTML=`<div class="bklist">${list.map(b=>{
     const cls=sMap[b.status]||'bgg';
