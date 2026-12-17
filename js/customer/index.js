@@ -543,31 +543,17 @@ const DB = {
   /* Save a review — writes rating and comment back to the booking row
    using bookings.review_rating and bookings.review_comment as required.
    Also inserts into reviews table, including selected tags. */
-  saveReview: async (bkId, workerId, rating, comment, authorName, tags=[]) => {
-    const {data:{session}}=await sb.auth.getSession();
-    const user=session?session.user:null;
-    if(!user) return;
-    /* Write rating + comment into the booking row itself */
-    const {error:bkErr}=await sb.from('bookings').update({
-      rated:          true,
-      review_rating:  rating,
-      review_comment: comment||''
-    }).eq('id',String(bkId));
-    if(bkErr) console.error('DB.saveReview booking update:',bkErr.message);
-    /* Also insert into reviews table. tags array is stored as-is; the
-       'other' tag id is included so admin can see a comment was left
-       under "Other" without needing to cross-reference. */
-    const {error:revErr}=await sb.from('reviews').insert({
-      booking_id:  String(bkId),
-      user_id:     user.id,
-      worker_id:   workerId||null,
-      rating,
-      comment,
-      tags,
-      created_at:  new Date().toISOString()
+  saveReview: async (bkId, rating, comment, tags=[]) => {
+    const {data,error} = await sb.rpc('submit_booking_review',{
+      p_booking_id: String(bkId),
+      p_rating: rating,
+      p_comment: comment || '',
+      p_tags: tags
     });
-    if(revErr) console.error('DB.saveReview reviews insert:',revErr.message);
 
+    if(error) throw error;
+
+    return data;
   },
 
   /* Worker registration — saves to profiles table for now */
@@ -7518,54 +7504,66 @@ async function openReview(bkId){
   document.getElementById('reviewModal').classList.add('on');
 }
 function setRating(r){ revRat=r; document.querySelectorAll('#starInput span').forEach((s,i)=>s.classList.toggle('lit',i<r)); }
+let qfReviewSubmitting = false;
+
 async function submitReview(){
-  if(!revRat){
+  if(qfReviewSubmitting) return;
+
+  if(!Number.isInteger(revRat) || revRat < 1 || revRat > 5){
     showToast('⚠️ Please select a star rating');
     return;
   }
 
-  const all = await DB.bookings();
-  const b = all.find(
-    x => String(x.id) === String(revId)
-  );
-
-  if(!b){
+  if(!revId){
     showToast('⚠️ Booking not found');
     return;
   }
 
-  const user = JSON.parse(
-    sessionStorage.getItem('qf_user') || '{}'
-  );
-
-  const workerId =
-    b.workerId ||
-    b.worker_id ||
-    null;
+  const rating = revRat;
+  const bookingId = String(revId);
   const tagsChosen = [...revSelectedTags];
-  await DB.saveReview(
-    revId,
-    workerId,
-    revRat,
-    document.getElementById('reviewComment').value.trim(),
-    user.name || 'Anonymous',
-    tagsChosen
-  );
+  const comment = document.getElementById('reviewComment').value.trim();
 
-  closeModal('reviewModal');
+  if(comment.length > 2000){
+    showToast('⚠️ Please limit your review to 2000 characters');
+    return;
+  }
 
-  /* Show a happy or sad thank-you modal based on whether any negative
-     tag was chosen — pure UX, doesn't affect what's already been saved. */
-  const hasNegative = tagsChosen.some(id=>{
-    const t = REVIEW_TAGS.find(rt=>rt.id===id);
-    return t && t.type==='negative';
-  });
-  const thanksModalId = hasNegative ? 'reviewThanksBadModal' : 'reviewThanksGoodModal';
-  _replayReviewFaceAnimation(thanksModalId);
-  document.getElementById(thanksModalId).classList.add('on');
-  /* Navigation to Home now happens when the user clicks Continue on
-     the modal (closeReviewThanksModal), not immediately here — so
-     they actually see the modal before being moved off the page. */
+  qfReviewSubmitting = true;
+
+  try{
+    const result = await DB.saveReview(
+      bookingId,
+      rating,
+      comment,
+      tagsChosen
+    );
+
+    if(!result?.success){
+      showToast('⚠️ ' + (result?.error || 'Could not save review'));
+      return;
+    }
+
+    closeModal('reviewModal');
+
+    const hasNegative = rating < 4 || tagsChosen.some(id=>{
+      const tag = REVIEW_TAGS.find(t=>t.id===id);
+      return tag && tag.type==='negative';
+    });
+
+    const thanksModalId = hasNegative
+      ? 'reviewThanksBadModal'
+      : 'reviewThanksGoodModal';
+
+    _replayReviewFaceAnimation(thanksModalId);
+    document.getElementById(thanksModalId).classList.add('on');
+
+  }catch(error){
+    console.error('submitReview:',error);
+    showToast('⚠️ Could not save review. Please try again.');
+  }finally{
+    qfReviewSubmitting = false;
+  }
 }
 
 /* ── DISPUTES ─────────────────────────────────────────────── */
