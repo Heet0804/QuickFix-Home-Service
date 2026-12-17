@@ -363,3 +363,163 @@ function qfAuthPhoneValid(value){
   const phone=String(value).replace(/[\s()-]/g,'');
   return /^(?:\+?91)?[6-9]\d{9}$/.test(phone);
 }
+
+;(()=>{
+  const selector='.overlay,.modal-bg,.badges-modal-bg';
+
+  const stack=[], opener=new WeakMap(), seen=new WeakSet();
+
+  let previous=document.activeElement;
+  let last=null,moving=false;
+
+  const visible=el=>!!el&&el.isConnected&&
+    el.getClientRects().length>0&&
+    getComputedStyle(el).visibility!=='hidden';
+
+  const separate=()=>document.querySelector('dialog[open]')||
+    [...document.querySelectorAll('.qfd-bg')].some(visible);
+
+  const top=()=>stack[stack.length-1]||null;
+
+  const panel=el=>el.matches('[role=dialog]')
+    ?el:el.querySelector('.modal,.badges-modal,.cal-modal-box')||el;
+
+  function items(el){
+    return [...el.querySelectorAll(
+      'button,a[href],input,select,textarea,summary,[tabindex],[contenteditable="true"]'
+    )].filter(e=>visible(e)&&!e.disabled&&e.tabIndex>=0&&
+      !e.closest('[inert],[hidden],[aria-hidden="true"]'));
+  }
+
+  function focus(el){
+    moving=true;
+    (items(el)[0]||panel(el)).focus({preventScroll:true});
+    moving=false;
+  }
+
+  function sync(){
+    for(let i=stack.length-1;i>=0;i--){
+      if(!stack[i].classList.contains('on')||!visible(stack[i])){
+        stack.splice(i,1);
+      }
+    }
+
+    document.querySelectorAll(selector).forEach(el=>{
+      if(!el.classList.contains('on')||!visible(el)||stack.includes(el)) return;
+
+      opener.set(el,el.contains(document.activeElement)
+        ?previous:document.activeElement);
+
+      const box=panel(el);
+
+      if(!seen.has(el)){
+        seen.add(el);
+        box.setAttribute('role','dialog');
+        box.setAttribute('aria-modal','true');
+
+        if(!box.hasAttribute('tabindex')) box.tabIndex=-1;
+
+        if(!box.hasAttribute('aria-labelledby')&&!box.hasAttribute('aria-label')){
+          const h=box.querySelector('h2,h3,h4');
+
+          if(h&&el.id){
+            if(!h.id) h.id='qf-title-'+el.id;
+            box.setAttribute('aria-labelledby',h.id);
+          }else{
+            box.setAttribute('aria-label','QuickFix dialog');
+          }
+        }
+      }
+
+      stack.push(el);
+    });
+
+    const current=top(),old=last;
+
+    if(current===old) return;
+    last=current;
+
+    if(separate()) return;
+
+    const target=old&&opener.get(old);
+
+    if(current){
+      if(!current.contains(document.activeElement)){
+        if(visible(target)&&!target.disabled&&current.contains(target)){
+          target.focus({preventScroll:true});
+        }else{
+          focus(current);
+        }
+      }
+    }else if(old){
+      if(visible(target)&&!target.disabled){
+        target.focus({preventScroll:true});
+      }else{
+        document.getElementById('main')?.focus({preventScroll:true});
+      }
+    }
+  }
+
+  document.addEventListener('focusin',e=>{
+    if(moving||separate()) return;
+
+    const el=top();
+
+    if(el&&el.classList.contains('on')&&!el.contains(e.target)){
+      focus(el);
+    }else if(!e.target.closest(selector)){
+      previous=e.target;
+    }
+  });
+
+  document.addEventListener('keydown',e=>{
+    const el=top();
+
+    if(!el||!el.classList.contains('on')||separate()) return;
+
+    const list=items(el);
+
+    if(e.key==='Tab'){
+      if(!list.length){
+        e.preventDefault();
+        focus(el);
+        return;
+      }
+
+      const first=list[0],last=list[list.length-1];
+      const active=document.activeElement;
+
+      if(!list.includes(active)||
+         (e.shiftKey&&active===first)||
+         (!e.shiftKey&&active===last)){
+        e.preventDefault();
+        (e.shiftKey?last:first).focus();
+      }
+
+    }else if(e.key==='Escape'){
+
+      const close=list.find(b=>
+        /^(close(?: calendar| negotiation| menu)?|cancel|dismiss|keep booking|maybe later)$/i
+        .test((b.getAttribute('aria-label')||b.textContent||'').trim())
+      );
+
+      e.preventDefault();
+
+      if(close){
+        e.stopPropagation();
+        close.click();
+      }
+    }
+  },true);
+
+  const observer=new MutationObserver(sync);
+
+  document.querySelectorAll(selector).forEach(el=>{
+    observer.observe(el,{
+      attributes:true,
+      attributeFilter:['class','style']
+    });
+  });
+
+  sync();
+})();

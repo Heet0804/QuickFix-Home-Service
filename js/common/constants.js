@@ -1,4 +1,9 @@
 window.CONSTANTS = {
+  SERVICE_CATEGORIES: Object.freeze([
+    'Electrician','Plumber','Carpenter','Painter','Cleaner','Mason',
+    'Pest Control','Appliance Repair','Locksmith','Packers & Movers',
+    'Househelp','Massage & Wellness'
+  ]),
   AUTH_REDIRECT_DELAY_MS: 800,
   WORKER_PROFILE_LOAD_FAIL_REDIRECT_MS: 1500,
   MAX_UPLOAD_FILE_SIZE_BYTES: 5 * 1024 * 1024,

@@ -15,9 +15,42 @@
    profile.js. Not required by admin.js or landing.js (neither uses
    a toast — see audit above). */
 let _tt;
-function showToast(msg){
+let _qfAnnouncementTimer;
+
+function qfAnnounceToast(msg,urgent=false){
+  const status=document.getElementById('qfToastStatus');
+  const alert=document.getElementById('qfToastAlert');
+
+  if(!status||!alert) return;
+
+  clearTimeout(_qfAnnouncementTimer);
+
+  status.textContent='';
+  alert.textContent='';
+
+  const target=urgent?alert:status;
+
+  _qfAnnouncementTimer=setTimeout(()=>{
+    target.textContent=String(msg??'');
+  },50);
+}
+
+function showToast(msg,type){
   const t=document.getElementById('toast');
-  t.textContent=msg;
+
+  if(!t) return;
+
+  const message=String(msg??'');
+
+  const urgent=type==='error' ||
+    (
+      type!=='status' &&
+      /^(?:⚠|❌|Error\b|Unable\b|Could not\b|Failed\b|Service not found\b)/i.test(message.trim())
+    );
+
+  t.textContent=message;
+
+  qfAnnounceToast(message,urgent);
   t.classList.add('on');
   clearTimeout(_tt);
   /* Phase 5.6.1: was a hardcoded 3500 — now CONSTANTS.TOAST_DURATION_MS.
