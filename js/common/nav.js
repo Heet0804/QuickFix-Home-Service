@@ -21,3 +21,27 @@ document.querySelectorAll('#navRight a, #navRight button').forEach(function(el){
     document.getElementById('navOverlay').classList.remove('on');
   });
 });
+
+;(() => {
+    const menu = document.getElementById('navRight');
+    const button = document.querySelector('.hbg');
+
+    if (!menu || !button) return;
+
+    function qfSyncMobileMenuA11y() {
+        const open = menu.classList.contains('open');
+        button.setAttribute('aria-expanded', String(open));
+        button.setAttribute(
+            'aria-label',
+            open ? 'Close menu' : 'Open menu'
+        );
+    }
+
+    new MutationObserver(qfSyncMobileMenuA11y)
+        .observe(menu, {
+            attributes: true,
+            attributeFilter: ['class']
+        });
+
+    qfSyncMobileMenuA11y();
+})();
