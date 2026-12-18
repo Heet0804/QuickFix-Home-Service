@@ -98,6 +98,21 @@ Previous public audits, load checks and secret scans are historical evidence. Re
 
 Full independent end-to-end sign-off remains pending.
 
-Documentation baseline: source commit `bb49549`. Updated in Phase 18.31, Part 1.
+Documentation refreshed on 19 December 2026 against the current repository snapshot.
 
-**Database boundary:** The checked-in SQL is a 2026-12-03 snapshot, not a verified export of the current live database. Later frontend and database changes require reconciliation before a fresh deployment.
+**Database boundary:** The repository contains the B8 synchronized application-definition snapshot and subsequent security updates. It is not a production migration or a complete disaster-recovery backup. Fresh installation and live verification remain separate requirements.
+
+## Latest Recorded Test Results
+
+| Test | Recorded result |
+| --- | --- |
+| Automated regression | 164/164 passed |
+| Responsive skeleton checks | 160/160 passed |
+| Skeleton loading transitions | Mocked checks passed |
+| Light/dark and reduced motion | Passed |
+| Gitleaks historical findings | 13/13 classified as public anon |
+| Production Autocannon | Inconclusive |
+| Latest CLI Lighthouse | Blocked by HTTP 403 |
+| Final live manual testing | Pending |
+
+Offline and mocked checks do not establish complete live workflow coverage.
