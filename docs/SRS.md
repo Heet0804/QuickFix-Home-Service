@@ -64,6 +64,14 @@ Each requirement must have observable acceptance criteria and corresponding posi
 
 See [Testing](TESTING.md), [Security](SECURITY.md) and [API](API.md).
 
-Documentation baseline: source commit `bb49549`. Updated in Phase 18.31, Part 1.
+Documentation refreshed on 19 December 2026 against the current repository snapshot.
 
-**Database boundary:** The checked-in SQL is a 2026-12-03 snapshot, not a verified export of the current live database. Later frontend and database changes require reconciliation before a fresh deployment.
+**Database boundary:** The repository contains the B8 synchronized application-definition snapshot and subsequent security updates. It is not a production migration or a complete disaster-recovery backup. Fresh installation and live verification remain separate requirements.
+
+## Additional Stabilization Requirements
+
+- Require MFA assurance for administrator authorization.
+- Restrict sensitive contact and statistics access through authorized RPCs.
+- Support accessible initial loading placeholders.
+- Respect reduced-motion preferences.
+- Preserve existing payment and booking behavior.
