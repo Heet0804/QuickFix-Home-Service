@@ -5,7 +5,7 @@ QuickFix is a full-stack home service booking platform that connects customers w
 
 Instead of relying on predefined service prices, QuickFix enables customers to receive quotations, compare professionals, negotiate prices and track their bookings — all within a single platform.
 
-**[Explore the Live Application](https://quickfix-phi-bice.vercel.app/)**
+**QuickFix – Home Service Booking Platform**
 
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
 ![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
