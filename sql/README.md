@@ -66,3 +66,7 @@ required separately.
 
 Never run installation scripts against the existing
 production QuickFix database.
+
+## Subsequent Security Updates
+
+The checked-in definitions include administrator aal2 enforcement, secure booking contact and customer-facing professional statistics RPCs, and restricted anonymous execution permissions. Installation scripts must never be executed against production.
