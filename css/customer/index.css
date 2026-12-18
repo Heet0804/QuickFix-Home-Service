@@ -4556,3 +4556,338 @@ body.qf-home-emergency .ebar{
         margin-top:0;
     }
 }
+
+/* QuickFix final payment and summary presentation */
+
+/* =================================================
+   PAYMENT MODAL
+   Narrower card, taller payment options,
+   comfortable vertical spacing.
+   ================================================= */
+
+#payModal > .modal {
+    max-width:400px !important;
+    border-radius:20px;
+}
+
+#payModal .payopt {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    border-radius:12px;
+}
+
+#payModal .payopts {
+    gap:12px;
+}
+
+#payModal .demo-note,
+#payModal #cashSection > div:first-child {
+    border-radius:10px !important;
+}
+
+#payModal .btn {
+    border-radius:10px;
+}
+
+/* Preserve compact GPay presentation when QR is visible. */
+
+#payModal > .modal:has(#pGpay.sel) {
+    max-width:440px !important;
+}
+
+/* Comfortable payment selection on regular screens. */
+
+@media (min-height:660px) {
+
+    #payModal > .modal:not(:has(#pGpay.sel)) {
+        max-width:390px !important;
+        padding:24px;
+        gap:15px;
+    }
+
+    #payModal > .modal:not(:has(#pGpay.sel))
+    .payopt {
+        min-height:124px;
+        padding:16px 10px;
+    }
+
+    #payModal > .modal:not(:has(#pGpay.sel))
+    .payopt .poi {
+        font-size:32px;
+        margin-bottom:8px;
+    }
+
+    #payModal > .modal:not(:has(#pGpay.sel))
+    .demo-note {
+        padding:13px;
+    }
+}
+
+/* Mobile screens matching the supplied screenshot. */
+
+@media (min-width:375px) and (min-height:480px)
+       and (max-height:659px) {
+
+    #payModal > .modal:not(:has(#pGpay.sel)) {
+        max-width:390px !important;
+        padding:15px;
+        gap:10px;
+    }
+
+    #payModal > .modal:not(:has(#pGpay.sel))
+    .payopt {
+        min-height:98px;
+        padding:10px 7px;
+    }
+
+    #payModal > .modal:not(:has(#pGpay.sel))
+    .payopt .poi {
+        font-size:26px;
+        margin-bottom:6px;
+    }
+
+    #payModal > .modal:not(:has(#pGpay.sel))
+    .demo-note {
+        padding:10px;
+        line-height:1.35;
+    }
+
+    #payModal > .modal:not(:has(#pGpay.sel))
+    #cashSection > div:first-child {
+        padding:10px !important;
+        margin-bottom:10px !important;
+    }
+
+    #payModal > .modal:not(:has(#pGpay.sel))
+    .btn {
+        min-height:44px;
+    }
+}
+
+/* Additional space on taller mobile screens. */
+
+@media (min-width:375px) and (min-height:560px)
+       and (max-height:659px) {
+
+    #payModal > .modal:not(:has(#pGpay.sel)) {
+        padding:19px;
+        gap:12px;
+    }
+
+    #payModal > .modal:not(:has(#pGpay.sel))
+    .payopt {
+        min-height:112px;
+    }
+}
+
+/* Preserve existing landscape proportions. */
+
+@media (min-width:500px) and (max-height:480px) {
+
+    #payModal > .modal,
+    #payModal > .modal:has(#pGpay.sel) {
+        max-width:650px !important;
+    }
+
+    #payModal .payopts {
+        gap:9px;
+    }
+}
+
+/* =================================================
+   BOOKING CONFIRMATION SUMMARY
+   Clean receipt-style rows, clear section boundaries,
+   labels on left and values on right.
+   ================================================= */
+
+#quoteResultModal {
+    max-width:460px;
+    border-radius:20px;
+}
+
+#quoteResultModal #quoteResultDetails {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:12px;
+}
+
+#quoteResultModal #quoteResultDetails .mrow {
+    grid-template-columns:minmax(0,43fr) minmax(0,57fr);
+    align-items:start;
+}
+
+#quoteResultModal #quoteResultDetails .mrow .ml {
+    text-align:left;
+    font-weight:500;
+    color:var(--text2);
+}
+
+#quoteResultModal #quoteResultDetails .mrow .mv {
+    text-align:right;
+    font-weight:600;
+    font-variant-numeric:tabular-nums;
+}
+
+#quoteResultModal #quoteResultDetails
+[data-summary-field="Booking ID"] .mv {
+    font-size:12px;
+    letter-spacing:.15px;
+}
+
+#quoteResultModal #quoteResultDetails
+[data-summary-field="Status"] .mv {
+    color:var(--teal);
+    font-weight:700;
+}
+
+#quoteResultModal #quoteResultDetails
+[data-summary-field="Professional"] .mv {
+    font-weight:700;
+}
+
+#quoteResultModal #quoteResultDetails
+[data-summary-field="Total payable"] {
+    background:var(--surface2);
+    border-radius:8px;
+    padding-left:8px;
+    padding-right:8px;
+}
+
+#quoteResultModal #quoteResultDetails
+[data-summary-field="Total payable"] .ml {
+    color:var(--text);
+    font-weight:700;
+}
+
+#quoteResultModal #quoteResultContinue {
+    border-radius:10px;
+}
+
+/* Regular summary without all optional rewards and discounts. */
+
+@media (min-width:375px) and (min-height:480px) {
+
+    #quoteResultModal[data-outcome="success"]:has(
+        #quoteResultDetails .mrow
+    ):not(:has(
+        #quoteResultDetails .mrow:nth-child(14)
+    )) {
+        padding:15px;
+        gap:9px;
+    }
+
+    /* Continue already explains the next action.
+       Keep failure and uncertain-result instructions visible. */
+
+    #quoteResultModal[data-outcome="success"]:has(
+        #quoteResultDetails .mrow
+    ):not(:has(
+        #quoteResultDetails .mrow:nth-child(14)
+    )) #quoteResultMessage {
+        display:none;
+    }
+
+    #quoteResultModal
+    #quoteResultDetails:not(:has(.mrow:nth-child(14))) {
+        padding:12px;
+        row-gap:6px;
+    }
+
+    #quoteResultModal
+    #quoteResultDetails:not(:has(.mrow:nth-child(14)))
+    [data-summary-field="Status"],
+
+    #quoteResultModal
+    #quoteResultDetails:not(:has(.mrow:nth-child(14)))
+    [data-summary-field="Professional"] {
+        border-bottom:1px solid var(--border);
+        padding-bottom:7px;
+        margin-bottom:1px;
+    }
+
+    #quoteResultModal
+    #quoteResultDetails:not(:has(.mrow:nth-child(14)))
+    [data-summary-field="Total payable"] {
+        padding:9px 8px;
+        margin-top:3px;
+    }
+}
+
+/* More comfortable spacing when viewport height permits. */
+
+@media (min-width:375px) and (min-height:660px) {
+
+    #quoteResultModal[data-outcome="success"]:has(
+        #quoteResultDetails .mrow
+    ):not(:has(
+        #quoteResultDetails .mrow:nth-child(14)
+    )) {
+        padding:22px;
+        gap:13px;
+    }
+
+    #quoteResultModal
+    #quoteResultDetails:not(:has(.mrow:nth-child(14))) {
+        padding:16px;
+        row-gap:9px;
+    }
+
+    #quoteResultModal
+    #quoteResultDetails:not(:has(.mrow:nth-child(14)))
+    [data-summary-field="Status"],
+
+    #quoteResultModal
+    #quoteResultDetails:not(:has(.mrow:nth-child(14)))
+    [data-summary-field="Professional"] {
+        padding-bottom:10px;
+        margin-bottom:3px;
+    }
+}
+
+/* Preserve the already-verified full 16-field layout. */
+
+#quoteResultModal:has(#quoteResultDetails .mrow:nth-child(14)) {
+    max-width:480px;
+}
+
+#quoteResultModal
+#quoteResultDetails:has(.mrow:nth-child(14))
+[data-summary-field="Total payable"] {
+    padding-left:0;
+    padding-right:0;
+    background:transparent;
+}
+
+@media (max-width:360px) and (max-height:600px) {
+
+    #quoteResultModal #quoteResultDetails .mrow {
+        grid-template-columns:minmax(0,46fr) minmax(0,54fr);
+    }
+}
+
+@media (min-width:500px) and (max-height:480px) {
+
+    #quoteResultModal,
+
+    #quoteResultModal:has(
+        #quoteResultDetails .mrow:nth-child(14)
+    ) {
+        max-width:760px;
+    }
+
+    #quoteResultModal #quoteResultDetails {
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+
+    #quoteResultModal #quoteResultDetails[hidden] {
+        display:none !important;
+    }
+
+    #quoteResultModal #quoteResultDetails
+    [data-summary-field="Total payable"] {
+        grid-column:1/-1;
+    }
+}
