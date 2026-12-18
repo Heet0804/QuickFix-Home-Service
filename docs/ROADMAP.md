@@ -10,13 +10,13 @@ The current priority is completing existing functionality, verifying behavior an
 
 | Milestone | Summary |
 | --- | --- |
-| Foundational development | Customer, professional and administrator application structure |
+| Foundational development | Customer and professional application structure |
 | Phases 4-5 | Maps, GPS tracking, shared utilities and modular architecture |
-| Subsequent development | Database security, rewards, reviews, passes and moderation |
+| Subsequent development | Database security, rewards, reviews and passes |
 | Through Phase 17 | Quotation marketplace, negotiation, translation and responsive application improvements |
 | Phase 18.1-18.10 | Booking, location, request improvements and category restructuring |
 | Phase 18.12-18.18 | Customer UI, search, guest handling and tracking refinements |
-| Phase 18.21-18.24 | Availability, emergency monitoring and professional/administrator improvements |
+| Phase 18.21-18.24 | Availability, emergency monitoring and professional improvements |
 | Phase 18.27 | Clean URLs and role-based access protection |
 | Phase 18.28 | Social previews, metadata and readability improvements |
 | Phase 18.29 | Consistent success and error sound feedback |

@@ -6,7 +6,7 @@ Project milestones are identified using phase numbers rather than fabricated sem
 
 - Updated the main README and technical documentation.
 - Documented the current quotation-first marketplace.
-- Updated customer, professional and administrator workflows.
+- Updated customer and professional workflows.
 - Updated architecture, deployment, security and testing references.
 - Generated database and RPC inventories from repository source.
 - Distinguished the historical SQL snapshot from current reported backend behavior.
@@ -51,7 +51,6 @@ Reported JavaScript syntax and Git diff checks passed. Full end-to-end verificat
 - Added decimal professional experience support.
 - Refined smart search, themes and customer navigation.
 - Improved location tracking, professional availability and emergency monitoring.
-- Improved administrator moderation and disciplinary interfaces.
 
 ## Historical Development Archive
 
@@ -68,11 +67,10 @@ Ordered chronologically by dependency and by the phase numbering found directly 
 No phase-numbered comment names this work directly; it is inferred as already complete because Phase 4.5 and Phase 4.7 explicitly build on top of it.
 
 ### Added
-- Six-page application structure: `landing.html`, `auth.html`, `index.html`, `worker-dashboard.html`, `worker-profile.html`, `admin.html`.
+- Public-facing application pages: `landing.html`, `auth.html`, `index.html`, `worker-dashboard.html`, `worker-profile.html`.
 - Customer authentication and booking creation flow.
 - Professional authentication, job-acceptance lifecycle (Pending → Accepted → Arrived → Completed), and Arrival/Completion OTP verification.
 - Client-side professional-assignment algorithm (area/skill/radius/Haversine-distance eligibility).
-- Admin campaign management (Create/Edit/Delete Service Pass campaigns).
 - A first working version of GPS-based live tracking and map rendering.
 - Supabase as the sole backend: Auth, Postgres, Storage (`worker-documents`, `worker-photos` buckets).
 - QuickCoins wallet fields on the `users` table and the crediting mechanism tied to booking completion.
@@ -123,7 +121,7 @@ No phase-numbered comment names this work directly; it is inferred as already co
 ## [Phase 5.3.4] — Shared Utilities
 
 ### Refactored
-- Extracted five generic, page-agnostic helper functions (`markErr`, `closeModal`, `getIST`, `_fmtDate`, `escHtml`) — previously duplicated across `auth.js`, `index.js`, `dashboard.js`, `admin.js`, and `profile.js` — into a single shared file, `js/common/utils.js`.
+- Extracted five generic, page-agnostic helper functions (`markErr`, `closeModal`, `getIST`, `_fmtDate`, `escHtml`) — previously duplicated across `auth.js`, `index.js`, `dashboard.js`, and `profile.js` — into a single shared file, `js/common/utils.js`.
 
 ### Fixed
 - Nothing was changed in `index.js`'s own separate, unguarded `fmtDate(d)` implementation; it was deliberately left untouched to avoid an unintended behavior change on falsy input, per the file's own comment.
@@ -153,7 +151,7 @@ No phase-numbered comment names this work directly; it is inferred as already co
 - Moved the byte-identical `toggleMenu()` implementation — previously duplicated between `dashboard.js` and `profile.js` — into a single shared file, `js/common/nav.js`.
 
 ### Documentation
-- The file's own header explicitly records that `index.js`, `landing.js`, and `admin.js` each retain their own independent mobile-nav implementation, since each operates on different DOM ids, and were deliberately left out of this consolidation's scope.
+- The file's own header explicitly records that `index.js` and `landing.js` each retain their own independent mobile-nav implementation, since each operates on different DOM ids, and were deliberately left out of this consolidation's scope.
 
 ---
 
@@ -174,8 +172,6 @@ No phase-numbered comment names this work directly; it is inferred as already co
 ---
 
 # Current Release
-
-The project's current state, as of Phase 5.4, is a **functionally complete, six-page marketplace application** — customer booking, professional job management, and admin campaign oversight are all fully implemented and cross-verified against a now-complete, self-audited six-document documentation set (SRS, Architecture, Database, API, Deployment, Roadmap). The application runs entirely client-side against a Supabase backend, with no custom application server. Known, explicitly documented gaps carried into this release include: unverifiable Row Level Security enforcement, plaintext client-side API keys, no automated test suite or CI pipeline, no backup/recovery procedure, and two independently coded OTP-verification paths with differing side effects. Per `docs/ROADMAP.md` §8.3, the project is **not yet production-ready** against its own documented production checklist.
 
 ---
 
@@ -198,8 +194,6 @@ No release date is committed for any of the above anywhere in `PRD.md`, `SRS.md`
 ## [Phase 5.6] — Code Quality
 
 ### Changed
-- Consolidated remaining hardcoded delay/interval/countdown literals in `admin.js`, `index.js`, `landing.js`, `toast.js`, and `dashboard.js` into named entries on `window.CONSTANTS` (`js/common/constants.js`), with no change to any value or behavior.
-- Added `js/common/constants.js` to the `<script>` load order of `admin.html` and `landing.html`, which previously did not load it.
 - Added a header banner comment to `landing.js`, the one page script that was missing one.
 
 ### Added
@@ -233,7 +227,7 @@ Complete.
 ## [Phase 5.8] — Final Verification
 
 ### Added
-- `docs/VERIFICATION.md` — manual end-to-end sign-off checklist covering landing, auth, customer, professional, and admin flows, plus cross-cutting checks.
+- `docs/VERIFICATION.md` — manual end-to-end sign-off checklist covering landing, auth, customer and professional flows, plus cross-cutting checks.
 
 ### Status
 Pending manual sign-off against `docs/VERIFICATION.md`.
@@ -246,27 +240,14 @@ Pending manual sign-off against `docs/VERIFICATION.md`.
 - Structured review feedback: pill-shaped positive tags (well-mannered, punctual, professional, well-spoken, skilled, clean & tidy, good value, friendly), negative tags (late, rude, unprofessional, poor quality, overcharged, left a mess), and an "Other" pill that reveals a free-text comment field — replacing the previously always-visible open comment box.
 - Animated happy-face / sad-face SVG outcome modal shown immediately after review submission, chosen automatically based on whether any negative tag was selected.
 - Professional ban system: `workers.banned_until`, `workers.ban_count`, `workers.last_ban_duration_label` columns; a new `worker_bans` table logging every ban permanently (duration label, banned-at timestamp, banned-until timestamp), independent of the professional's current/latest ban state.
-- Admin "Ban" action on a review row, with a duration input supporting minutes/hours/days/weeks and a suggested amount that escalates with the professional's prior ban count (1st: 5 hours, 2nd: 1 day, 3rd+: 5 days) — always overridable by the admin.
 - Real-time forced logout: a Supabase Realtime channel on the professional's own `workers` row detects an incoming ban and immediately signs the professional out client-side, with a poll-based fallback for missed events.
 - Login-time ban gate in `auth.js`: a professional whose `banned_until` is still in the future is blocked from signing in and shown the exact unban time.
-- Professional verification workflow: `workers.verification_status` column (`pending` / `approved` / `rejected`), reviewable by admin from a new admin "Professionals" tab showing the professional's uploaded government-ID document (served via a short-lived signed URL, since `worker-documents` is a private Storage bucket) and profile photo (served via its existing public URL), with Approve/Reject pill actions.
 - Positive-streak and bonus system: `workers.positive_streak` and `workers.bonus_balance` columns, plus a new `worker_bonuses` history table; a server-side Postgres trigger (`handle_review_streak`, fired `AFTER INSERT ON reviews`) increments the streak on any review with no negative tags, resets it to zero on a negative tag, and credits a bonus every 5th consecutive positive review — computed entirely server-side, never client-writable.
-- New admin tabs: "Banned Professionals" (per-professional ban count and full ban history) and "Users" (customer profile, QuickCoins balance, completed-booking count).
-- Job (professional skill) and Service (specific booked item) columns added to the admin Reviews tab, resolved from the review's linked booking.
-- Supabase Realtime subscriptions added on `reviews` (INSERT), `users` (`*`), and `workers` (`*`) so the admin dashboard's Reviews, Users, Professionals, and Banned Professionals tabs reflect changes immediately, without a manual refresh, for any row-level change (a `TRUNCATE` does not emit `postgres_changes` events and still requires a manual refresh or targeted `DELETE`).
 
 ### Changed
-- Admin ban/verification/reject/approve confirmations now use in-app modals with an animated SVG tick (green, success) or cross (red, ban/reject), replacing native `alert()` popups.
-- Admin Reviews tab: the "Ban" action is now hidden when the professional is already actively banned (shows a "Banned" badge instead), when the review has no negative tags, or when the review is rated 4–5 stars.
 - After a customer submits a review and dismisses the outcome modal, they are returned to the Home/Dashboard tab instead of remaining on My Bookings.
-- Customer-side `index.js` auth boot now checks the `admins` table before creating/using a `users` row, redirecting an admin account to `admin.html` instead of onboarding it as a customer.
-- Admin dashboard tab order changed: Analytics now appears directly after User Passes.
 
 ### Fixed
-- Admin ban actions previously appeared to succeed (no error returned, success message shown) but silently failed to update the `workers` row, because the existing `workers_update` RLS policy only permitted a professional to update their own row. Added an admin-scoped `UPDATE` policy on `workers`, and `confirmBanWorker()` now verifies via `.select()` that a row was actually affected before reporting success.
-- Removed a stray admin-account row from the customer `users` table (admins are tracked exclusively in the `admins` table).
-- Fixed the new admin Professionals tab showing "No professionals yet" despite professionals existing — `loadWorkersFull()` was ordering by a `created_at` column that does not exist on `workers`, causing every request to fail with an HTTP 400.
-- Fixed broken document-image previews in the admin Professionals tab — `worker-documents` is a private Storage bucket, so the stored public URL never resolved; document viewing now generates a signed URL on demand.
 
 ### Documentation
 - `docs/CHANGELOG.md` — this entry.
@@ -293,7 +274,6 @@ Complete, pending manual sign-off against an updated `docs/VERIFICATION.md`.
 - All user-facing wording changed from "worker" to "professional" across the application and documentation. Database tables, columns, roles and stored status values keep their original names.
 - QuickCoins are now a random 2%–8% of the booking price (average 5%, minimum 5, maximum 200 coins), decided once per booking inside `award_quickcoins()`.
 - Demo QR codes now use a non-routable payment ID (`quickfix.demo@invalid`), so a real UPI app cannot send money to anyone.
-- `sql/functions.sql`, `sql/migrations.sql`, `sql/rollback.sql` and `sql/README.md` now record the live database definitions for sign-up and admin rules (`is_admin()`, `handle_new_user`, cross-role phone check, worker protection triggers, `award_quickcoins`, and the `workers` column permissions).
 
 ### Fixed
 - The booking payment QR disappeared after about 12 ms because `PAYMENT_POLL_INTERVAL_MS` and `PAYMENT_POLL_MAX_ATTEMPTS` were never defined. They now exist, and the demo payment confirms after 8 seconds.

@@ -15,7 +15,6 @@ There is no separate Next.js application or custom Node.js API server.
 | Customer | index.html, js/customer/index.js |
 | Professional dashboard | worker-dashboard.html, js/worker/dashboard.js |
 | Professional profile | worker-profile.html, js/worker/profile.js |
-| Administrator | admin.html, js/admin/admin.js |
 | Shared modules | js/common/ |
 | Stylesheets | css/ |
 | Routing | vercel.json |

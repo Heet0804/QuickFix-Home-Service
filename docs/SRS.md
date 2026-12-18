@@ -37,7 +37,6 @@ QuickFix is a static multi-page web application backed by Supabase Auth, Postgre
 | REV-01 | Allow one authorized review per eligible completed booking |
 | REV-02 | Support structured feedback and protected reward/statistic updates |
 | PRO-01 | Support verification, availability, quotations and assigned jobs |
-| ADM-01 | Restrict verification, moderation, campaigns and pricing to authorized administrators |
 | UI-01 | Provide responsive navigation, themes, focus and accessible dialogs |
 | UI-02 | Provide loading, empty, error and retry states |
 | UI-03 | Respect reduced-motion preferences and meaningful sound feedback |

@@ -37,14 +37,6 @@ These checks do not constitute functional end-to-end sign-off.
 - [ ] Profile, earnings and statistics.
 - [ ] Restrictions and unauthorized access rejection.
 
-## Administrator
-
-- [ ] Authorized administrator access.
-- [ ] Verification and moderation.
-- [ ] Emergency monitoring.
-- [ ] Campaigns and pricing.
-- [ ] Disputes, reviews and analytics.
-
 ## Negative and Security Cases
 
 - [ ] Guest and wrong-role access denied.

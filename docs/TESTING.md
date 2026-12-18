@@ -2,7 +2,7 @@
 
 ## Objective
 
-Verify complete application behavior across public, customer, professional and administrator workflows.
+Verify complete application behavior across public, customer and professional workflows.
 
 Positive-path testing alone is insufficient.
 
@@ -34,7 +34,6 @@ Use multiple customer and professional identities for ownership and concurrency 
 | T16 | QuickPass | Activation, eligibility, reservation and consumption |
 | T17 | Reviews | Invalid ratings, duplicate reviews and unauthorized submissions |
 | T18 | Maps | Permission denial, stale location and provider errors |
-| T19 | Administration | Verification, bans, pricing, campaigns and unauthorized access |
 | T20 | Storage | File validation, private access and signed URL permissions |
 | T21 | Responsive UI | Narrow mobile, tablet and desktop layouts |
 | T22 | Accessibility | Keyboard, focus, labels, contrast and reduced motion |

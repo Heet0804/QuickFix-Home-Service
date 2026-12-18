@@ -8,7 +8,7 @@ QuickFix is a home service booking application. This document describes security
 
 - Supabase Auth manages identity, sessions and password recovery.
 - Role routing verifies authorized account context.
-- Administrator privileges cannot be granted through public signup.
+- Elevated privileges cannot be granted through public signup.
 - Hiding frontend controls is not a security boundary.
 
 ## Authorization
@@ -27,7 +27,6 @@ Database grants, RLS and RPC authorization must enforce account ownership and ro
 | Rewards | Prevent direct wallet and reward manipulation |
 | Passes | Protect activation, reservation and consumption |
 | Workers | Prevent self-verification, unauthorized unbanning and statistic tampering |
-| Administration | Require independently verified administrative authorization |
 | Recurrence | Prevent unauthorized generation and duplicate requests |
 
 ## Phase 18.30 Hardening

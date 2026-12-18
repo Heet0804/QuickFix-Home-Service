@@ -11,7 +11,6 @@ The application communicates with Supabase using Auth, PostgREST queries, Postgr
 | Registration | Supabase Auth signUp |
 | Login | Supabase Auth signInWithPassword |
 | Account recovery | resetPasswordForEmail and updateUser |
-| Administrator authorization | is_admin |
 | Request creation | post_request |
 | Customer requests | get_customer_requests |
 | Professional requests | get_worker_requests |
@@ -92,17 +91,14 @@ Generated from literal RPC calls in the current JavaScript source. Snapshot pres
 | `get_customer_quote_distances` | `js/customer/index.js` | Present; verify current signature |
 | `get_customer_requests` | `js/customer/index.js` | Present; verify current signature |
 | `get_customer_worker_profiles` | `js/customer/index.js` | Present; verify current signature |
-| `get_emergency_disciplinary_state` | `js/admin/admin.js`, `js/worker/dashboard.js` | Not present in snapshot |
+| `get_emergency_disciplinary_state` | `js/worker/dashboard.js` | Not present in snapshot |
 | `get_my_booking_otps` | `js/customer/index.js` | Present; verify current signature |
 | `get_worker_positive_tags` | `js/worker/profile.js` | Present; verify current signature |
 | `get_worker_requests` | `js/worker/dashboard.js` | Present; verify current signature |
 | `get_worker_stats` | `js/worker/dashboard.js`, `js/worker/profile.js` | Present; verify current signature |
 | `get_worker_stats_bulk` | `js/customer/index.js` | Present; verify current signature |
-| `is_admin` | `js/auth/auth.js`, `js/common/supabase.js` | Present; verify current signature |
 | `post_request` | `js/customer/index.js` | Present; verify current signature |
 | `record_worker_session_activity` | `js/auth/auth.js`, `js/worker/dashboard.js`, `js/worker/profile.js` | Not present in snapshot |
-| `reinstate_emergency_eligibility` | `js/admin/admin.js` | Not present in snapshot |
-| `review_emergency_violation` | `js/admin/admin.js` | Not present in snapshot |
 | `set_worker_availability` | `js/worker/dashboard.js` | Not present in snapshot |
 | `submit_booking_review` | `js/customer/index.js` | Not present in snapshot |
 | `submit_quote` | `js/worker/dashboard.js` | Present; verify current signature |
@@ -153,11 +149,9 @@ Generated from literal RPC calls in the current JavaScript source. Snapshot pres
 - `get_worker_stats_bulk(p_worker_ids uuid[])`
 - `handle_new_user()`
 - `handle_review_streak()`
-- `is_admin()`
 - `is_request_owner(p_request_id uuid)`
 - `normalize_phone(p text)`
 - `post_request(p_category text, p_description text, p_date text, p_time text, p_address text, p_area_id bigint, p_customer_lat double precision, p_customer_lng double precision, p_is_emergency boolean DEFAULT false, p_payment_method text DEFAULT NULL::text)`
-- `prevent_admin_role_on_insert()`
 - `prevent_cross_role_phone_reuse()`
 - `prevent_direct_pass_tampering()`
 - `prevent_past_scheduled_date()`

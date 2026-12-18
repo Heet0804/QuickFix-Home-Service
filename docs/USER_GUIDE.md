@@ -41,12 +41,6 @@ Expired requests remain available as history. Cancellation is governed by the cu
 
 A submitted quotation is not an assigned booking until customer checkout succeeds.
 
-## Administrator Workflow
-
-Sign in using an authorized administrator account.
-
-Available administrative functionality includes professional verification, customer management, emergency monitoring, disciplinary history, campaigns, pricing, reviews, disputes and analytics.
-
 ## Troubleshooting
 
 - If no quotations arrive, check request status and professional eligibility.

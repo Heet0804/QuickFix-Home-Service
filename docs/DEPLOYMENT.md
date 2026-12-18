@@ -38,15 +38,12 @@ Use a separate disposable Supabase project for destructive or isolated integrati
 | /auth | auth.html |
 | /professional/dashboard | worker-dashboard.html |
 | /professional/profile | worker-profile.html |
-| /admin | admin.html |
 
 Legacy HTML URLs are redirected according to vercel.json.
 
 ## Supabase Setup
 
 Configure the public browser client, email/password authentication, approved recovery redirect URLs, database permissions, storage and required reference data.
-
-Provision authorized administrators using linked test Auth identities.
 
 The historical SQL snapshot must be reconciled before installing the current application into a fresh backend.
 
@@ -73,7 +70,6 @@ Keep privileged values out of frontend files and Git.
 - Check authentication and recovery redirects.
 - Confirm database compatibility.
 - Run authenticated customer and professional workflows.
-- Verify administrator authorization.
 - Check errors, permissions and responsive behavior.
 
 ## Rollback

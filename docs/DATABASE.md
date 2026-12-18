@@ -6,14 +6,13 @@ QuickFix uses PostgreSQL through Supabase.
 
 | Domain | Tables in the checked-in snapshot |
 | --- | --- |
-| Accounts | users, workers, admins |
+| Accounts | users, workers |
 | Configuration | areas, app_settings, service_catalog |
 | Marketplace | service_requests, quotes, quote_negotiation_history |
 | Translation | request_translations |
 | Bookings | bookings |
 | Verification | booking_private_otps, booking_otp_attempts |
 | Feedback | reviews, disputes |
-| Moderation | worker_bans |
 | Rewards | campaigns, user_passes |
 | Achievements | worker_achievements, worker_bonuses |
 | Historical catalog | service_catalog_old_backup |
@@ -64,16 +63,15 @@ Do not treat the snapshot as the current production schema or a migration script
 
 The following inventory is generated directly from sql/schema.sql. It describes the repository snapshot, not a live database query.
 
-| Table | Columns | Column names |
+| Table | Total columns | Publicly documented columns |
 | --- | --- | --- |
-| `admins` | 7 | `id`, `auth_user_id`, `email`, `full_name`, `role`, `is_active`, `created_at` |
 | `app_settings` | 3 | `key`, `value`, `description` |
 | `areas` | 4 | `id`, `name`, `lat`, `lng` |
 | `booking_otp_attempts` | 4 | `booking_id`, `otp_type`, `attempts`, `window_started_at` |
 | `booking_private_otps` | 3 | `booking_id`, `arrival_otp`, `completion_otp` |
 | `bookings` | 61 | `id`, `user_id`, `worker_id`, `worker_role`, `worker_emoji`, `service`, `date`, `time`, `address`, `notes`, `price`, `base_price`, `payment_method`, `status`, `w_status`, `arrival_otp`, `completion_otp`, `is_emergency`, `is_advance`, `worker_name`, `worker_phone`, `worker_dist`, `worker_earning`, `rated`, `review_rating`, `review_comment`, `created_at`, `completed_at`, `hidden_by_user`, `accepted_at`, `on_way_at`, `arrived_at`, `started_at`, `reviewed_at`, `worker_live_lat`, `worker_live_lng`, `worker_last_seen`, `area_id`, `customer_lat`, `customer_lng`, `is_no_show`, `scheduled_date`, `scheduled_time`, `pass_used`, `priority_booking`, `pass_id`, `route_distance_km`, `eta_minutes`, `address_verified`, `quickcoins_awarded`, `pass_visit_consumed`, `pass_consumed`, `coins_redeemed`, `discount_amount`, `milestone_discount`, `arrival_photo_url`, `completion_photo_url`, `recurrence`, `recurrence_parent_id`, `quantity`, `job_size` |
 | `campaigns` | 16 | `id`, `title`, `service`, `description`, `price`, `number_of_visits`, `validity_days`, `emergency_included`, `priority_booking`, `offer_start_date`, `offer_end_date`, `priority`, `status`, `created_at`, `purchase_method`, `coin_price` |
-| `disputes` | 10 | `id`, `booking_id`, `user_id`, `worker_id`, `reason`, `description`, `status`, `admin_note`, `resolved_at`, `created_at` |
+| `disputes` | 10 | `id`, `booking_id`, `user_id`, `worker_id`, `reason`, `description`, `status`, `resolved_at`, `created_at` |
 | `quote_negotiation_history` | 8 | `id`, `quote_id`, `sender_role`, `sender_id`, `action`, `amount`, `round`, `created_at` |
 | `quotes` | 10 | `id`, `request_id`, `worker_id`, `amount`, `customer_offer`, `agreed_amount`, `status`, `round`, `created_at`, `updated_at` |
 | `request_translations` | 5 | `request_id`, `lang`, `translated_text`, `created_at`, `translation_version` |

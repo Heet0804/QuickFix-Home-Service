@@ -10,7 +10,6 @@ The primary workflow is request, quotation, negotiation, checkout, assignment, s
 
 - Customers exploring home-service booking.
 - Professionals managing service requests and assigned jobs.
-- Administrators monitoring marketplace activity and maintaining platform rules.
 
 ## Product Goals
 
@@ -18,7 +17,6 @@ The primary workflow is request, quotation, negotiation, checkout, assignment, s
 - Make professional pricing and negotiation transparent.
 - Provide clear booking progress and service verification.
 - Support professional availability, earnings and feedback.
-- Provide secure role-based administration.
 - Deliver a consistent responsive experience.
 
 ## Functional Scope
@@ -33,9 +31,8 @@ The primary workflow is request, quotation, negotiation, checkout, assignment, s
 | Service lifecycle | Assignment, tracking, arrival, completion and cancellation |
 | Scheduling | Normal, emergency and eligible recurring requests |
 | Rewards | QuickCoins, QuickPass and applicable discounts |
-| Feedback | Structured reviews, ratings, achievements and moderation |
+| Feedback | Structured reviews, ratings and achievements |
 | Professional tools | Profile, verification, availability, jobs and statistics |
-| Administration | Verification, disputes, campaigns, pricing and monitoring |
 
 ## Business Rules
 
@@ -47,7 +44,7 @@ The primary workflow is request, quotation, negotiation, checkout, assignment, s
 - Confirmed checkout is required before an agreed quote becomes a booking.
 - Recurring requests are restricted to eligible non-emergency services.
 - Reviews and rewards must be linked to authorized completed bookings.
-- Privileged professional and administrator fields must not be editable by unauthorized users.
+- Protected account fields must not be editable by unauthorized users.
 
 ## Non-Functional Goals
 
