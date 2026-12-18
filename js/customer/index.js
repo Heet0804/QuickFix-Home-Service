@@ -4727,6 +4727,68 @@ let quotationDistances=new Map();
 let _customerNegotiationSoundChannel=null;
 const _customerHeardNegotiationEvents=new Set();
 
+
+
+let qfQuoteAudioUser=null;
+let qfQuoteAudioSnapshot=null;
+
+function qfIncomingQuoteSound(userId,quoteId,amount,round){
+  if(!userId || !quoteId) return;
+
+  if(CURRENT_SESSION?.user?.id!==userId) return;
+
+  if(!Number.isFinite(Number(amount))) return;
+
+  window.QFSound?.notifyQuote(
+    'customer:quote-incoming:'+
+    userId+':'+quoteId+':'+
+    Number(amount)+':'+Number(round||0)
+  );
+}
+
+function qfObserveCustomerQuotes(userId,rows){
+  if(!userId ||
+     CURRENT_SESSION?.user?.id!==userId){
+    return;
+  }
+
+  const current=new Map();
+
+  for(const quote of rows||[]){
+    if(!quote?.id) continue;
+
+    current.set(String(quote.id),{
+      status:quote.status,
+      amount:Number(quote.amount),
+      round:Number(quote.round||0)
+    });
+  }
+
+  if(qfQuoteAudioUser===userId &&
+     qfQuoteAudioSnapshot){
+
+    for(const [id,state] of current){
+      if(state.status!=='quoted') continue;
+
+      const previous=qfQuoteAudioSnapshot.get(id);
+
+      const changed=!previous ||
+        previous.status!=='quoted' ||
+        previous.amount!==state.amount ||
+        previous.round!==state.round;
+
+      if(changed){
+        qfIncomingQuoteSound(
+          userId,id,state.amount,state.round
+        );
+      }
+    }
+  }
+
+  qfQuoteAudioUser=userId;
+  qfQuoteAudioSnapshot=current;
+}
+
 function startCustomerNegotiationSounds(){
   const userId=CURRENT_SESSION?.user?.id;
 
@@ -4771,14 +4833,34 @@ function startCustomerNegotiationSounds(){
       _customerHeardNegotiationEvents.add(eventId);
 
       try{
-        if(event.action==='offer_accepted'){
-          qfQuoteAgreedSound(
-            userId,event.quote_id,event.amount,event.round
+        if([
+          'initial_quote',
+          'updated_quote',
+          'revised_quote'
+        ].includes(event.action)){
+
+          qfIncomingQuoteSound(
+            userId,
+            event.quote_id,
+            event.amount,
+            event.round
           );
+
+        }else if(event.action==='offer_accepted'){
+
+          qfQuoteAgreedSound(
+            userId,
+            event.quote_id,
+            event.amount,
+            event.round
+          );
+
         }else{
-          playNotifySound(
+
+          window.QFSound?.notifyQuote(
             'customer:negotiation:'+userId+':'+eventId
           );
+
         }
       }catch(err){
         console.warn(
@@ -4790,6 +4872,9 @@ function startCustomerNegotiationSounds(){
 }
 
 function stopCustomerNegotiationSounds(){
+  qfQuoteAudioUser=null;
+  qfQuoteAudioSnapshot=null;
+
   const channel=_customerNegotiationSoundChannel;
   _customerNegotiationSoundChannel=null;
   _customerHeardNegotiationEvents.clear();
@@ -5137,6 +5222,13 @@ async function loadCustomerRequests(){
         );
       }
     }
+
+    if(CURRENT_SESSION?.user?.id!==session.user.id) return;
+
+    qfObserveCustomerQuotes(
+      session.user.id,
+      customerQuotes
+    );
 
     renderCustomerRequests();
   }catch(err){
@@ -5831,7 +5923,7 @@ function showQuotationResult(checkout,result,method,outcome){
     const amount=Number(value);
 
     return Number.isFinite(amount) && amount>=0
-      ? '?'+amount.toLocaleString(
+      ? '\u20B9'+amount.toLocaleString(
           'en-IN',{maximumFractionDigits:2}
         )
       : null;
@@ -6395,7 +6487,7 @@ function qfQuoteAgreedSound(userId,quoteId,amount,round){
   if(!userId || !quoteId) return;
 
   try{
-    playNotifySound(
+    window.QFSound?.notifyQuote(
       'customer:quote-agreed:'+
       userId+':'+quoteId+':'+
       Number(amount)+':'+Number(round||0)
