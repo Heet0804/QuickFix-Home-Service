@@ -8550,7 +8550,7 @@ function qfSyncBookingShift(emergency){
     time.value='';
 
     notice.textContent=EROLES.includes(curW?.role)
-      ?'Emergency hours: date and time are automatic. The emergency price multiplier applies.'
+      ?''
       :'This category is unavailable during emergency hours. Choose Electrician or Plumber, or return during daytime.';
 
   }else{
