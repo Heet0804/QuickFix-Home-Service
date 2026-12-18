@@ -324,7 +324,7 @@ No npm installation, package compilation or frontend build step is required.
 
 Running an independent instance requires a configured Supabase environment, database schema, authentication settings, storage policies and external integration credentials.
 
-The repository contains a database snapshot dated December 3, 2026. Subsequent database changes must be reconciled before using it for a fresh backend installation.
+**Database boundary:** The repository contains the B8 synchronized application-definition snapshot and subsequent security updates. It is not a production migration or a complete disaster-recovery backup. Fresh installation and live verification remain separate requirements.
 
 Refer to the [SQL Guide](sql/README.md) and [Deployment Guide](docs/DEPLOYMENT.md) for configuration details.
 
@@ -388,3 +388,16 @@ See the [LICENSE](LICENSE) file for details.
   Smart Home Service Booking Platform<br><br>
   Copyright © 2026 Heet Lakhani
 </p>
+
+## Latest Stabilization Summary
+
+- B8 synchronized database definitions and subsequent security updates.
+- Administrator MFA and restricted sensitive RPC access.
+- Responsive payment and booking summary presentation.
+- Unified success and error sounds.
+- Selective skeleton loading with light/dark and reduced-motion support.
+- Reported automated regression: 164/164 passed.
+- Responsive skeleton verification: 160/160 passed.
+- Git history scan: 687 commits; all 13 findings classified as one public anon JWT.
+
+Final live manual verification remains pending. Production load testing and the latest CLI Lighthouse audit did not produce valid performance measurements.
