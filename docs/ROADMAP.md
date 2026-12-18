@@ -42,6 +42,10 @@ No new application features are planned during this stabilization stage.
 
 Any future expansion requires a separate product decision.
 
-Documentation baseline: source commit `bb49549`. Updated in Phase 18.31, Part 1.
+Documentation refreshed on 19 December 2026 against the current repository snapshot.
 
-**Database boundary:** The checked-in SQL is a 2026-12-03 snapshot, not a verified export of the current live database. Later frontend and database changes require reconciliation before a fresh deployment.
+**Database boundary:** The repository contains the B8 synchronized application-definition snapshot and subsequent security updates. It is not a production migration or a complete disaster-recovery backup. Fresh installation and live verification remain separate requirements.
+
+## Final Stabilization Status
+
+Implementation and automated stabilization checks are recorded. Remaining work is final live functional verification and any evidence-based corrections. No additional feature expansion is planned for this stabilization cycle.
