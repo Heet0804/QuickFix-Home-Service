@@ -3503,3 +3503,181 @@ body.qf-home-emergency .ebar{
   flex:1 1 100%;
   min-height:44px;
 }
+
+
+/* Compact single-screen booking summary */
+
+#quoteResultModal{
+  width:min(calc(100% - 24px),580px);
+  max-width:580px;
+  max-height:calc(100vh - 24px);
+  max-height:calc(100dvh - 24px);
+  padding:18px 20px;
+  margin:auto;
+  box-sizing:border-box;
+  overflow-y:auto;
+}
+
+#quoteResultModal .action-success-wrap{
+  margin:0 0 6px;
+}
+
+#quoteResultModal .action-success-svg{
+  width:48px;
+  height:48px;
+}
+
+#quoteResultTitle{
+  font-size:1.25rem;
+  line-height:1.25;
+  margin:0 0 5px;
+}
+
+#quoteResultMessage{
+  font-size:.8rem;
+  line-height:1.35;
+  margin:0 0 12px;
+}
+
+#quoteResultDetails{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  column-gap:16px;
+  row-gap:9px;
+  padding:13px;
+  margin:0 0 12px;
+}
+
+#quoteResultDetails[hidden]{
+  display:none!important;
+}
+
+#quoteResultDetails .mrow{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:flex-start;
+  gap:3px;
+  padding:0;
+  border:0;
+  min-width:0;
+}
+
+#quoteResultDetails .ml{
+  flex:auto;
+  font-size:.73rem;
+  line-height:1.3;
+  color:var(--text2);
+}
+
+#quoteResultDetails .mv{
+  font-size:.85rem;
+  font-weight:600;
+  line-height:1.35;
+  text-align:left;
+  overflow-wrap:anywhere;
+  min-width:0;
+  max-width:100%;
+}
+
+#quoteResultDetails [data-summary-field="Job description"],
+#quoteResultDetails [data-summary-field="Address"],
+#quoteResultDetails [data-summary-field="Total payable"]{
+  grid-column:1/-1;
+}
+
+#quoteResultDetails [data-summary-field="Job description"] .mv,
+#quoteResultDetails [data-summary-field="Address"] .mv{
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  overflow:hidden;
+}
+
+#quoteResultDetails [data-summary-field="Total payable"]{
+  flex-direction:row;
+  align-items:center;
+  justify-content:space-between;
+  border-top:1px solid var(--border);
+  padding-top:10px;
+  margin-top:2px;
+}
+
+#quoteResultDetails [data-summary-field="Total payable"] .ml{
+  font-weight:700;
+  font-size:.9rem;
+}
+
+#quoteResultDetails [data-summary-field="Total payable"] .mv{
+  font-size:1.1rem;
+  font-weight:800;
+  color:var(--brand);
+}
+
+#quoteResultModal .quote-result-actions{
+  margin:0;
+}
+
+#quoteResultModal .quote-result-actions .btn{
+  width:100%;
+  min-height:44px;
+}
+
+@media(max-width:480px){
+
+  #quoteResultModal{
+    width:calc(100% - 20px);
+    padding:12px 14px;
+    border-radius:16px;
+  }
+
+  #quoteResultModal .action-success-svg{
+    width:40px;
+    height:40px;
+  }
+
+  #quoteResultDetails{
+    padding:10px;
+    column-gap:10px;
+    row-gap:7px;
+  }
+
+  #quoteResultTitle{
+    font-size:1.12rem;
+  }
+
+  #quoteResultDetails .ml{
+    font-size:.7rem;
+  }
+
+  #quoteResultDetails .mv{
+    font-size:.8rem;
+  }
+}
+
+@media(max-height:650px){
+
+  #quoteResultModal{
+    padding:10px 12px;
+  }
+
+  #quoteResultModal .action-success-svg{
+    width:36px;
+    height:36px;
+  }
+
+  #quoteResultMessage{
+    font-size:.73rem;
+    margin-bottom:7px;
+  }
+
+  #quoteResultDetails{
+    row-gap:5px;
+    padding:9px;
+    margin-bottom:8px;
+  }
+
+  #quoteResultDetails .mrow{
+    gap:1px;
+  }
+}

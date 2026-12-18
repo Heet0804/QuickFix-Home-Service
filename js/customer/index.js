@@ -5904,6 +5904,7 @@ function showQuotationResult(checkout,result,method,outcome){
 
     const row=document.createElement('div');
     row.className='mrow';
+    row.dataset.summaryField=label;
 
     const left=document.createElement('span');
     left.className='ml';
