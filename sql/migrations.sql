@@ -4667,9 +4667,22 @@ CREATE OR REPLACE FUNCTION public.is_admin()
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO 'public', 'pg_temp'
+ SET search_path TO ''
 AS $function$
-  select exists (select 1 from admins where auth_user_id = auth.uid() and is_active);
+  SELECT COALESCE((auth.jwt()->>'aal') = 'aal2', false)
+     AND EXISTS (
+       SELECT 1
+       FROM public.admins a
+       WHERE a.auth_user_id = auth.uid()
+         AND a.is_active
+     )
+     AND EXISTS (
+       SELECT 1
+       FROM auth.mfa_factors f
+       WHERE f.user_id = auth.uid()
+         AND f.status::text = 'verified'
+         AND f.factor_type::text = 'totp'
+     );
 $function$;
 
 CREATE OR REPLACE FUNCTION public.is_emergency_hours()
@@ -5499,8 +5512,6 @@ BEGIN
   END IF;
 
   SELECT public.is_admin()
-         OR EXISTS (SELECT 1 FROM public.admins a
-                    WHERE a.email = auth.email() AND a.is_active = true)
     INTO v_admin;
   IF v_admin THEN
     RETURN NEW;

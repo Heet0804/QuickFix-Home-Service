@@ -135,4 +135,13 @@ SELECT
         'anon',
         'public.worker_achievements',
         'SELECT'
-    ) AS anonymous_achievements_blocked;
+    ) AS anonymous_achievements_blocked,
+
+    pg_get_functiondef('public.is_admin()'::regprocedure)
+        LIKE '%aal2%'
+        AS admin_mfa_enforcement_present,
+
+    pg_get_functiondef(
+        'public.protect_worker_sensitive_columns()'::regprocedure
+    ) NOT LIKE '%a.email = auth.email()%'
+        AS legacy_admin_email_fallback_removed;

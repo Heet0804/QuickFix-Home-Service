@@ -30,12 +30,17 @@ async function qfResolveRole(user){
       return null;
     }
 
+    // Routing identity only. Privileged access requires MFA.
     const {data:admin,error:adminError} =
-      await sb.rpc('is_admin');
+      await sb.from('admins')
+        .select('id')
+        .eq('auth_user_id',user.id)
+        .eq('is_active',true)
+        .maybeSingle();
 
     if(adminError) throw adminError;
 
-    if(admin === true){
+    if(admin){
       return 'admin';
     }
 

@@ -247,13 +247,13 @@ async function qfCreateOrResumeSignup(email,pass,name,role){
     }
 
     const [admin,user,worker]=await Promise.all([
-      sb.rpc('is_admin'),
+      sb.from('admins').select('id').eq('auth_user_id',uid).eq('is_active',true).maybeSingle(),
       sb.from('users').select('id').eq('id',uid).maybeSingle(),
       sb.from('workers').select('id').eq('id',uid).maybeSingle()
     ]);
 
     if(admin.error || user.error || worker.error ||
-       admin.data===true || user.data || worker.data){
+       admin.data || user.data || worker.data){
       await sb.auth.signOut({scope:'local'});
       return {error:{
         message:'Existing account or account verification unavailable. Sign in instead.'

@@ -118,13 +118,8 @@ let adminAppStarted=false;
 
 sb.auth.onAuthStateChange((event,session)=>{
   if(event==='SIGNED_OUT'){
-    if(adminAppStarted){
-      document.getElementById('app')
-        .style.display='none';
-
-      window.location.reload();
-    }
-
+    document.getElementById('app').style.display='none';
+    window.location.reload();
     return;
   }
 
@@ -142,42 +137,146 @@ sb.auth.onAuthStateChange((event,session)=>{
 });
 
 function showLoginForm(){
+  document.getElementById('gateMfaForm').style.display='none';
   document.getElementById('gate').style.display = 'grid';
   document.getElementById('gateMsg').textContent = 'Sign in with an admin account.';
   document.getElementById('gateLoginForm').style.display = 'block';
 }
 
+let qfAdminMfaBusy=false;
+
+function qfAdminShowMfa(message,allowVerification=true){
+  document.getElementById('app').style.display='none';
+  document.getElementById('gate').style.display='grid';
+  document.getElementById('gateLoginForm').style.display='none';
+  document.getElementById('gateMfaForm').style.display='block';
+  document.getElementById('gateMsg').textContent=message;
+  document.getElementById('gateMfaCode').value='';
+  document.getElementById('gateMfaCode').disabled=!allowVerification;
+  document.getElementById('gateMfaVerify').disabled=!allowVerification;
+  document.getElementById('gateMfaErr').textContent='';
+}
+
 async function checkAdminRole(user){
+  document.getElementById('app').style.display='none';
+
   const role=await qfResolveRole(user);
 
   if(role!=='admin'){
-    document.getElementById('app')
-      .style.display='none';
-
     if(role){
-      window.location.replace(
-        qfDashboardPath(role)
-      );
+      window.location.replace(qfDashboardPath(role));
     }else{
       denyAccess();
     }
-
     return;
   }
 
-  document.getElementById('gate')
-    .style.display='none';
+  const {data:aal,error:aalError}=
+    await sb.auth.mfa.getAuthenticatorAssuranceLevel();
 
-  document.getElementById('app')
-    .style.display='block';
+  if(aalError){
+    qfAdminShowMfa(
+      'Could not verify authentication. Sign out and retry.',
+      false
+    );
+    return;
+  }
+
+  if(aal?.currentLevel!=='aal2' || aal?.nextLevel!=='aal2'){
+    qfAdminShowMfa(
+      aal?.nextLevel==='aal2'
+        ? 'Enter the code from your authenticator app.'
+        : 'No verified authenticator. Contact the project owner.',
+      aal?.nextLevel==='aal2'
+    );
+    return;
+  }
+
+  const {data:authorized,error:adminError}=
+    await sb.rpc('is_admin');
+
+  if(adminError || authorized!==true){
+    qfAdminShowMfa(
+      'Admin authorization failed. Sign out and retry.',
+      false
+    );
+    return;
+  }
+
+  document.getElementById('gatePw').value='';
+  document.getElementById('gateMfaCode').value='';
+  document.getElementById('gateMfaForm').style.display='none';
+  document.getElementById('gate').style.display='none';
+  document.getElementById('app').style.display='block';
 
   if(!adminAppStarted){
     adminAppStarted=true;
     initAdminApp();
   }
 }
-    
+
+async function qfAdminVerifyMFA(){
+  if(qfAdminMfaBusy) return;
+
+  const input=document.getElementById('gateMfaCode');
+  const message=document.getElementById('gateMfaErr');
+  const button=document.getElementById('gateMfaVerify');
+
+  const code=input.value.trim();
+
+  if(!/^\d{6}$/.test(code)){
+    message.textContent='Enter a valid 6-digit code.';
+    return;
+  }
+
+  qfAdminMfaBusy=true;
+  button.disabled=true;
+  message.textContent='';
+
+  try{
+    const {data:factors,error:listError}=
+      await sb.auth.mfa.listFactors();
+
+    if(listError) throw listError;
+
+    const factor=factors.totp.find(f=>f.status==='verified');
+
+    if(!factor){
+      qfAdminShowMfa('No verified authenticator.',false);
+      return;
+    }
+
+    const {error:verifyError}=
+      await sb.auth.mfa.challengeAndVerify({
+        factorId:factor.id,
+        code
+      });
+
+    if(verifyError){
+      message.textContent='Invalid or expired code. Try again.';
+      return;
+    }
+
+    const {data,error}=await sb.auth.getUser();
+
+    if(error || !data.user){
+      throw new Error('Session verification failed.');
+    }
+
+    await checkAdminRole(data.user);
+
+  }catch(error){
+    message.textContent='Verification failed. Please retry.';
+  }finally{
+    input.value='';
+    qfAdminMfaBusy=false;
+    button.disabled=input.disabled;
+  }
+}
+
 function denyAccess(){
+  document.getElementById('gateMfaForm').style.display='none';
+  document.getElementById('app').style.display='none';
   document.getElementById('gate').style.display = 'grid';
   document.getElementById('gateLoginForm').style.display = 'none';
   document.getElementById('gateErr').textContent = '';

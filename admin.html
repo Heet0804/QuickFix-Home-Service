@@ -78,6 +78,21 @@
         <button type="submit" class="btn bp">Sign In</button>
         <button type="button" class="btn bo" onclick="window.location.href='/landing.html'">Back to Landing</button>
       </form>
+      <form id="gateMfaForm" style="display:none"
+            onsubmit="event.preventDefault();qfAdminVerifyMFA();return false;">
+        <input type="text" id="gateMfaCode"
+               placeholder="6-digit authenticator code"
+               inputmode="numeric" maxlength="6"
+               autocomplete="one-time-code"
+               aria-label="Authenticator code"/>
+        <div id="gateMfaErr" class="err" aria-live="polite"></div>
+        <button id="gateMfaVerify" type="submit" class="btn bp">
+          Verify
+        </button>
+        <button type="button" class="btn bo" onclick="adminLogout()">
+          Sign Out
+        </button>
+      </form>
     </div>
   </div>
 </div>
