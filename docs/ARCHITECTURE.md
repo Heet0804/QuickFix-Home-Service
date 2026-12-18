@@ -67,6 +67,10 @@ Legacy direct-booking operations are retained for compatibility but are not the 
 
 See [Database](DATABASE.md) and [API](API.md).
 
-Documentation baseline: source commit `bb49549`. Updated in Phase 18.31, Part 1.
+Documentation refreshed on 19 December 2026 against the current repository snapshot.
 
-**Database boundary:** The checked-in SQL is a 2026-12-03 snapshot, not a verified export of the current live database. Later frontend and database changes require reconciliation before a fresh deployment.
+**Database boundary:** The repository contains the B8 synchronized application-definition snapshot and subsequent security updates. It is not a production migration or a complete disaster-recovery backup. Fresh installation and live verification remain separate requirements.
+
+## Loading and Presentation
+
+Selective skeleton placeholders support initial loading in customer, professional and administrator data sections. The shared theme supports responsive layouts, light/dark appearance and reduced motion. Mocked customer refresh checks verify preservation of existing content during same-account refreshes.
