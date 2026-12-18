@@ -135,9 +135,9 @@ function compressImageFile(file, maxDimension=1280, quality=0.75){
 
   let ctx=null, resumeTask=null, uiUntil=0;
   let lastFeedbackAt=-Infinity, lastFeedbackKind='';
+  let lastEmittedAt=-Infinity, lastEmittedKind='';
 
   const sounds={
-    quote:[[880,0,.16,.075]],
     success:[[660,0,.085,.075],[990,.105,.12,.075]],
     error:[[420,0,.085,.06],[300,.075,.12,.06]]
   };
@@ -159,6 +159,11 @@ function compressImageFile(file, maxDimension=1280, quality=0.75){
   function emit(kind,queueUI){
     try{
       if(!ctx || ctx.state!=='running') return false;
+
+      const now=Date.now();
+
+      if(lastEmittedKind===kind &&
+         now-lastEmittedAt<350) return true;
 
       const start=queueUI
         ? Math.max(ctx.currentTime+.005,uiUntil)
@@ -197,6 +202,8 @@ function compressImageFile(file, maxDimension=1280, quality=0.75){
       });
 
       if(queueUI) uiUntil=end+.008;
+      lastEmittedKind=kind;
+      lastEmittedAt=now;
 
       return true;
     }catch(e){
@@ -249,14 +256,17 @@ function compressImageFile(file, maxDimension=1280, quality=0.75){
   const audioHistoryKey='qf_audio_history_v2';
   const pendingNotifications=new Map();
 
-  function notify(eventKeys){
+  function notify(eventKeys,maxAge=60000){
     const keys=(Array.isArray(eventKeys)?eventKeys:[eventKeys])
       .filter(Boolean).map(String);
 
     keys.forEach(key=>{
       if(!heardNotifications.has(key) &&
          !pendingNotifications.has(key)){
-        pendingNotifications.set(key,Date.now());
+        pendingNotifications.set(
+          key,
+          {receivedAt:Date.now(),maxAge}
+        );
       }
     });
 
@@ -271,8 +281,8 @@ function compressImageFile(file, maxDimension=1280, quality=0.75){
   function flushPendingNotifications(){
     const time=Date.now();
 
-    for(const [key,receivedAt] of pendingNotifications){
-      if(time-receivedAt>60000){
+    for(const [key,entry] of pendingNotifications){
+      if(time-entry.receivedAt>entry.maxAge){
         pendingNotifications.delete(key);
       }
     }
@@ -292,27 +302,39 @@ function compressImageFile(file, maxDimension=1280, quality=0.75){
         return;
       }
 
-      let history=new Map();
+      const history=new Map();
 
-      try{
-        const saved=JSON.parse(
-          localStorage.getItem(audioHistoryKey)||'[]'
-        );
+      for(const storageKey of [
+        audioHistoryKey,
+        'qf_quote_audio_history_v1'
+      ]){
+        try{
+          const saved=JSON.parse(
+            localStorage.getItem(storageKey)||'[]'
+          );
 
-        if(Array.isArray(saved)){
-          history=new Map(saved.filter(row=>
-            Array.isArray(row) &&
-            typeof row[0]==='string' &&
-            Number.isFinite(row[1]) &&
-            now-row[1]<86400000
-          ));
-        }
-      }catch(e){}
+          if(Array.isArray(saved)){
+            for(const row of saved){
+              if(Array.isArray(row) &&
+                 typeof row[0]==='string' &&
+                 Number.isFinite(row[1]) &&
+                 now-row[1]<86400000){
 
-      const fresh=keys.filter(key=>
+                history.set(
+                  row[0],
+                  Math.max(history.get(row[0])||0,row[1])
+                );
+              }
+            }
+          }
+        }catch(e){}
+      }
+
+      const fresh=entries.filter(([key,entry])=>
+        now-entry.receivedAt<=entry.maxAge &&
         !heardNotifications.has(key) &&
         !history.has(key)
-      );
+      ).map(([key])=>key);
 
       if(!fresh.length || !emit('success',true)) return;
 
@@ -344,126 +366,20 @@ function compressImageFile(file, maxDimension=1280, quality=0.75){
 
 
 
-  /*
-   * Dedicated quotation audio:
-   * - One oscillator per event.
-   * - No stale pending notification replay.
-   * - Shared deduplication across tabs.
-   * - Does not modify existing payment or other sounds.
-   */
-  const quoteSoundSeen=new Set();
-  const quoteSoundInFlight=new Set();
-  const quoteSoundStorage='qf_quote_audio_history_v1';
-
+  // Shared success sound and notification history.
   function notifyQuote(eventKey){
     const key=String(eventKey||'');
+    if(!key) return;
 
-    if(!key ||
-       quoteSoundSeen.has(key) ||
-       quoteSoundInFlight.has(key)){
-      return;
-    }
-
-    if(ctx?.state!=='running' &&
-       !window.navigator?.userActivation?.hasBeenActive){
-      return;
-    }
-
-    const requestedAt=Date.now();
-
-    quoteSoundInFlight.add(key);
-
-    const play=()=>{
-      try{
-        if(Date.now()-requestedAt>1200 ||
-           ctx?.state!=='running' ||
-           quoteSoundSeen.has(key)){
-          return;
-        }
-
-        let history=new Map();
-
-        try{
-          const saved=JSON.parse(
-            localStorage.getItem(quoteSoundStorage)||'[]'
-          );
-
-          if(Array.isArray(saved)){
-            history=new Map(
-              saved.filter(row=>
-                Array.isArray(row) &&
-                typeof row[0]==='string' &&
-                Number.isFinite(row[1]) &&
-                Date.now()-row[1]<86400000
-              )
-            );
-          }
-        }catch(err){}
-
-        if(history.has(key)){
-          quoteSoundSeen.add(key);
-          return;
-        }
-
-        if(!emit('quote',true)) return;
-
-        quoteSoundSeen.add(key);
-
-        history.set(key,Date.now());
-
-        try{
-          localStorage.setItem(
-            quoteSoundStorage,
-            JSON.stringify(
-              [...history.entries()]
-                .sort((x,y)=>x[1]-y[1])
-                .slice(-300)
-            )
-          );
-        }catch(err){}
-
-      }finally{
-        quoteSoundInFlight.delete(key);
-      }
-    };
-
-    const schedule=()=>{
-      if(Date.now()-requestedAt>1200 ||
-         ctx?.state!=='running'){
-        quoteSoundInFlight.delete(key);
+    if(ctx?.state!=='running'){
+      if(!window.navigator?.userActivation?.hasBeenActive){
         return;
       }
 
-      if(window.navigator?.locks?.request){
-        window.navigator.locks
-          .request('qf-notification-audio-v1',play)
-          .catch(play);
-      }else{
-        play();
-      }
-    };
-
-    if(ctx?.state==='running'){
-      schedule();
-      return;
+      unlock();
     }
 
-    unlock();
-
-    if(ctx?.state==='running'){
-      schedule();
-    }else if(resumeTask){
-      Promise.resolve(resumeTask)
-        .then(schedule)
-        .catch(()=>quoteSoundInFlight.delete(key));
-
-      setTimeout(
-        ()=>quoteSoundInFlight.delete(key),
-        1200
-      );
-    }else{
-      quoteSoundInFlight.delete(key);
-    }
+    notify(key,1200);
   }
 
   window.QFSound={
