@@ -2583,6 +2583,7 @@ function tagScoreCard(id,val){
 /* ════════════════════════════════════════════════════════════
    LOAD BOOKINGS — only this worker's rows, ordered newest first.
    ════════════════════════════════════════════════════════════ */
+let qfInitialJobsState='loading';
 async function loadBookings(skipWorkerRefresh=false){
   if(!W||!W.id)return;
 
@@ -2601,6 +2602,10 @@ async function loadBookings(skipWorkerRefresh=false){
     .order('created_at',{ascending:false});
 
   if(error){
+    if(qfInitialJobsState==='loading'){
+      qfInitialJobsState='error';
+      renderJobs();
+    }
     console.error('loadBookings:',error.message);
     showToast('⚠️ Could not load bookings: '+error.message);
     return;
@@ -2738,6 +2743,7 @@ async function loadBookings(skipWorkerRefresh=false){
   await loadStats();
   await checkAndUnlockAchievements();
   updateTabCounts();
+  qfInitialJobsState='ready';
   renderJobs();
   renderProfile();
   renderWorkerRank();
@@ -2818,6 +2824,16 @@ function switchTab(tab,btn){
 function renderJobs(){
   const list=bookingsByTab(curTab);
   const grid=document.getElementById('jobGrid');
+
+  if(qfInitialJobsState==='loading') return;
+
+  if(qfInitialJobsState==='error'){
+    grid.innerHTML='<div class="empty" role="status">'
+      +'<h3>Unable to load jobs</h3>'
+      +'<p>Check your connection and try again.</p></div>';
+    return;
+  }
+
 
   /* Phase 4.1: remember which Track Customer panels were open — the
      innerHTML rebuild below destroys the DOM node any live Leaflet

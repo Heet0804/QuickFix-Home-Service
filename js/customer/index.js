@@ -1403,8 +1403,19 @@ async function renderMyPasses(){
   const empty = document.getElementById('passesEmpty');
   if(!grid || !empty) return;
 
-  empty.style.display = 'none';
-  grid.innerHTML = '<p class="qf-static-color-font-size-2">Loading your passes…</p>';
+
+  // Preserve rendered content during same-account refreshes.
+  const qfOwner=CURRENT_SESSION?.user?.id||'guest';
+
+  if(grid.dataset.qfSkeletonOwner!==qfOwner){
+    grid.dataset.qfSkeletonOwner=qfOwner;
+
+    if(!grid.querySelector('[data-qf-skeleton]')){
+      grid.innerHTML="<div class=\"qf-sk-set qf-sk-grid\" data-qf-skeleton role=\"status\" aria-label=\"Loading your passes\"><div class=\"qf-sk-card\" aria-hidden=\"true\"><div class=\"qf-sk-head\"><span class=\"qf-sk-avatar\"></span><div><span class=\"qf-sk-line qf-sk-medium\" aria-hidden=\"true\"></span><span class=\"qf-sk-line qf-sk-short\" aria-hidden=\"true\"></span></div></div><span class=\"qf-sk-line \" aria-hidden=\"true\"></span><span class=\"qf-sk-line qf-sk-medium\" aria-hidden=\"true\"></span><div class=\"qf-sk-foot\"><span class=\"qf-sk-line qf-sk-short\" aria-hidden=\"true\"></span><span class=\"qf-sk-line qf-sk-short\" aria-hidden=\"true\"></span></div></div><div class=\"qf-sk-card\" aria-hidden=\"true\"><div class=\"qf-sk-head\"><span class=\"qf-sk-avatar\"></span><div><span class=\"qf-sk-line qf-sk-medium\" aria-hidden=\"true\"></span><span class=\"qf-sk-line qf-sk-short\" aria-hidden=\"true\"></span></div></div><span class=\"qf-sk-line \" aria-hidden=\"true\"></span><span class=\"qf-sk-line qf-sk-medium\" aria-hidden=\"true\"></span><div class=\"qf-sk-foot\"><span class=\"qf-sk-line qf-sk-short\" aria-hidden=\"true\"></span><span class=\"qf-sk-line qf-sk-short\" aria-hidden=\"true\"></span></div></div></div>";
+    }
+
+    empty.style.display='none';
+  }
 
   const {data:{session}} = await sb.auth.getSession();
   if(!session?.user){ grid.innerHTML=''; empty.style.display='flex'; return; }
@@ -1416,6 +1427,7 @@ async function renderMyPasses(){
 
   if(error){
     console.error('renderMyPasses:',error.message);
+    empty.style.display = 'none';
     qfLoadError(grid,'passes',renderMyPasses);
     return;
   }
@@ -1430,6 +1442,7 @@ async function renderMyPasses(){
   const titleById = {};
   (campaignRows||[]).forEach(c=>{ titleById[c.id] = c.title; });
   const fmtDate = d => new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short'});
+  empty.style.display = 'none';
   grid.innerHTML = data.map(p => `
     <div class="offer-card">
       <h2 class="campaign-title">${escHtml(titleById[p.campaign_id] || 'Service Pass')}</h2>
@@ -1489,8 +1502,19 @@ async function renderOffers(){
   Object.values(_offerCountdownTimers).forEach(t=>clearInterval(t));
   _offerCountdownTimers = {};
 
-  empty.style.display = 'none';
-  grid.innerHTML = '<p class="qf-static-color-font-size-2">Loading offers…</p>';
+
+  // Preserve rendered content during same-account refreshes.
+  const qfOwner=CURRENT_SESSION?.user?.id||'guest';
+
+  if(grid.dataset.qfSkeletonOwner!==qfOwner){
+    grid.dataset.qfSkeletonOwner=qfOwner;
+
+    if(!grid.querySelector('[data-qf-skeleton]')){
+      grid.innerHTML="<div class=\"qf-sk-set qf-sk-grid\" data-qf-skeleton role=\"status\" aria-label=\"Loading offers\"><div class=\"qf-sk-card\" aria-hidden=\"true\"><div class=\"qf-sk-head\"><span class=\"qf-sk-avatar\"></span><div><span class=\"qf-sk-line qf-sk-medium\" aria-hidden=\"true\"></span><span class=\"qf-sk-line qf-sk-short\" aria-hidden=\"true\"></span></div></div><span class=\"qf-sk-line \" aria-hidden=\"true\"></span><span class=\"qf-sk-line qf-sk-medium\" aria-hidden=\"true\"></span><div class=\"qf-sk-foot\"><span class=\"qf-sk-line qf-sk-short\" aria-hidden=\"true\"></span><span class=\"qf-sk-line qf-sk-short\" aria-hidden=\"true\"></span></div></div><div class=\"qf-sk-card\" aria-hidden=\"true\"><div class=\"qf-sk-head\"><span class=\"qf-sk-avatar\"></span><div><span class=\"qf-sk-line qf-sk-medium\" aria-hidden=\"true\"></span><span class=\"qf-sk-line qf-sk-short\" aria-hidden=\"true\"></span></div></div><span class=\"qf-sk-line \" aria-hidden=\"true\"></span><span class=\"qf-sk-line qf-sk-medium\" aria-hidden=\"true\"></span><div class=\"qf-sk-foot\"><span class=\"qf-sk-line qf-sk-short\" aria-hidden=\"true\"></span><span class=\"qf-sk-line qf-sk-short\" aria-hidden=\"true\"></span></div></div></div>";
+    }
+
+    empty.style.display='none';
+  }
 
   let allCampaigns,ownedIds;
   try{
@@ -1500,6 +1524,7 @@ async function renderOffers(){
     ]);
   }catch(err){
     console.warn('Offers load failed:',err);
+    empty.style.display = 'none';
     qfLoadError(grid,'offers',renderOffers);
     return;
   }
@@ -1511,6 +1536,7 @@ async function renderOffers(){
     return;
   }
 
+  empty.style.display = 'none';
   grid.innerHTML = campaigns.map(c => `
     <div class="offer-card" id="offer-card-${c.id}">
       <div class="campaign-badge">🎉 Limited Time Offer</div>
@@ -2174,7 +2200,7 @@ async function openAccount(){
 
 async function renderAccount(){
   const det=document.getElementById('acctDetails');
-  det.textContent='Loading…';
+  det.innerHTML="<div class=\"qf-sk-set\" data-qf-skeleton role=\"status\" aria-label=\"Loading account details\"><div class=\"qf-sk-card\" aria-hidden=\"true\"><div class=\"qf-sk-head\"><span class=\"qf-sk-avatar\"></span><div><span class=\"qf-sk-line qf-sk-medium\" aria-hidden=\"true\"></span><span class=\"qf-sk-line qf-sk-short\" aria-hidden=\"true\"></span></div></div><span class=\"qf-sk-line \" aria-hidden=\"true\"></span><span class=\"qf-sk-line qf-sk-medium\" aria-hidden=\"true\"></span><div class=\"qf-sk-foot\"><span class=\"qf-sk-line qf-sk-short\" aria-hidden=\"true\"></span><span class=\"qf-sk-line qf-sk-short\" aria-hidden=\"true\"></span></div></div></div>";
 
   const {data:{session}}=await sb.auth.getSession();
   if(!session?.user){ det.textContent='Could not load account details.'; return; }

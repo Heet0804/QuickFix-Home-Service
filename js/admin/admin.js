@@ -337,12 +337,34 @@ async function adminLogout(){
 /* ── SERVICES & PRICES ─────────────────────────────────────── */
 let _svcRows = [], _settingRows = [];
 
+function qfAdminSkeletonError(ids){
+  for(const id of ids){
+    const el=document.getElementById(id);
+
+    if(!el?.querySelector('[data-qf-skeleton]')){
+      continue;
+    }
+
+    const text='Unable to load data. Please try again.';
+
+    if(el.tagName==='TBODY'){
+      const n=el.closest('table')
+        .querySelectorAll('thead th').length||1;
+
+      el.innerHTML='<tr><td colspan="'+n+'">'
+        +text+'</td></tr>';
+    }else{
+      el.textContent=text;
+    }
+  }
+}
+
 async function loadPricingAdmin(){
   const [c,s] = await Promise.all([
     sb.from('service_catalog').select('*').order('skill').order('service_name'),
     sb.from('app_settings').select('*').order('key')
   ]);
-  if(c.error || s.error){ console.error('loadPricingAdmin:', c.error?.message || s.error?.message); return; }
+  if(c.error || s.error){ console.error('loadPricingAdmin:', c.error?.message || s.error?.message); qfAdminSkeletonError(['settingsBody','svcBody']); return; }
   _svcRows = c.data || [];
   _settingRows = s.data || [];
   renderPricingAdmin();
@@ -399,8 +421,14 @@ async function saveService(id){
 
 /* ── APP INIT ──────────────────────────────────────────────── */
 async function initAdminApp(){
-  loadPricingAdmin();
-  await Promise.all([loadCampaigns(), loadPasses(), loadReviews(), loadBannedWorkers(), loadUsers(), loadWorkersFull(), loadDisputes()]);
+  loadPricingAdmin().catch(()=>qfAdminSkeletonError(['settingsBody','svcBody']));
+  try{
+    await Promise.all([loadCampaigns(), loadPasses(), loadReviews(), loadBannedWorkers(), loadUsers(), loadWorkersFull(), loadDisputes()]);
+  }catch(error){
+    console.error('Admin initial load:',error);
+    qfAdminSkeletonError(["campaignsBody", "passesBody", "reviewsBody", "bannedWorkersBody", "disputesBody", "usersBody", "workersBody", "analyticsBody", "analyticsOverview"]);
+    return;
+  }
   renderCampaignsTable();
   renderPassesTable();
   renderReviewsTable();
@@ -1006,7 +1034,7 @@ async function loadEmergencyMonitoring(){
   const empty = document.getElementById('emEmpty');
 
   _emRows = [];
-  body.innerHTML = '';
+  body.innerHTML = "<tr class=\"qf-sk-row\" data-qf-skeleton><td><span class=\"qf-sk-sr\" role=\"status\">Loading emergency shifts</span><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td></tr><tr class=\"qf-sk-row\" data-qf-skeleton aria-hidden=\"true\"><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td></tr><tr class=\"qf-sk-row\" data-qf-skeleton aria-hidden=\"true\"><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td><td><span class=\"qf-sk-line qf-sk-table-line\" aria-hidden=\"true\"></span></td></tr>";
 
   ['emTotal','emCompleted','emFlagged','emAverage']
     .forEach(id=>{
@@ -1064,6 +1092,7 @@ async function loadEmergencyMonitoring(){
     if(revision!==_emLoadRevision) return;
 
     console.error('Emergency monitoring:',error);
+    body.innerHTML='';
 
     empty.style.display='block';
 
