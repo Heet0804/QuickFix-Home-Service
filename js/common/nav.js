@@ -28,14 +28,40 @@ document.querySelectorAll('#navRight a, #navRight button').forEach(function(el){
 
     if (!menu || !button) return;
 
+    let wasOpen = false;
+
     function qfSyncMobileMenuA11y() {
-        const open = menu.classList.contains('open');
+        const mobile = getComputedStyle(button).display !== 'none';
+        const open = mobile && menu.classList.contains('open');
+
+        if (mobile && !open && menu.contains(document.activeElement)) {
+            button.focus({preventScroll:true});
+        }
+
+        menu.inert = mobile && !open;
+
         button.setAttribute('aria-expanded', String(open));
-        button.setAttribute(
-            'aria-label',
-            open ? 'Close menu' : 'Open menu'
-        );
+        button.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+
+        if (open && !wasOpen && button.matches(':focus-visible')) {
+            menu.querySelector('.nav-close')?.focus({preventScroll:true});
+        }
+
+        wasOpen = open;
     }
+
+    window.addEventListener('resize', qfSyncMobileMenuA11y);
+
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || event.defaultPrevented ||
+            document.querySelector('dialog[open]')) return;
+
+        if (getComputedStyle(button).display === 'none' ||
+            !menu.classList.contains('open')) return;
+
+        toggleMenu();
+        button.focus({preventScroll:true});
+    });
 
     new MutationObserver(qfSyncMobileMenuA11y)
         .observe(menu, {

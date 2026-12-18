@@ -2629,7 +2629,14 @@ async function loadBookings(skipWorkerRefresh=false){
      bookings has no customer_phone column, so pull it from users. */
   const custIds=[...new Set(bookings.map(b=>b.user_id).filter(Boolean))];
   if(custIds.length){
-    const {data:custRows}=await sb.from('users').select('id,phone').in('id',custIds);
+    const {data:custRows,error:contactError}=await sb.rpc(
+      'get_worker_booking_customer_contacts',
+      {p_customer_ids:custIds}
+    );
+
+    if(contactError){
+      console.error('Customer contact lookup failed:',contactError.message);
+    }
     const phoneById={};
     (custRows||[]).forEach(u=>{ phoneById[u.id]=u.phone; });
     bookings.forEach(b=>{ b.customer_phone=phoneById[b.user_id]||null; });

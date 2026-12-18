@@ -165,7 +165,7 @@ function toggleEmergencyField(){
 }
 function updateLeftPanel(role){
   const c=LEFT_CONTENT[role];
-  document.getElementById('leftMain').innerHTML=`<div class="left-tag">${c.tag}</div><h2>${c.heading}</h2><p class="left-desc">${c.desc}</p><ul class="left-perks">${c.perks.map(p=>`<li><div class="perk-ico">✓</div>${p}</li>`).join('')}</ul>`;
+  document.getElementById('leftMain').innerHTML=`<div class="left-tag">${c.tag}</div><p class="left-heading">${c.heading}</p><p class="left-desc">${c.desc}</p><ul class="left-perks">${c.perks.map(p=>`<li><div class="perk-ico">✓</div>${p}</li>`).join('')}</ul>`;
 }
 function updateAuthText(){
   const T={user:{login:'Welcome back',signup:'Create your account'},worker:{login:'Professional sign in',signup:'Join as a Professional'}};

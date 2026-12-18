@@ -91,7 +91,11 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+          "value": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js 'unsafe-inline'; script-src-elem 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js 'sha256-6SNQvYJ35UBkenxyo+xHGkfsoRfs+xWslcWvh45lTQY=' 'sha256-oqoMPt5FgIQcn6lDvnKNXY3Uo+FhSOjoDX2Qw5LQUME='; script-src-attr 'unsafe-inline'; worker-src 'self' blob:"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "geolocation=(self), camera=(self), microphone=(), payment=(), usb=()"
         }
       ]
     }

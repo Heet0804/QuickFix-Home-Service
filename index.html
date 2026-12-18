@@ -37,6 +37,16 @@
 <body class="qf-guest">
 <script>
   try {
+    const ist = new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Kolkata'}));
+    const minute = ist.getHours()*60 + ist.getMinutes();
+
+    document.body.classList.toggle(
+      'qf-home-emergency',
+      minute >= 1230 || minute < 510
+    );
+  } catch (_) {}
+
+  try {
     const role = sessionStorage.getItem('qf_role');
     const user = JSON.parse(
       sessionStorage.getItem('qf_user') || 'null'
@@ -166,7 +176,21 @@
     <p class="hp-cat-sub">Choose from 12 home service categories.</p>
   </div>
 </div>
-        <div class="cats" id="homeCats"></div>
+        <div class="cats" id="homeCats" inert>
+          <div class="catc" role="button" tabindex="0" onclick="openCategory('Electrician')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></div><div class="catlbl">Electrician</div></div>
+          <div class="catc" role="button" tabindex="0" onclick="openCategory('Plumber')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg></div><div class="catlbl">Plumber</div></div>
+          <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Carpenter')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-hammer"/></svg></div><div class="catlbl">Carpenter</div></div>
+          <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Painter')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-roller"/></svg></div><div class="catlbl">Painter</div></div>
+          <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Cleaner')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-broom"/></svg></div><div class="catlbl">Cleaner</div></div>
+          <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Mason')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-bricks"/></svg></div><div class="catlbl">Mason</div></div>
+          <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Pest Control')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-bug"/></svg></div><div class="catlbl">Pest Control</div></div>
+          <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Appliance Repair')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-plug"/></svg></div><div class="catlbl">Appliance Repair</div></div>
+          <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Locksmith')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-key"/></svg></div><div class="catlbl">Locksmith</div></div>
+          <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Packers &amp; Movers')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg></div><div class="catlbl">Packers &amp; Movers</div></div>
+          <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Househelp')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></div><div class="catlbl">Househelp</div></div>
+          <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Massage &amp; Wellness')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg></div><div class="catlbl">Massage &amp; Wellness</div></div>
+          <div class="qf-static-grid-column-text-align qf-home-emergency-note">&#128680; Emergency hours &mdash; Only Electrician &amp; Plumber available (8:30 PM &ndash; 8:30 AM IST)</div>
+        </div>
       </section>
       <aside class="hp-side">
         <div class="hp-banner">
@@ -507,7 +531,7 @@
     </div>
     <div class="qf-static-margin-bottom">
       <div class="hsrch qf-static-max-width-border-radius">
-        <input type="text" id="svcSearch" placeholder="Search by service or type…" oninput="applyFilters()"/>
+        <input type="text" id="svcSearch" aria-label="Search services" placeholder="Search by service or type…" oninput="applyFilters()"/>
         <button onclick="applyFilters()">Search</button>
       </div>
     </div>
@@ -988,7 +1012,7 @@
     <h2 id="otpTitle">Verify OTP</h2>
     <p id="otpDesc">Enter the 6-digit OTP.</p>
     <div class="fg qf-static-margin-bottom-5">
-      <input type="text" class="finput qf-static-text-align-font-size" id="otpInput" placeholder="● ● ● ● ● ●" maxlength="6"/>
+      <input type="text" class="finput qf-static-text-align-font-size" id="otpInput" aria-label="One-time password" placeholder="● ● ● ● ● ●" maxlength="6"/>
     </div>
     <div class="qf-static-display-gap-4">
       <button class="btn bo" onclick="closeModal('otpModal')">Cancel</button>

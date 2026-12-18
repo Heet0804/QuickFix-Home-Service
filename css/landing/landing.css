@@ -308,3 +308,12 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role="button"]:focus
 @media(min-width:601px) and (max-width:900px){
   .steps-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Tablet footer links; existing mobile and desktop layout retained. */
+@media(min-width:601px) and (max-width:900px){
+  footer a{
+    display:inline-flex;
+    align-items:center;
+    min-height:24px;
+  }
+}

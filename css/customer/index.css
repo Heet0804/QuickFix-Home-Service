@@ -4,8 +4,8 @@
 /* Theme tokens (colours, radii, shadows, gradients) live in css/common/theme.css */
 html{width:100%;scroll-behavior:smooth}
 body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;min-height:100dvh;width:100%;display:flex;flex-direction:column;overflow-x:hidden;margin:0;padding:0}
-/* Landmark wrapper: display:contents keeps .page elements as direct flex children of body, so layout is unchanged */
-main{display:contents}
+/* Keep the main landmark focusable while retaining the page flex layout. */
+#main{display:flex;flex-direction:column;flex:1;min-width:0;scroll-margin-top:76px}
 h1,h2,h3,h4{font-family:'Sora',sans-serif}
 button,input,select,textarea{font-family:'DM Sans',sans-serif}
 ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--brand-mid);border-radius:99px}
@@ -124,11 +124,11 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);position:sti
 #page-home .hp-cats-card .cats{grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem;margin-bottom:0;flex:1}
 
 /* Prevent stretching during emergency hours */
-#page-home .hp-cats-card:has(#homeCats > .qf-static-grid-column-text-align){
+body.qf-home-emergency #page-home .hp-cats-card{
   align-self:start;
 }
 
-#page-home #homeCats:has(> .qf-static-grid-column-text-align){
+body.qf-home-emergency #page-home #homeCats{
   align-content:start;
   align-items:start;
   flex:0 0 auto;
@@ -3334,4 +3334,45 @@ body.qf-guest #istClock{
       transition:none
     }
   }
+}
+
+/* Closed mobile drawers must not expose off-screen controls. */
+@media(max-width:1280px){
+  .navlinks{
+    visibility:hidden;
+    transition:transform .32s cubic-bezier(.4,0,.2,1),
+               visibility 0s linear .32s;
+  }
+
+  .navlinks.open{
+    visibility:visible;
+    transition:transform .32s cubic-bezier(.4,0,.2,1);
+  }
+}
+
+@media(prefers-reduced-motion:reduce){
+  .navlinks,.navlinks.open{
+    transition:none;
+  }
+}
+
+/* Keep the same service grid available before deferred JS executes. */
+#homeCats > .qf-home-emergency-note{
+  display:none;
+}
+
+body.qf-home-emergency #homeCats > [data-qf-normal-only]{
+  display:none;
+}
+
+body.qf-home-emergency #homeCats > .qf-home-emergency-note{
+  display:block;
+}
+
+body.qf-home-emergency .ebar{
+  display:flex;
+}
+
+.clock .ctm{
+  font-variant-numeric:tabular-nums;
 }

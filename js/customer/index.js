@@ -328,8 +328,8 @@ const DB = {
 
     const w=workerRows?.[0];
     if(error||!w){ console.error('DB.workerById:',error?.message); return null; }
-    const {data:statsRows,error:se}=await sb.rpc('get_worker_stats_bulk',{p_worker_ids:[w.id]});
-    if(se){ console.error('get_worker_stats_bulk:',se.message); }
+    const {data:statsRows,error:se}=await sb.rpc('get_customer_worker_stats',{p_worker_ids:[w.id]});
+    if(se){ console.error('get_customer_worker_stats:',se.message); }
     const s=(statsRows||[])[0]||{};
     return {
       ...w,
@@ -339,8 +339,9 @@ const DB = {
       emoji: '🔧',
       ea:   Boolean(w.emergency_available),
       dist: w.radius || 0,
-      rating: s.rating ?? 0,
-      reviews: s.completed_jobs ?? 0,
+      total_jobs: s.completed_jobs ?? w.total_jobs ?? 0,
+      rating: s.rating ?? w.rating ?? 0,
+      reviews: s.review_count ?? 0,
       worker_score: s.worker_score ?? 0,
       svcs: getCategorySections(w.skill)
               .flatMap(sec=>sec.items)
@@ -370,8 +371,8 @@ const DB = {
     const ids=(data||[]).map(w=>w.id).filter(Boolean);
     let statsById={};
     if(ids.length){
-      const {data:statsRows,error:se}=await sb.rpc('get_worker_stats_bulk',{p_worker_ids:ids});
-      if(se){ console.error('get_worker_stats_bulk:',se.message); }
+      const {data:statsRows,error:se}=await sb.rpc('get_customer_worker_stats',{p_worker_ids:ids});
+      if(se){ console.error('get_customer_worker_stats:',se.message); }
       else { (statsRows||[]).forEach(s=>{ statsById[s.worker_id]=s; }); }
     }
 
@@ -389,8 +390,9 @@ const DB = {
         emoji: '🔧',
         ea:   Boolean(w.emergency_available),
         dist: w.radius || 0,
-        rating: s.rating ?? 0,
-        reviews: s.completed_jobs ?? 0,
+        total_jobs: s.completed_jobs ?? w.total_jobs ?? 0,
+        rating: s.rating ?? w.rating ?? 0,
+        reviews: s.review_count ?? 0,
         worker_score: s.worker_score ?? 0,
         /* Service prices come from the fixed CAT_SECTIONS catalog (the same
            source the Services page displays), NOT from workers.price.
@@ -1039,6 +1041,7 @@ function tickClock(){
   const e=isEmerg(), bar=document.getElementById('emergBar'), prev=bar.classList.contains('on');
   document.getElementById('istClock').classList.toggle('em',e);
   bar.classList.toggle('on',e);
+  document.body.classList.toggle('qf-home-emergency',e);
   syncEmergFilters(e);
   if(e!==prev){
     if(isActivePage('home')) renderHomeCats();
@@ -1945,17 +1948,8 @@ async function doSearch(){
 const CAT_ICO={'Electrician':'i-bolt','Plumber':'i-wrench','Carpenter':'i-hammer','Painter':'i-roller','Cleaner':'i-broom','Mason':'i-bricks','Pest Control':'i-bug','Appliance Repair':'i-plug','Locksmith':'i-key','Packers & Movers':'i-box','Househelp':'i-home','Massage & Wellness':'i-heart'};
 const catIco=id=>`<svg class="ic" aria-hidden="true"><use href="#${CAT_ICO[id]||'i-wrench'}"/></svg>`;
 function renderHomeCats(){
-  const e=isEmerg();
-  /* Show all cats including Househelp (househelp not available during emergency) */
-  const vis=e ? CATS.filter(c=>EROLES.includes(c.id)) : CATS;
-  const hhCard=e?'':`<div class="catc" onclick="openCategory('Househelp')"><div class="catic">${catIco('Househelp')}</div><div class="catlbl">Househelp</div></div>`;
-  const mwCard=e?'':`<div class="catc" onclick="openCategory('Massage & Wellness')"><div class="catic">${catIco('Massage & Wellness')}</div><div class="catlbl">Massage & Wellness</div></div>`;
-  document.getElementById('homeCats').innerHTML=
-    vis.map(c=>`<div class="catc" onclick="openCategory('${c.id}')"><div class="catic">${catIco(c.id)}</div><div class="catlbl">${c.lb}</div></div>`).join('')+
-    hhCard+
-    mwCard+
-    (e?`<div class="qf-static-grid-column-text-align">🚨 Emergency hours — Only Electrician &amp; Plumber available (8:30 PM – 8:30 AM IST)</div>`:'');
-  document.querySelectorAll('#homeCats .catc').forEach(c=>{c.setAttribute('role','button');c.tabIndex=0;});
+  document.body.classList.toggle('qf-home-emergency',isEmerg());
+  document.getElementById('homeCats').inert=false;
 }
 document.getElementById('homeCats').addEventListener('keydown',function(ev){
   if(ev.key!=='Enter'&&ev.key!==' ') return;
@@ -8078,14 +8072,40 @@ setInterval(tickClock,CONSTANTS.CLOCK_TICK_INTERVAL_MS);
 
     if (!menu || !button) return;
 
+    let wasOpen = false;
+
     function qfSyncMobileMenuA11y() {
-        const open = menu.classList.contains('open');
+        const mobile = getComputedStyle(button).display !== 'none';
+        const open = mobile && menu.classList.contains('open');
+
+        if (mobile && !open && menu.contains(document.activeElement)) {
+            button.focus({preventScroll:true});
+        }
+
+        menu.inert = mobile && !open;
+
         button.setAttribute('aria-expanded', String(open));
-        button.setAttribute(
-            'aria-label',
-            open ? 'Close menu' : 'Open menu'
-        );
+        button.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+
+        if (open && !wasOpen && button.matches(':focus-visible')) {
+            menu.querySelector('.nav-close')?.focus({preventScroll:true});
+        }
+
+        wasOpen = open;
     }
+
+    window.addEventListener('resize', qfSyncMobileMenuA11y);
+
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || event.defaultPrevented ||
+            document.querySelector('dialog[open]')) return;
+
+        if (getComputedStyle(button).display === 'none' ||
+            !menu.classList.contains('open')) return;
+
+        toggleMenu();
+        button.focus({preventScroll:true});
+    });
 
     new MutationObserver(qfSyncMobileMenuA11y)
         .observe(menu, {

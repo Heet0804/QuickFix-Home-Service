@@ -321,3 +321,23 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role="button"]:focus
 .logo-role{font-size:.6rem;color:var(--text3);font-weight:600}
 .earn-total{font-size:.78rem;font-weight:700;color:var(--text)}
 .badges-empty{text-align:center;color:var(--text3);padding:2rem}
+
+/* Match the professional dashboard drawer accessibility. */
+@media(max-width:1023px){
+  .nav-right{
+    visibility:hidden;
+    transition:transform .32s cubic-bezier(.4,0,.2,1),
+               visibility 0s linear .32s;
+  }
+
+  .nav-right.open{
+    visibility:visible;
+    transition:transform .32s cubic-bezier(.4,0,.2,1);
+  }
+}
+
+@media(prefers-reduced-motion:reduce){
+  .nav-right,.nav-right.open{
+    transition:none;
+  }
+}

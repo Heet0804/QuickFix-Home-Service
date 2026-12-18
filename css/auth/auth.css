@@ -12,8 +12,8 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .left-logo span em{color:var(--brand);font-style:normal}
 .left-main{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;justify-content:center;padding:1rem 0}
 .left-tag{font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--brand);margin-bottom:1rem}
-.left h2{font-family:'Sora',sans-serif;font-weight:900;font-size:clamp(1.8rem,3vw,2.6rem);color:#fff;line-height:1.15;letter-spacing:-.03em;margin-bottom:1rem}
-.left h2 span{color:var(--brand)}
+.left .left-heading{font-family:'Sora',sans-serif;font-weight:900;font-size:clamp(1.8rem,3vw,2.6rem);color:#fff;line-height:1.15;letter-spacing:-.03em;margin-bottom:1rem}
+.left .left-heading span{color:var(--brand)}
 .left-desc{font-size:.9rem;color:rgba(255,255,255,.55);line-height:1.7;max-width:340px;margin-bottom:2rem}
 .left-perks{list-style:none;display:flex;flex-direction:column;gap:.65rem}
 .left-perks li{display:flex;align-items:center;gap:10px;font-size:.82rem;color:rgba(255,255,255,.65);font-weight:500}
@@ -132,4 +132,11 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role="button"]:focus
     min-height:0;
     overflow-y:auto;
   }
+}
+
+/* Accessible link hit areas; preserve existing text styling. */
+.back-link,.forgot-link,.left-footer a{
+  display:inline-flex;
+  align-items:center;
+  min-height:24px;
 }
