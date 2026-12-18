@@ -32,7 +32,7 @@
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <script src="/js/common/theme.js" data-page="customer"></script>
 <link rel="stylesheet" href="/css/customer/index.css?v=checkout-final-7">
-<link rel="stylesheet" href="/css/common/theme.css">
+<link rel="stylesheet" href="/css/common/theme.css?v=skeleton-1">
 </head>
 <body class="qf-guest">
 <script>
@@ -579,12 +579,12 @@
 
     <div class="csec">
       <div class="cst">📋 Account Details</div>
-      <div id="acctDetails" class="qf-static-font-size-color-2">Loading…</div>
+      <div id="acctDetails" class="qf-static-font-size-color-2"><div class="qf-sk-set" data-qf-skeleton role="status" aria-label="Loading account details"><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div></div></div>
     </div>
 
     <div class="csec">
       <div class="cst">📖 Booking History</div>
-      <div id="acctBookings"><div class="empty"><div class="emptyico">⏳</div><h3>Loading…</h3></div></div>
+      <div id="acctBookings"><div class="qf-sk-set" data-qf-skeleton role="status" aria-label="Loading booking history"><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div></div></div>
     </div>
 
     <div class="csec">
@@ -731,7 +731,7 @@
       <button class="tab" onclick="switchTab('completed',this)">Completed</button>
       <button class="tab" onclick="switchTab('cancelled',this)">Cancelled</button>
     </div>
-    <div id="bkList"></div>
+    <div id="bkList"><div class="qf-sk-set" data-qf-skeleton role="status" aria-label="Loading bookings"><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div></div></div>
   </div>
 </div>
 
@@ -746,11 +746,7 @@
     </div>
 
     <section id="customerRequestsSection" class="qf-static-margin-bottom-3">
-      <div id="customerRequestList">
-        <div class="empty">
-          <h3>Loading requests…</h3>
-        </div>
-      </div>
+      <div id="customerRequestList"><div class="qf-sk-set" data-qf-skeleton role="status" aria-label="Loading service requests"><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div></div></div>
     </section>
   </div>
 </div>
@@ -759,7 +755,7 @@
 <div class="page" id="page-offers">
   <div class="wrap">
     <div class="pghdr"><h2>🎁 Offers</h2><p>Limited-time service passes — grab one before it's gone.</p></div>
-    <div class="offers-grid" id="offersGrid"></div>
+    <div class="offers-grid" id="offersGrid"><div class="qf-sk-set qf-sk-grid" data-qf-skeleton role="status" aria-label="Loading offers"><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div></div></div>
     <div class="offers-empty" id="offersEmpty">
       <div class="offers-empty-icon">🕒</div>
       <p class="offers-empty-title">No offers available right now.</p>
@@ -772,7 +768,7 @@
 <div class="page" id="page-passes">
   <div class="wrap">
     <div class="pghdr"><h2>🎫 My Passes</h2></div>
-    <div class="offers-grid" id="passesGrid"></div>
+    <div class="offers-grid" id="passesGrid"><div class="qf-sk-set qf-sk-grid" data-qf-skeleton role="status" aria-label="Loading passes"><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div></div></div>
     <div class="offers-empty" id="passesEmpty">
       <div class="offers-empty-icon">🎫</div>
       <p class="offers-empty-title">You haven't purchased any passes yet.</p>
@@ -1481,6 +1477,6 @@
 <script defer src="/js/common/toast.js"></script>
 <script defer src="/js/common/dialog.js"></script>
 <script defer src="/js/common/maps.js"></script>
-<script defer src="/js/customer/index.js"></script>
+<script defer src="/js/customer/index.js?v=skeleton-1"></script>
 </body>
 </html>
