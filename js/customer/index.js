@@ -5913,6 +5913,7 @@ function showQuotationResult(checkout,result,method,outcome){
     const right=document.createElement('span');
     right.className='mv';
     right.textContent=String(value);
+    right.title=String(value);
 
     row.append(left,right);
     details.append(row);
@@ -5944,7 +5945,7 @@ function showQuotationResult(checkout,result,method,outcome){
       [
         date?fmtDate(date):'',
         time?fmt12(time):''
-      ].filter(Boolean).join(' ? ')
+      ].filter(Boolean).join(' | ')
     );
 
     add('Address',booking?.address??checkout.address);
