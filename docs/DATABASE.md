@@ -6,13 +6,15 @@ QuickFix uses PostgreSQL through Supabase.
 
 | Domain | Tables in the checked-in snapshot |
 | --- | --- |
-| Accounts | users, workers |
+| Accounts | users, workers, admins |
 | Configuration | areas, app_settings, service_catalog |
 | Marketplace | service_requests, quotes, quote_negotiation_history |
 | Translation | request_translations |
 | Bookings | bookings |
 | Verification | booking_private_otps, booking_otp_attempts |
 | Feedback | reviews, disputes |
+| Moderation | worker_bans, emergency_disciplinary_records, emergency_reinstatement_history |
+| Emergency monitoring | emergency_activity_logs, emergency_shift_history |
 | Rewards | campaigns, user_passes |
 | Achievements | worker_achievements, worker_bonuses |
 | Historical catalog | service_catalog_old_backup |
@@ -53,13 +55,42 @@ These settings were reported during the later security-hardening phase. Confirm 
 
 ## Snapshot Limitations
 
-The included SQL is dated 2026-12-03.
-
-Later changes to recurrence, reviews, permissions, booking lifecycle, pass consumption and storage policies are not necessarily represented.
-
-Do not treat the snapshot as the current production schema or a migration script.
+The B8 snapshot contains synchronized application definitions and subsequent security updates. It excludes production records and platform-managed internals. Do not execute installation scripts against production.
 
 ## Checked-in Table Inventory
+
+Generated directly from sql/schema.sql.
+
+| Table | Total columns | Columns |
+| --- | ---: | --- |
+| `admins` | 7 | `id`, `auth_user_id`, `email`, `full_name`, `role`, `is_active`, `created_at` |
+| `app_settings` | 3 | `key`, `value`, `description` |
+| `areas` | 4 | `id`, `name`, `lat`, `lng` |
+| `booking_otp_attempts` | 4 | `booking_id`, `otp_type`, `attempts`, `window_started_at` |
+| `booking_private_otps` | 3 | `booking_id`, `arrival_otp`, `completion_otp` |
+| `bookings` | 63 | `id`, `user_id`, `worker_id`, `worker_role`, `worker_emoji`, `service`, `date`, `time`, `address`, `notes`, `price`, `base_price`, `payment_method`, `status`, `w_status`, `arrival_otp`, `completion_otp`, `is_emergency`, `is_advance`, `worker_name`, `worker_phone`, `worker_dist`, `worker_earning`, `rated`, `review_rating`, `review_comment`, `created_at`, `completed_at`, `hidden_by_user`, `accepted_at`, `on_way_at`, `arrived_at`, `started_at`, `reviewed_at`, `worker_live_lat`, `worker_live_lng`, `worker_last_seen`, `area_id`, `customer_lat`, `customer_lng`, `is_no_show`, `scheduled_date`, `scheduled_time`, `pass_used`, `priority_booking`, `pass_id`, `route_distance_km`, `eta_minutes`, `address_verified`, `quickcoins_awarded`, `pass_visit_consumed`, `pass_consumed`, `coins_redeemed`, `discount_amount`, `milestone_discount`, `arrival_photo_url`, `completion_photo_url`, `recurrence`, `recurrence_parent_id`, `quantity`, `job_size`, `quickcoins_reward_amount`, `quickcoins_notified_at` |
+| `campaigns` | 16 | `id`, `title`, `service`, `description`, `price`, `number_of_visits`, `validity_days`, `emergency_included`, `priority_booking`, `offer_start_date`, `offer_end_date`, `priority`, `status`, `created_at`, `purchase_method`, `coin_price` |
+| `disputes` | 10 | `id`, `booking_id`, `user_id`, `worker_id`, `reason`, `description`, `status`, `admin_note`, `resolved_at`, `created_at` |
+| `emergency_activity_logs` | 6 | `id`, `shift_id`, `event_type`, `event_source`, `event_time`, `created_at` |
+| `emergency_disciplinary_records` | 11 | `id`, `shift_id`, `worker_id`, `reviewed_by`, `decision`, `review_reason`, `unavailable_seconds`, `violation_number`, `action_taken`, `ban_id`, `reviewed_at` |
+| `emergency_reinstatement_history` | 5 | `id`, `worker_id`, `reinstated_by`, `reason`, `reinstated_at` |
+| `emergency_shift_history` | 16 | `id`, `worker_id`, `shift_start`, `shift_end`, `available_seconds`, `unavailable_seconds`, `availability_percentage`, `potential_violation`, `status`, `created_at`, `finalized_at`, `tracking_started_at`, `tracking_complete`, `exclusion_reason`, `last_reachability_status`, `last_reachability_checked_at` |
+| `quote_negotiation_history` | 8 | `id`, `quote_id`, `sender_role`, `sender_id`, `action`, `amount`, `round`, `created_at` |
+| `quotes` | 10 | `id`, `request_id`, `worker_id`, `amount`, `customer_offer`, `agreed_amount`, `status`, `round`, `created_at`, `updated_at` |
+| `request_translations` | 5 | `request_id`, `lang`, `translated_text`, `created_at`, `translation_version` |
+| `reviews` | 8 | `id`, `booking_id`, `user_id`, `worker_id`, `rating`, `comment`, `created_at`, `tags` |
+| `service_catalog` | 12 | `id`, `skill`, `service_name`, `base_price`, `extra_unit_price`, `max_qty`, `active`, `updated_at`, `allow_sizes`, `std_desc`, `small_desc`, `large_desc` |
+| `service_catalog_old_backup` | 3 | `skill`, `service_name`, `base_price` |
+| `service_requests` | 20 | `id`, `user_id`, `category`, `description_original`, `description_lang`, `address`, `area_id`, `customer_lat`, `customer_lng`, `scheduled_date`, `scheduled_time`, `is_emergency`, `status`, `accepted_quote_id`, `booking_id`, `created_at`, `expires_at`, `payment_method`, `recurrence`, `recurrence_parent_id` |
+| `user_passes` | 10 | `id`, `user_id`, `campaign_id`, `purchase_date`, `expiry_date`, `visits_remaining`, `total_visits`, `emergency_included`, `priority_booking`, `status` |
+| `users` | 15 | `id`, `email`, `name`, `phone`, `role`, `created_at`, `saved_address`, `quickcoins_balance`, `quickcoins_earned`, `quickcoins_redeemed`, `total_completed_bookings`, `saved_area_id`, `saved_lat`, `saved_lng`, `preferred_language` |
+| `worker_achievements` | 8 | `id`, `worker_id`, `achievement_id`, `unlocked_at`, `created_at`, `category`, `name`, `description` |
+| `worker_bans` | 6 | `id`, `worker_id`, `duration_label`, `banned_at`, `banned_until`, `created_at` |
+| `worker_bonuses` | 5 | `id`, `worker_id`, `amount`, `streak_at_award`, `created_at` |
+| `workers` | 41 | `id`, `name`, `phone`, `skill`, `radius`, `exp`, `price`, `bio`, `lat`, `lng`, `is_available`, `rating`, `total_jobs`, `emergency_available`, `area`, `accepted_jobs`, `completed_jobs`, `cancelled_jobs`, `no_show_count`, `reliability_score`, `completion_rate`, `activity_score`, `worker_score`, `document_url`, `document_name`, `unlocked_achievements`, `profile_photo_url`, `banned_until`, `ban_count`, `last_ban_duration_label`, `positive_streak`, `bonus_balance`, `verification_status`, `preferred_language`, `current_lat`, `current_lng`, `location_updated_at`, `emergency_online`, `availability_shift_start`, `emergency_revoked`, `emergency_disciplinary_banned_until` |
+
+Total: 25 tables and 299 columns.
+
 
 The following inventory is generated directly from sql/schema.sql. It describes the repository snapshot, not a live database query.
 
@@ -86,6 +117,6 @@ The following inventory is generated directly from sql/schema.sql. It describes 
 | `worker_bonuses` | 5 | `id`, `worker_id`, `amount`, `streak_at_award`, `created_at` |
 | `workers` | 34 | `id`, `name`, `phone`, `skill`, `radius`, `exp`, `price`, `bio`, `lat`, `lng`, `is_available`, `rating`, `total_jobs`, `emergency_available`, `area`, `accepted_jobs`, `completed_jobs`, `cancelled_jobs`, `no_show_count`, `reliability_score`, `completion_rate`, `activity_score`, `worker_score`, `document_url`, `document_name`, `unlocked_achievements`, `profile_photo_url`, `banned_until`, `ban_count`, `last_ban_duration_label`, `positive_streak`, `bonus_balance`, `verification_status`, `preferred_language` |
 
-Documentation baseline: source commit `bb49549`. Updated in Phase 18.31, Part 1.
+Documentation refreshed on 19 December 2026 against the current repository snapshot.
 
-**Database boundary:** The checked-in SQL is a 2026-12-03 snapshot, not a verified export of the current live database. Later frontend and database changes require reconciliation before a fresh deployment.
+**Database boundary:** The repository contains the B8 synchronized application-definition snapshot and subsequent security updates. It is not a production migration or a complete disaster-recovery backup. Fresh installation and live verification remain separate requirements.
