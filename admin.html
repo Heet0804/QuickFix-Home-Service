@@ -72,8 +72,8 @@
       </h2>
       <p id="gateMsg">Checking your session…</p>
       <form id="gateLoginForm" style="display:none" onsubmit="event.preventDefault();adminLogin();return false;" autocomplete="on">
-        <input type="email" id="gateEmail" name="email" placeholder="Admin email" autocomplete="username"/>
-        <input type="password" id="gatePw" name="password" placeholder="Password" autocomplete="current-password"/>
+        <input type="email" id="gateEmail" aria-label="Admin email" name="email" placeholder="Admin email" autocomplete="username"/>
+        <input type="password" id="gatePw" aria-label="Password" name="password" placeholder="Password" autocomplete="current-password"/>
         <div class="err" id="gateErr"></div>
         <button type="submit" class="btn bp">Sign In</button>
         <button type="button" class="btn bo" onclick="window.location.href='/landing.html'">Back to Landing</button>

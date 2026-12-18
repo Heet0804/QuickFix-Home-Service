@@ -137,7 +137,7 @@
   </div>
 </nav>
 
-<div class="ebar" id="emergBar">
+<div class="ebar" id="emergBar" aria-label="Emergency service hours" role="region">
   <div class="epulse"></div>
   <div class="ebar-text">
     <div class="ebar-row">
@@ -591,7 +591,7 @@
       <div class="cst">🔒 Change Password</div>
       <div id="acctPwMsg"></div>
       <form onsubmit="return false" autocomplete="off">
-        <input type="text" id="acctUsername" autocomplete="username" style="display:none" readonly/>
+        <input type="text" id="acctUsername" aria-label="Account username" autocomplete="username" style="display:none" readonly/>
         <div class="fg"><label for="acctNewPw" class="flabel">New Password</label><input type="password" class="finput" id="acctNewPw" placeholder="At least 6 characters" autocomplete="new-password"/></div>
         <div class="fg"><label for="acctConfirmPw" class="flabel">Confirm Password</label><input type="password" class="finput" id="acctConfirmPw" placeholder="Re-enter new password" autocomplete="new-password"/></div>
         <button type="button" class="btn bp" onclick="changeAccountPassword()">Update Password</button>
@@ -618,7 +618,7 @@
     id="bkCategory"
     readonly
   />
-  <select id="bkSvc" style="display:none"></select>
+  <select id="bkSvc" aria-label="Service" style="display:none"></select>
   <div class="qf-static-font-size-color-3">
     Professionals will provide quotations based on your problem description.
   </div>
