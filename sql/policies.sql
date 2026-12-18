@@ -114,7 +114,7 @@ CREATE POLICY admins_can_select_all_users ON public.users AS PERMISSIVE FOR SELE
 
 CREATE POLICY worker_achievements_insert ON public.worker_achievements AS PERMISSIVE FOR INSERT TO PUBLIC WITH CHECK ((auth.uid() = worker_id));
 
-CREATE POLICY worker_achievements_select ON public.worker_achievements AS PERMISSIVE FOR SELECT TO PUBLIC USING (true);
+CREATE POLICY worker_achievements_select ON public.worker_achievements AS PERMISSIVE FOR SELECT TO authenticated USING (true);
 
 CREATE POLICY admins_can_insert_worker_bans ON public.worker_bans AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK (( SELECT is_admin() AS is_admin));
 
@@ -684,7 +684,6 @@ GRANT TRIGGER ON TABLE public.worker_achievements TO postgres;
 GRANT TRUNCATE ON TABLE public.worker_achievements TO postgres;
 GRANT UPDATE ON TABLE public.worker_achievements TO postgres;
 GRANT MAINTAIN ON TABLE public.worker_achievements TO anon;
-GRANT SELECT ON TABLE public.worker_achievements TO anon;
 GRANT DELETE ON TABLE public.worker_achievements TO authenticated;
 GRANT INSERT ON TABLE public.worker_achievements TO authenticated;
 GRANT MAINTAIN ON TABLE public.worker_achievements TO authenticated;

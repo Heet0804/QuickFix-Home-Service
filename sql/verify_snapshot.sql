@@ -129,4 +129,10 @@ SELECT
         FROM storage.buckets
         WHERE id = 'booking-photos'
           AND NOT public
-    ) AS booking_photos_private;
+    ) AS booking_photos_private,
+
+    NOT has_any_column_privilege(
+        'anon',
+        'public.worker_achievements',
+        'SELECT'
+    ) AS anonymous_achievements_blocked;
