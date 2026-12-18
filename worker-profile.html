@@ -16,7 +16,7 @@
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <script src="/js/common/theme.js" data-page="worker"></script>
 <link rel="stylesheet" href="/css/worker/profile.css">
-<link rel="stylesheet" href="/css/common/theme.css">
+<link rel="stylesheet" href="/css/common/theme.css?v=skeleton-1">
 <style>
 .qf-skip-link {
     position: fixed;
@@ -87,10 +87,7 @@
 <main class="wrap" id="main" tabindex="-1">
 
   <!-- Loading -->
-  <div class="loading-overlay" id="loadingState">
-    <div class="spinner"></div>
-    <p>Loading your profile…</p>
-  </div>
+  <div class="loading-overlay qf-sk-profile" id="loadingState"><div class="qf-sk-set qf-sk-grid" data-qf-skeleton role="status" aria-label="Loading professional profile and statistics"><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div></div></div>
 
   <!-- Profile content (hidden until loaded) -->
   <div id="profileContent" style="display:none">
