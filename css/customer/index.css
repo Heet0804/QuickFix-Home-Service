@@ -4092,3 +4092,467 @@ body.qf-home-emergency .ebar{
         max-height: 85px;
     }
 }
+
+/* QuickFix checkout visual refinement */
+
+#quoteResultModal {
+    width: calc(100% - 24px);
+    max-width: 480px;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    margin: auto;
+    padding: 22px;
+    border-radius: 20px;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+}
+
+#quoteResultModal[open] {
+    gap: 12px;
+}
+
+#quoteResultModal .action-success-wrap {
+    margin: 0;
+    flex: none;
+}
+
+#quoteResultModal .action-success-svg {
+    width: 52px;
+    height: 52px;
+}
+
+#quoteResultModal #quoteResultTitle {
+    font-size: 22px;
+    line-height: 1.25;
+    margin: 0;
+}
+
+#quoteResultModal #quoteResultMessage {
+    font-size: 13px;
+    line-height: 1.4;
+    margin: 0;
+}
+
+#quoteResultModal #quoteResultDetails {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    margin: 0;
+    flex: none;
+    overflow: visible !important;
+}
+
+#quoteResultModal #quoteResultDetails[hidden] {
+    display: none !important;
+}
+
+#quoteResultModal #quoteResultDetails .mrow {
+    display: grid;
+    grid-template-columns: minmax(0,44fr) minmax(0,56fr);
+    align-items: start;
+    justify-content: stretch;
+    gap: 12px;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+
+#quoteResultModal #quoteResultDetails .mrow .ml {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: left;
+    color: var(--text2);
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+#quoteResultModal #quoteResultDetails .mrow .mv {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: visible;
+    min-width: 0;
+    max-width: 100%;
+}
+
+#quoteResultModal #quoteResultDetails
+[data-summary-field="Job description"] .mv,
+#quoteResultModal #quoteResultDetails
+[data-summary-field="Address"] .mv {
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+}
+
+#quoteResultModal #quoteResultDetails
+[data-summary-field="Total payable"] {
+    display: grid;
+    grid-template-columns: minmax(0,44fr) minmax(0,56fr);
+    align-items: center;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+    margin-top: 3px;
+}
+
+#quoteResultModal #quoteResultDetails
+[data-summary-field="Total payable"] .ml {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+#quoteResultModal #quoteResultDetails
+[data-summary-field="Total payable"] .mv {
+    font-size: 21px;
+    font-weight: 800;
+    color: var(--brand);
+}
+
+#quoteResultModal .quote-result-actions {
+    padding: 3px;
+    margin: 0;
+    flex: none;
+}
+
+#quoteResultModal #quoteResultContinue {
+    min-height: 48px;
+    padding: 12px;
+    font-size: 15px;
+}
+
+/* PAYMENT MODAL */
+
+#payModal > .modal {
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+}
+
+@media (min-height:660px) {
+
+    #payModal > .modal {
+        max-width:440px !important;
+        padding:22px;
+        gap:14px;
+        border-radius:20px;
+    }
+
+    #payModal > .modal > .mico {
+        width:48px;
+        height:48px;
+        min-height:48px;
+        margin:0 auto;
+    }
+
+    #payModal > .modal > h2 {
+        font-size:22px;
+    }
+
+    #payModal > .modal > p {
+        font-size:14px;
+        line-height:1.35;
+    }
+
+    #payModal .demo-note {
+        padding:12px;
+        font-size:12.5px;
+        line-height:1.4;
+        gap:8px;
+    }
+
+    #payModal .payopts {
+        gap:12px;
+    }
+
+    #payModal .payopt {
+        min-height:110px;
+        padding:14px 8px;
+    }
+
+    #payModal .payopt .poi {
+        font-size:29px;
+        margin-bottom:6px;
+    }
+
+    #payModal .payopt .pol {
+        font-size:14px;
+    }
+
+    #payModal .payopt .pos {
+        font-size:12px;
+        line-height:1.35;
+        margin-top:4px;
+    }
+
+    #payModal #cashSection > div:first-child {
+        padding:12px !important;
+        margin-bottom:12px !important;
+    }
+
+    #payModal #cashSection > div:first-child > div {
+        font-size:13px !important;
+        line-height:1.45 !important;
+    }
+
+    #payModal .btn {
+        min-height:48px;
+        font-size:14px;
+    }
+
+    #payModal .qrwrap {
+        padding:12px;
+    }
+}
+
+/* MOBILE: PRESERVE PREVIOUS PASSING LAYOUT */
+
+@media (max-width:480px) {
+
+    #quoteResultModal {
+        padding:16px;
+        border-radius:17px;
+    }
+
+    #quoteResultModal[open] {
+        gap:9px;
+    }
+
+    #quoteResultModal .action-success-svg {
+        width:44px;
+        height:44px;
+    }
+
+    #quoteResultModal #quoteResultTitle {
+        font-size:20px;
+    }
+
+    #quoteResultModal #quoteResultDetails {
+        padding:12px;
+        gap:7px;
+    }
+
+    #quoteResultModal #quoteResultDetails .mrow {
+        gap:8px;
+    }
+
+    #quoteResultModal #quoteResultDetails .mrow .ml {
+        font-size:12.5px;
+    }
+
+    #quoteResultModal #quoteResultDetails .mrow .mv {
+        font-size:13px;
+    }
+
+    #quoteResultModal #quoteResultDetails
+    [data-summary-field="Total payable"] .mv {
+        font-size:19px;
+    }
+}
+
+@media (max-height:650px) {
+
+    #quoteResultModal {
+        padding:12px;
+    }
+
+    #quoteResultModal[open] {
+        gap:6px;
+    }
+
+    #quoteResultModal .action-success-svg {
+        width:34px;
+        height:34px;
+    }
+
+    #quoteResultModal #quoteResultTitle {
+        font-size:18px;
+    }
+
+    #quoteResultModal #quoteResultMessage {
+        font-size:12px;
+        line-height:1.25;
+    }
+
+    #quoteResultModal #quoteResultDetails {
+        padding:9px;
+        gap:4px;
+    }
+
+    #quoteResultModal #quoteResultDetails .mrow .ml {
+        font-size:12px;
+        line-height:1.25;
+    }
+
+    #quoteResultModal #quoteResultDetails .mrow .mv {
+        font-size:12.5px;
+        line-height:1.25;
+    }
+
+    #quoteResultModal #quoteResultDetails
+    [data-summary-field="Total payable"] {
+        padding-top:6px;
+        margin-top:0;
+    }
+
+    #quoteResultModal #quoteResultContinue {
+        min-height:44px;
+        padding:9px;
+        font-size:14px;
+    }
+}
+
+@media (min-height:601px) and (max-height:659px) {
+
+    #payModal > .modal {
+        padding:12px;
+        gap:8px;
+    }
+
+    #payModal .payopt {
+        min-height:76px;
+        padding:8px 6px;
+    }
+}
+
+@media (max-width:360px) and (max-height:600px) {
+
+    #quoteResultModal {
+        width:calc(100% - 16px);
+        padding:8px;
+    }
+
+    #quoteResultModal[open] {
+        gap:4px;
+    }
+
+    #quoteResultModal .action-success-svg {
+        width:28px;
+        height:28px;
+    }
+
+    #quoteResultModal #quoteResultTitle {
+        font-size:17px;
+        line-height:1.15;
+    }
+
+    #quoteResultModal #quoteResultMessage {
+        font-size:11.5px;
+        line-height:1.2;
+    }
+
+    #quoteResultModal #quoteResultDetails {
+        padding:7px;
+        gap:2px;
+    }
+
+    #quoteResultModal #quoteResultDetails .mrow {
+        grid-template-columns:minmax(0,46fr) minmax(0,54fr);
+        gap:6px;
+    }
+
+    #quoteResultModal #quoteResultDetails .mrow .ml {
+        font-size:11.5px;
+        line-height:1.15;
+    }
+
+    #quoteResultModal #quoteResultDetails .mrow .mv {
+        font-size:12px;
+        line-height:1.18;
+    }
+
+    #quoteResultModal #quoteResultDetails
+    [data-summary-field="Total payable"] .mv {
+        font-size:16px;
+    }
+}
+
+/* LANDSCAPE: PRESERVE PREVIOUS PASSING LAYOUT */
+
+@media (min-width:500px) and (max-height:480px) {
+
+    #quoteResultModal {
+        max-width:760px;
+        padding:8px 12px;
+    }
+
+    #quoteResultModal[open] {
+        gap:4px;
+    }
+
+    #quoteResultModal .action-success-svg {
+        width:28px;
+        height:28px;
+    }
+
+    #quoteResultModal #quoteResultDetails {
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:4px 18px;
+        padding:8px;
+    }
+
+    #quoteResultModal #quoteResultDetails[hidden] {
+        display:none !important;
+    }
+
+    #quoteResultModal #quoteResultDetails .mrow {
+        grid-template-columns:minmax(0,44fr) minmax(0,56fr);
+        gap:7px;
+    }
+
+    #quoteResultModal #quoteResultDetails .mrow .ml,
+    #quoteResultModal #quoteResultDetails .mrow .mv {
+        font-size:12px;
+        line-height:1.2;
+    }
+
+    #quoteResultModal #quoteResultDetails
+    [data-summary-field="Total payable"] {
+        grid-column:1/-1;
+    }
+
+    #quoteResultModal #quoteResultDetails
+    [data-summary-field="Total payable"] .mv {
+        font-size:18px;
+    }
+}
+
+/* FINAL DESKTOP OVERFLOW CORRECTION.
+   Applied only when full booking details are present.
+   Retains vertical label-value layout and readable typography. */
+
+@media (min-width:800px) and (min-height:481px)
+       and (max-height:800px) {
+
+    #quoteResultModal:has(#quoteResultDetails .mrow:nth-child(14)) {
+        padding:16px 22px;
+    }
+
+    #quoteResultModal[open]:has(#quoteResultDetails .mrow:nth-child(14)) {
+        gap:7px;
+    }
+
+    #quoteResultModal:has(#quoteResultDetails .mrow:nth-child(14))
+    .action-success-svg {
+        width:42px;
+        height:42px;
+    }
+
+    #quoteResultModal
+    #quoteResultDetails:has(.mrow:nth-child(14)) {
+        padding:12px;
+        row-gap:4px;
+    }
+
+    #quoteResultModal
+    #quoteResultDetails:has(.mrow:nth-child(14))
+    [data-summary-field="Total payable"] {
+        padding-top:8px;
+        margin-top:0;
+    }
+}
