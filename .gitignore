@@ -23,3 +23,7 @@ node_modules/
 # Local build/test artifacts
 dist/
 coverage/
+
+# Security T2.1 - local secrets and deployment metadata
+.env.*
+.vercel/
