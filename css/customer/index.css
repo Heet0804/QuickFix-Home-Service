@@ -3376,3 +3376,110 @@ body.qf-home-emergency .ebar{
 .clock .ctm{
   font-variant-numeric:tabular-nums;
 }
+
+
+/* Quotation booking confirmation result */
+#quoteResultModal{
+  margin:auto;
+  border:1px solid var(--border);
+  box-sizing:border-box;
+  background:var(--surface);
+  color:var(--text);
+  width:min(calc(100% - 2rem),480px);
+  max-height:90vh;
+  max-height:90dvh;
+  overflow-y:auto;
+}
+
+#quoteResultModal::backdrop{
+  background:rgba(30,18,5,.5);
+  backdrop-filter:blur(5px);
+}
+
+#quoteResultDetails .mrow{
+  align-items:flex-start;
+  gap:.8rem;
+}
+
+#quoteResultDetails .ml{
+  flex:0 0 42%;
+}
+
+#quoteResultDetails .mv{
+  min-width:0;
+  text-align:right;
+  overflow-wrap:anywhere;
+  white-space:pre-wrap;
+}
+
+.quote-result-actions{
+  display:flex;
+  justify-content:center;
+  gap:.65rem;
+  flex-wrap:wrap;
+}
+
+.quote-result-actions .btn{
+  flex:1 1 140px;
+}
+
+#quoteResultModal .quote-result-cross,
+#quoteResultModal .quote-result-warning{
+  display:none;
+}
+
+#quoteResultModal[data-outcome="failure"] .quote-result-check,
+#quoteResultModal[data-outcome="uncertain"] .quote-result-check{
+  display:none;
+}
+
+#quoteResultModal[data-outcome="failure"] .action-success-circle{
+  stroke:#c0392b;
+}
+
+#quoteResultModal[data-outcome="failure"] .quote-result-cross{
+  display:block;
+  stroke:#c0392b;
+  stroke-width:4;
+  stroke-linecap:round;
+  stroke-dasharray:28;
+  stroke-dashoffset:28;
+  animation:actionSuccessCheck .25s ease-out forwards;
+}
+
+#quoteResultModal .quote-result-cross-one{
+  animation-delay:.45s!important;
+}
+
+#quoteResultModal .quote-result-cross-two{
+  animation-delay:.65s!important;
+}
+
+#quoteResultModal[data-outcome="uncertain"] .action-success-circle{
+  stroke:#b7791f;
+}
+
+#quoteResultModal[data-outcome="uncertain"] .quote-result-warning{
+  display:block;
+  stroke:#b7791f;
+  stroke-width:4;
+  stroke-linecap:round;
+  stroke-dasharray:20;
+  stroke-dashoffset:20;
+  animation:actionSuccessCheck .3s ease-out .5s forwards;
+}
+
+@media(max-width:430px){
+  #quoteResultModal{
+    padding:1.3rem 1rem;
+  }
+}
+
+@media(prefers-reduced-motion:reduce){
+  #quoteResultModal,
+  #quoteResultModal *{
+    animation:none!important;
+    transition:none!important;
+    stroke-dashoffset:0!important;
+  }
+}

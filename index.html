@@ -960,6 +960,53 @@
   </div>
 </div>
 
+
+<!-- QUOTATION BOOKING RESULT -->
+<dialog id="quoteResultModal"
+        class="modal quote-result-modal"
+        aria-labelledby="quoteResultTitle"
+        aria-describedby="quoteResultMessage"
+        onclose="clearQuotationResult()">
+
+  <div class="action-success-wrap" aria-hidden="true">
+    <svg class="action-success-svg" viewBox="0 0 52 52">
+      <circle class="action-success-circle"
+              cx="26" cy="26" r="24" fill="none"/>
+
+      <path class="action-success-check quote-result-check"
+            fill="none" d="M14 27l7 7 16-16"/>
+
+      <path class="quote-result-cross quote-result-cross-one"
+            fill="none" d="M17 17L35 35"/>
+
+      <path class="quote-result-cross quote-result-cross-two"
+            fill="none" d="M35 17L17 35"/>
+
+      <path class="quote-result-warning"
+            fill="none" d="M26 16V29 M26 35V36"/>
+    </svg>
+  </div>
+
+  <h2 id="quoteResultTitle">Booking Summary</h2>
+
+  <p id="quoteResultMessage"></p>
+
+  <div class="mdet" id="quoteResultDetails" hidden></div>
+
+  <div class="quote-result-actions">
+    <button type="button" class="btn bp" autofocus
+            onclick="closeQuotationResult('bookings')">
+      View Bookings
+    </button>
+
+    <button type="button" class="btn bo"
+            onclick="closeQuotationResult('home')">
+      Back to Home
+    </button>
+  </div>
+
+</dialog>
+
 <!-- NO ACCEPT MODAL -->
 <div class="overlay" id="noAcceptModal">
   <div class="modal">

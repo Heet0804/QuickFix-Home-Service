@@ -91,6 +91,9 @@ function qfResumeServiceIntent(){
 }
 
 sb.auth.onAuthStateChange((event, session)=>{
+  if(CURRENT_SESSION?.user?.id!==session?.user?.id){
+    closeQuotationResult();
+  }
   CURRENT_SESSION = session;
 
   if(event === 'SIGNED_OUT'){
@@ -227,6 +230,7 @@ async function initializeCustomerSession(session){
      browser history — pressing Back after logout cannot re-show a
      bfcache'd authenticated page or restore the previous session. */
 async function signOut(){
+  closeQuotationResult();
   stopPoll();
   pendingQuotationCheckout=null;
   pendBk=null;
@@ -5741,6 +5745,184 @@ async function continueQuotationCheckout(checkout){
   document.getElementById('pCash').focus();
 }
 
+
+function clearQuotationResult(){
+  const modal=document.getElementById('quoteResultModal');
+  if(!modal || modal.open) return;
+
+  document.getElementById('quoteResultDetails').replaceChildren();
+  document.getElementById('quoteResultMessage').textContent='';
+}
+
+function closeQuotationResult(destination){
+  const modal=document.getElementById('quoteResultModal');
+
+  if(modal?.open) modal.close();
+
+  clearQuotationResult();
+
+  if(destination) goPage(destination);
+}
+
+function showQuotationResult(checkout,result,method,outcome){
+  if(CURRENT_SESSION?.user?.id!==checkout.userId) return;
+
+  const modal=document.getElementById('quoteResultModal');
+  const details=document.getElementById('quoteResultDetails');
+  const title=document.getElementById('quoteResultTitle');
+  const message=document.getElementById('quoteResultMessage');
+
+  const confirmed=outcome==='success';
+  const candidate=result?.booking;
+
+  const booking=confirmed && candidate &&
+    candidate.user_id===checkout.userId &&
+    String(candidate.id)===String(result.booking_id)
+      ? candidate : null;
+
+  const hasExisting=confirmed &&
+    result?.already_booked===true;
+
+  details.replaceChildren();
+  details.hidden=!confirmed;
+  modal.dataset.outcome=outcome;
+
+  title.textContent=confirmed
+    ? (hasExisting?'Existing Booking':'Booking Confirmed!')
+    : (outcome==='failure'
+        ? 'Booking Not Confirmed'
+        : 'Confirmation Not Verified');
+
+  message.textContent=confirmed
+    ? 'Your booking details are below. Check My Bookings for the latest status and contact details.'
+    : (outcome==='failure'
+        ? 'The server could not confirm this booking. Check My Bookings before trying again.'
+        : 'We could not verify the result. Check My Bookings before trying again to avoid duplicate bookings.');
+
+  const add=(label,value)=>{
+    if(value===null || value===undefined || value==='') return;
+
+    const row=document.createElement('div');
+    row.className='mrow';
+
+    const left=document.createElement('span');
+    left.className='ml';
+    left.textContent=label;
+
+    const right=document.createElement('span');
+    right.className='mv';
+    right.textContent=String(value);
+
+    row.append(left,right);
+    details.append(row);
+  };
+
+  const money=(value)=>{
+    if(value===null || value===undefined || value==='') return null;
+
+    const amount=Number(value);
+
+    return Number.isFinite(amount) && amount>=0
+      ? '?'+amount.toLocaleString(
+          'en-IN',{maximumFractionDigits:2}
+        )
+      : null;
+  };
+
+  if(confirmed){
+    add('Booking ID',result.booking_id);
+    add('Status',booking?.status);
+    add('Service',booking?.service??checkout.workerRole);
+    add('Job description',booking?.notes??checkout.notes);
+
+    const date=booking?.date||checkout.date;
+    const time=booking?.time||checkout.time;
+
+    add(
+      'Date and time',
+      [
+        date?fmtDate(date):'',
+        time?fmt12(time):''
+      ].filter(Boolean).join(' ? ')
+    );
+
+    add('Address',booking?.address??checkout.address);
+
+    const allowedName=booking &&
+      booking.is_advance===false &&
+      [
+        'Accepted',
+        'Confirmed',
+        'Worker on Way',
+        'Arrived',
+        'Scheduled',
+        'Completed'
+      ].includes(booking.status);
+
+    add(
+      'Professional',
+      allowedName && booking.worker_name
+        ? booking.worker_name
+        : 'See My Bookings'
+    );
+
+    if(!hasExisting){
+      add('Agreed service price',money(result.agreed_amount));
+
+      if(checkout.isEmergency){
+        add('Emergency-adjusted base',money(result.base_price));
+      }
+
+      add('Platform fee',money(result.platform_fee));
+    }
+
+    if(booking?.pass_used===true || result.pass_used===true){
+      add('QuickPass','Booking covered');
+    }
+
+    if(Number(booking?.coins_redeemed||0)>0){
+      add('QuickCoins redeemed',booking.coins_redeemed);
+    }
+
+    if(Number(result.discount_amount??booking?.discount_amount)>0){
+      add(
+        'QuickCoins discount',
+        money(result.discount_amount??booking?.discount_amount)
+      );
+    }
+
+    if(Number(result.milestone_discount??booking?.milestone_discount)>0){
+      add(
+        'Loyalty discount',
+        money(result.milestone_discount??booking?.milestone_discount)
+      );
+    }
+
+    const payment=booking?.payment_method??
+      (!hasExisting?method:null);
+
+    add(
+      'Payment method',
+      ({
+        cash:'Cash on Arrival',
+        gpay:'GPay',
+        'Service Pass':'QuickPass',
+        QuickCoins:'QuickCoins'
+      })[payment]??payment
+    );
+
+    add(
+      'Total payable',
+      money(result.final_price??booking?.price)??'See My Bookings'
+    );
+  }
+
+  const symbol=modal.querySelector('svg');
+  symbol.replaceWith(symbol.cloneNode(true));
+
+  if(!modal.open) modal.showModal();
+}
+
 async function confirmQuotationBooking(method){
   if(_quotationBookingConfirming) return;
   const checkout=pendingQuotationCheckout;
@@ -5750,6 +5932,8 @@ async function confirmQuotationBooking(method){
   }
 
   _quotationBookingConfirming=true;
+  let confirmedResult=null;
+  let serverRejected=false;
   stopPoll();
   try{
     const {data:result,error}=await sb.rpc(
@@ -5765,13 +5949,15 @@ async function confirmQuotationBooking(method){
     );
 
     if(error) throw error;
-    if(!result?.success){
+    if(result?.success!==true){
+      serverRejected=result?.success===false;
       throw new Error(
         result?.error ||
         'Unable to confirm booking.'
       );
     }
 
+    confirmedResult=result;
     pendingQuotationCheckout=null;
     pendBk=null;
     quotationRouteCache.delete(checkout.quoteId);
@@ -5794,14 +5980,8 @@ async function confirmQuotationBooking(method){
     );
 
     window.QFSound?.feedback('success');
-    showToast('✅ Booking confirmed successfully!');
     goPage('bookings');
-    if(Number(result.milestone_discount||0)>0){
-      showToast(
-        '🎉 Loyalty discount: ₹'+
-        Number(result.milestone_discount)
-      );
-    }
+    showQuotationResult(checkout,result,method,'success');
 
     console.info(
       '[QuickFix] Quotation booking confirmed',
@@ -5812,25 +5992,35 @@ async function confirmQuotationBooking(method){
       }
     );
   }catch(err){
-    window.QFSound?.feedback('error');
-    console.error(
-      '[QuickFix] Confirm quotation booking:',
-      err
-    );
+    console.error('[QuickFix] Confirm quotation booking:',err);
 
     closeModal('payModal');
     pendingQuotationCheckout=null;
     pendBk=null;
 
-    showToast(
-      '⚠️ '+(
-        err.message ||
-        'Booking confirmation failed.'
-      )
-    );
-
     if(CURRENT_SESSION?.user?.id===checkout.userId){
-      goPage('bookings');
+      try{
+        goPage('bookings');
+      }catch(navError){
+        console.error('[QuickFix] Booking navigation:',navError);
+      }
+
+      if(confirmedResult){
+        showToast('Booking confirmed. View My Bookings for details.');
+      }else{
+        window.QFSound?.feedback('error');
+
+        try{
+          showQuotationResult(
+            checkout,
+            null,
+            method,
+            serverRejected?'failure':'uncertain'
+          );
+        }catch(displayError){
+          showToast('Check My Bookings before trying again.');
+        }
+      }
     }
   }finally{
     _quotationBookingConfirming=false;
