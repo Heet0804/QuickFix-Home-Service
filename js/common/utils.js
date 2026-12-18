@@ -137,7 +137,7 @@ function compressImageFile(file, maxDimension=1280, quality=0.75){
   let lastFeedbackAt=-Infinity, lastFeedbackKind='';
 
   const sounds={
-    success:[[660,0,.085,.075],[990,.075,.12,.075]],
+    success:[[660,0,.085,.075],[990,.105,.12,.075]],
     error:[[420,0,.085,.06],[300,.075,.12,.06]]
   };
 

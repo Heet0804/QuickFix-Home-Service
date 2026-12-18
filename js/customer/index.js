@@ -4771,7 +4771,15 @@ function startCustomerNegotiationSounds(){
       _customerHeardNegotiationEvents.add(eventId);
 
       try{
-        playNotifySound('customer:negotiation:'+userId+':'+eventId);
+        if(event.action==='offer_accepted'){
+          qfQuoteAgreedSound(
+            userId,event.quote_id,event.amount,event.round
+          );
+        }else{
+          playNotifySound(
+            'customer:negotiation:'+userId+':'+eventId
+          );
+        }
       }catch(err){
         console.warn(
           '[QuickFix] Negotiation sound:',err
@@ -5794,7 +5802,7 @@ function showQuotationResult(checkout,result,method,outcome){
         : 'Confirmation Not Verified');
 
   message.textContent=confirmed
-    ? 'Your booking details are below. Check My Bookings for the latest status and contact details.'
+    ? 'Your booking details are below. Press Continue to open My Bookings.'
     : (outcome==='failure'
         ? 'The server could not confirm this booking. Check My Bookings before trying again.'
         : 'We could not verify the result. Check My Bookings before trying again to avoid duplicate bookings.');
@@ -5905,7 +5913,7 @@ function showQuotationResult(checkout,result,method,outcome){
       'Payment method',
       ({
         cash:'Cash on Arrival',
-        gpay:'GPay',
+        gpay:'GPay - Already paid (demo)',
         'Service Pass':'QuickPass',
         QuickCoins:'QuickCoins'
       })[payment]??payment
@@ -5979,9 +5987,14 @@ async function confirmQuotationBooking(method){
       q=>q.request_id!==checkout.requestId
     );
 
-    window.QFSound?.feedback('success');
-    goPage('bookings');
     showQuotationResult(checkout,result,method,'success');
+
+    if(result.booking_id && !result.already_booked){
+      playNotifySound(
+        'customer:booking:'+
+        checkout.userId+':'+result.booking_id+':accepted'
+      );
+    }
 
     console.info(
       '[QuickFix] Quotation booking confirmed',
@@ -5998,27 +6011,48 @@ async function confirmQuotationBooking(method){
     pendingQuotationCheckout=null;
     pendBk=null;
 
-    if(CURRENT_SESSION?.user?.id===checkout.userId){
+    if(CURRENT_SESSION?.user?.id!==checkout.userId) return;
+
+    if(confirmedResult){
       try{
-        goPage('bookings');
-      }catch(navError){
-        console.error('[QuickFix] Booking navigation:',navError);
+        showQuotationResult(
+          checkout,confirmedResult,method,'success'
+        );
+      }catch(displayError){
+        console.error('[QuickFix] Summary display:',displayError);
+
+        await showAlert(
+          'Your booking has been confirmed. Press Continue to view My Bookings.',
+          {
+            title:'Booking Confirmed!',
+            okText:'Continue',
+            icon:'check'
+          }
+        );
+
+        if(CURRENT_SESSION?.user?.id===checkout.userId){
+          goPage('bookings');
+        }
       }
+    }else{
+      window.QFSound?.feedback('error');
 
-      if(confirmedResult){
-        showToast('Booking confirmed. View My Bookings for details.');
-      }else{
-        window.QFSound?.feedback('error');
+      try{
+        showQuotationResult(
+          checkout,null,method,
+          serverRejected?'failure':'uncertain'
+        );
+      }catch(displayError){
+        await showAlert(
+          'Check My Bookings before trying again.',
+          {
+            title:'Confirmation Not Verified',
+            okText:'Continue'
+          }
+        );
 
-        try{
-          showQuotationResult(
-            checkout,
-            null,
-            method,
-            serverRejected?'failure':'uncertain'
-          );
-        }catch(displayError){
-          showToast('Check My Bookings before trying again.');
+        if(CURRENT_SESSION?.user?.id===checkout.userId){
+          goPage('bookings');
         }
       }
     }
@@ -6250,7 +6284,6 @@ async function openQuotationCheckout(quoteId,btn){
       customerLng:request.customer_lng
     };
 
-    window.QFSound?.feedback('success');
     const confirmed=await showConfirm(
       'Professional: '+checkout.workerName+
       '\nAgreed service price: ₹'+checkout.agreedAmount+
@@ -6356,6 +6389,22 @@ async function openQuotationCheckout(quoteId,btn){
   }
 }
 
+
+
+function qfQuoteAgreedSound(userId,quoteId,amount,round){
+  if(!userId || !quoteId) return;
+
+  try{
+    playNotifySound(
+      'customer:quote-agreed:'+
+      userId+':'+quoteId+':'+
+      Number(amount)+':'+Number(round||0)
+    );
+  }catch(err){
+    console.warn('[QuickFix] Agreement sound:',err);
+  }
+}
+
 async function acceptCustomerQuote(
   quoteId,
   expectedAmount,
@@ -6413,7 +6462,12 @@ async function acceptCustomerQuote(
     );
 
     ++_customerNegotiationLoadVersion;
-    window.QFSound?.feedback('success');
+    qfQuoteAgreedSound(
+      CURRENT_SESSION?.user?.id,
+      quoteId,
+      result.agreed_amount??expectedAmount,
+      result.round??quote.round
+    );
     showToast(
       '✅ Price agreed! Complete checkout to confirm your booking.'
     );

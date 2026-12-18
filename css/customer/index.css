@@ -3483,3 +3483,23 @@ body.qf-home-emergency .ebar{
     stroke-dashoffset:0!important;
   }
 }
+
+
+/* Booking location button spacing */
+#pinLocationModal #confirmPinBtn + button{
+  margin-top:12px;
+}
+
+/* Booking summary visibility and Continue action */
+#quoteResultModal:not([open]){
+  display:none;
+}
+
+#quoteResultModal[open]{
+  display:block;
+}
+
+#quoteResultModal .quote-result-actions > .btn{
+  flex:1 1 100%;
+  min-height:44px;
+}

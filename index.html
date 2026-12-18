@@ -966,6 +966,7 @@
         class="modal quote-result-modal"
         aria-labelledby="quoteResultTitle"
         aria-describedby="quoteResultMessage"
+        oncancel="event.preventDefault()"
         onclose="clearQuotationResult()">
 
   <div class="action-success-wrap" aria-hidden="true">
@@ -994,14 +995,12 @@
   <div class="mdet" id="quoteResultDetails" hidden></div>
 
   <div class="quote-result-actions">
-    <button type="button" class="btn bp" autofocus
+    <button type="button"
+            id="quoteResultContinue"
+            class="btn bp bfull"
+            autofocus
             onclick="closeQuotationResult('bookings')">
-      View Bookings
-    </button>
-
-    <button type="button" class="btn bo"
-            onclick="closeQuotationResult('home')">
-      Back to Home
+      Continue
     </button>
   </div>
 
