@@ -1,378 +1,517 @@
--- QuickFix fresh installation snapshot. Never run against production.
--- Execute only on a disposable fresh Supabase project.
-
-
--- ===== schema.sql =====
--- QuickFix live schema snapshot (2026-12-03). Fresh Supabase only.
-
--- Numeric precision/scale and sequence ownership inferred where not exported.
-
+-- QuickFix B8 synchronized database snapshot
+-- FRESH DISPOSABLE SUPABASE PROJECT ONLY
+-- NEVER EXECUTE ON THE PRODUCTION DATABASE
 BEGIN;
-
 SET LOCAL search_path = public, extensions, pg_catalog;
 
-CREATE SEQUENCE public.admins_id_seq AS bigint;
+-- SCHEMA
 
-CREATE SEQUENCE public.areas_id_seq AS bigint;
+CREATE SEQUENCE public.admins_id_seq AS bigint INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START WITH 1 CACHE 1 NO CYCLE;
 
-CREATE SEQUENCE public.campaigns_id_seq AS bigint;
+CREATE SEQUENCE public.areas_id_seq AS bigint INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START WITH 1 CACHE 1 NO CYCLE;
 
-CREATE SEQUENCE public.worker_achievements_id_seq AS bigint;
+CREATE SEQUENCE public.campaigns_id_seq AS bigint INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START WITH 1 CACHE 1 NO CYCLE;
 
-CREATE TABLE public."admins" (
-    "id" bigint DEFAULT nextval('admins_id_seq'::regclass) NOT NULL,
-    "auth_user_id" uuid,
-    "email" text NOT NULL,
-    "full_name" text,
-    "role" text DEFAULT 'admin'::text NOT NULL,
-    "is_active" boolean DEFAULT true NOT NULL,
-    "created_at" timestamp without time zone DEFAULT now()
+CREATE SEQUENCE public.worker_achievements_id_seq AS bigint INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START WITH 1 CACHE 1 NO CYCLE;
+
+CREATE TABLE public.admins (
+    id bigint DEFAULT nextval('admins_id_seq'::regclass) NOT NULL,
+    auth_user_id uuid,
+    email text NOT NULL,
+    full_name text,
+    role text DEFAULT 'admin'::text NOT NULL,
+    is_active boolean DEFAULT true NOT NULL,
+    created_at timestamp without time zone DEFAULT now()
 );
 
-ALTER TABLE public."admins" ENABLE ROW LEVEL SECURITY;
-
-CREATE TABLE public."app_settings" (
-    "key" text NOT NULL,
-    "value" numeric NOT NULL,
-    "description" text
+CREATE TABLE public.app_settings (
+    key text NOT NULL,
+    value numeric NOT NULL,
+    description text
 );
 
-ALTER TABLE public."app_settings" ENABLE ROW LEVEL SECURITY;
-
-CREATE TABLE public."areas" (
-    "id" bigint DEFAULT nextval('areas_id_seq'::regclass) NOT NULL,
-    "name" text NOT NULL,
-    "lat" double precision NOT NULL,
-    "lng" double precision NOT NULL
+CREATE TABLE public.areas (
+    id bigint DEFAULT nextval('areas_id_seq'::regclass) NOT NULL,
+    name text NOT NULL,
+    lat double precision NOT NULL,
+    lng double precision NOT NULL
 );
 
-ALTER TABLE public."areas" ENABLE ROW LEVEL SECURITY;
-
-CREATE TABLE public."booking_otp_attempts" (
-    "booking_id" text NOT NULL,
-    "otp_type" text NOT NULL,
-    "attempts" integer DEFAULT 0 NOT NULL,
-    "window_started_at" timestamp with time zone DEFAULT now() NOT NULL
+CREATE TABLE public.booking_otp_attempts (
+    booking_id text NOT NULL,
+    otp_type text NOT NULL,
+    attempts integer DEFAULT 0 NOT NULL,
+    window_started_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
-ALTER TABLE public."booking_otp_attempts" ENABLE ROW LEVEL SECURITY;
-
-CREATE TABLE public."booking_private_otps" (
-    "booking_id" text NOT NULL,
-    "arrival_otp" text,
-    "completion_otp" text
+CREATE TABLE public.booking_private_otps (
+    booking_id text NOT NULL,
+    arrival_otp text,
+    completion_otp text
 );
 
-ALTER TABLE public."booking_private_otps" ENABLE ROW LEVEL SECURITY;
-
-CREATE TABLE public."bookings" (
-    "id" text NOT NULL,
-    "user_id" uuid,
-    "worker_id" uuid,
-    "worker_role" text,
-    "worker_emoji" text,
-    "service" text,
-    "date" text,
+CREATE TABLE public.bookings (
+    id text NOT NULL,
+    user_id uuid,
+    worker_id uuid,
+    worker_role text,
+    worker_emoji text,
+    service text,
+    date text,
     "time" text,
-    "address" text,
-    "notes" text,
-    "price" integer,
-    "base_price" integer,
-    "payment_method" text,
-    "status" text DEFAULT 'Confirmed'::text,
-    "w_status" text DEFAULT 'available'::text,
-    "arrival_otp" text,
-    "completion_otp" text,
-    "is_emergency" boolean DEFAULT false,
-    "is_advance" boolean DEFAULT false,
-    "worker_name" text,
-    "worker_phone" text,
-    "worker_dist" double precision,
-    "worker_earning" integer,
-    "rated" boolean DEFAULT false,
-    "review_rating" integer,
-    "review_comment" text,
-    "created_at" timestamp with time zone DEFAULT now(),
-    "completed_at" timestamp with time zone,
-    "hidden_by_user" boolean DEFAULT false,
-    "accepted_at" timestamp with time zone,
-    "on_way_at" timestamp with time zone,
-    "arrived_at" timestamp with time zone,
-    "started_at" timestamp with time zone,
-    "reviewed_at" timestamp with time zone,
-    "worker_live_lat" double precision,
-    "worker_live_lng" double precision,
-    "worker_last_seen" timestamp with time zone,
-    "area_id" bigint,
-    "customer_lat" double precision,
-    "customer_lng" double precision,
-    "is_no_show" boolean DEFAULT false NOT NULL,
-    "scheduled_date" date NOT NULL,
-    "scheduled_time" time without time zone,
-    "pass_used" boolean DEFAULT false,
-    "priority_booking" boolean DEFAULT false,
-    "pass_id" bigint,
-    "route_distance_km" double precision,
-    "eta_minutes" integer,
-    "address_verified" boolean DEFAULT false,
-    "quickcoins_awarded" boolean DEFAULT false NOT NULL,
-    "pass_visit_consumed" boolean DEFAULT false NOT NULL,
-    "pass_consumed" boolean DEFAULT false NOT NULL,
-    "coins_redeemed" integer DEFAULT 0 NOT NULL,
-    "discount_amount" integer DEFAULT 0 NOT NULL,
-    "milestone_discount" integer DEFAULT 0 NOT NULL,
-    "arrival_photo_url" text,
-    "completion_photo_url" text,
-    "recurrence" text,
-    "recurrence_parent_id" text,
-    "quantity" integer DEFAULT 1 NOT NULL,
-    "job_size" text DEFAULT 'standard'::text NOT NULL
+    address text,
+    notes text,
+    price integer,
+    base_price integer,
+    payment_method text,
+    status text DEFAULT 'Confirmed'::text,
+    w_status text DEFAULT 'available'::text,
+    arrival_otp text,
+    completion_otp text,
+    is_emergency boolean DEFAULT false,
+    is_advance boolean DEFAULT false,
+    worker_name text,
+    worker_phone text,
+    worker_dist double precision,
+    worker_earning integer,
+    rated boolean DEFAULT false,
+    review_rating integer,
+    review_comment text,
+    created_at timestamp with time zone DEFAULT now(),
+    completed_at timestamp with time zone,
+    hidden_by_user boolean DEFAULT false,
+    accepted_at timestamp with time zone,
+    on_way_at timestamp with time zone,
+    arrived_at timestamp with time zone,
+    started_at timestamp with time zone,
+    reviewed_at timestamp with time zone,
+    worker_live_lat double precision,
+    worker_live_lng double precision,
+    worker_last_seen timestamp with time zone,
+    area_id bigint,
+    customer_lat double precision,
+    customer_lng double precision,
+    is_no_show boolean DEFAULT false NOT NULL,
+    scheduled_date date NOT NULL,
+    scheduled_time time without time zone,
+    pass_used boolean DEFAULT false,
+    priority_booking boolean DEFAULT false,
+    pass_id bigint,
+    route_distance_km double precision,
+    eta_minutes integer,
+    address_verified boolean DEFAULT false,
+    quickcoins_awarded boolean DEFAULT false NOT NULL,
+    pass_visit_consumed boolean DEFAULT false NOT NULL,
+    pass_consumed boolean DEFAULT false NOT NULL,
+    coins_redeemed integer DEFAULT 0 NOT NULL,
+    discount_amount integer DEFAULT 0 NOT NULL,
+    milestone_discount integer DEFAULT 0 NOT NULL,
+    arrival_photo_url text,
+    completion_photo_url text,
+    recurrence text,
+    recurrence_parent_id text,
+    quantity integer DEFAULT 1 NOT NULL,
+    job_size text DEFAULT 'standard'::text NOT NULL,
+    quickcoins_reward_amount integer,
+    quickcoins_notified_at timestamp with time zone
 );
 
-ALTER TABLE public."bookings" ENABLE ROW LEVEL SECURITY;
-
-CREATE TABLE public."campaigns" (
-    "id" bigint DEFAULT nextval('campaigns_id_seq'::regclass) NOT NULL,
-    "title" text NOT NULL,
-    "service" text NOT NULL,
-    "description" text,
-    "price" numeric NOT NULL,
-    "number_of_visits" integer DEFAULT 1 NOT NULL,
-    "validity_days" integer NOT NULL,
-    "emergency_included" boolean DEFAULT false NOT NULL,
-    "priority_booking" boolean DEFAULT false NOT NULL,
-    "offer_start_date" timestamp without time zone NOT NULL,
-    "offer_end_date" timestamp without time zone NOT NULL,
-    "priority" integer DEFAULT 1 NOT NULL,
-    "status" text DEFAULT 'active'::text NOT NULL,
-    "created_at" timestamp without time zone DEFAULT now(),
-    "purchase_method" text DEFAULT 'gpay'::text NOT NULL,
-    "coin_price" integer DEFAULT 0 NOT NULL
+CREATE TABLE public.campaigns (
+    id bigint DEFAULT nextval('campaigns_id_seq'::regclass) NOT NULL,
+    title text NOT NULL,
+    service text NOT NULL,
+    description text,
+    price numeric(10,2) NOT NULL,
+    number_of_visits integer DEFAULT 1 NOT NULL,
+    validity_days integer NOT NULL,
+    emergency_included boolean DEFAULT false NOT NULL,
+    priority_booking boolean DEFAULT false NOT NULL,
+    offer_start_date timestamp without time zone NOT NULL,
+    offer_end_date timestamp without time zone NOT NULL,
+    priority integer DEFAULT 1 NOT NULL,
+    status text DEFAULT 'active'::text NOT NULL,
+    created_at timestamp without time zone DEFAULT now(),
+    purchase_method text DEFAULT 'gpay'::text NOT NULL,
+    coin_price integer DEFAULT 0 NOT NULL
 );
 
-ALTER TABLE public."campaigns" ENABLE ROW LEVEL SECURITY;
-
-CREATE TABLE public."disputes" (
-    "id" uuid DEFAULT gen_random_uuid() NOT NULL,
-    "booking_id" text NOT NULL,
-    "user_id" uuid NOT NULL,
-    "worker_id" uuid,
-    "reason" text NOT NULL,
-    "description" text,
-    "status" text DEFAULT 'open'::text NOT NULL,
-    "admin_note" text,
-    "resolved_at" timestamp with time zone,
-    "created_at" timestamp with time zone DEFAULT now() NOT NULL
+CREATE TABLE public.disputes (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    booking_id text NOT NULL,
+    user_id uuid NOT NULL,
+    worker_id uuid,
+    reason text NOT NULL,
+    description text,
+    status text DEFAULT 'open'::text NOT NULL,
+    admin_note text,
+    resolved_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
-ALTER TABLE public."disputes" ENABLE ROW LEVEL SECURITY;
-
-CREATE TABLE public."quote_negotiation_history" (
-    "id" bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
-    "quote_id" uuid NOT NULL,
-    "sender_role" text NOT NULL,
-    "sender_id" uuid,
-    "action" text NOT NULL,
-    "amount" integer,
-    "round" integer DEFAULT 0 NOT NULL,
-    "created_at" timestamp with time zone DEFAULT now() NOT NULL
+CREATE TABLE public.emergency_activity_logs (
+    id bigint GENERATED ALWAYS AS IDENTITY (SEQUENCE NAME public.emergency_activity_logs_id_seq INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START WITH 1 CACHE 1 NO CYCLE) NOT NULL,
+    shift_id uuid NOT NULL,
+    event_type text NOT NULL,
+    event_source text NOT NULL,
+    event_time timestamp with time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
-ALTER TABLE public."quote_negotiation_history" ENABLE ROW LEVEL SECURITY;
-
-CREATE TABLE public."quotes" (
-    "id" uuid DEFAULT gen_random_uuid() NOT NULL,
-    "request_id" uuid NOT NULL,
-    "worker_id" uuid NOT NULL,
-    "amount" integer NOT NULL,
-    "customer_offer" integer,
-    "agreed_amount" integer,
-    "status" text DEFAULT 'quoted'::text NOT NULL,
-    "round" integer DEFAULT 0 NOT NULL,
-    "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-    "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+CREATE TABLE public.emergency_disciplinary_records (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    shift_id uuid NOT NULL,
+    worker_id uuid NOT NULL,
+    reviewed_by uuid NOT NULL,
+    decision text NOT NULL,
+    review_reason text NOT NULL,
+    unavailable_seconds integer NOT NULL,
+    violation_number integer,
+    action_taken text NOT NULL,
+    ban_id uuid,
+    reviewed_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
-ALTER TABLE public."quotes" ENABLE ROW LEVEL SECURITY;
-
-CREATE TABLE public."request_translations" (
-    "request_id" uuid NOT NULL,
-    "lang" text NOT NULL,
-    "translated_text" text NOT NULL,
-    "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-    "translation_version" integer DEFAULT 1 NOT NULL
+CREATE TABLE public.emergency_reinstatement_history (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    worker_id uuid NOT NULL,
+    reinstated_by uuid NOT NULL,
+    reason text NOT NULL,
+    reinstated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
-ALTER TABLE public."request_translations" ENABLE ROW LEVEL SECURITY;
-
-CREATE TABLE public."reviews" (
-    "id" uuid DEFAULT gen_random_uuid() NOT NULL,
-    "booking_id" text,
-    "user_id" uuid,
-    "worker_id" uuid,
-    "rating" integer,
-    "comment" text,
-    "created_at" timestamp with time zone DEFAULT now(),
-    "tags" text[] DEFAULT '{}'::text[]
+CREATE TABLE public.emergency_shift_history (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    worker_id uuid NOT NULL,
+    shift_start timestamp with time zone NOT NULL,
+    shift_end timestamp with time zone NOT NULL,
+    available_seconds integer,
+    unavailable_seconds integer,
+    availability_percentage numeric(5,2),
+    potential_violation boolean,
+    status text DEFAULT 'active'::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    finalized_at timestamp with time zone,
+    tracking_started_at timestamp with time zone,
+    tracking_complete boolean DEFAULT false NOT NULL,
+    exclusion_reason text,
+    last_reachability_status text,
+    last_reachability_checked_at timestamp with time zone
 );
 
-ALTER TABLE public."reviews" ENABLE ROW LEVEL SECURITY;
-
-CREATE TABLE public."service_catalog" (
-    "id" bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
-    "skill" text NOT NULL,
-    "service_name" text NOT NULL,
-    "base_price" integer NOT NULL,
-    "extra_unit_price" integer DEFAULT 0 NOT NULL,
-    "max_qty" integer DEFAULT 1 NOT NULL,
-    "active" boolean DEFAULT true NOT NULL,
-    "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-    "allow_sizes" boolean DEFAULT true NOT NULL,
-    "std_desc" text,
-    "small_desc" text,
-    "large_desc" text
+CREATE TABLE public.quote_negotiation_history (
+    id bigint GENERATED ALWAYS AS IDENTITY (SEQUENCE NAME public.quote_negotiation_history_id_seq INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START WITH 1 CACHE 1 NO CYCLE) NOT NULL,
+    quote_id uuid NOT NULL,
+    sender_role text NOT NULL,
+    sender_id uuid,
+    action text NOT NULL,
+    amount integer,
+    round integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
-ALTER TABLE public."service_catalog" ENABLE ROW LEVEL SECURITY;
-
-CREATE TABLE public."service_catalog_old_backup" (
-    "skill" text NOT NULL,
-    "service_name" text NOT NULL,
-    "base_price" integer NOT NULL
+CREATE TABLE public.quotes (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    request_id uuid NOT NULL,
+    worker_id uuid NOT NULL,
+    amount integer NOT NULL,
+    customer_offer integer,
+    agreed_amount integer,
+    status text DEFAULT 'quoted'::text NOT NULL,
+    round integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
-ALTER TABLE public."service_catalog_old_backup" ENABLE ROW LEVEL SECURITY;
-
-CREATE TABLE public."service_requests" (
-    "id" uuid DEFAULT gen_random_uuid() NOT NULL,
-    "user_id" uuid NOT NULL,
-    "category" text NOT NULL,
-    "description_original" text NOT NULL,
-    "description_lang" text DEFAULT 'und'::text NOT NULL,
-    "address" text,
-    "area_id" bigint,
-    "customer_lat" double precision,
-    "customer_lng" double precision,
-    "scheduled_date" date NOT NULL,
-    "scheduled_time" time without time zone,
-    "is_emergency" boolean DEFAULT false NOT NULL,
-    "status" text DEFAULT 'open'::text NOT NULL,
-    "accepted_quote_id" uuid,
-    "booking_id" text,
-    "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-    "expires_at" timestamp with time zone DEFAULT (now() + '24:00:00'::interval) NOT NULL,
-    "payment_method" text
+CREATE TABLE public.request_translations (
+    request_id uuid NOT NULL,
+    lang text NOT NULL,
+    translated_text text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    translation_version integer DEFAULT 1 NOT NULL
 );
 
-ALTER TABLE public."service_requests" ENABLE ROW LEVEL SECURITY;
-
-CREATE TABLE public."user_passes" (
-    "id" bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
-    "user_id" uuid NOT NULL,
-    "campaign_id" bigint NOT NULL,
-    "purchase_date" timestamp with time zone DEFAULT now() NOT NULL,
-    "expiry_date" timestamp with time zone NOT NULL,
-    "visits_remaining" integer NOT NULL,
-    "total_visits" integer NOT NULL,
-    "emergency_included" boolean DEFAULT false NOT NULL,
-    "priority_booking" boolean DEFAULT false NOT NULL,
-    "status" text DEFAULT 'active'::text NOT NULL
+CREATE TABLE public.reviews (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    booking_id text,
+    user_id uuid,
+    worker_id uuid,
+    rating integer,
+    comment text,
+    created_at timestamp with time zone DEFAULT now(),
+    tags text[] DEFAULT '{}'::text[]
 );
 
-ALTER TABLE public."user_passes" ENABLE ROW LEVEL SECURITY;
-
-CREATE TABLE public."users" (
-    "id" uuid NOT NULL,
-    "email" text NOT NULL,
-    "name" text,
-    "phone" text,
-    "role" text DEFAULT 'user'::text,
-    "created_at" timestamp with time zone DEFAULT now(),
-    "saved_address" text,
-    "quickcoins_balance" integer DEFAULT 0 NOT NULL,
-    "quickcoins_earned" integer DEFAULT 0 NOT NULL,
-    "quickcoins_redeemed" integer DEFAULT 0 NOT NULL,
-    "total_completed_bookings" integer DEFAULT 0 NOT NULL,
-    "saved_area_id" bigint,
-    "saved_lat" double precision,
-    "saved_lng" double precision,
-    "preferred_language" text DEFAULT 'en'::text NOT NULL
+CREATE TABLE public.service_catalog (
+    id bigint GENERATED ALWAYS AS IDENTITY (SEQUENCE NAME public.service_catalog_id_seq INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START WITH 1 CACHE 1 NO CYCLE) NOT NULL,
+    skill text NOT NULL,
+    service_name text NOT NULL,
+    base_price integer NOT NULL,
+    extra_unit_price integer DEFAULT 0 NOT NULL,
+    max_qty integer DEFAULT 1 NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    allow_sizes boolean DEFAULT true NOT NULL,
+    std_desc text,
+    small_desc text,
+    large_desc text
 );
 
-ALTER TABLE public."users" ENABLE ROW LEVEL SECURITY;
-
-CREATE TABLE public."worker_achievements" (
-    "id" bigint DEFAULT nextval('worker_achievements_id_seq'::regclass) NOT NULL,
-    "worker_id" uuid NOT NULL,
-    "achievement_id" text NOT NULL,
-    "unlocked_at" timestamp with time zone DEFAULT now() NOT NULL,
-    "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-    "category" text NOT NULL,
-    "name" text NOT NULL,
-    "description" text NOT NULL
+CREATE TABLE public.service_catalog_old_backup (
+    skill text NOT NULL,
+    service_name text NOT NULL,
+    base_price integer NOT NULL
 );
 
-ALTER TABLE public."worker_achievements" ENABLE ROW LEVEL SECURITY;
-
-CREATE TABLE public."worker_bans" (
-    "id" uuid DEFAULT gen_random_uuid() NOT NULL,
-    "worker_id" uuid NOT NULL,
-    "duration_label" text NOT NULL,
-    "banned_at" timestamp with time zone DEFAULT now() NOT NULL,
-    "banned_until" timestamp with time zone NOT NULL,
-    "created_at" timestamp with time zone DEFAULT now() NOT NULL
+CREATE TABLE public.service_requests (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    category text NOT NULL,
+    description_original text NOT NULL,
+    description_lang text DEFAULT 'und'::text NOT NULL,
+    address text,
+    area_id bigint,
+    customer_lat double precision,
+    customer_lng double precision,
+    scheduled_date date NOT NULL,
+    scheduled_time time without time zone,
+    is_emergency boolean DEFAULT false NOT NULL,
+    status text DEFAULT 'open'::text NOT NULL,
+    accepted_quote_id uuid,
+    booking_id text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    expires_at timestamp with time zone DEFAULT (now() + '24:00:00'::interval) NOT NULL,
+    payment_method text,
+    recurrence text,
+    recurrence_parent_id text
 );
 
-ALTER TABLE public."worker_bans" ENABLE ROW LEVEL SECURITY;
-
-CREATE TABLE public."worker_bonuses" (
-    "id" uuid DEFAULT gen_random_uuid() NOT NULL,
-    "worker_id" uuid NOT NULL,
-    "amount" numeric NOT NULL,
-    "streak_at_award" integer NOT NULL,
-    "created_at" timestamp with time zone DEFAULT now() NOT NULL
+CREATE TABLE public.user_passes (
+    id bigint GENERATED ALWAYS AS IDENTITY (SEQUENCE NAME public.user_passes_id_seq INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START WITH 1 CACHE 1 NO CYCLE) NOT NULL,
+    user_id uuid NOT NULL,
+    campaign_id bigint NOT NULL,
+    purchase_date timestamp with time zone DEFAULT now() NOT NULL,
+    expiry_date timestamp with time zone NOT NULL,
+    visits_remaining integer NOT NULL,
+    total_visits integer NOT NULL,
+    emergency_included boolean DEFAULT false NOT NULL,
+    priority_booking boolean DEFAULT false NOT NULL,
+    status text DEFAULT 'active'::text NOT NULL
 );
 
-ALTER TABLE public."worker_bonuses" ENABLE ROW LEVEL SECURITY;
-
-CREATE TABLE public."workers" (
-    "id" uuid NOT NULL,
-    "name" text,
-    "phone" text,
-    "skill" text,
-    "radius" integer DEFAULT 10,
-    "exp" text,
-    "price" integer,
-    "bio" text,
-    "lat" double precision,
-    "lng" double precision,
-    "is_available" boolean DEFAULT false,
-    "rating" double precision DEFAULT 0,
-    "total_jobs" integer DEFAULT 0,
-    "emergency_available" boolean DEFAULT false,
-    "area" text,
-    "accepted_jobs" integer DEFAULT 0,
-    "completed_jobs" integer DEFAULT 0,
-    "cancelled_jobs" integer DEFAULT 0,
-    "no_show_count" integer DEFAULT 0,
-    "reliability_score" numeric DEFAULT 0,
-    "completion_rate" numeric DEFAULT 100,
-    "activity_score" numeric DEFAULT 100,
-    "worker_score" numeric DEFAULT 100,
-    "document_url" text,
-    "document_name" text,
-    "unlocked_achievements" jsonb DEFAULT '[]'::jsonb,
-    "profile_photo_url" text,
-    "banned_until" timestamp with time zone,
-    "ban_count" integer DEFAULT 0 NOT NULL,
-    "last_ban_duration_label" text,
-    "positive_streak" integer DEFAULT 0 NOT NULL,
-    "bonus_balance" numeric DEFAULT 0 NOT NULL,
-    "verification_status" text DEFAULT 'pending'::text NOT NULL,
-    "preferred_language" text DEFAULT 'en'::text NOT NULL
+CREATE TABLE public.users (
+    id uuid NOT NULL,
+    email text NOT NULL,
+    name text,
+    phone text,
+    role text DEFAULT 'user'::text,
+    created_at timestamp with time zone DEFAULT now(),
+    saved_address text,
+    quickcoins_balance integer DEFAULT 0 NOT NULL,
+    quickcoins_earned integer DEFAULT 0 NOT NULL,
+    quickcoins_redeemed integer DEFAULT 0 NOT NULL,
+    total_completed_bookings integer DEFAULT 0 NOT NULL,
+    saved_area_id bigint,
+    saved_lat double precision,
+    saved_lng double precision,
+    preferred_language text DEFAULT 'en'::text NOT NULL
 );
 
-ALTER TABLE public."workers" ENABLE ROW LEVEL SECURITY;
+CREATE TABLE public.worker_achievements (
+    id bigint DEFAULT nextval('worker_achievements_id_seq'::regclass) NOT NULL,
+    worker_id uuid NOT NULL,
+    achievement_id text NOT NULL,
+    unlocked_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    category text NOT NULL,
+    name text NOT NULL,
+    description text NOT NULL
+);
+
+CREATE TABLE public.worker_bans (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    worker_id uuid NOT NULL,
+    duration_label text NOT NULL,
+    banned_at timestamp with time zone DEFAULT now() NOT NULL,
+    banned_until timestamp with time zone NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE public.worker_bonuses (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    worker_id uuid NOT NULL,
+    amount numeric NOT NULL,
+    streak_at_award integer NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE public.workers (
+    id uuid NOT NULL,
+    name text,
+    phone text,
+    skill text,
+    radius integer DEFAULT 10,
+    exp text,
+    price integer,
+    bio text,
+    lat double precision,
+    lng double precision,
+    is_available boolean DEFAULT false,
+    rating double precision DEFAULT 0,
+    total_jobs integer DEFAULT 0,
+    emergency_available boolean DEFAULT false,
+    area text,
+    accepted_jobs integer DEFAULT 0,
+    completed_jobs integer DEFAULT 0,
+    cancelled_jobs integer DEFAULT 0,
+    no_show_count integer DEFAULT 0,
+    reliability_score numeric DEFAULT 0,
+    completion_rate numeric DEFAULT 100,
+    activity_score numeric DEFAULT 100,
+    worker_score numeric DEFAULT 100,
+    document_url text,
+    document_name text,
+    unlocked_achievements jsonb DEFAULT '[]'::jsonb,
+    profile_photo_url text,
+    banned_until timestamp with time zone,
+    ban_count integer DEFAULT 0 NOT NULL,
+    last_ban_duration_label text,
+    positive_streak integer DEFAULT 0 NOT NULL,
+    bonus_balance numeric DEFAULT 0 NOT NULL,
+    verification_status text DEFAULT 'pending'::text NOT NULL,
+    preferred_language text DEFAULT 'en'::text NOT NULL,
+    current_lat double precision,
+    current_lng double precision,
+    location_updated_at timestamp with time zone,
+    emergency_online boolean DEFAULT false NOT NULL,
+    availability_shift_start timestamp with time zone,
+    emergency_revoked boolean DEFAULT false NOT NULL,
+    emergency_disciplinary_banned_until timestamp with time zone
+);
+
+ALTER TABLE public.admins OWNER TO postgres;
+ALTER TABLE public.admins ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.admins NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.admins FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.app_settings OWNER TO postgres;
+ALTER TABLE public.app_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.app_settings NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.app_settings FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.areas OWNER TO postgres;
+ALTER TABLE public.areas ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.areas NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.areas FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.booking_otp_attempts OWNER TO postgres;
+ALTER TABLE public.booking_otp_attempts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.booking_otp_attempts NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.booking_otp_attempts FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.booking_private_otps OWNER TO postgres;
+ALTER TABLE public.booking_private_otps ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.booking_private_otps NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.booking_private_otps FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.bookings OWNER TO postgres;
+ALTER TABLE public.bookings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.bookings NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.bookings FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.campaigns OWNER TO postgres;
+ALTER TABLE public.campaigns ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.campaigns NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.campaigns FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.disputes OWNER TO postgres;
+ALTER TABLE public.disputes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.disputes NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.disputes FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.emergency_activity_logs OWNER TO postgres;
+ALTER TABLE public.emergency_activity_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.emergency_activity_logs NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.emergency_activity_logs FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.emergency_disciplinary_records OWNER TO postgres;
+ALTER TABLE public.emergency_disciplinary_records ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.emergency_disciplinary_records NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.emergency_disciplinary_records FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.emergency_reinstatement_history OWNER TO postgres;
+ALTER TABLE public.emergency_reinstatement_history ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.emergency_reinstatement_history NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.emergency_reinstatement_history FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.emergency_shift_history OWNER TO postgres;
+ALTER TABLE public.emergency_shift_history ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.emergency_shift_history NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.emergency_shift_history FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.quote_negotiation_history OWNER TO postgres;
+ALTER TABLE public.quote_negotiation_history ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.quote_negotiation_history NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.quote_negotiation_history FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.quotes OWNER TO postgres;
+ALTER TABLE public.quotes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.quotes NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.quotes FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.request_translations OWNER TO postgres;
+ALTER TABLE public.request_translations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.request_translations NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.request_translations FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.reviews OWNER TO postgres;
+ALTER TABLE public.reviews ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.reviews NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.reviews FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.service_catalog OWNER TO postgres;
+ALTER TABLE public.service_catalog ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.service_catalog NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.service_catalog FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.service_catalog_old_backup OWNER TO postgres;
+ALTER TABLE public.service_catalog_old_backup ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.service_catalog_old_backup NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.service_catalog_old_backup FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.service_requests OWNER TO postgres;
+ALTER TABLE public.service_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.service_requests NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.service_requests FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.user_passes OWNER TO postgres;
+ALTER TABLE public.user_passes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_passes NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.user_passes FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.users OWNER TO postgres;
+ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.users NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.users FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.worker_achievements OWNER TO postgres;
+ALTER TABLE public.worker_achievements ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.worker_achievements NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.worker_achievements FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.worker_bans OWNER TO postgres;
+ALTER TABLE public.worker_bans ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.worker_bans NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.worker_bans FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.worker_bonuses OWNER TO postgres;
+ALTER TABLE public.worker_bonuses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.worker_bonuses NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.worker_bonuses FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE public.workers OWNER TO postgres;
+ALTER TABLE public.workers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.workers NO FORCE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.workers FROM PUBLIC, anon, authenticated, service_role;
 
 ALTER SEQUENCE public.admins_id_seq OWNED BY public.admins.id;
 
@@ -382,337 +521,356 @@ ALTER SEQUENCE public.campaigns_id_seq OWNED BY public.campaigns.id;
 
 ALTER SEQUENCE public.worker_achievements_id_seq OWNED BY public.worker_achievements.id;
 
-ALTER TABLE public."admins" ADD CONSTRAINT "admins_auth_user_id_key" UNIQUE (auth_user_id);
+REVOKE ALL PRIVILEGES ON SEQUENCE public.admins_id_seq FROM PUBLIC, anon, authenticated, service_role;
 
-ALTER TABLE public."admins" ADD CONSTRAINT "admins_email_key" UNIQUE (email);
+REVOKE ALL PRIVILEGES ON SEQUENCE public.areas_id_seq FROM PUBLIC, anon, authenticated, service_role;
 
-ALTER TABLE public."admins" ADD CONSTRAINT "admins_pkey" PRIMARY KEY (id);
+REVOKE ALL PRIVILEGES ON SEQUENCE public.campaigns_id_seq FROM PUBLIC, anon, authenticated, service_role;
 
-ALTER TABLE public."app_settings" ADD CONSTRAINT "app_settings_pkey" PRIMARY KEY (key);
+REVOKE ALL PRIVILEGES ON SEQUENCE public.emergency_activity_logs_id_seq FROM PUBLIC, anon, authenticated, service_role;
 
-ALTER TABLE public."areas" ADD CONSTRAINT "areas_lat_check" CHECK (((lat >= ('-90'::integer)::double precision) AND (lat <= (90)::double precision)));
+REVOKE ALL PRIVILEGES ON SEQUENCE public.quote_negotiation_history_id_seq FROM PUBLIC, anon, authenticated, service_role;
 
-ALTER TABLE public."areas" ADD CONSTRAINT "areas_lng_check" CHECK (((lng >= ('-180'::integer)::double precision) AND (lng <= (180)::double precision)));
+REVOKE ALL PRIVILEGES ON SEQUENCE public.service_catalog_id_seq FROM PUBLIC, anon, authenticated, service_role;
 
-ALTER TABLE public."areas" ADD CONSTRAINT "areas_name_key" UNIQUE (name);
+REVOKE ALL PRIVILEGES ON SEQUENCE public.user_passes_id_seq FROM PUBLIC, anon, authenticated, service_role;
 
-ALTER TABLE public."areas" ADD CONSTRAINT "areas_pkey" PRIMARY KEY (id);
+REVOKE ALL PRIVILEGES ON SEQUENCE public.worker_achievements_id_seq FROM PUBLIC, anon, authenticated, service_role;
 
-ALTER TABLE public."booking_otp_attempts" ADD CONSTRAINT "booking_otp_attempts_attempts_check" CHECK ((attempts >= 0));
+ALTER TABLE public.admins ADD CONSTRAINT admins_auth_user_id_key UNIQUE (auth_user_id);
 
-ALTER TABLE public."booking_otp_attempts" ADD CONSTRAINT "booking_otp_attempts_otp_type_check" CHECK ((otp_type = ANY (ARRAY['arrival'::text, 'completion'::text])));
+ALTER TABLE public.admins ADD CONSTRAINT admins_email_key UNIQUE (email);
 
-ALTER TABLE public."booking_otp_attempts" ADD CONSTRAINT "booking_otp_attempts_pkey" PRIMARY KEY (booking_id, otp_type);
+ALTER TABLE public.admins ADD CONSTRAINT admins_pkey PRIMARY KEY (id);
 
-ALTER TABLE public."booking_private_otps" ADD CONSTRAINT "booking_private_otps_pkey" PRIMARY KEY (booking_id);
+ALTER TABLE public.app_settings ADD CONSTRAINT app_settings_pkey PRIMARY KEY (key);
 
-ALTER TABLE public."bookings" ADD CONSTRAINT "booking_public_otps_must_be_null" CHECK (((arrival_otp IS NULL) AND (completion_otp IS NULL)));
+ALTER TABLE public.areas ADD CONSTRAINT areas_lat_check CHECK (((lat >= ('-90'::integer)::double precision) AND (lat <= (90)::double precision)));
 
-ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_base_price_check" CHECK (((base_price IS NULL) OR (base_price >= 0)));
+ALTER TABLE public.areas ADD CONSTRAINT areas_lng_check CHECK (((lng >= ('-180'::integer)::double precision) AND (lng <= (180)::double precision)));
 
-ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_customer_lat_check" CHECK (((customer_lat IS NULL) OR ((customer_lat >= ('-90'::integer)::double precision) AND (customer_lat <= (90)::double precision))));
+ALTER TABLE public.areas ADD CONSTRAINT areas_name_key UNIQUE (name);
 
-ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_customer_lng_check" CHECK (((customer_lng IS NULL) OR ((customer_lng >= ('-180'::integer)::double precision) AND (customer_lng <= (180)::double precision))));
+ALTER TABLE public.areas ADD CONSTRAINT areas_pkey PRIMARY KEY (id);
 
-ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_eta_minutes_check" CHECK (((eta_minutes IS NULL) OR (eta_minutes >= 0)));
+ALTER TABLE public.booking_otp_attempts ADD CONSTRAINT booking_otp_attempts_attempts_check CHECK ((attempts >= 0));
 
-ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_job_size_check" CHECK ((job_size = ANY (ARRAY['small'::text, 'standard'::text, 'large'::text])));
+ALTER TABLE public.booking_otp_attempts ADD CONSTRAINT booking_otp_attempts_otp_type_check CHECK ((otp_type = ANY (ARRAY['arrival'::text, 'completion'::text])));
 
-ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_pkey" PRIMARY KEY (id);
+ALTER TABLE public.booking_otp_attempts ADD CONSTRAINT booking_otp_attempts_pkey PRIMARY KEY (booking_id, otp_type);
 
-ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_price_check" CHECK (((price IS NULL) OR (price >= 0)));
+ALTER TABLE public.booking_private_otps ADD CONSTRAINT booking_private_otps_pkey PRIMARY KEY (booking_id);
 
-ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_quantity_check" CHECK (((quantity >= 1) AND (quantity <= 20)));
+ALTER TABLE public.bookings ADD CONSTRAINT booking_public_otps_must_be_null CHECK (((arrival_otp IS NULL) AND (completion_otp IS NULL)));
 
-ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_review_rating_check" CHECK (((review_rating IS NULL) OR ((review_rating >= 1) AND (review_rating <= 5))));
+ALTER TABLE public.bookings ADD CONSTRAINT bookings_base_price_check CHECK (((base_price IS NULL) OR (base_price >= 0)));
 
-ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_route_distance_km_check" CHECK (((route_distance_km IS NULL) OR (route_distance_km >= (0)::double precision)));
+ALTER TABLE public.bookings ADD CONSTRAINT bookings_customer_lat_check CHECK (((customer_lat IS NULL) OR ((customer_lat >= ('-90'::integer)::double precision) AND (customer_lat <= (90)::double precision))));
 
-ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_status_check" CHECK ((status = ANY (ARRAY['Pending'::text, 'Scheduled'::text, 'Confirmed'::text, 'Accepted'::text, 'Worker on Way'::text, 'Arrived'::text, 'Completed'::text, 'Cancelled'::text, 'Rejected'::text])));
+ALTER TABLE public.bookings ADD CONSTRAINT bookings_customer_lng_check CHECK (((customer_lng IS NULL) OR ((customer_lng >= ('-180'::integer)::double precision) AND (customer_lng <= (180)::double precision))));
 
-ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_worker_dist_check" CHECK (((worker_dist IS NULL) OR (worker_dist >= (0)::double precision)));
+ALTER TABLE public.bookings ADD CONSTRAINT bookings_eta_minutes_check CHECK (((eta_minutes IS NULL) OR (eta_minutes >= 0)));
 
-ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_worker_earning_check" CHECK (((worker_earning IS NULL) OR (worker_earning >= 0)));
+ALTER TABLE public.bookings ADD CONSTRAINT bookings_job_size_check CHECK ((job_size = ANY (ARRAY['small'::text, 'standard'::text, 'large'::text])));
 
-ALTER TABLE public."campaigns" ADD CONSTRAINT "campaigns_date_order_check" CHECK ((offer_end_date > offer_start_date));
+ALTER TABLE public.bookings ADD CONSTRAINT bookings_pkey PRIMARY KEY (id);
 
-ALTER TABLE public."campaigns" ADD CONSTRAINT "campaigns_pkey" PRIMARY KEY (id);
+ALTER TABLE public.bookings ADD CONSTRAINT bookings_price_check CHECK (((price IS NULL) OR (price >= 0)));
 
-ALTER TABLE public."campaigns" ADD CONSTRAINT "campaigns_price_check" CHECK ((price >= (0)::numeric));
+ALTER TABLE public.bookings ADD CONSTRAINT bookings_quantity_check CHECK (((quantity >= 1) AND (quantity <= 20)));
 
-ALTER TABLE public."campaigns" ADD CONSTRAINT "campaigns_purchase_method_check" CHECK ((purchase_method = ANY (ARRAY['gpay'::text, 'coins'::text])));
+ALTER TABLE public.bookings ADD CONSTRAINT bookings_quickcoins_reward_amount_check CHECK (((quickcoins_reward_amount IS NULL) OR ((quickcoins_reward_amount >= 5) AND (quickcoins_reward_amount <= 200))));
 
-ALTER TABLE public."campaigns" ADD CONSTRAINT "campaigns_status_check" CHECK ((status = ANY (ARRAY['active'::text, 'inactive'::text])));
+ALTER TABLE public.bookings ADD CONSTRAINT bookings_review_rating_check CHECK (((review_rating IS NULL) OR ((review_rating >= 1) AND (review_rating <= 5))));
 
-ALTER TABLE public."campaigns" ADD CONSTRAINT "campaigns_validity_check" CHECK ((validity_days >= 1));
+ALTER TABLE public.bookings ADD CONSTRAINT bookings_route_distance_km_check CHECK (((route_distance_km IS NULL) OR (route_distance_km >= (0)::double precision)));
 
-ALTER TABLE public."campaigns" ADD CONSTRAINT "campaigns_visits_check" CHECK ((number_of_visits >= 1));
+ALTER TABLE public.bookings ADD CONSTRAINT bookings_status_check CHECK ((status = ANY (ARRAY['Pending'::text, 'Scheduled'::text, 'Confirmed'::text, 'Accepted'::text, 'Worker on Way'::text, 'Arrived'::text, 'Completed'::text, 'Cancelled'::text, 'Rejected'::text])));
 
-ALTER TABLE public."disputes" ADD CONSTRAINT "disputes_pkey" PRIMARY KEY (id);
+ALTER TABLE public.bookings ADD CONSTRAINT bookings_worker_dist_check CHECK (((worker_dist IS NULL) OR (worker_dist >= (0)::double precision)));
 
-ALTER TABLE public."quote_negotiation_history" ADD CONSTRAINT "negotiation_sender_check" CHECK ((((sender_role = 'system'::text) AND (sender_id IS NULL)) OR ((sender_role = ANY (ARRAY['customer'::text, 'worker'::text])) AND (sender_id IS NOT NULL))));
+ALTER TABLE public.bookings ADD CONSTRAINT bookings_worker_earning_check CHECK (((worker_earning IS NULL) OR (worker_earning >= 0)));
 
-ALTER TABLE public."quote_negotiation_history" ADD CONSTRAINT "quote_negotiation_history_action_check" CHECK ((action = ANY (ARRAY['initial_quote'::text, 'updated_quote'::text, 'counter_offer'::text, 'revised_quote'::text, 'offer_accepted'::text, 'offer_declined'::text, 'quote_withdrawn'::text, 'request_cancelled'::text, 'booking_confirmed'::text])));
+ALTER TABLE public.campaigns ADD CONSTRAINT campaigns_date_order_check CHECK ((offer_end_date > offer_start_date));
 
-ALTER TABLE public."quote_negotiation_history" ADD CONSTRAINT "quote_negotiation_history_amount_check" CHECK (((amount IS NULL) OR (amount > 0)));
+ALTER TABLE public.campaigns ADD CONSTRAINT campaigns_pkey PRIMARY KEY (id);
 
-ALTER TABLE public."quote_negotiation_history" ADD CONSTRAINT "quote_negotiation_history_pkey" PRIMARY KEY (id);
+ALTER TABLE public.campaigns ADD CONSTRAINT campaigns_price_check CHECK ((price >= (0)::numeric));
 
-ALTER TABLE public."quote_negotiation_history" ADD CONSTRAINT "quote_negotiation_history_round_check" CHECK (((round >= 0) AND (round <= 3)));
+ALTER TABLE public.campaigns ADD CONSTRAINT campaigns_purchase_method_check CHECK ((purchase_method = ANY (ARRAY['gpay'::text, 'coins'::text])));
 
-ALTER TABLE public."quote_negotiation_history" ADD CONSTRAINT "quote_negotiation_history_sender_role_check" CHECK ((sender_role = ANY (ARRAY['customer'::text, 'worker'::text, 'system'::text])));
+ALTER TABLE public.campaigns ADD CONSTRAINT campaigns_status_check CHECK ((status = ANY (ARRAY['active'::text, 'inactive'::text])));
 
-ALTER TABLE public."quotes" ADD CONSTRAINT "quotes_agreed_check" CHECK (((agreed_amount IS NULL) OR (agreed_amount > 0)));
+ALTER TABLE public.campaigns ADD CONSTRAINT campaigns_validity_check CHECK ((validity_days >= 1));
 
-ALTER TABLE public."quotes" ADD CONSTRAINT "quotes_amount_check" CHECK ((amount > 0));
+ALTER TABLE public.campaigns ADD CONSTRAINT campaigns_visits_check CHECK ((number_of_visits >= 1));
 
-ALTER TABLE public."quotes" ADD CONSTRAINT "quotes_offer_check" CHECK (((customer_offer IS NULL) OR (customer_offer > 0)));
+ALTER TABLE public.disputes ADD CONSTRAINT disputes_pkey PRIMARY KEY (id);
 
-ALTER TABLE public."quotes" ADD CONSTRAINT "quotes_one_per_worker" UNIQUE (request_id, worker_id);
+ALTER TABLE public.emergency_activity_logs ADD CONSTRAINT emergency_activity_logs_event_source_check CHECK ((event_source = ANY (ARRAY['system'::text, 'worker'::text, 'auth'::text, 'connectivity'::text])));
 
-ALTER TABLE public."quotes" ADD CONSTRAINT "quotes_pkey" PRIMARY KEY (id);
+ALTER TABLE public.emergency_activity_logs ADD CONSTRAINT emergency_activity_logs_event_type_check CHECK ((event_type = ANY (ARRAY['shift_started'::text, 'shift_ended'::text, 'automatic_on'::text, 'automatic_off'::text, 'manual_on'::text, 'manual_off'::text, 'login'::text, 'logout'::text, 'connection_lost'::text, 'connection_restored'::text, 'gps_unreachable'::text, 'gps_reachable'::text])));
 
-ALTER TABLE public."quotes" ADD CONSTRAINT "quotes_round_check" CHECK (((round >= 0) AND (round <= 3)));
+ALTER TABLE public.emergency_activity_logs ADD CONSTRAINT emergency_activity_logs_pkey PRIMARY KEY (id);
 
-ALTER TABLE public."quotes" ADD CONSTRAINT "quotes_status_check" CHECK ((status = ANY (ARRAY['quoted'::text, 'countered'::text, 'agreed'::text, 'accepted'::text, 'declined'::text, 'withdrawn'::text])));
+ALTER TABLE public.emergency_disciplinary_records ADD CONSTRAINT emergency_disciplinary_action_check CHECK ((((decision = 'dismissed'::text) AND (violation_number IS NULL) AND (action_taken = 'none'::text) AND (ban_id IS NULL)) OR ((decision = 'confirmed'::text) AND (violation_number IS NOT NULL) AND (((violation_number = 1) AND (action_taken = 'warning'::text) AND (ban_id IS NULL)) OR ((violation_number = 2) AND (action_taken = 'ban_12h'::text) AND (ban_id IS NOT NULL)) OR ((violation_number = 3) AND (action_taken = 'ban_72h_final_warning'::text) AND (ban_id IS NOT NULL)) OR ((violation_number = 4) AND (action_taken = 'emergency_revoked'::text) AND (ban_id IS NULL))))));
 
-ALTER TABLE public."request_translations" ADD CONSTRAINT "request_translations_pkey" PRIMARY KEY (request_id, lang);
+ALTER TABLE public.emergency_disciplinary_records ADD CONSTRAINT emergency_disciplinary_records_action_taken_check CHECK ((action_taken = ANY (ARRAY['none'::text, 'warning'::text, 'ban_12h'::text, 'ban_72h_final_warning'::text, 'emergency_revoked'::text])));
 
-ALTER TABLE public."reviews" ADD CONSTRAINT "reviews_booking_id_key" UNIQUE (booking_id);
+ALTER TABLE public.emergency_disciplinary_records ADD CONSTRAINT emergency_disciplinary_records_decision_check CHECK ((decision = ANY (ARRAY['confirmed'::text, 'dismissed'::text])));
 
-ALTER TABLE public."reviews" ADD CONSTRAINT "reviews_pkey" PRIMARY KEY (id);
+ALTER TABLE public.emergency_disciplinary_records ADD CONSTRAINT emergency_disciplinary_records_pkey PRIMARY KEY (id);
 
-ALTER TABLE public."reviews" ADD CONSTRAINT "reviews_rating_check" CHECK (((rating >= 1) AND (rating <= 5)));
+ALTER TABLE public.emergency_disciplinary_records ADD CONSTRAINT emergency_disciplinary_records_review_reason_check CHECK ((length(TRIM(BOTH FROM review_reason)) > 0));
 
-ALTER TABLE public."service_catalog" ADD CONSTRAINT "service_catalog_base_price_check" CHECK ((base_price >= 0));
+ALTER TABLE public.emergency_disciplinary_records ADD CONSTRAINT emergency_disciplinary_records_shift_id_key UNIQUE (shift_id);
 
-ALTER TABLE public."service_catalog" ADD CONSTRAINT "service_catalog_extra_unit_price_check" CHECK ((extra_unit_price >= 0));
+ALTER TABLE public.emergency_disciplinary_records ADD CONSTRAINT emergency_disciplinary_records_unavailable_seconds_check CHECK (((unavailable_seconds > 21600) AND (unavailable_seconds <= 43200)));
 
-ALTER TABLE public."service_catalog" ADD CONSTRAINT "service_catalog_max_qty_check" CHECK ((max_qty >= 1));
+ALTER TABLE public.emergency_disciplinary_records ADD CONSTRAINT emergency_disciplinary_records_violation_number_check CHECK (((violation_number >= 1) AND (violation_number <= 4)));
 
-ALTER TABLE public."service_catalog" ADD CONSTRAINT "service_catalog_v2_pkey" PRIMARY KEY (id);
+ALTER TABLE public.emergency_reinstatement_history ADD CONSTRAINT emergency_reinstatement_history_pkey PRIMARY KEY (id);
 
-ALTER TABLE public."service_catalog" ADD CONSTRAINT "service_catalog_v2_uniq" UNIQUE (skill, service_name);
+ALTER TABLE public.emergency_reinstatement_history ADD CONSTRAINT emergency_reinstatement_reason_check CHECK (((char_length(btrim(reason)) >= 1) AND (char_length(btrim(reason)) <= 1000)));
 
-ALTER TABLE public."service_catalog_old_backup" ADD CONSTRAINT "service_catalog_pkey" PRIMARY KEY (skill, service_name);
+ALTER TABLE public.emergency_shift_history ADD CONSTRAINT emergency_shift_history_availability_percentage_check CHECK (((availability_percentage >= (0)::numeric) AND (availability_percentage <= (100)::numeric)));
 
-ALTER TABLE public."service_requests" ADD CONSTRAINT "service_requests_desc_len_check" CHECK (((char_length(description_original) >= 5) AND (char_length(description_original) <= 1000)));
+ALTER TABLE public.emergency_shift_history ADD CONSTRAINT emergency_shift_history_available_seconds_check CHECK (((available_seconds >= 0) AND (available_seconds <= 43200)));
 
-ALTER TABLE public."service_requests" ADD CONSTRAINT "service_requests_lat_check" CHECK (((customer_lat IS NULL) OR ((customer_lat >= ('-90'::integer)::double precision) AND (customer_lat <= (90)::double precision))));
+ALTER TABLE public.emergency_shift_history ADD CONSTRAINT emergency_shift_history_check CHECK ((shift_end = (shift_start + '12:00:00'::interval)));
 
-ALTER TABLE public."service_requests" ADD CONSTRAINT "service_requests_lng_check" CHECK (((customer_lng IS NULL) OR ((customer_lng >= ('-180'::integer)::double precision) AND (customer_lng <= (180)::double precision))));
+ALTER TABLE public.emergency_shift_history ADD CONSTRAINT emergency_shift_history_last_reachability_status_check CHECK ((last_reachability_status = ANY (ARRAY['reachable'::text, 'unreachable'::text])));
 
-ALTER TABLE public."service_requests" ADD CONSTRAINT "service_requests_pkey" PRIMARY KEY (id);
+ALTER TABLE public.emergency_shift_history ADD CONSTRAINT emergency_shift_history_pkey PRIMARY KEY (id);
 
-ALTER TABLE public."service_requests" ADD CONSTRAINT "service_requests_status_check" CHECK ((status = ANY (ARRAY['open'::text, 'booked'::text, 'cancelled'::text, 'expired'::text])));
+ALTER TABLE public.emergency_shift_history ADD CONSTRAINT emergency_shift_history_status_check CHECK ((status = ANY (ARRAY['active'::text, 'completed'::text, 'excluded'::text])));
 
-ALTER TABLE public."user_passes" ADD CONSTRAINT "user_passes_expiry_check" CHECK ((expiry_date > purchase_date));
+ALTER TABLE public.emergency_shift_history ADD CONSTRAINT emergency_shift_history_unavailable_seconds_check CHECK (((unavailable_seconds >= 0) AND (unavailable_seconds <= 43200)));
 
-ALTER TABLE public."user_passes" ADD CONSTRAINT "user_passes_pkey" PRIMARY KEY (id);
+ALTER TABLE public.emergency_shift_history ADD CONSTRAINT emergency_shift_history_worker_id_shift_start_key UNIQUE (worker_id, shift_start);
 
-ALTER TABLE public."user_passes" ADD CONSTRAINT "user_passes_total_visits_check" CHECK ((total_visits >= 1));
+ALTER TABLE public.quote_negotiation_history ADD CONSTRAINT negotiation_sender_check CHECK ((((sender_role = 'system'::text) AND (sender_id IS NULL)) OR ((sender_role = ANY (ARRAY['customer'::text, 'worker'::text])) AND (sender_id IS NOT NULL))));
 
-ALTER TABLE public."user_passes" ADD CONSTRAINT "user_passes_visits_remaining_check" CHECK ((visits_remaining >= 0));
+ALTER TABLE public.quote_negotiation_history ADD CONSTRAINT quote_negotiation_history_action_check CHECK ((action = ANY (ARRAY['initial_quote'::text, 'updated_quote'::text, 'counter_offer'::text, 'revised_quote'::text, 'offer_accepted'::text, 'offer_declined'::text, 'quote_withdrawn'::text, 'request_cancelled'::text, 'booking_confirmed'::text])));
 
-ALTER TABLE public."users" ADD CONSTRAINT "users_email_key" UNIQUE (email);
+ALTER TABLE public.quote_negotiation_history ADD CONSTRAINT quote_negotiation_history_amount_check CHECK (((amount IS NULL) OR (amount > 0)));
 
-ALTER TABLE public."users" ADD CONSTRAINT "users_pkey" PRIMARY KEY (id);
+ALTER TABLE public.quote_negotiation_history ADD CONSTRAINT quote_negotiation_history_pkey PRIMARY KEY (id);
 
-ALTER TABLE public."users" ADD CONSTRAINT "users_preferred_language_check" CHECK ((preferred_language = ANY (ARRAY['en'::text, 'hinglish'::text])));
+ALTER TABLE public.quote_negotiation_history ADD CONSTRAINT quote_negotiation_history_round_check CHECK (((round >= 0) AND (round <= 3)));
 
-ALTER TABLE public."users" ADD CONSTRAINT "users_quickcoins_balance_check" CHECK ((quickcoins_balance >= 0));
+ALTER TABLE public.quote_negotiation_history ADD CONSTRAINT quote_negotiation_history_sender_role_check CHECK ((sender_role = ANY (ARRAY['customer'::text, 'worker'::text, 'system'::text])));
 
-ALTER TABLE public."users" ADD CONSTRAINT "users_quickcoins_earned_check" CHECK ((quickcoins_earned >= 0));
+ALTER TABLE public.quotes ADD CONSTRAINT quotes_agreed_check CHECK (((agreed_amount IS NULL) OR (agreed_amount > 0)));
 
-ALTER TABLE public."users" ADD CONSTRAINT "users_quickcoins_redeemed_check" CHECK ((quickcoins_redeemed >= 0));
+ALTER TABLE public.quotes ADD CONSTRAINT quotes_amount_check CHECK ((amount > 0));
 
-ALTER TABLE public."users" ADD CONSTRAINT "users_role_check" CHECK ((role = ANY (ARRAY['user'::text, 'worker'::text, 'admin'::text])));
+ALTER TABLE public.quotes ADD CONSTRAINT quotes_offer_check CHECK (((customer_offer IS NULL) OR (customer_offer > 0)));
 
-ALTER TABLE public."users" ADD CONSTRAINT "users_saved_lat_check" CHECK (((saved_lat IS NULL) OR ((saved_lat >= ('-90'::integer)::double precision) AND (saved_lat <= (90)::double precision))));
+ALTER TABLE public.quotes ADD CONSTRAINT quotes_one_per_worker UNIQUE (request_id, worker_id);
 
-ALTER TABLE public."users" ADD CONSTRAINT "users_saved_lng_check" CHECK (((saved_lng IS NULL) OR ((saved_lng >= ('-180'::integer)::double precision) AND (saved_lng <= (180)::double precision))));
+ALTER TABLE public.quotes ADD CONSTRAINT quotes_pkey PRIMARY KEY (id);
 
-ALTER TABLE public."worker_achievements" ADD CONSTRAINT "worker_achievements_achievement_id_check" CHECK ((achievement_id = ANY (ARRAY['job-1'::text, 'job-10'::text, 'job-25'::text, 'job-50'::text, 'job-100'::text, 'rate-5first'::text, 'rate-45'::text, 'rate-48'::text, 'rate-50'::text, 'rel-90'::text, 'rel-95'::text, 'rel-100'::text, 'act-25'::text, 'act-50'::text, 'act-75'::text, 'wsc-40'::text, 'wsc-60'::text, 'wsc-80'::text, 'wsc-95'::text])));
+ALTER TABLE public.quotes ADD CONSTRAINT quotes_round_check CHECK (((round >= 0) AND (round <= 3)));
 
-ALTER TABLE public."worker_achievements" ADD CONSTRAINT "worker_achievements_pkey" PRIMARY KEY (id);
+ALTER TABLE public.quotes ADD CONSTRAINT quotes_status_check CHECK ((status = ANY (ARRAY['quoted'::text, 'countered'::text, 'agreed'::text, 'accepted'::text, 'declined'::text, 'withdrawn'::text])));
 
-ALTER TABLE public."worker_achievements" ADD CONSTRAINT "worker_achievements_worker_id_achievement_id_key" UNIQUE (worker_id, achievement_id);
+ALTER TABLE public.request_translations ADD CONSTRAINT request_translations_pkey PRIMARY KEY (request_id, lang);
 
-ALTER TABLE public."worker_bans" ADD CONSTRAINT "worker_bans_pkey" PRIMARY KEY (id);
+ALTER TABLE public.reviews ADD CONSTRAINT reviews_booking_id_key UNIQUE (booking_id);
 
-ALTER TABLE public."worker_bonuses" ADD CONSTRAINT "worker_bonuses_pkey" PRIMARY KEY (id);
+ALTER TABLE public.reviews ADD CONSTRAINT reviews_pkey PRIMARY KEY (id);
 
-ALTER TABLE public."workers" ADD CONSTRAINT "workers_lat_check" CHECK (((lat IS NULL) OR ((lat >= ('-90'::integer)::double precision) AND (lat <= (90)::double precision))));
+ALTER TABLE public.reviews ADD CONSTRAINT reviews_rating_check CHECK (((rating >= 1) AND (rating <= 5)));
 
-ALTER TABLE public."workers" ADD CONSTRAINT "workers_lng_check" CHECK (((lng IS NULL) OR ((lng >= ('-180'::integer)::double precision) AND (lng <= (180)::double precision))));
+ALTER TABLE public.service_catalog ADD CONSTRAINT service_catalog_base_price_check CHECK ((base_price >= 0));
 
-ALTER TABLE public."workers" ADD CONSTRAINT "workers_pkey" PRIMARY KEY (id);
+ALTER TABLE public.service_catalog ADD CONSTRAINT service_catalog_extra_unit_price_check CHECK ((extra_unit_price >= 0));
 
-ALTER TABLE public."workers" ADD CONSTRAINT "workers_preferred_language_check" CHECK ((preferred_language = ANY (ARRAY['en'::text, 'hinglish'::text])));
+ALTER TABLE public.service_catalog ADD CONSTRAINT service_catalog_max_qty_check CHECK ((max_qty >= 1));
 
-ALTER TABLE public."workers" ADD CONSTRAINT "workers_price_check" CHECK (((price IS NULL) OR (price >= 0)));
+ALTER TABLE public.service_catalog ADD CONSTRAINT service_catalog_v2_pkey PRIMARY KEY (id);
 
-ALTER TABLE public."workers" ADD CONSTRAINT "workers_radius_check" CHECK (((radius IS NULL) OR ((radius >= 1) AND (radius <= 100))));
+ALTER TABLE public.service_catalog ADD CONSTRAINT service_catalog_v2_uniq UNIQUE (skill, service_name);
 
-ALTER TABLE public."workers" ADD CONSTRAINT "workers_rating_check" CHECK (((rating IS NULL) OR ((rating >= (0)::double precision) AND (rating <= (5)::double precision))));
+ALTER TABLE public.service_catalog_old_backup ADD CONSTRAINT service_catalog_pkey PRIMARY KEY (skill, service_name);
 
-ALTER TABLE public."admins" ADD CONSTRAINT "admins_auth_user_id_fkey" FOREIGN KEY (auth_user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.service_requests ADD CONSTRAINT service_requests_desc_len_check CHECK (((char_length(description_original) >= 5) AND (char_length(description_original) <= 1000)));
 
-ALTER TABLE public."booking_otp_attempts" ADD CONSTRAINT "booking_otp_attempts_booking_id_fkey" FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE;
+ALTER TABLE public.service_requests ADD CONSTRAINT service_requests_lat_check CHECK (((customer_lat IS NULL) OR ((customer_lat >= ('-90'::integer)::double precision) AND (customer_lat <= (90)::double precision))));
 
-ALTER TABLE public."booking_private_otps" ADD CONSTRAINT "booking_private_otps_booking_id_fkey" FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED;
+ALTER TABLE public.service_requests ADD CONSTRAINT service_requests_lng_check CHECK (((customer_lng IS NULL) OR ((customer_lng >= ('-180'::integer)::double precision) AND (customer_lng <= (180)::double precision))));
 
-ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id);
+ALTER TABLE public.service_requests ADD CONSTRAINT service_requests_pkey PRIMARY KEY (id);
 
-ALTER TABLE public."bookings" ADD CONSTRAINT "bookings_worker_id_fkey" FOREIGN KEY (worker_id) REFERENCES workers(id);
+ALTER TABLE public.service_requests ADD CONSTRAINT service_requests_recurrence_valid CHECK (((recurrence IS NULL) OR ((recurrence = ANY (ARRAY['weekly'::text, 'monthly'::text])) AND (is_emergency IS NOT TRUE))));
 
-ALTER TABLE public."disputes" ADD CONSTRAINT "disputes_booking_id_fkey" FOREIGN KEY (booking_id) REFERENCES bookings(id);
+ALTER TABLE public.service_requests ADD CONSTRAINT service_requests_status_check CHECK ((status = ANY (ARRAY['open'::text, 'booked'::text, 'cancelled'::text, 'expired'::text])));
 
-ALTER TABLE public."disputes" ADD CONSTRAINT "disputes_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id);
+ALTER TABLE public.user_passes ADD CONSTRAINT user_passes_expiry_check CHECK ((expiry_date > purchase_date));
 
-ALTER TABLE public."disputes" ADD CONSTRAINT "disputes_worker_id_fkey" FOREIGN KEY (worker_id) REFERENCES workers(id);
+ALTER TABLE public.user_passes ADD CONSTRAINT user_passes_pkey PRIMARY KEY (id);
 
-ALTER TABLE public."quote_negotiation_history" ADD CONSTRAINT "quote_negotiation_history_quote_id_fkey" FOREIGN KEY (quote_id) REFERENCES quotes(id) ON DELETE CASCADE;
+ALTER TABLE public.user_passes ADD CONSTRAINT user_passes_total_visits_check CHECK ((total_visits >= 1));
 
-ALTER TABLE public."quotes" ADD CONSTRAINT "quotes_request_fkey" FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE;
+ALTER TABLE public.user_passes ADD CONSTRAINT user_passes_visits_remaining_check CHECK ((visits_remaining >= 0));
 
-ALTER TABLE public."quotes" ADD CONSTRAINT "quotes_worker_fkey" FOREIGN KEY (worker_id) REFERENCES workers(id);
+ALTER TABLE public.users ADD CONSTRAINT users_email_key UNIQUE (email);
 
-ALTER TABLE public."request_translations" ADD CONSTRAINT "request_translations_req_fkey" FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE;
+ALTER TABLE public.users ADD CONSTRAINT users_pkey PRIMARY KEY (id);
 
-ALTER TABLE public."reviews" ADD CONSTRAINT "reviews_booking_id_fkey" FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE;
+ALTER TABLE public.users ADD CONSTRAINT users_preferred_language_check CHECK ((preferred_language = ANY (ARRAY['en'::text, 'hinglish'::text])));
 
-ALTER TABLE public."reviews" ADD CONSTRAINT "reviews_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id);
+ALTER TABLE public.users ADD CONSTRAINT users_quickcoins_balance_check CHECK ((quickcoins_balance >= 0));
 
-ALTER TABLE public."reviews" ADD CONSTRAINT "reviews_worker_id_fkey" FOREIGN KEY (worker_id) REFERENCES workers(id);
+ALTER TABLE public.users ADD CONSTRAINT users_quickcoins_earned_check CHECK ((quickcoins_earned >= 0));
 
-ALTER TABLE public."service_requests" ADD CONSTRAINT "service_requests_user_fkey" FOREIGN KEY (user_id) REFERENCES users(id);
+ALTER TABLE public.users ADD CONSTRAINT users_quickcoins_redeemed_check CHECK ((quickcoins_redeemed >= 0));
 
-ALTER TABLE public."user_passes" ADD CONSTRAINT "user_passes_campaign_id_fkey" FOREIGN KEY (campaign_id) REFERENCES campaigns(id);
+ALTER TABLE public.users ADD CONSTRAINT users_role_check CHECK ((role = ANY (ARRAY['user'::text, 'worker'::text, 'admin'::text])));
 
-ALTER TABLE public."user_passes" ADD CONSTRAINT "user_passes_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id);
+ALTER TABLE public.users ADD CONSTRAINT users_saved_lat_check CHECK (((saved_lat IS NULL) OR ((saved_lat >= ('-90'::integer)::double precision) AND (saved_lat <= (90)::double precision))));
 
-ALTER TABLE public."users" ADD CONSTRAINT "users_id_fkey" FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.users ADD CONSTRAINT users_saved_lng_check CHECK (((saved_lng IS NULL) OR ((saved_lng >= ('-180'::integer)::double precision) AND (saved_lng <= (180)::double precision))));
 
-ALTER TABLE public."users" ADD CONSTRAINT "users_saved_area_id_fkey" FOREIGN KEY (saved_area_id) REFERENCES areas(id);
+ALTER TABLE public.worker_achievements ADD CONSTRAINT worker_achievements_achievement_id_check CHECK ((achievement_id = ANY (ARRAY['job-1'::text, 'job-10'::text, 'job-25'::text, 'job-50'::text, 'job-100'::text, 'rate-5first'::text, 'rate-45'::text, 'rate-48'::text, 'rate-50'::text, 'rel-90'::text, 'rel-95'::text, 'rel-100'::text, 'act-25'::text, 'act-50'::text, 'act-75'::text, 'wsc-40'::text, 'wsc-60'::text, 'wsc-80'::text, 'wsc-95'::text])));
 
-ALTER TABLE public."worker_achievements" ADD CONSTRAINT "worker_achievements_worker_id_fkey" FOREIGN KEY (worker_id) REFERENCES workers(id) ON DELETE CASCADE;
+ALTER TABLE public.worker_achievements ADD CONSTRAINT worker_achievements_pkey PRIMARY KEY (id);
 
-ALTER TABLE public."worker_bans" ADD CONSTRAINT "worker_bans_worker_id_fkey" FOREIGN KEY (worker_id) REFERENCES workers(id);
+ALTER TABLE public.worker_achievements ADD CONSTRAINT worker_achievements_worker_id_achievement_id_key UNIQUE (worker_id, achievement_id);
 
-ALTER TABLE public."worker_bonuses" ADD CONSTRAINT "worker_bonuses_worker_id_fkey" FOREIGN KEY (worker_id) REFERENCES workers(id);
+ALTER TABLE public.worker_bans ADD CONSTRAINT worker_bans_pkey PRIMARY KEY (id);
 
-ALTER TABLE public."workers" ADD CONSTRAINT "workers_id_fkey" FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.worker_bonuses ADD CONSTRAINT worker_bonuses_pkey PRIMARY KEY (id);
 
-COMMIT;
+ALTER TABLE public.workers ADD CONSTRAINT workers_current_lat_check CHECK (((current_lat >= ('-90'::integer)::double precision) AND (current_lat <= (90)::double precision)));
 
+ALTER TABLE public.workers ADD CONSTRAINT workers_current_lng_check CHECK (((current_lng >= ('-180'::integer)::double precision) AND (current_lng <= (180)::double precision)));
 
--- ===== indexes.sql =====
--- =====================================================
--- QuickFix Database — Secondary Indexes
--- Phase 17 — SQL synchronization (2026-12-03)
--- Target: PostgreSQL / Supabase
--- PRIMARY KEY and UNIQUE constraint indexes are created
--- automatically by schema.sql.
--- =====================================================
+ALTER TABLE public.workers ADD CONSTRAINT workers_current_location_complete_check CHECK ((((current_lat IS NULL) AND (current_lng IS NULL) AND (location_updated_at IS NULL)) OR ((current_lat IS NOT NULL) AND (current_lng IS NOT NULL) AND (location_updated_at IS NOT NULL))));
 
--- =====================================================
--- BOOKINGS
--- =====================================================
+ALTER TABLE public.workers ADD CONSTRAINT workers_emergency_revocation_check CHECK (((emergency_revoked IS FALSE) OR ((emergency_available IS FALSE) AND (emergency_online IS FALSE))));
 
-CREATE INDEX idx_bookings_worker
-    ON public.bookings (worker_id);
+ALTER TABLE public.workers ADD CONSTRAINT workers_lat_check CHECK (((lat IS NULL) OR ((lat >= ('-90'::integer)::double precision) AND (lat <= (90)::double precision))));
 
-CREATE INDEX idx_bookings_status
-    ON public.bookings (status);
+ALTER TABLE public.workers ADD CONSTRAINT workers_lng_check CHECK (((lng IS NULL) OR ((lng >= ('-180'::integer)::double precision) AND (lng <= (180)::double precision))));
 
-CREATE INDEX idx_bookings_user
-    ON public.bookings (user_id);
+ALTER TABLE public.workers ADD CONSTRAINT workers_pkey PRIMARY KEY (id);
 
-CREATE INDEX idx_bookings_user_created
-    ON public.bookings (user_id, created_at DESC);
+ALTER TABLE public.workers ADD CONSTRAINT workers_preferred_language_check CHECK ((preferred_language = ANY (ARRAY['en'::text, 'hinglish'::text])));
 
--- =====================================================
--- CAMPAIGNS
--- =====================================================
+ALTER TABLE public.workers ADD CONSTRAINT workers_price_check CHECK (((price IS NULL) OR (price >= 0)));
 
-CREATE INDEX idx_campaigns_active_window
-    ON public.campaigns (status, offer_start_date, offer_end_date);
+ALTER TABLE public.workers ADD CONSTRAINT workers_radius_check CHECK (((radius IS NULL) OR ((radius >= 1) AND (radius <= 100))));
 
--- =====================================================
--- QUOTE NEGOTIATION HISTORY
--- =====================================================
+ALTER TABLE public.workers ADD CONSTRAINT workers_rating_check CHECK (((rating IS NULL) OR ((rating >= (0)::double precision) AND (rating <= (5)::double precision))));
 
-CREATE INDEX idx_negotiation_history_quote
-    ON public.quote_negotiation_history (quote_id, created_at, id);
+ALTER TABLE public.admins ADD CONSTRAINT admins_auth_user_id_fkey FOREIGN KEY (auth_user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
--- =====================================================
--- QUOTES
--- =====================================================
+ALTER TABLE public.booking_otp_attempts ADD CONSTRAINT booking_otp_attempts_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE;
 
-CREATE INDEX idx_quotes_request
-    ON public.quotes (request_id);
+ALTER TABLE public.booking_private_otps ADD CONSTRAINT booking_private_otps_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED;
 
-CREATE INDEX idx_quotes_worker
-    ON public.quotes (worker_id);
+ALTER TABLE public.bookings ADD CONSTRAINT bookings_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id);
 
--- =====================================================
--- REVIEWS
--- =====================================================
+ALTER TABLE public.bookings ADD CONSTRAINT bookings_worker_id_fkey FOREIGN KEY (worker_id) REFERENCES workers(id);
 
-CREATE INDEX idx_reviews_user
-    ON public.reviews (user_id);
+ALTER TABLE public.disputes ADD CONSTRAINT disputes_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES bookings(id);
 
-CREATE INDEX idx_reviews_worker
-    ON public.reviews (worker_id);
+ALTER TABLE public.disputes ADD CONSTRAINT disputes_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id);
 
--- =====================================================
--- SERVICE REQUESTS
--- =====================================================
+ALTER TABLE public.disputes ADD CONSTRAINT disputes_worker_id_fkey FOREIGN KEY (worker_id) REFERENCES workers(id);
 
-CREATE INDEX idx_service_requests_cat_stat
-    ON public.service_requests (category, status);
+ALTER TABLE public.emergency_activity_logs ADD CONSTRAINT emergency_activity_logs_shift_id_fkey FOREIGN KEY (shift_id) REFERENCES emergency_shift_history(id);
 
-CREATE INDEX idx_service_requests_user
-    ON public.service_requests (user_id);
+ALTER TABLE public.emergency_disciplinary_records ADD CONSTRAINT emergency_disciplinary_records_ban_id_fkey FOREIGN KEY (ban_id) REFERENCES worker_bans(id);
 
--- =====================================================
--- USER PASSES
--- =====================================================
+ALTER TABLE public.emergency_disciplinary_records ADD CONSTRAINT emergency_disciplinary_records_shift_id_fkey FOREIGN KEY (shift_id) REFERENCES emergency_shift_history(id);
 
-CREATE INDEX idx_user_passes_campaign
-    ON public.user_passes (campaign_id);
+ALTER TABLE public.emergency_disciplinary_records ADD CONSTRAINT emergency_disciplinary_records_worker_id_fkey FOREIGN KEY (worker_id) REFERENCES workers(id);
 
-CREATE INDEX idx_user_passes_user
-    ON public.user_passes (user_id);
+ALTER TABLE public.emergency_reinstatement_history ADD CONSTRAINT emergency_reinstatement_history_worker_id_fkey FOREIGN KEY (worker_id) REFERENCES workers(id);
 
--- =====================================================
--- WORKER ACHIEVEMENTS
--- =====================================================
+ALTER TABLE public.emergency_shift_history ADD CONSTRAINT emergency_shift_history_worker_id_fkey FOREIGN KEY (worker_id) REFERENCES workers(id);
 
-CREATE INDEX idx_worker_achievements_worker
-    ON public.worker_achievements (worker_id);
+ALTER TABLE public.quote_negotiation_history ADD CONSTRAINT quote_negotiation_history_quote_id_fkey FOREIGN KEY (quote_id) REFERENCES quotes(id) ON DELETE CASCADE;
 
--- =====================================================
--- WORKERS
--- =====================================================
+ALTER TABLE public.quotes ADD CONSTRAINT quotes_request_fkey FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE;
 
-CREATE INDEX idx_workers_available
-    ON public.workers (is_available);
+ALTER TABLE public.quotes ADD CONSTRAINT quotes_worker_fkey FOREIGN KEY (worker_id) REFERENCES workers(id);
 
-CREATE INDEX idx_workers_skill_lower
-    ON public.workers (lower(skill));
+ALTER TABLE public.request_translations ADD CONSTRAINT request_translations_req_fkey FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE;
 
--- =====================================================
--- END OF SECONDARY INDEXES
--- Fresh-install execution validation pending.
--- =====================================================
+ALTER TABLE public.reviews ADD CONSTRAINT reviews_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE;
 
--- ===== functions.sql =====
--- QuickFix live definition snapshot, 2026-12-03. Fresh Supabase only; NOT a production migration.
-BEGIN;
-SET LOCAL search_path = public, extensions, pg_catalog;
--- QuickFix live definition snapshot, 2026-12-03. Fresh Supabase only; NOT a production migration.
+ALTER TABLE public.reviews ADD CONSTRAINT reviews_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id);
+
+ALTER TABLE public.reviews ADD CONSTRAINT reviews_worker_id_fkey FOREIGN KEY (worker_id) REFERENCES workers(id);
+
+ALTER TABLE public.service_requests ADD CONSTRAINT service_requests_user_fkey FOREIGN KEY (user_id) REFERENCES users(id);
+
+ALTER TABLE public.user_passes ADD CONSTRAINT user_passes_campaign_id_fkey FOREIGN KEY (campaign_id) REFERENCES campaigns(id);
+
+ALTER TABLE public.user_passes ADD CONSTRAINT user_passes_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id);
+
+ALTER TABLE public.users ADD CONSTRAINT users_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+ALTER TABLE public.users ADD CONSTRAINT users_saved_area_id_fkey FOREIGN KEY (saved_area_id) REFERENCES areas(id);
+
+ALTER TABLE public.worker_achievements ADD CONSTRAINT worker_achievements_worker_id_fkey FOREIGN KEY (worker_id) REFERENCES workers(id) ON DELETE CASCADE;
+
+ALTER TABLE public.worker_bans ADD CONSTRAINT worker_bans_worker_id_fkey FOREIGN KEY (worker_id) REFERENCES workers(id);
+
+ALTER TABLE public.worker_bonuses ADD CONSTRAINT worker_bonuses_worker_id_fkey FOREIGN KEY (worker_id) REFERENCES workers(id);
+
+ALTER TABLE public.workers ADD CONSTRAINT workers_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+-- INDEXES
+
+CREATE INDEX idx_bookings_status ON public.bookings USING btree (status);
+
+CREATE INDEX idx_bookings_user ON public.bookings USING btree (user_id);
+
+CREATE INDEX idx_bookings_user_created ON public.bookings USING btree (user_id, created_at DESC);
+
+CREATE INDEX idx_bookings_worker ON public.bookings USING btree (worker_id);
+
+CREATE INDEX idx_campaigns_active_window ON public.campaigns USING btree (status, offer_start_date, offer_end_date);
+
+CREATE INDEX idx_emergency_activity_shift_time ON public.emergency_activity_logs USING btree (shift_id, event_time, id);
+
+CREATE INDEX idx_emergency_disciplinary_worker ON public.emergency_disciplinary_records USING btree (worker_id, reviewed_at DESC);
+
+CREATE INDEX idx_emergency_reinstatement_worker ON public.emergency_reinstatement_history USING btree (worker_id, reinstated_at DESC);
+
+CREATE INDEX idx_negotiation_history_quote ON public.quote_negotiation_history USING btree (quote_id, created_at, id);
+
+CREATE INDEX idx_quotes_request ON public.quotes USING btree (request_id);
+
+CREATE INDEX idx_quotes_worker ON public.quotes USING btree (worker_id);
+
+CREATE INDEX idx_reviews_user ON public.reviews USING btree (user_id);
+
+CREATE INDEX idx_reviews_worker ON public.reviews USING btree (worker_id);
+
+CREATE INDEX idx_service_requests_cat_stat ON public.service_requests USING btree (category, status);
+
+CREATE INDEX idx_service_requests_user ON public.service_requests USING btree (user_id);
+
+CREATE INDEX idx_user_passes_campaign ON public.user_passes USING btree (campaign_id);
+
+CREATE INDEX idx_user_passes_user ON public.user_passes USING btree (user_id);
+
+CREATE INDEX idx_worker_achievements_worker ON public.worker_achievements USING btree (worker_id);
+
+CREATE INDEX idx_workers_available ON public.workers USING btree (is_available);
+
+CREATE INDEX idx_workers_skill_lower ON public.workers USING btree (lower(skill));
+
+CREATE UNIQUE INDEX uq_service_requests_recurrence_parent ON public.service_requests USING btree (recurrence_parent_id) WHERE (recurrence_parent_id IS NOT NULL);
+
+-- FUNCTIONS AND TRIGGERS
+
 SET LOCAL check_function_bodies = false;
 
 CREATE OR REPLACE FUNCTION public._haversine_km(lat1 double precision, lng1 double precision, lat2 double precision, lng2 double precision)
@@ -753,7 +911,7 @@ BEGIN
     FOR UPDATE;
 
     IF NOT FOUND
-       OR v_worker.is_available IS NOT TRUE THEN
+        THEN
         RETURN jsonb_build_object(
             'success', false,
             'error', 'You are not available to accept jobs'
@@ -846,8 +1004,7 @@ BEGIN
     END IF;
 
     -- Validate emergency availability.
-    IF v_target.is_emergency IS TRUE
-       AND v_worker.emergency_available IS NOT TRUE THEN
+    IF NOT public.worker_shift_eligible(v_worker, v_target.is_emergency) THEN
         RETURN jsonb_build_object(
             'success', false,
             'error', 'Emergency availability is disabled'
@@ -857,17 +1014,20 @@ BEGIN
     -- Validate location information.
     IF v_target.customer_lat IS NULL
        OR v_target.customer_lng IS NULL
-       OR v_worker.lat IS NULL
-       OR v_worker.lng IS NULL THEN
+       OR NOT public.is_worker_location_fresh(
+                v_worker.current_lat,
+                v_worker.current_lng,
+                v_worker.location_updated_at
+            ) THEN
         RETURN jsonb_build_object(
             'success', false,
-            'error', 'Required location information is missing'
+            'error', 'Required location information is missing or outdated'
         );
     END IF;
 
     v_distance := public._haversine_km(
-        v_worker.lat,
-        v_worker.lng,
+        v_worker.current_lat,
+        v_worker.current_lng,
         v_target.customer_lat,
         v_target.customer_lng
     );
@@ -1026,6 +1186,39 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.acknowledge_quickcoins_reward(p_booking_id text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+    IF auth.uid() IS NULL THEN
+        RETURN jsonb_build_object('success', false);
+    END IF;
+
+    UPDATE public.bookings
+    SET quickcoins_notified_at = now()
+    WHERE id = p_booking_id
+      AND user_id = auth.uid()
+      AND status = 'Completed'
+      AND quickcoins_awarded = true
+      AND quickcoins_reward_amount IS NOT NULL
+      AND quickcoins_notified_at IS NULL;
+
+    RETURN jsonb_build_object(
+        'success',
+        EXISTS (
+            SELECT 1
+            FROM public.bookings
+            WHERE id = p_booking_id
+              AND user_id = auth.uid()
+              AND quickcoins_notified_at IS NOT NULL
+        )
+    );
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.activate_pass(p_campaign_id bigint)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1052,6 +1245,19 @@ BEGIN
     RETURN jsonb_build_object('success', false, 'error', 'This offer is no longer available');
   END IF;
 
+  -- Serialize pass activation per customer.
+  PERFORM 1
+  FROM public.users
+  WHERE id = auth.uid()
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+      RETURN jsonb_build_object(
+          'success', false,
+          'error', 'Customer account not found'
+      );
+  END IF;
+
   IF EXISTS (
     SELECT 1 FROM user_passes
     WHERE user_id = auth.uid()
@@ -1063,7 +1269,7 @@ BEGIN
   END IF;
 
   /* Phase 7: coin-only campaigns require a real, atomic balance check
-     + deduction here — never trusted from the client. GPay campaigns
+     + deduction here ΓÇö never trusted from the client. GPay campaigns
      are still gated by the existing simulated-payment flow client-side
      (same trust boundary as before, unchanged). */
   IF v_campaign.purchase_method = 'coins' THEN
@@ -1210,13 +1416,11 @@ AS $function$
 
                         AND (
 
-                            r.is_emergency IS NOT TRUE
-
-                            OR EXISTS (
+                            EXISTS (
                                 SELECT 1
                                 FROM public.workers w
                                 WHERE w.id = auth.uid()
-                                  AND w.emergency_available IS TRUE
+                                  AND public.worker_shift_eligible(w, r.is_emergency)
                             )
 
                         )
@@ -1254,40 +1458,69 @@ CREATE OR REPLACE FUNCTION public.cancel_booking_by_customer(p_booking_id text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'public'
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
-  v_booking public.bookings%ROWTYPE;
+    v_booking public.bookings%ROWTYPE;
 BEGIN
-  IF auth.uid() IS NULL THEN
-    RETURN jsonb_build_object('success', false, 'error', 'Not authenticated');
-  END IF;
+    IF auth.uid() IS NULL THEN
+        RETURN jsonb_build_object(
+            'success', false,
+            'error', 'Not authenticated'
+        );
+    END IF;
 
-  SELECT *
-  INTO v_booking
-  FROM public.bookings
-  WHERE id = p_booking_id
-  FOR UPDATE;
+    SELECT *
+    INTO v_booking
+    FROM public.bookings
+    WHERE id = p_booking_id
+      AND user_id = auth.uid()
+    FOR UPDATE;
 
-  IF NOT FOUND THEN
-    RETURN jsonb_build_object('success', false, 'error', 'Booking not found');
-  END IF;
+    IF NOT FOUND THEN
+        RETURN jsonb_build_object(
+            'success', false,
+            'error', 'Booking not found'
+        );
+    END IF;
 
-  IF v_booking.user_id IS DISTINCT FROM auth.uid() THEN
-    RETURN jsonb_build_object('success', false, 'error', 'Not your booking');
-  END IF;
+    IF v_booking.status IS NULL
+       OR v_booking.status NOT IN (
+           'Scheduled', 'Confirmed', 'Accepted'
+       ) THEN
+        RETURN jsonb_build_object(
+            'success', false,
+            'error', 'Booking cannot be cancelled'
+        );
+    END IF;
 
-  IF v_booking.status NOT IN ('Scheduled', 'Confirmed', 'Accepted') THEN
-    RETURN jsonb_build_object('success', false, 'error', 'Booking cannot be cancelled');
-  END IF;
+    IF NOT COALESCE(v_booking.is_advance, false)
+       OR v_booking.scheduled_date IS NULL
+       OR v_booking.scheduled_time IS NULL
+       OR (
+           (v_booking.scheduled_date + v_booking.scheduled_time)
+           AT TIME ZONE 'Asia/Kolkata'
+       ) <= clock_timestamp() + interval '10 minutes'
+    THEN
+        RETURN jsonb_build_object(
+            'success', false,
+            'error', 'The free cancellation window has closed'
+        );
+    END IF;
 
-  UPDATE public.bookings
-  SET status = 'Cancelled'
-  WHERE id = p_booking_id
-    AND user_id = auth.uid()
-    AND status IN ('Scheduled', 'Confirmed', 'Accepted');
+    PERFORM set_config(
+        'quickfix.trusted_write', 'true', true
+    );
 
-  RETURN jsonb_build_object('success', true);
+    UPDATE public.bookings
+    SET status = 'Cancelled'
+    WHERE id = p_booking_id;
+
+    PERFORM set_config(
+        'quickfix.trusted_write', '', true
+    );
+
+    RETURN jsonb_build_object('success', true);
 END;
 $function$;
 
@@ -1509,7 +1742,7 @@ BEGIN
     FOR UPDATE;
 
     IF NOT FOUND
-       OR v_w.is_available IS NOT TRUE THEN
+       OR NOT public.worker_shift_eligible(v_w, v_req.is_emergency) THEN
         RETURN jsonb_build_object(
             'success', false,
             'error', 'This professional is no longer available'
@@ -1571,19 +1804,22 @@ BEGIN
     END IF;
 
     -- Validate location and service radius.
-    IF v_w.lat IS NULL
-       OR v_w.lng IS NULL
+    IF NOT public.is_worker_location_fresh(
+                v_w.current_lat,
+                v_w.current_lng,
+                v_w.location_updated_at
+            )
        OR v_req.customer_lat IS NULL
        OR v_req.customer_lng IS NULL THEN
         RETURN jsonb_build_object(
             'success', false,
-            'error', 'Required location information is missing'
+            'error', 'Required location information is missing or outdated'
         );
     END IF;
 
     v_distance := public._haversine_km(
-        v_w.lat,
-        v_w.lng,
+        v_w.current_lat,
+        v_w.current_lng,
         v_req.customer_lat,
         v_req.customer_lng
     );
@@ -1717,6 +1953,23 @@ BEGIN
         );
     END IF;
 
+    IF p_pass_id IS NOT NULL THEN
+        IF p_payment_method IS DISTINCT FROM 'Service Pass' THEN
+            RETURN jsonb_build_object(
+                'success', false,
+                'error', 'Invalid QuickPass payment method'
+            );
+        END IF;
+    ELSE
+        IF p_payment_method IS NULL
+           OR p_payment_method NOT IN ('cash', 'gpay') THEN
+            RETURN jsonb_build_object(
+                'success', false,
+                'error', 'Invalid payment method'
+            );
+        END IF;
+    END IF;
+
     IF v_total > 0
        AND NULLIF(trim(p_payment_method), '') IS NULL THEN
         RETURN jsonb_build_object(
@@ -1802,14 +2055,16 @@ BEGIN
             accepted_at,
             created_at,
             quantity,
-            job_size
+            job_size,
+            recurrence,
+            recurrence_parent_id
         )
         VALUES (
             v_id,
             v_req.user_id,
             v_w.id,
             v_w.skill,
-            '🔧',
+            '≡ƒöº',
             v_req.category,
             v_req.scheduled_date::text,
             COALESCE(
@@ -1842,7 +2097,9 @@ BEGIN
             now(),
             now(),
             1,
-            'standard'
+            'standard',
+            v_req.recurrence,
+            v_req.recurrence_parent_id
         )
         RETURNING * INTO v_row;
 
@@ -1890,35 +2147,138 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.consume_pass_on_completion()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+    IF NEW.pass_used IS NOT TRUE THEN
+        RETURN NEW;
+    END IF;
+
+    IF COALESCE(NEW.pass_consumed, false)
+       OR COALESCE(NEW.pass_visit_consumed, false)
+    THEN
+        RETURN NEW;
+    END IF;
+
+    IF NEW.pass_id IS NULL THEN
+        RAISE EXCEPTION 'Booking pass not found';
+    END IF;
+
+    PERFORM 1
+    FROM public.users
+    WHERE id = NEW.user_id
+    FOR UPDATE;
+
+    UPDATE public.user_passes
+    SET visits_remaining = visits_remaining - 1,
+        status = CASE
+            WHEN visits_remaining = 1 THEN 'expired'
+            ELSE status
+        END
+    WHERE id = NEW.pass_id
+      AND user_id = NEW.user_id
+      AND visits_remaining > 0;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Reserved pass visit is unavailable';
+    END IF;
+
+    NEW.pass_consumed := true;
+    NEW.pass_visit_consumed := true;
+
+    RETURN NEW;
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.consume_pass_visit(p_booking_id text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'public', 'pg_temp'
+ SET search_path TO ''
 AS $function$
-DECLARE v_booking bookings%ROWTYPE; v_pass user_passes%ROWTYPE; v_new_visits int; v_new_status text;
+DECLARE
+    v_booking public.bookings%ROWTYPE;
+    v_remaining integer;
 BEGIN
-  SELECT * INTO v_booking FROM bookings WHERE id = p_booking_id FOR UPDATE;
-  IF auth.uid() IS NULL OR v_booking.id IS NULL OR v_booking.user_id IS DISTINCT FROM auth.uid() THEN
-    RETURN jsonb_build_object('success', false, 'error', 'Booking not found');
-  END IF;
-  IF v_booking.status <> 'Completed' OR NOT COALESCE(v_booking.pass_used,false) OR v_booking.pass_id IS NULL THEN
-    RETURN jsonb_build_object('success', false, 'error', 'Booking not eligible');
-  END IF;
-  IF v_booking.pass_consumed THEN
-    RETURN jsonb_build_object('success', true, 'already_consumed', true);
-  END IF;
-  SELECT * INTO v_pass FROM user_passes WHERE id = v_booking.pass_id AND user_id = auth.uid() FOR UPDATE;
-  IF v_pass.id IS NULL THEN
-    RETURN jsonb_build_object('success', false, 'error', 'Pass not found');
-  END IF;
-  v_new_visits := GREATEST(0, COALESCE(v_pass.visits_remaining,0) - 1);
-  v_new_status := CASE WHEN v_new_visits <= 0 THEN 'expired' ELSE v_pass.status END;
-  PERFORM set_config('quickfix.trusted_write', 'true', true);
-  UPDATE user_passes SET visits_remaining = v_new_visits, status = v_new_status WHERE id = v_pass.id;
-  UPDATE bookings SET pass_consumed = true WHERE id = v_booking.id;
-  RETURN jsonb_build_object('success', true, 'visits_remaining', v_new_visits);
-END; $function$;
+    SELECT *
+    INTO v_booking
+    FROM public.bookings
+    WHERE id = p_booking_id
+      AND user_id = auth.uid()
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RETURN jsonb_build_object(
+            'success', false,
+            'error', 'Booking not found'
+        );
+    END IF;
+
+    IF v_booking.status IS DISTINCT FROM 'Completed'
+       OR v_booking.pass_used IS NOT TRUE
+       OR v_booking.pass_id IS NULL
+    THEN
+        RETURN jsonb_build_object(
+            'success', false,
+            'error', 'Booking not eligible'
+        );
+    END IF;
+
+    IF v_booking.pass_consumed
+       OR v_booking.pass_visit_consumed
+    THEN
+        RETURN jsonb_build_object(
+            'success', true,
+            'already_consumed', true
+        );
+    END IF;
+
+    PERFORM 1
+    FROM public.users
+    WHERE id = auth.uid()
+    FOR UPDATE;
+
+    UPDATE public.user_passes
+    SET visits_remaining = visits_remaining - 1,
+        status = CASE
+            WHEN visits_remaining = 1 THEN 'expired'
+            ELSE status
+        END
+    WHERE id = v_booking.pass_id
+      AND user_id = auth.uid()
+      AND visits_remaining > 0
+    RETURNING visits_remaining INTO v_remaining;
+
+    IF NOT FOUND THEN
+        RETURN jsonb_build_object(
+            'success', false,
+            'error', 'Pass visit unavailable'
+        );
+    END IF;
+
+    PERFORM set_config(
+        'quickfix.trusted_write', 'true', true
+    );
+
+    UPDATE public.bookings
+    SET pass_consumed = true,
+        pass_visit_consumed = true
+    WHERE id = p_booking_id;
+
+    PERFORM set_config(
+        'quickfix.trusted_write', '', true
+    );
+
+    RETURN jsonb_build_object(
+        'success', true,
+        'visits_remaining', v_remaining
+    );
+END;
+$function$;
 
 CREATE OR REPLACE FUNCTION public.counter_quote(p_quote_id uuid, p_offer integer, p_expected_amount integer)
  RETURNS jsonb
@@ -2043,7 +2403,7 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM workers w
     WHERE lower(w.skill) = lower(p_worker_role)
-      AND w.is_available = true
+      AND public.worker_shift_eligible(w, p_is_emergency)
       AND (p_is_emergency IS NOT TRUE OR w.emergency_available = true)
   ) THEN
     RETURN jsonb_build_object('success', false, 'error', 'No workers currently available for this service');
@@ -2075,6 +2435,161 @@ BEGIN
   END;
   RETURN jsonb_build_object('success', true) || to_jsonb(v_row);
 END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.create_next_recurring_request()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+    v_next_date date;
+    v_today date;
+BEGIN
+    IF NEW.status IS DISTINCT FROM 'Completed'
+       OR OLD.status IS NOT DISTINCT FROM 'Completed'
+       OR NEW.recurrence IS NULL
+       OR NEW.recurrence NOT IN ('weekly', 'monthly')
+       OR NEW.is_emergency IS TRUE
+       OR NEW.user_id IS NULL THEN
+        RETURN NEW;
+    END IF;
+
+    v_today := (
+        now() AT TIME ZONE 'Asia/Kolkata'
+    )::date;
+
+    v_next_date := GREATEST(
+        NEW.scheduled_date,
+        v_today
+    );
+
+    IF NEW.recurrence = 'weekly' THEN
+        v_next_date := v_next_date + 7;
+    ELSE
+        v_next_date := (
+            v_next_date + interval '1 month'
+        )::date;
+    END IF;
+
+    INSERT INTO public.service_requests (
+        user_id,
+        category,
+        description_original,
+        description_lang,
+        address,
+        area_id,
+        customer_lat,
+        customer_lng,
+        scheduled_date,
+        scheduled_time,
+        is_emergency,
+        payment_method,
+        status,
+        recurrence,
+        recurrence_parent_id
+    )
+    VALUES (
+        NEW.user_id,
+        NEW.worker_role,
+        COALESCE(NEW.notes, ''),
+        'und',
+        NEW.address,
+        NEW.area_id,
+        NEW.customer_lat,
+        NEW.customer_lng,
+        v_next_date,
+        NEW.scheduled_time,
+        false,
+        NULL,
+        'open',
+        NEW.recurrence,
+        NEW.id
+    )
+    ON CONFLICT (recurrence_parent_id)
+    WHERE recurrence_parent_id IS NOT NULL
+    DO NOTHING;
+
+    RETURN NEW;
+
+EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING
+        'Recurring request creation failed for booking %: %',
+        NEW.id, SQLERRM;
+
+    RETURN NEW;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.credit_quickcoins_on_completion()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+    v_coins integer;
+BEGIN
+    IF NEW.status IS DISTINCT FROM 'Completed'
+       OR OLD.status IS NOT DISTINCT FROM 'Completed'
+       OR NEW.quickcoins_awarded IS TRUE THEN
+        RETURN NEW;
+    END IF;
+
+    IF NEW.user_id IS NULL THEN
+        RETURN NEW;
+    END IF;
+
+    v_coins := LEAST(
+        200,
+        GREATEST(
+            5,
+            ROUND(
+                NEW.price *
+                (0.02 + random() * 0.06)::numeric
+            )
+        )
+    );
+
+    UPDATE public.users
+    SET quickcoins_balance = quickcoins_balance + v_coins,
+        quickcoins_earned = quickcoins_earned + v_coins,
+        total_completed_bookings = total_completed_bookings + 1
+    WHERE id = NEW.user_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'QuickCoins customer not found';
+    END IF;
+
+    NEW.quickcoins_awarded := true;
+    NEW.quickcoins_reward_amount := v_coins;
+    NEW.quickcoins_notified_at := NULL;
+
+    RETURN NEW;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.current_availability_shift()
+ RETURNS timestamp with time zone
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    WITH ist AS (
+        SELECT now() AT TIME ZONE 'Asia/Kolkata' AS t
+    )
+    SELECT (
+        CASE
+            WHEN t::time >= TIME '20:30:00'
+                THEN t::date + TIME '20:30:00'
+            WHEN t::time >= TIME '08:30:00'
+                THEN t::date + TIME '08:30:00'
+            ELSE
+                (t::date - 1) + TIME '20:30:00'
+        END
+    ) AT TIME ZONE 'Asia/Kolkata'
+    FROM ist;
 $function$;
 
 CREATE OR REPLACE FUNCTION public.customer_decline_quote(p_quote_id uuid)
@@ -2158,23 +2673,23 @@ BEGIN
         ('job-50','Jobs','50 Jobs Completed','Half a century of service!'),
         ('job-100','Jobs','100 Jobs Completed','A true QuickFix veteran.'),
 
-        ('rate-5first','Rating','First 5★ Review','Earn your first perfect rating.'),
+        ('rate-5first','Rating','First 5Γÿà Review','Earn your first perfect rating.'),
         ('rate-45','Rating','4.5+ Rated','Consistently excellent service.'),
         ('rate-48','Rating','4.8+ Rated','Near-perfect performance.'),
         ('rate-50','Rating','Perfect 5.0 Rating','The gold standard.'),
 
-        ('rel-90','Reliability','Reliable Professional','Reliability score ≥ 90.'),
-        ('rel-95','Reliability','Trusted Professional','Reliability score ≥ 95.'),
+        ('rel-90','Reliability','Reliable Professional','Reliability score ΓëÑ 90.'),
+        ('rel-95','Reliability','Trusted Professional','Reliability score ΓëÑ 95.'),
         ('rel-100','Reliability','Perfect Reliability','Reliability score of 100.'),
 
-        ('act-25','Activity','Active Professional','Activity score ≥ 25.'),
-        ('act-50','Activity','Super Active','Activity score ≥ 50.'),
-        ('act-75','Activity','Workaholic','Activity score ≥ 75.'),
+        ('act-25','Activity','Active Professional','Activity score ΓëÑ 25.'),
+        ('act-50','Activity','Super Active','Activity score ΓëÑ 50.'),
+        ('act-75','Activity','Workaholic','Activity score ΓëÑ 75.'),
 
-        ('wsc-40','Professional Score','Bronze Professional','Professional score ≥ 40.'),
-        ('wsc-60','Professional Score','Silver Professional','Professional score ≥ 60.'),
-        ('wsc-80','Professional Score','Gold Professional','Professional score ≥ 80.'),
-        ('wsc-95','Professional Score','Platinum Professional','Professional score ≥ 95.')
+        ('wsc-40','Professional Score','Bronze Professional','Professional score ΓëÑ 40.'),
+        ('wsc-60','Professional Score','Silver Professional','Professional score ΓëÑ 60.'),
+        ('wsc-80','Professional Score','Gold Professional','Professional score ΓëÑ 80.'),
+        ('wsc-95','Professional Score','Platinum Professional','Professional score ΓëÑ 95.')
     ) THEN
         RAISE EXCEPTION
             'Achievement does not match the canonical achievement catalog';
@@ -2405,7 +2920,7 @@ BEGIN
             SELECT 1
             FROM workers w
             WHERE w.skill = NEW.worker_role
-              AND w.is_available = true
+              AND public.worker_shift_eligible(w, NEW.is_emergency)
         ) THEN
             RAISE EXCEPTION
                 'No available worker exists for this service role';
@@ -2413,7 +2928,21 @@ BEGIN
 
     END IF;
 
+
+    -- Validate payment method for all booking creation paths.
+    IF COALESCE(NEW.pass_used, false) THEN
+        IF NEW.payment_method IS DISTINCT FROM 'Service Pass' THEN
+            RAISE EXCEPTION 'Invalid QuickPass payment method';
+        END IF;
+    ELSE
+        IF NEW.payment_method IS NULL
+           OR NEW.payment_method NOT IN ('cash', 'gpay') THEN
+            RAISE EXCEPTION 'Invalid payment method';
+        END IF;
+    END IF;
+
     -- Serialize benefit usage for the customer.
+
     PERFORM 1
     FROM users
     WHERE id = NEW.user_id
@@ -2448,7 +2977,9 @@ BEGIN
         INTO v_active_uses
         FROM bookings
         WHERE pass_id = NEW.pass_id
-          AND status NOT IN ('Cancelled', 'Rejected');
+          AND status NOT IN ('Cancelled', 'Rejected')
+          AND NOT COALESCE(pass_consumed, false)
+          AND NOT COALESCE(pass_visit_consumed, false);
 
         IF v_active_uses >= v_pass_visits THEN
             RAISE EXCEPTION
@@ -2738,6 +3269,44 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.exclude_ineligible_emergency_shifts()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+    IF NEW.verification_status IS DISTINCT FROM 'approved'
+
+       OR (
+           NEW.banned_until IS NOT NULL
+           AND NEW.banned_until > now()
+       )
+
+       OR NEW.emergency_available IS NOT TRUE
+
+       OR COALESCE(lower(trim(NEW.skill)), '')
+          NOT IN ('electrician', 'plumber')
+
+    THEN
+
+        UPDATE public.emergency_shift_history
+        SET
+            tracking_complete = false,
+            potential_violation = false,
+            exclusion_reason =
+                'Worker became ineligible during the shift'
+        WHERE worker_id = NEW.id
+          AND status = 'active'
+          AND shift_start <= now()
+          AND shift_end > now();
+
+    END IF;
+
+    RETURN NEW;
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.expected_base_price(p_skill text, p_service text, p_qty integer, p_emergency boolean, p_size text DEFAULT 'standard'::text)
  RETURNS numeric
  LANGUAGE plpgsql
@@ -2775,6 +3344,233 @@ begin
   return v_raw;
 end $function$;
 
+CREATE OR REPLACE FUNCTION public.finalize_emergency_shift_history()
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+    v_shift record;
+    v_available numeric;
+    v_unavailable numeric;
+    v_first_event record;
+    v_invalid_sequence boolean;
+    v_reason text;
+BEGIN
+
+    FOR v_shift IN
+        SELECT *
+        FROM public.emergency_shift_history
+        WHERE status = 'active'
+          AND shift_end <= now()
+        ORDER BY shift_start
+        FOR UPDATE
+    LOOP
+
+        v_reason := NULL;
+
+        IF NOT v_shift.tracking_complete
+           OR v_shift.tracking_started_at IS NULL
+        THEN
+
+            v_reason := COALESCE(
+                v_shift.exclusion_reason,
+                'Incomplete tracking'
+            );
+
+        ELSE
+
+            SELECT id, event_type, event_time
+            INTO v_first_event
+            FROM public.emergency_activity_logs
+            WHERE shift_id = v_shift.id
+              AND event_type IN (
+                  'automatic_on',
+                  'automatic_off',
+                  'manual_on',
+                  'manual_off'
+              )
+            ORDER BY event_time, id
+            LIMIT 1;
+
+            IF NOT FOUND THEN
+
+                v_reason := 'No availability events recorded';
+
+            ELSIF v_first_event.event_type
+                IS DISTINCT FROM 'automatic_on'
+
+                OR v_first_event.event_time < v_shift.shift_start
+
+                OR v_first_event.event_time >
+                    v_shift.shift_start + interval '1 minute'
+            THEN
+
+                v_reason := 'Initial automatic activation missing';
+
+            END IF;
+
+        END IF;
+
+        IF v_reason IS NULL THEN
+
+            WITH states AS (
+                SELECT
+                    event_type IN (
+                        'automatic_on',
+                        'manual_on'
+                    ) AS online,
+
+                    LAG(
+                        event_type IN (
+                            'automatic_on',
+                            'manual_on'
+                        )
+                    ) OVER (
+                        ORDER BY event_time, id
+                    ) AS previous_online
+
+                FROM public.emergency_activity_logs
+
+                WHERE shift_id = v_shift.id
+                  AND event_type IN (
+                      'automatic_on',
+                      'automatic_off',
+                      'manual_on',
+                      'manual_off'
+                  )
+                  AND event_time < v_shift.shift_end
+            )
+            SELECT EXISTS (
+                SELECT 1
+                FROM states
+                WHERE online = previous_online
+            )
+            INTO v_invalid_sequence;
+
+            IF v_invalid_sequence THEN
+                v_reason := 'Inconsistent availability event sequence';
+            END IF;
+
+        END IF;
+
+        IF v_reason IS NOT NULL THEN
+
+            UPDATE public.emergency_shift_history
+            SET
+                status = 'excluded',
+                tracking_complete = false,
+                potential_violation = false,
+                exclusion_reason = v_reason,
+                finalized_at = now()
+            WHERE id = v_shift.id;
+
+        ELSE
+
+            WITH events AS (
+                SELECT
+                    id,
+                    event_type,
+
+                    CASE
+                        WHEN id = v_first_event.id
+                        THEN v_shift.shift_start
+                        ELSE event_time
+                    END AS effective_time
+
+                FROM public.emergency_activity_logs
+
+                WHERE shift_id = v_shift.id
+                  AND event_type IN (
+                      'automatic_on',
+                      'automatic_off',
+                      'manual_on',
+                      'manual_off'
+                  )
+                  AND event_time >= v_shift.shift_start
+                  AND event_time < v_shift.shift_end
+            ),
+
+            intervals AS (
+                SELECT
+                    event_type,
+                    effective_time,
+
+                    LEAD(
+                        effective_time,
+                        1,
+                        v_shift.shift_end
+                    ) OVER (
+                        ORDER BY effective_time, id
+                    ) AS next_event_time
+
+                FROM events
+            )
+
+            SELECT COALESCE(
+                SUM(
+                    CASE
+                        WHEN event_type IN (
+                            'automatic_on',
+                            'manual_on'
+                        )
+                        THEN EXTRACT(
+                            EPOCH FROM (
+                                next_event_time - effective_time
+                            )
+                        )
+                        ELSE 0
+                    END
+                ),
+                0
+            )
+            INTO v_available
+            FROM intervals;
+
+            v_available :=
+                LEAST(43200, GREATEST(0, v_available));
+
+            v_unavailable := 43200 - v_available;
+
+            UPDATE public.emergency_shift_history
+            SET
+                available_seconds =
+                    43200 - FLOOR(v_unavailable)::integer,
+
+                unavailable_seconds =
+                    FLOOR(v_unavailable)::integer,
+
+                availability_percentage =
+                    ROUND(v_available / 43200 * 100, 2),
+
+                potential_violation =
+                    FLOOR(v_unavailable) > 21600,
+
+                status = 'completed',
+                finalized_at = now()
+
+            WHERE id = v_shift.id;
+
+        END IF;
+
+        INSERT INTO public.emergency_activity_logs (
+            shift_id,
+            event_type,
+            event_source,
+            event_time
+        )
+        VALUES (
+            v_shift.id,
+            'shift_ended',
+            'system',
+            v_shift.shift_end
+        );
+
+    END LOOP;
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.get_available_jobs()
  RETURNS SETOF bookings
  LANGUAGE plpgsql
@@ -2794,7 +3590,7 @@ BEGIN
     WHERE id = auth.uid();
 
     IF NOT FOUND
-       OR v_worker.is_available IS NOT TRUE
+       OR NOT public.worker_currently_available(v_worker)
        OR v_worker.verification_status IS DISTINCT FROM 'approved'
        OR (
            v_worker.banned_until IS NOT NULL
@@ -2811,14 +3607,18 @@ BEGIN
       AND b.status = 'Pending'
       AND lower(b.worker_role) = lower(v_worker.skill)
       AND (
-          b.is_emergency IS NOT TRUE
-          OR v_worker.emergency_available IS TRUE
+          public.worker_shift_eligible(v_worker, b.is_emergency)
       )
       AND b.customer_lat IS NOT NULL
       AND b.customer_lng IS NOT NULL
+      AND public.is_worker_location_fresh(
+                v_worker.current_lat,
+                v_worker.current_lng,
+                v_worker.location_updated_at
+            )
       AND _haversine_km(
-          v_worker.lat,
-          v_worker.lng,
+          v_worker.current_lat,
+          v_worker.current_lng,
           b.customer_lat,
           b.customer_lng
       ) <= LEAST(COALESCE(v_worker.radius, 0), 10)
@@ -2846,8 +3646,8 @@ AS $function$
         SELECT public._haversine_km(
             a.lat,
             a.lng,
-            w.lat,
-            w.lng
+            w.current_lat,
+            w.current_lng
         ) AS km
     ) d
 
@@ -2857,7 +3657,7 @@ AS $function$
 
       AND w.verification_status = 'approved'
 
-      AND w.is_available IS TRUE
+      AND public.worker_shift_eligible(w, p_emergency_only)
 
       AND (
           w.banned_until IS NULL
@@ -2871,8 +3671,11 @@ AS $function$
           OR w.emergency_available IS TRUE
       )
 
-      AND w.lat BETWEEN -90 AND 90
-      AND w.lng BETWEEN -180 AND 180
+      AND public.is_worker_location_fresh(
+                w.current_lat,
+                w.current_lng,
+                w.location_updated_at
+            )
 
       AND a.lat BETWEEN -90 AND 90
       AND a.lng BETWEEN -180 AND 180
@@ -2895,16 +3698,19 @@ AS $function$
         q.id AS quote_id,
 
         CASE
-            WHEN w.lat IS NULL
-              OR w.lng IS NULL
+            WHEN NOT public.is_worker_location_fresh(
+                w.current_lat,
+                w.current_lng,
+                w.location_updated_at
+            )
               OR r.customer_lat IS NULL
               OR r.customer_lng IS NULL
             THEN NULL::numeric
 
             ELSE ROUND(
                 public._haversine_km(
-                    w.lat,
-                    w.lng,
+                    w.current_lat,
+                    w.current_lng,
                     r.customer_lat,
                     r.customer_lng
                 )::numeric,
@@ -2940,8 +3746,8 @@ CREATE OR REPLACE FUNCTION public.get_customer_quote_route_points(p_quote_id uui
 AS $function$
 
     SELECT
-        w.lat::double precision,
-        w.lng::double precision,
+        w.current_lat::double precision,
+        w.current_lng::double precision,
         r.customer_lat::double precision,
         r.customer_lng::double precision
 
@@ -2963,8 +3769,11 @@ AS $function$
           'countered',
           'agreed'
       )
-      AND w.lat BETWEEN -90 AND 90
-      AND w.lng BETWEEN -180 AND 180
+      AND public.is_worker_location_fresh(
+                w.current_lat,
+                w.current_lng,
+                w.location_updated_at
+            )
       AND r.customer_lat BETWEEN -90 AND 90
       AND r.customer_lng BETWEEN -180 AND 180;
 
@@ -3017,8 +3826,7 @@ AS $function$
         w.radius::numeric,
         w.rating::numeric,
         w.total_jobs::integer,
-        w.is_available,
-        w.emergency_available,
+        public.worker_currently_available(w), public.worker_shift_eligible(w, true),
 
         CASE WHEN access_info.has_booking
              THEN w.profile_photo_url::text
@@ -3086,7 +3894,7 @@ AS $function$
       AND (
           p_available_only IS NOT TRUE
           OR (
-              w.is_available IS TRUE
+              public.worker_currently_available(w)
               AND w.verification_status = 'approved'
               AND (
                   w.banned_until IS NULL
@@ -3095,6 +3903,207 @@ AS $function$
           )
       );
 
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_customer_worker_stats(p_worker_ids uuid[])
+ RETURNS TABLE(worker_id uuid, rating numeric, completed_jobs integer, review_count integer, worker_score numeric)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+
+    SELECT
+        w.id,
+        s.rating,
+        s.completed_jobs,
+        r.review_count,
+        s.worker_score
+
+    FROM public.get_customer_worker_profiles(
+        p_worker_ids,
+        NULL::text,
+        false
+    ) AS w
+
+    CROSS JOIN LATERAL
+        public.get_worker_stats(w.id) AS s
+
+    CROSS JOIN LATERAL (
+        SELECT count(*)::integer AS review_count
+        FROM public.bookings AS b
+        WHERE b.worker_id = w.id
+          AND b.rated = true
+          AND b.review_rating > 0
+    ) AS r
+
+    WHERE auth.uid() IS NOT NULL
+      AND p_worker_ids IS NOT NULL
+      AND w.id = ANY(p_worker_ids);
+
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_emergency_disciplinary_state(p_worker_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+
+    v_last record;
+    v_count integer := 0;
+    v_clean_shifts integer := 0;
+    v_pending integer := 0;
+
+    v_revoked boolean;
+    v_banned_until timestamptz;
+    v_first_pending timestamptz;
+
+BEGIN
+
+    IF auth.uid() IS NULL
+       OR (
+           auth.uid() IS DISTINCT FROM p_worker_id
+           AND NOT public.is_admin()
+       )
+    THEN
+        RAISE EXCEPTION 'Access denied';
+    END IF;
+
+
+    SELECT emergency_revoked, banned_until
+    INTO v_revoked, v_banned_until
+    FROM public.workers
+    WHERE id = p_worker_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Worker not found';
+    END IF;
+
+
+    -- Most recent confirmed violation
+
+    SELECT
+        d.violation_number,
+        d.action_taken,
+        d.reviewed_at,
+        h.shift_start
+
+    INTO v_last
+
+    FROM public.emergency_disciplinary_records d
+
+    JOIN public.emergency_shift_history h
+        ON h.id = d.shift_id
+
+    WHERE d.worker_id = p_worker_id
+      AND d.decision = 'confirmed'
+
+      AND h.shift_start >= COALESCE(
+          (
+              SELECT MAX(r.reinstated_at)
+              FROM public.emergency_reinstatement_history r
+              WHERE r.worker_id = p_worker_id
+          ),
+          '-infinity'::timestamptz
+      )
+
+    ORDER BY h.shift_start DESC
+
+    LIMIT 1;
+
+
+    -- Pending disciplinary reviews
+
+    SELECT
+        COUNT(*)::integer,
+        MIN(h.shift_start)
+
+    INTO v_pending, v_first_pending
+
+    FROM public.emergency_shift_history h
+
+    WHERE h.worker_id = p_worker_id
+      AND h.status = 'completed'
+      AND h.tracking_complete IS TRUE
+      AND h.potential_violation IS TRUE
+
+      AND NOT EXISTS (
+          SELECT 1
+          FROM public.emergency_disciplinary_records d
+          WHERE d.shift_id = h.id
+      );
+
+
+    -- Count eligible clean shifts
+
+    IF v_last.shift_start IS NOT NULL THEN
+
+        v_count := v_last.violation_number;
+
+        SELECT COUNT(*)::integer
+
+        INTO v_clean_shifts
+
+        FROM public.emergency_shift_history h
+
+        WHERE h.worker_id = p_worker_id
+          AND h.shift_start > v_last.shift_start
+          AND h.status = 'completed'
+          AND h.tracking_complete IS TRUE
+          AND h.potential_violation IS FALSE
+
+          AND (
+              v_first_pending IS NULL
+              OR h.shift_start < v_first_pending
+          );
+
+
+        IF v_clean_shifts >= 30
+           AND v_revoked IS FALSE
+        THEN
+            v_count := 0;
+        END IF;
+
+    END IF;
+
+
+    RETURN jsonb_build_object(
+
+        'worker_id', p_worker_id,
+
+        'active_violations', v_count,
+
+        'clean_shifts', LEAST(v_clean_shifts, 30),
+
+        'reset_target', 30,
+
+        'pending_reviews', v_pending,
+
+        'emergency_revoked', v_revoked,
+
+        'banned_until', v_banned_until,
+
+        'currently_banned',
+            COALESCE(v_banned_until > now(), false),
+
+        'last_action', v_last.action_taken,
+
+        'last_reviewed_at', v_last.reviewed_at,
+
+        'next_action',
+
+            CASE
+                WHEN v_revoked THEN 'none'
+                WHEN v_count = 0 THEN 'warning'
+                WHEN v_count = 1 THEN 'ban_12h'
+                WHEN v_count = 2 THEN 'ban_72h_final_warning'
+                ELSE 'emergency_revoked'
+            END
+
+    );
+
+END;
 $function$;
 
 CREATE OR REPLACE FUNCTION public.get_my_booking_otps()
@@ -3146,8 +4155,8 @@ CREATE OR REPLACE FUNCTION public.get_private_quote_route_points(p_quote_id uuid
 AS $function$
 
     SELECT
-        w.lat::double precision,
-        w.lng::double precision,
+        w.current_lat::double precision,
+        w.current_lng::double precision,
         r.customer_lat::double precision,
         r.customer_lng::double precision
 
@@ -3171,8 +4180,11 @@ AS $function$
           'agreed'
       )
 
-      AND w.lat BETWEEN -90 AND 90
-      AND w.lng BETWEEN -180 AND 180
+      AND public.is_worker_location_fresh(
+                w.current_lat,
+                w.current_lng,
+                w.location_updated_at
+            )
 
       AND r.customer_lat BETWEEN -90 AND 90
       AND r.customer_lng BETWEEN -180 AND 180;
@@ -3185,6 +4197,35 @@ CREATE OR REPLACE FUNCTION public.get_setting_num(p_key text, p_default numeric)
  STABLE SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$ select coalesce((select value from public.app_settings where key = p_key), p_default) $function$;
+
+CREATE OR REPLACE FUNCTION public.get_worker_booking_customer_contacts(p_customer_ids uuid[])
+ RETURNS TABLE(id uuid, phone text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+
+    SELECT
+        u.id,
+        u.phone
+    FROM public.users AS u
+    WHERE auth.uid() IS NOT NULL
+      AND u.id = ANY(p_customer_ids)
+      AND EXISTS (
+          SELECT 1
+          FROM public.bookings AS b
+          WHERE b.user_id = u.id
+            AND b.worker_id = auth.uid()
+            AND b.status IN (
+                'Accepted',
+                'Scheduled',
+                'Confirmed',
+                'Worker on Way',
+                'Arrived'
+            )
+      );
+
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_worker_positive_tags()
  RETURNS jsonb
@@ -3239,14 +4280,17 @@ AS $function$
         r.expires_at,
 
         CASE
-            WHEN w.lat IS NOT NULL
-             AND w.lng IS NOT NULL
+            WHEN public.is_worker_location_fresh(
+                w.current_lat,
+                w.current_lng,
+                w.location_updated_at
+            )
              AND r.customer_lat IS NOT NULL
              AND r.customer_lng IS NOT NULL
             THEN ROUND(
                 public._haversine_km(
-                    w.lat,
-                    w.lng,
+                    w.current_lat,
+                    w.current_lng,
                     r.customer_lat,
                     r.customer_lng
                 )::numeric,
@@ -3280,7 +4324,7 @@ AS $function$
               AND r.expires_at > now()
 
               AND w.verification_status = 'approved'
-              AND w.is_available IS TRUE
+              AND public.worker_shift_eligible(w, r.is_emergency)
 
               AND (
                   w.banned_until IS NULL
@@ -3295,14 +4339,17 @@ AS $function$
                   OR w.emergency_available IS TRUE
               )
 
-              AND w.lat IS NOT NULL
-              AND w.lng IS NOT NULL
+              AND public.is_worker_location_fresh(
+                w.current_lat,
+                w.current_lng,
+                w.location_updated_at
+            )
               AND r.customer_lat IS NOT NULL
               AND r.customer_lng IS NOT NULL
 
               AND public._haversine_km(
-                  w.lat,
-                  w.lng,
+                  w.current_lat,
+                  w.current_lng,
                   r.customer_lat,
                   r.customer_lng
               ) <= LEAST(
@@ -3320,6 +4367,7 @@ CREATE OR REPLACE FUNCTION public.get_worker_stats(p_worker_id uuid)
  RETURNS TABLE(accepted_jobs integer, completed_jobs integer, cancelled_jobs integer, no_show_count integer, rejected_jobs integer, rating numeric, total_earnings numeric, completion_rate numeric, reliability_score integer, activity_score integer, worker_score numeric)
  LANGUAGE plpgsql
  STABLE
+ SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS $function$
 DECLARE
   v_accepted int; v_completed int; v_cancelled int; v_noshow int; v_rejected int;
@@ -3350,7 +4398,7 @@ BEGIN
   -- Reliability: base score is EARNED from completed jobs via a
   -- saturating exponential confidence curve (fast climb early,
   -- decelerating, approaching but never reaching 100 outright).
-  -- Accepting a booking does NOT move this number — only completion
+  -- Accepting a booking does NOT move this number ΓÇö only completion
   -- does. Everything below this line is the existing, unmodified
   -- penalty logic: it still reduces this earned base for
   -- cancellations/no-shows/bad-outcome rate exactly as before.
@@ -3389,16 +4437,99 @@ CREATE OR REPLACE FUNCTION public.get_worker_stats_bulk(p_worker_ids uuid[])
  RETURNS TABLE(worker_id uuid, accepted_jobs integer, completed_jobs integer, cancelled_jobs integer, no_show_count integer, rejected_jobs integer, rating numeric, total_earnings numeric, completion_rate numeric, reliability_score integer, activity_score integer, worker_score numeric)
  LANGUAGE sql
  STABLE
+ SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS $function$
   SELECT wid AS worker_id, gs.*
   FROM unnest(p_worker_ids) AS wid
   CROSS JOIN LATERAL get_worker_stats(wid) AS gs;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.guard_booking_lifecycle_update()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+    IF current_user NOT IN ('anon', 'authenticated') THEN
+        RETURN NEW;
+    END IF;
+
+    IF public.is_admin() THEN
+        RETURN NEW;
+    END IF;
+
+    IF NEW.status IS DISTINCT FROM OLD.status
+       OR NEW.w_status IS DISTINCT FROM OLD.w_status
+       OR NEW.date IS DISTINCT FROM OLD.date
+       OR NEW.time IS DISTINCT FROM OLD.time
+       OR NEW.scheduled_date IS DISTINCT FROM OLD.scheduled_date
+       OR NEW.scheduled_time IS DISTINCT FROM OLD.scheduled_time
+       OR NEW.is_advance IS DISTINCT FROM OLD.is_advance
+       OR NEW.created_at IS DISTINCT FROM OLD.created_at
+       OR NEW.accepted_at IS DISTINCT FROM OLD.accepted_at
+       OR NEW.on_way_at IS DISTINCT FROM OLD.on_way_at
+       OR NEW.arrived_at IS DISTINCT FROM OLD.arrived_at
+       OR NEW.started_at IS DISTINCT FROM OLD.started_at
+       OR NEW.completed_at IS DISTINCT FROM OLD.completed_at
+       OR NEW.is_no_show IS DISTINCT FROM OLD.is_no_show
+    THEN
+        RAISE EXCEPTION
+            'Booking lifecycle fields require an authorized backend operation';
+    END IF;
+
+    RETURN NEW;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.guard_booking_recurrence()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+    IF current_user IN ('anon', 'authenticated')
+       AND NOT public.is_admin()
+       AND (
+           NEW.recurrence IS DISTINCT FROM OLD.recurrence
+           OR NEW.recurrence_parent_id
+              IS DISTINCT FROM OLD.recurrence_parent_id
+       ) THEN
+        RAISE EXCEPTION
+            'Recurring booking fields are protected';
+    END IF;
+
+    RETURN NEW;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.guard_booking_review_update()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+    IF current_user IN ('anon', 'authenticated')
+       AND NOT public.is_admin()
+    THEN
+        IF NEW.rated IS DISTINCT FROM OLD.rated
+           OR NEW.review_rating IS DISTINCT FROM OLD.review_rating
+           OR NEW.review_comment IS DISTINCT FROM OLD.review_comment
+           OR NEW.reviewed_at IS DISTINCT FROM OLD.reviewed_at
+        THEN
+            RAISE EXCEPTION
+                'Reviews must be submitted through the review function';
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.handle_new_user()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
   update auth.users
@@ -3411,34 +4542,124 @@ CREATE OR REPLACE FUNCTION public.handle_review_streak()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path TO ''
 AS $function$
 DECLARE
-  neg_tags text[] := ARRAY['late','rude','unprofessional','poor_quality','overcharged','untidy'];
-  has_negative boolean;
-  new_streak integer;
-  bonus_amount numeric := 100;
+    neg_tags text[] := ARRAY[
+        'late', 'rude', 'unprofessional',
+        'poor_quality', 'overcharged', 'untidy'
+    ];
+
+    new_streak integer;
+    bonus_amount numeric := 100;
 BEGIN
-  IF NEW.worker_id IS NULL THEN
-    RETURN NEW;
-  END IF;
-
-  has_negative := NEW.tags && neg_tags;
-
-  IF has_negative THEN
-    UPDATE workers SET positive_streak = 0 WHERE id = NEW.worker_id;
-  ELSE
-    UPDATE workers SET positive_streak = positive_streak + 1
-    WHERE id = NEW.worker_id
-    RETURNING positive_streak INTO new_streak;
-
-    IF new_streak IS NOT NULL AND new_streak % 5 = 0 THEN
-      UPDATE workers SET bonus_balance = bonus_balance + bonus_amount WHERE id = NEW.worker_id;
-      INSERT INTO worker_bonuses (worker_id, amount, streak_at_award)
-      VALUES (NEW.worker_id, bonus_amount, new_streak);
+    IF NEW.worker_id IS NULL THEN
+        RETURN NEW;
     END IF;
-  END IF;
 
-  RETURN NEW;
+    IF NEW.rating IS NULL
+       OR NEW.rating < 4
+       OR NEW.rating > 5
+       OR COALESCE(NEW.tags && neg_tags, false)
+    THEN
+        UPDATE public.workers
+        SET positive_streak = 0
+        WHERE id = NEW.worker_id;
+
+    ELSE
+        UPDATE public.workers
+        SET positive_streak = COALESCE(positive_streak, 0) + 1
+        WHERE id = NEW.worker_id
+        RETURNING positive_streak INTO new_streak;
+
+        IF new_streak IS NOT NULL
+           AND new_streak % 5 = 0
+        THEN
+            UPDATE public.workers
+            SET bonus_balance =
+                COALESCE(bonus_balance, 0) + bonus_amount
+            WHERE id = NEW.worker_id;
+
+            INSERT INTO public.worker_bonuses (
+                worker_id,
+                amount,
+                streak_at_award
+            )
+            VALUES (
+                NEW.worker_id,
+                bonus_amount,
+                new_streak
+            );
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.initialize_emergency_shift_history()
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+    v_shift timestamptz :=
+        public.current_availability_shift();
+
+    v_now timestamptz := clock_timestamp();
+BEGIN
+    IF NOT public.is_emergency_hours() THEN
+        RETURN;
+    END IF;
+
+    WITH new_shifts AS (
+        INSERT INTO public.emergency_shift_history (
+            worker_id,
+            shift_start,
+            shift_end,
+            tracking_started_at,
+            tracking_complete,
+            status,
+            exclusion_reason
+        )
+        SELECT
+            w.id,
+            v_shift,
+            v_shift + interval '12 hours',
+            v_now,
+            v_now <= v_shift + interval '1 minute',
+            'active',
+
+            CASE
+                WHEN v_now > v_shift + interval '1 minute'
+                THEN 'Partial shift or delayed initialization'
+                ELSE NULL
+            END
+
+        FROM public.workers w
+
+        WHERE w.emergency_available IS TRUE
+          AND lower(trim(w.skill)) IN ('electrician', 'plumber')
+          AND w.verification_status = 'approved'
+          AND (
+              w.banned_until IS NULL
+              OR w.banned_until <= now()
+          )
+
+        ON CONFLICT (worker_id, shift_start)
+        DO NOTHING
+
+        RETURNING id
+    )
+    INSERT INTO public.emergency_activity_logs (
+        shift_id,
+        event_type,
+        event_source,
+        event_time
+    )
+    SELECT id, 'shift_started', 'system', v_now
+    FROM new_shifts;
 END;
 $function$;
 
@@ -3451,12 +4672,198 @@ AS $function$
   select exists (select 1 from admins where auth_user_id = auth.uid() and is_active);
 $function$;
 
+CREATE OR REPLACE FUNCTION public.is_emergency_hours()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    SELECT
+        (now() AT TIME ZONE 'Asia/Kolkata')::time
+            >= TIME '20:30:00'
+        OR
+        (now() AT TIME ZONE 'Asia/Kolkata')::time
+            < TIME '08:30:00';
+$function$;
+
 CREATE OR REPLACE FUNCTION public.is_request_owner(p_request_id uuid)
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$ SELECT EXISTS (SELECT 1 FROM service_requests WHERE id = p_request_id AND user_id = auth.uid()); $function$;
+
+CREATE OR REPLACE FUNCTION public.is_worker_location_fresh(p_lat double precision, p_lng double precision, p_updated_at timestamp with time zone)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    SELECT COALESCE(
+        p_lat BETWEEN -90 AND 90
+        AND p_lng BETWEEN -180 AND 180
+        AND p_updated_at >= now() - interval '2 minutes'
+        AND p_updated_at <= now(),
+        false
+    );
+$function$;
+
+CREATE OR REPLACE FUNCTION public.log_emergency_toggle_change()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+    v_shift_id uuid;
+    v_event_type text;
+    v_event_source text;
+    v_event_time timestamptz := clock_timestamp();
+BEGIN
+    IF NEW.emergency_online
+        IS NOT DISTINCT FROM OLD.emergency_online
+    THEN
+        RETURN NEW;
+    END IF;
+
+    IF auth.uid() = NEW.id THEN
+        v_event_source := 'worker';
+
+        v_event_type := CASE
+            WHEN NEW.emergency_online THEN 'manual_on'
+            ELSE 'manual_off'
+        END;
+    ELSE
+        v_event_source := 'system';
+
+        v_event_type := CASE
+            WHEN NEW.emergency_online THEN 'automatic_on'
+            ELSE 'automatic_off'
+        END;
+    END IF;
+
+    SELECT id INTO v_shift_id
+    FROM public.emergency_shift_history
+    WHERE worker_id = NEW.id
+      AND status = 'active'
+      AND shift_start <= v_event_time
+      AND (
+          shift_end > v_event_time
+          OR (
+              v_event_type = 'automatic_off'
+              AND shift_start = OLD.availability_shift_start
+          )
+      )
+    ORDER BY shift_start DESC
+    LIMIT 1;
+
+    IF v_shift_id IS NULL THEN
+        RETURN NEW;
+    END IF;
+
+    INSERT INTO public.emergency_activity_logs (
+        shift_id,
+        event_type,
+        event_source,
+        event_time
+    )
+    VALUES (
+        v_shift_id,
+        v_event_type,
+        v_event_source,
+        v_event_time
+    );
+
+    RETURN NEW;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.monitor_emergency_worker_reachability()
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+    v_worker record;
+    v_status text;
+    v_now timestamptz := clock_timestamp();
+BEGIN
+    IF NOT public.is_emergency_hours() THEN
+        RETURN;
+    END IF;
+
+    FOR v_worker IN
+        SELECT
+            h.id AS shift_id,
+            h.last_reachability_status,
+            w.location_updated_at
+        FROM public.emergency_shift_history h
+        JOIN public.workers w ON w.id = h.worker_id
+        WHERE h.status = 'active'
+          AND h.shift_start <= v_now
+          AND h.shift_end > v_now
+          AND w.emergency_online IS TRUE
+          AND w.emergency_available IS TRUE
+          AND w.verification_status = 'approved'
+          AND lower(trim(w.skill)) IN ('electrician', 'plumber')
+          AND (
+              w.banned_until IS NULL
+              OR w.banned_until <= v_now
+          )
+        FOR UPDATE OF h
+    LOOP
+
+        v_status := CASE
+            WHEN v_worker.location_updated_at
+                 >= v_now - interval '2 minutes'
+            THEN 'reachable'
+            ELSE 'unreachable'
+        END;
+
+        IF v_worker.last_reachability_status
+            IS DISTINCT FROM v_status
+        THEN
+
+            INSERT INTO public.emergency_activity_logs (
+                shift_id,
+                event_type,
+                event_source,
+                event_time
+            )
+            VALUES (
+                v_worker.shift_id,
+
+                CASE
+                    WHEN v_status = 'reachable'
+                    THEN 'gps_reachable'
+                    ELSE 'gps_unreachable'
+                END,
+
+                'connectivity',
+                v_now
+            );
+
+        END IF;
+
+        UPDATE public.emergency_shift_history
+        SET
+            last_reachability_status = v_status,
+            last_reachability_checked_at = v_now
+        WHERE id = v_worker.shift_id;
+
+    END LOOP;
+
+    UPDATE public.emergency_shift_history h
+    SET last_reachability_status = NULL
+    FROM public.workers w
+    WHERE w.id = h.worker_id
+      AND h.status = 'active'
+      AND w.emergency_online IS NOT TRUE
+      AND h.last_reachability_status IS NOT NULL;
+
+END;
+$function$;
 
 CREATE OR REPLACE FUNCTION public.normalize_phone(p text)
  RETURNS text
@@ -3466,7 +4873,7 @@ AS $function$
   select regexp_replace(coalesce(p,''), '[^0-9]', '', 'g')
 $function$;
 
-CREATE OR REPLACE FUNCTION public.post_request(p_category text, p_description text, p_date text, p_time text, p_address text, p_area_id bigint, p_customer_lat double precision, p_customer_lng double precision, p_is_emergency boolean DEFAULT false, p_payment_method text DEFAULT NULL::text)
+CREATE OR REPLACE FUNCTION public.post_request(p_category text, p_description text, p_date text, p_time text, p_address text, p_area_id bigint, p_customer_lat double precision, p_customer_lng double precision, p_is_emergency boolean DEFAULT false, p_payment_method text DEFAULT NULL::text, p_recurrence text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -3508,6 +4915,18 @@ BEGIN
         );
     END IF;
 
+
+    IF p_recurrence IS NOT NULL
+       AND (
+           p_recurrence NOT IN ('weekly', 'monthly')
+           OR p_is_emergency IS TRUE
+       ) THEN
+        RETURN jsonb_build_object(
+            'success', false,
+            'error', 'Invalid recurring service preference'
+        );
+    END IF;
+
     UPDATE service_requests
     SET status = 'expired'
     WHERE status = 'open'
@@ -3538,7 +4957,8 @@ BEGIN
             scheduled_date,
             scheduled_time,
             is_emergency,
-            payment_method
+            payment_method,
+            recurrence
         ) VALUES (
             auth.uid(),
             btrim(p_category),
@@ -3551,7 +4971,8 @@ BEGIN
             p_date::date,
             NULLIF(p_time, '')::time,
             COALESCE(p_is_emergency, false),
-            p_payment_method
+            p_payment_method,
+            p_recurrence
         )
         RETURNING * INTO v_row;
 
@@ -3565,6 +4986,74 @@ BEGIN
     RETURN jsonb_build_object(
         'success', true
     ) || to_jsonb(v_row);
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.preserve_active_worker_ban()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+
+    -- Protect disciplinary expiry from direct client changes.
+
+    IF current_user IN ('anon', 'authenticated')
+       AND NEW.emergency_disciplinary_banned_until
+           IS DISTINCT FROM
+           OLD.emergency_disciplinary_banned_until
+    THEN
+        RAISE EXCEPTION
+            'Disciplinary ban expiry cannot be modified directly';
+    END IF;
+
+
+    -- Preserve longer existing bans.
+
+    IF OLD.banned_until > now()
+       AND NEW.banned_until IS NOT NULL
+       AND NEW.banned_until < OLD.banned_until
+    THEN
+
+        NEW.banned_until := OLD.banned_until;
+
+        NEW.last_ban_duration_label :=
+            OLD.last_ban_duration_label;
+
+    END IF;
+
+
+    -- Manual unban must not remove an active disciplinary ban.
+
+    IF NEW.emergency_disciplinary_banned_until > now()
+    THEN
+
+        NEW.banned_until := GREATEST(
+            NEW.banned_until,
+            NEW.emergency_disciplinary_banned_until
+        );
+
+        IF NEW.banned_until =
+           NEW.emergency_disciplinary_banned_until
+        THEN
+
+            NEW.last_ban_duration_label :=
+                'Emergency disciplinary suspension';
+
+        END IF;
+
+    END IF;
+
+
+    IF NEW.banned_until > now() THEN
+
+        NEW.is_available := false;
+        NEW.emergency_online := false;
+
+    END IF;
+
+    RETURN NEW;
+
 END;
 $function$;
 
@@ -3837,6 +5326,136 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.protect_initial_disciplinary_ban()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+
+    IF current_user IN ('anon', 'authenticated')
+    THEN
+
+        NEW.emergency_disciplinary_banned_until :=
+            NULL;
+
+    END IF;
+
+    RETURN NEW;
+
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.protect_quickcoins_reward_fields()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+    IF current_user IN ('anon', 'authenticated') THEN
+
+        IF TG_OP = 'INSERT' THEN
+            IF NEW.quickcoins_reward_amount IS NOT NULL
+               OR NEW.quickcoins_notified_at IS NOT NULL THEN
+                RAISE EXCEPTION
+                    'QuickCoins reward fields are protected';
+            END IF;
+
+        ELSIF
+            NEW.quickcoins_reward_amount
+                IS DISTINCT FROM OLD.quickcoins_reward_amount
+            OR NEW.quickcoins_notified_at
+                IS DISTINCT FROM OLD.quickcoins_notified_at
+        THEN
+            RAISE EXCEPTION
+                'QuickCoins reward fields are protected';
+        END IF;
+
+    END IF;
+
+    RETURN NEW;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.protect_worker_current_location()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+    IF current_user IN ('anon', 'authenticated') THEN
+
+        IF TG_OP = 'INSERT' THEN
+            IF NEW.current_lat IS NOT NULL
+                OR NEW.current_lng IS NOT NULL
+                OR NEW.location_updated_at IS NOT NULL
+            THEN
+                RAISE EXCEPTION
+                    'Current location must be updated through the location RPC'
+                    USING ERRCODE = '42501';
+            END IF;
+
+        ELSIF TG_OP = 'UPDATE' THEN
+            IF NEW.current_lat IS DISTINCT FROM OLD.current_lat
+                OR NEW.current_lng IS DISTINCT FROM OLD.current_lng
+                OR NEW.location_updated_at
+                    IS DISTINCT FROM OLD.location_updated_at
+            THEN
+                RAISE EXCEPTION
+                    'Current location must be updated through the location RPC'
+                    USING ERRCODE = '42501';
+            END IF;
+        END IF;
+
+    END IF;
+
+    RETURN NEW;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.protect_worker_emergency_revocation()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+
+    IF current_user IN ('anon', 'authenticated') THEN
+
+        IF TG_OP = 'INSERT' THEN
+
+            NEW.emergency_revoked := false;
+
+        ELSIF NEW.emergency_revoked
+            IS DISTINCT FROM OLD.emergency_revoked
+        THEN
+
+            RAISE EXCEPTION
+                'Emergency revocation status can only be changed through authorised backend functions';
+
+        END IF;
+
+    END IF;
+
+
+    IF NEW.emergency_revoked IS TRUE THEN
+
+        IF NEW.emergency_available IS TRUE
+           OR NEW.emergency_online IS TRUE
+        THEN
+
+            RAISE EXCEPTION
+                'Emergency service eligibility has been revoked';
+
+        END IF;
+
+    END IF;
+
+    RETURN NEW;
+
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.protect_worker_initial_stats()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -3909,6 +5528,77 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.protect_worker_shift_fields()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+    IF current_user NOT IN ('anon', 'authenticated') THEN
+        RETURN NEW;
+    END IF;
+
+    IF TG_OP = 'INSERT' THEN
+        NEW.emergency_online := false;
+        NEW.is_available := false;
+        NEW.availability_shift_start := NULL;
+        RETURN NEW;
+    END IF;
+
+    IF public.is_admin() THEN
+        RETURN NEW;
+    END IF;
+
+    IF NEW.availability_shift_start
+        IS DISTINCT FROM OLD.availability_shift_start
+
+        OR NEW.emergency_online
+        IS DISTINCT FROM OLD.emergency_online
+
+        OR NEW.is_available
+        IS DISTINCT FROM OLD.is_available
+
+        OR NEW.emergency_available
+        IS DISTINCT FROM OLD.emergency_available
+    THEN
+        RAISE EXCEPTION
+            'Availability fields must be updated through authorised backend functions';
+    END IF;
+
+    RETURN NEW;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.qf_guard_booking_history_hide()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+    IF NEW.hidden_by_user IS DISTINCT FROM OLD.hidden_by_user THEN
+
+        IF auth.uid() IS NOT NULL
+           AND auth.uid() IS DISTINCT FROM OLD.user_id THEN
+            RAISE EXCEPTION 'Only the customer can change booking history visibility';
+        END IF;
+
+        IF NEW.hidden_by_user IS TRUE
+           AND (
+               OLD.status IN ('Cancelled', 'Rejected')
+               OR (
+                   OLD.status = 'Completed'
+                   AND OLD.rated IS TRUE
+               )
+           ) IS NOT TRUE THEN
+            RAISE EXCEPTION 'Active or unrated bookings cannot be hidden';
+        END IF;
+
+    END IF;
+
+    RETURN NEW;
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.quickcoins_redemption_value(p_coins integer)
  RETURNS integer
  LANGUAGE sql
@@ -3922,6 +5612,44 @@ AS $function$
     WHEN 1000 THEN 200
     ELSE NULL
   END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.record_emergency_activity(p_worker_id uuid, p_event_type text, p_event_source text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+    v_shift_id uuid;
+BEGIN
+    IF NOT public.is_emergency_hours() THEN
+        RETURN;
+    END IF;
+
+    SELECT id INTO v_shift_id
+    FROM public.emergency_shift_history
+    WHERE worker_id = p_worker_id
+      AND shift_start = public.current_availability_shift()
+      AND status = 'active';
+
+    IF v_shift_id IS NULL THEN
+        RETURN;
+    END IF;
+
+    INSERT INTO public.emergency_activity_logs (
+        shift_id,
+        event_type,
+        event_source,
+        event_time
+    )
+    VALUES (
+        v_shift_id,
+        p_event_type,
+        p_event_source,
+        clock_timestamp()
+    );
+END;
 $function$;
 
 CREATE OR REPLACE FUNCTION public.record_quote_negotiation()
@@ -4095,6 +5823,177 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.record_worker_session_activity(p_event_type text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+    IF auth.uid() IS NULL THEN
+        RAISE EXCEPTION 'Not authenticated';
+    END IF;
+
+    IF p_event_type IS NULL
+       OR p_event_type NOT IN ('login', 'logout')
+    THEN
+        RAISE EXCEPTION 'Invalid session event';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.workers
+        WHERE id = auth.uid()
+          AND emergency_available IS TRUE
+    ) THEN
+        RETURN;
+    END IF;
+
+    PERFORM public.record_emergency_activity(
+        auth.uid(),
+        p_event_type,
+        'auth'
+    );
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.reinstate_emergency_eligibility(p_worker_id uuid, p_reason text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+
+    v_worker public.workers%ROWTYPE;
+    v_record_id uuid;
+
+BEGIN
+
+    IF auth.uid() IS NULL
+       OR NOT public.is_admin()
+    THEN
+        RAISE EXCEPTION 'Admin access required';
+    END IF;
+
+
+    IF p_reason IS NULL
+       OR char_length(btrim(p_reason))
+          NOT BETWEEN 1 AND 1000
+    THEN
+
+        RAISE EXCEPTION
+            'Reinstatement reason must contain 1 to 1000 characters';
+
+    END IF;
+
+
+    SELECT *
+    INTO v_worker
+    FROM public.workers
+    WHERE id = p_worker_id
+    FOR UPDATE;
+
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Worker not found';
+    END IF;
+
+
+    IF v_worker.emergency_revoked IS NOT TRUE THEN
+
+        RAISE EXCEPTION
+            'Emergency eligibility is not revoked';
+
+    END IF;
+
+
+    IF v_worker.verification_status
+        IS DISTINCT FROM 'approved'
+    THEN
+
+        RAISE EXCEPTION
+            'Professional verification must be approved';
+
+    END IF;
+
+
+    IF EXISTS (
+
+        SELECT 1
+        FROM public.emergency_shift_history h
+
+        WHERE h.worker_id = p_worker_id
+          AND h.status = 'completed'
+          AND h.tracking_complete IS TRUE
+          AND h.potential_violation IS TRUE
+
+          AND NOT EXISTS (
+              SELECT 1
+              FROM public.emergency_disciplinary_records d
+              WHERE d.shift_id = h.id
+          )
+
+    )
+    THEN
+
+        RAISE EXCEPTION
+            'Resolve pending emergency reviews before reinstatement';
+
+    END IF;
+
+
+    INSERT INTO public.emergency_reinstatement_history (
+
+        worker_id,
+        reinstated_by,
+        reason,
+        reinstated_at
+
+    )
+
+    VALUES (
+
+        p_worker_id,
+        auth.uid(),
+        btrim(p_reason),
+        clock_timestamp()
+
+    )
+
+    RETURNING id INTO v_record_id;
+
+
+    UPDATE public.workers
+
+    SET
+
+        emergency_revoked = false,
+        emergency_available = false,
+        emergency_online = false
+
+    WHERE id = p_worker_id;
+
+
+    RETURN jsonb_build_object(
+
+        'success', true,
+
+        'worker_id', p_worker_id,
+
+        'reinstatement_id', v_record_id,
+
+        'emergency_revoked', false,
+
+        'active_violations', 0,
+
+        'next_action', 'warning'
+
+    );
+
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.reject_booking(p_booking_id text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -4110,6 +6009,467 @@ BEGIN
     RETURN jsonb_build_object('success', false, 'error', 'Booking not found or no longer rejectable.');
   END IF;
   RETURN jsonb_build_object('success', true);
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.review_emergency_violation(p_shift_id uuid, p_decision text, p_reason text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+    v_shift public.emergency_shift_history%ROWTYPE;
+    v_worker public.workers%ROWTYPE;
+
+    v_worker_id uuid;
+    v_last_shift timestamptz;
+    v_clean_shifts integer := 0;
+    v_count integer := 0;
+
+    v_action text := 'none';
+    v_ban_id uuid;
+    v_record_id uuid;
+
+    v_duration interval;
+    v_duration_label text;
+    v_banned_until timestamptz;
+
+    v_now timestamptz := now();
+
+BEGIN
+
+    -- Admin-only operation
+
+    IF auth.uid() IS NULL
+       OR NOT public.is_admin()
+    THEN
+        RAISE EXCEPTION 'Admin access required';
+    END IF;
+
+
+    -- Validate review inputs
+
+    IF p_decision IS NULL
+       OR p_decision NOT IN ('confirmed', 'dismissed')
+    THEN
+        RAISE EXCEPTION 'Invalid review decision';
+    END IF;
+
+    IF p_reason IS NULL
+       OR length(trim(p_reason)) = 0
+       OR length(trim(p_reason)) > 1000
+    THEN
+        RAISE EXCEPTION
+            'Review reason must contain 1 to 1000 characters';
+    END IF;
+
+
+    -- Identify professional
+
+    SELECT worker_id
+    INTO v_worker_id
+    FROM public.emergency_shift_history
+    WHERE id = p_shift_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Emergency shift not found';
+    END IF;
+
+
+    -- Serialize disciplinary actions per professional
+
+    SELECT *
+    INTO v_worker
+    FROM public.workers
+    WHERE id = v_worker_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Worker not found';
+    END IF;
+
+
+    SELECT *
+    INTO v_shift
+    FROM public.emergency_shift_history
+    WHERE id = p_shift_id
+    FOR UPDATE;
+
+
+    -- Only genuine completed potential violations
+
+    IF v_shift.status IS DISTINCT FROM 'completed'
+       OR v_shift.tracking_complete IS NOT TRUE
+       OR v_shift.potential_violation IS NOT TRUE
+       OR v_shift.unavailable_seconds IS NULL
+       OR v_shift.unavailable_seconds <= 21600
+       OR v_shift.shift_end > v_now
+    THEN
+        RAISE EXCEPTION
+            'This shift is not eligible for disciplinary review';
+    END IF;
+
+
+    -- Prevent duplicate decisions
+
+    IF EXISTS (
+        SELECT 1
+        FROM public.emergency_disciplinary_records
+        WHERE shift_id = p_shift_id
+    )
+    THEN
+        RAISE EXCEPTION 'This shift has already been reviewed';
+    END IF;
+
+
+    -- Require older flagged shifts to be reviewed first
+
+    IF EXISTS (
+        SELECT 1
+        FROM public.emergency_shift_history h
+        WHERE h.worker_id = v_worker_id
+          AND h.shift_start < v_shift.shift_start
+          AND h.status = 'completed'
+          AND h.tracking_complete IS TRUE
+          AND h.potential_violation IS TRUE
+          AND NOT EXISTS (
+              SELECT 1
+              FROM public.emergency_disciplinary_records d
+              WHERE d.shift_id = h.id
+          )
+    )
+    THEN
+        RAISE EXCEPTION
+            'Review older pending violations first';
+    END IF;
+
+
+    -- Prevent out-of-order disciplinary history
+
+    IF EXISTS (
+        SELECT 1
+        FROM public.emergency_disciplinary_records d
+        JOIN public.emergency_shift_history h
+            ON h.id = d.shift_id
+        WHERE d.worker_id = v_worker_id
+          AND h.shift_start > v_shift.shift_start
+    )
+    THEN
+        RAISE EXCEPTION
+            'A newer shift has already been reviewed';
+    END IF;
+
+
+    -- Dismiss without punishment
+
+    IF p_decision = 'dismissed' THEN
+
+        INSERT INTO public.emergency_disciplinary_records (
+            shift_id,
+            worker_id,
+            reviewed_by,
+            decision,
+            review_reason,
+            unavailable_seconds,
+            violation_number,
+            action_taken
+        )
+        VALUES (
+            p_shift_id,
+            v_worker_id,
+            auth.uid(),
+            'dismissed',
+            trim(p_reason),
+            v_shift.unavailable_seconds,
+            NULL,
+            'none'
+        )
+        RETURNING id INTO v_record_id;
+
+        RETURN jsonb_build_object(
+            'success', true,
+            'record_id', v_record_id,
+            'decision', 'dismissed',
+            'action_taken', 'none'
+        );
+
+    END IF;
+
+
+    IF v_worker.emergency_revoked IS TRUE THEN
+        RAISE EXCEPTION
+            'Emergency eligibility is already revoked';
+    END IF;
+
+
+
+    IF EXISTS (
+
+        SELECT 1
+        FROM public.emergency_reinstatement_history r
+
+        WHERE r.worker_id = v_worker_id
+          AND r.reinstated_at > v_shift.shift_start
+
+    )
+    THEN
+
+        RAISE EXCEPTION
+            'This shift predates the latest reinstatement';
+
+    END IF;
+
+
+    -- Find previous confirmed violation
+
+    SELECT
+        d.violation_number,
+        h.shift_start
+    INTO
+        v_count,
+        v_last_shift
+    FROM public.emergency_disciplinary_records d
+    JOIN public.emergency_shift_history h
+        ON h.id = d.shift_id
+    WHERE d.worker_id = v_worker_id
+      AND d.decision = 'confirmed'
+      AND h.shift_start < v_shift.shift_start
+
+      AND h.shift_start >= COALESCE(
+          (
+              SELECT MAX(r.reinstated_at)
+              FROM public.emergency_reinstatement_history r
+              WHERE r.worker_id = v_worker_id
+          ),
+          '-infinity'::timestamptz
+      )
+    ORDER BY h.shift_start DESC
+    LIMIT 1;
+
+    v_count := COALESCE(v_count, 0);
+
+
+    -- Reset after 30 completed clean shifts
+
+    IF v_last_shift IS NOT NULL THEN
+
+        SELECT COUNT(*)::integer
+        INTO v_clean_shifts
+        FROM public.emergency_shift_history h
+        WHERE h.worker_id = v_worker_id
+          AND h.shift_start > v_last_shift
+          AND h.shift_start < v_shift.shift_start
+          AND h.status = 'completed'
+          AND h.tracking_complete IS TRUE
+          AND h.potential_violation IS FALSE;
+
+        IF v_clean_shifts >= 30 THEN
+            v_count := 0;
+        END IF;
+
+    END IF;
+
+
+    v_count := v_count + 1;
+
+
+    -- Determine punishment automatically
+
+    CASE v_count
+
+        WHEN 1 THEN
+            v_action := 'warning';
+
+        WHEN 2 THEN
+            v_action := 'ban_12h';
+            v_duration := interval '12 hours';
+            v_duration_label := 'Emergency violation - 12 hours';
+
+        WHEN 3 THEN
+            v_action := 'ban_72h_final_warning';
+            v_duration := interval '72 hours';
+            v_duration_label := 'Emergency violation - 72 hours';
+
+        WHEN 4 THEN
+            v_action := 'emergency_revoked';
+
+        ELSE
+            RAISE EXCEPTION 'Invalid disciplinary level';
+
+    END CASE;
+
+
+    -- Apply temporary ban without shortening an existing ban
+
+    IF v_count IN (2, 3) THEN
+
+        v_banned_until := GREATEST(
+            COALESCE(v_worker.banned_until, v_now),
+            v_now + v_duration
+        );
+
+        UPDATE public.workers
+        SET
+            banned_until = v_banned_until,
+            ban_count = ban_count + 1,
+            last_ban_duration_label = v_duration_label,
+            is_available = false,
+            emergency_online = false
+        WHERE id = v_worker_id;
+
+        INSERT INTO public.worker_bans (
+            worker_id,
+            duration_label,
+            banned_at,
+            banned_until
+        )
+        VALUES (
+            v_worker_id,
+            v_duration_label,
+            v_now,
+            v_banned_until
+        )
+        RETURNING id INTO v_ban_id;
+
+    END IF;
+
+
+    -- Fourth violation: revoke emergency eligibility only
+
+    IF v_count = 4 THEN
+
+        UPDATE public.workers
+        SET
+            emergency_revoked = true,
+            emergency_available = false,
+            emergency_online = false
+        WHERE id = v_worker_id;
+
+    END IF;
+
+
+    -- Store permanent disciplinary history
+
+    INSERT INTO public.emergency_disciplinary_records (
+        shift_id,
+        worker_id,
+        reviewed_by,
+        decision,
+        review_reason,
+        unavailable_seconds,
+        violation_number,
+        action_taken,
+        ban_id
+    )
+    VALUES (
+        p_shift_id,
+        v_worker_id,
+        auth.uid(),
+        'confirmed',
+        trim(p_reason),
+        v_shift.unavailable_seconds,
+        v_count,
+        v_action,
+        v_ban_id
+    )
+    RETURNING id INTO v_record_id;
+
+
+    RETURN jsonb_build_object(
+        'success', true,
+        'record_id', v_record_id,
+        'decision', 'confirmed',
+        'violation_number', v_count,
+        'action_taken', v_action,
+        'banned_until', v_banned_until,
+        'emergency_revoked', v_count = 4
+    );
+
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.set_worker_availability(p_emergency boolean, p_online boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+    v_worker public.workers%ROWTYPE;
+    v_shift timestamptz := public.current_availability_shift();
+    v_emergency boolean := public.is_emergency_hours();
+BEGIN
+    IF auth.uid() IS NULL THEN
+        RAISE EXCEPTION 'Not authenticated';
+    END IF;
+
+    IF p_emergency IS NULL OR p_online IS NULL THEN
+        RAISE EXCEPTION 'Invalid availability status';
+    END IF;
+
+    SELECT *
+    INTO v_worker
+    FROM public.workers
+    WHERE id = auth.uid()
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Worker not found';
+    END IF;
+
+    IF p_emergency IS DISTINCT FROM v_emergency THEN
+        RAISE EXCEPTION 'This toggle is locked during the current shift';
+    END IF;
+
+    IF p_online THEN
+
+        IF v_worker.verification_status
+            IS DISTINCT FROM 'approved'
+        THEN
+            RAISE EXCEPTION 'Worker account is not approved';
+        END IF;
+
+        IF v_worker.banned_until > now() THEN
+            RAISE EXCEPTION 'Worker account is suspended';
+        END IF;
+
+    END IF;
+
+    IF p_emergency AND (
+        v_worker.emergency_available IS NOT TRUE
+        OR COALESCE(lower(trim(v_worker.skill)), '')
+            NOT IN ('electrician', 'plumber')
+    ) THEN
+        RAISE EXCEPTION 'Not eligible for emergency services';
+    END IF;
+
+    UPDATE public.workers
+    SET
+        is_available = CASE
+            WHEN p_emergency THEN false
+            ELSE p_online
+        END,
+
+        emergency_online = CASE
+            WHEN p_emergency THEN p_online
+            ELSE false
+        END,
+
+        availability_shift_start = v_shift
+
+    WHERE id = auth.uid()
+    RETURNING * INTO v_worker;
+
+    RETURN jsonb_build_object(
+        'success', true,
+        'is_available', v_worker.is_available,
+        'emergency_online', v_worker.emergency_online,
+        'emergency_available', v_worker.emergency_available,
+        'availability_shift_start',
+            v_worker.availability_shift_start,
+        'emergency_hours', v_emergency
+    );
 END;
 $function$;
 
@@ -4137,6 +6497,122 @@ BEGIN
 
     RETURN NEW;
 
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.submit_booking_review(p_booking_id text, p_rating integer, p_comment text DEFAULT ''::text, p_tags text[] DEFAULT ARRAY[]::text[])
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+    v_booking public.bookings%ROWTYPE;
+    v_comment text := btrim(COALESCE(p_comment, ''));
+    v_tags text[] := COALESCE(p_tags, ARRAY[]::text[]);
+
+    v_allowed_tags text[] := ARRAY[
+        'well_mannered', 'punctual', 'professional',
+        'well_spoken', 'skilled', 'clean_work',
+        'good_value', 'friendly', 'late', 'rude',
+        'unprofessional', 'poor_quality',
+        'overcharged', 'untidy', 'other'
+    ];
+BEGIN
+    IF auth.uid() IS NULL THEN
+        RETURN jsonb_build_object(
+            'success', false,
+            'error', 'Please sign in'
+        );
+    END IF;
+
+    IF p_rating IS NULL OR p_rating NOT BETWEEN 1 AND 5 THEN
+        RETURN jsonb_build_object(
+            'success', false,
+            'error', 'Rating must be between 1 and 5'
+        );
+    END IF;
+
+    IF char_length(v_comment) > 2000 THEN
+        RETURN jsonb_build_object(
+            'success', false,
+            'error', 'Review exceeds 2000 characters'
+        );
+    END IF;
+
+    IF cardinality(v_tags) > 15 OR EXISTS (
+        SELECT 1
+        FROM unnest(v_tags) AS t(tag)
+        WHERE tag IS NULL
+           OR NOT (tag = ANY(v_allowed_tags))
+    ) THEN
+        RETURN jsonb_build_object(
+            'success', false,
+            'error', 'Invalid review tags'
+        );
+    END IF;
+
+    SELECT *
+    INTO v_booking
+    FROM public.bookings
+    WHERE id = p_booking_id
+      AND user_id = auth.uid()
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RETURN jsonb_build_object(
+            'success', false,
+            'error', 'Booking not found'
+        );
+    END IF;
+
+    IF v_booking.status IS DISTINCT FROM 'Completed'
+       OR v_booking.worker_id IS NULL
+    THEN
+        RETURN jsonb_build_object(
+            'success', false,
+            'error', 'Only completed bookings can be reviewed'
+        );
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM public.reviews
+        WHERE booking_id = p_booking_id
+    ) THEN
+        RETURN jsonb_build_object(
+            'success', false,
+            'error', 'This booking has already been reviewed'
+        );
+    END IF;
+
+    INSERT INTO public.reviews (
+        booking_id,
+        user_id,
+        worker_id,
+        rating,
+        comment,
+        tags,
+        created_at
+    )
+    VALUES (
+        p_booking_id,
+        auth.uid(),
+        v_booking.worker_id,
+        p_rating,
+        v_comment,
+        v_tags,
+        now()
+    );
+
+    UPDATE public.bookings
+    SET rated = true,
+        review_rating = p_rating,
+        review_comment = v_comment,
+        reviewed_at = now()
+    WHERE id = p_booking_id;
+
+    RETURN jsonb_build_object('success', true);
 END;
 $function$;
 
@@ -4202,7 +6678,7 @@ BEGIN
             );
         END IF;
 
-        IF v_worker.is_available IS NOT TRUE THEN
+        IF NOT public.worker_shift_eligible(v_worker, v_req.is_emergency) THEN
         RETURN jsonb_build_object(
             'success', false,
             'error', 'Go online before submitting a quotation'
@@ -4263,19 +6739,22 @@ BEGIN
     END IF;
 
     -- Validate location coordinates.
-    IF v_worker.lat IS NULL
-       OR v_worker.lng IS NULL
+    IF NOT public.is_worker_location_fresh(
+                v_worker.current_lat,
+                v_worker.current_lng,
+                v_worker.location_updated_at
+            )
        OR v_req.customer_lat IS NULL
        OR v_req.customer_lng IS NULL THEN
         RETURN jsonb_build_object(
             'success', false,
-            'error', 'Required location information is missing'
+            'error', 'Required location information is missing or outdated'
         );
     END IF;
 
     v_distance := public._haversine_km(
-        v_worker.lat,
-        v_worker.lng,
+        v_worker.current_lat,
+        v_worker.current_lng,
         v_req.customer_lat,
         v_req.customer_lng
     );
@@ -4348,6 +6827,150 @@ BEGIN
 
     RETURN jsonb_build_object('success', true)
            || to_jsonb(v_q);
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.sync_emergency_availability_tracking()
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+    PERFORM public.initialize_emergency_shift_history();
+
+    PERFORM public.sync_worker_availability_shifts();
+
+    PERFORM public.monitor_emergency_worker_reachability();
+
+    PERFORM public.finalize_emergency_shift_history();
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.sync_emergency_disciplinary_ban()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+
+    v_expiry timestamptz;
+
+BEGIN
+
+    IF NEW.decision <> 'confirmed' THEN
+        RETURN NEW;
+    END IF;
+
+
+    v_expiry := CASE NEW.action_taken
+
+        WHEN 'ban_12h'
+        THEN NEW.reviewed_at + interval '12 hours'
+
+        WHEN 'ban_72h_final_warning'
+        THEN NEW.reviewed_at + interval '72 hours'
+
+        ELSE NULL
+
+    END;
+
+
+    IF v_expiry IS NOT NULL THEN
+
+        UPDATE public.workers
+
+        SET emergency_disciplinary_banned_until =
+            GREATEST(
+                emergency_disciplinary_banned_until,
+                v_expiry
+            )
+
+        WHERE id = NEW.worker_id;
+
+    END IF;
+
+    RETURN NEW;
+
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.sync_worker_availability_shifts()
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+    v_shift timestamptz := public.current_availability_shift();
+    v_emergency boolean := public.is_emergency_hours();
+BEGIN
+    UPDATE public.workers
+    SET
+        is_available = false,
+
+        emergency_online = (
+            v_emergency
+            AND emergency_available IS TRUE
+            AND lower(trim(skill)) IN ('electrician', 'plumber')
+            AND verification_status = 'approved'
+            AND (
+                banned_until IS NULL
+                OR banned_until <= now()
+            )
+        ) IS TRUE,
+
+        availability_shift_start = v_shift
+
+    WHERE availability_shift_start IS DISTINCT FROM v_shift;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.update_worker_location(p_lat double precision, p_lng double precision)
+ RETURNS timestamp with time zone
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+    v_worker_id uuid := auth.uid();
+    v_updated_at timestamptz;
+BEGIN
+    IF v_worker_id IS NULL THEN
+        RAISE EXCEPTION 'Authentication required'
+            USING ERRCODE = '42501';
+    END IF;
+
+    IF p_lat IS NULL
+        OR p_lng IS NULL
+        OR NOT (p_lat BETWEEN -90 AND 90)
+        OR NOT (p_lng BETWEEN -180 AND 180)
+    THEN
+        RAISE EXCEPTION 'Invalid GPS coordinates'
+            USING ERRCODE = '22023';
+    END IF;
+
+    UPDATE public.workers
+    SET
+        current_lat = p_lat,
+        current_lng = p_lng,
+        location_updated_at = clock_timestamp()
+    WHERE id = v_worker_id
+      AND verification_status = 'approved'
+      AND (
+          banned_until IS NULL
+          OR banned_until <= now()
+      )
+    RETURNING location_updated_at
+    INTO v_updated_at;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Worker is not eligible to update location'
+            USING ERRCODE = '42501';
+    END IF;
+
+    RETURN v_updated_at;
 END;
 $function$;
 
@@ -4593,7 +7216,7 @@ AS $function$
           AND w.verification_status = 'approved'
 
           -- Only available professionals.
-          AND w.is_available IS TRUE
+          AND public.worker_currently_available(w)
 
           -- Matching service category.
           AND lower(trim(w.skill)) =
@@ -4606,15 +7229,18 @@ AS $function$
           )
 
           -- Valid location information.
-          AND w.lat IS NOT NULL
-          AND w.lng IS NOT NULL
+          AND public.is_worker_location_fresh(
+                w.current_lat,
+                w.current_lng,
+                w.location_updated_at
+            )
           AND p_lat IS NOT NULL
           AND p_lng IS NOT NULL
 
           -- Existing service radius restriction.
           AND public._haversine_km(
-              w.lat,
-              w.lng,
+              w.current_lat,
+              w.current_lng,
               p_lat,
               p_lng
           ) <= LEAST(
@@ -4623,6 +7249,18 @@ AS $function$
           )
     );
 
+$function$;
+
+CREATE OR REPLACE FUNCTION public.worker_currently_available(p_worker workers)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    SELECT public.worker_shift_eligible(
+        p_worker,
+        public.is_emergency_hours()
+    );
 $function$;
 
 CREATE OR REPLACE FUNCTION public.worker_has_quoted(p_request_id uuid)
@@ -4735,7 +7373,7 @@ BEGIN
             FROM public.workers w
             WHERE w.id = auth.uid()
               AND w.verification_status = 'approved'
-              AND w.is_available IS TRUE
+              AND public.worker_shift_eligible(w, v_req.is_emergency)
               AND (
                   w.banned_until IS NULL
                   OR w.banned_until <= now()
@@ -4746,13 +7384,16 @@ BEGIN
                   v_req.is_emergency IS NOT TRUE
                   OR w.emergency_available IS TRUE
               )
-              AND w.lat IS NOT NULL
-              AND w.lng IS NOT NULL
+              AND public.is_worker_location_fresh(
+                w.current_lat,
+                w.current_lng,
+                w.location_updated_at
+            )
               AND v_req.customer_lat IS NOT NULL
               AND v_req.customer_lng IS NOT NULL
               AND public._haversine_km(
-                  w.lat,
-                  w.lng,
+                  w.current_lat,
+                  w.current_lng,
                   v_req.customer_lat,
                   v_req.customer_lng
               ) <= LEAST(
@@ -4830,795 +7471,1602 @@ BEGIN
 END;
 $function$;
 
-SET LOCAL check_function_bodies = true;
+CREATE OR REPLACE FUNCTION public.worker_shift_eligible(p_worker workers, p_is_emergency boolean)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    SELECT COALESCE(
+        p_worker.verification_status = 'approved'
 
--- Platform-managed helper, reference only:
--- CREATE OR REPLACE FUNCTION public.rls_auto_enable()
---  RETURNS event_trigger
---  LANGUAGE plpgsql
---  SECURITY DEFINER
---  SET search_path TO 'pg_catalog'
--- AS $function$
--- DECLARE
---   cmd record;
--- BEGIN
---   FOR cmd IN
---     SELECT *
---     FROM pg_event_trigger_ddl_commands()
---     WHERE command_tag IN ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO')
---       AND object_type IN ('table','partitioned table')
---   LOOP
---      IF cmd.schema_name IS NOT NULL AND cmd.schema_name IN ('public') AND cmd.schema_name NOT IN ('pg_catalog','information_schema') AND cmd.schema_name NOT LIKE 'pg_toast%' AND cmd.schema_name NOT LIKE 'pg_temp%' THEN
---       BEGIN
---         EXECUTE format('alter table if exists %s enable row level security', cmd.object_identity);
---         RAISE LOG 'rls_auto_enable: enabled RLS on %', cmd.object_identity;
---       EXCEPTION
---         WHEN OTHERS THEN
---           RAISE LOG 'rls_auto_enable: failed to enable RLS on %', cmd.object_identity;
---       END;
---      ELSE
---         RAISE LOG 'rls_auto_enable: skip % (either system schema or not in enforced list: %.)', cmd.object_identity, cmd.schema_name;
---      END IF;
---   END LOOP;
--- END;
--- $function$
+        AND (
+            p_worker.banned_until IS NULL
+            OR p_worker.banned_until <= now()
+        )
+
+        AND CASE
+            WHEN p_is_emergency IS TRUE THEN
+
+                public.is_emergency_hours()
+
+                AND p_worker.emergency_available IS TRUE
+
+                AND lower(trim(p_worker.skill))
+                    IN ('electrician', 'plumber')
+
+                AND CASE
+                    WHEN p_worker.availability_shift_start
+                        IS DISTINCT FROM
+                        public.current_availability_shift()
+                    THEN true
+                    ELSE p_worker.emergency_online IS TRUE
+                END
+
+            ELSE
+
+                NOT public.is_emergency_hours()
+
+                AND p_worker.availability_shift_start
+                    IS NOT DISTINCT FROM
+                    public.current_availability_shift()
+
+                AND p_worker.is_available IS TRUE
+
+        END,
+        false
+    );
+$function$;
 
 ALTER FUNCTION public._haversine_km(lat1 double precision, lng1 double precision, lat2 double precision, lng2 double precision) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public._haversine_km(lat1 double precision, lng1 double precision, lat2 double precision, lng2 double precision) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public._haversine_km(lat1 double precision, lng1 double precision, lat2 double precision, lng2 double precision) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public._haversine_km(lat1 double precision, lng1 double precision, lat2 double precision, lng2 double precision) TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public._haversine_km(lat1 double precision, lng1 double precision, lat2 double precision, lng2 double precision) TO postgres;
 GRANT EXECUTE ON FUNCTION public._haversine_km(lat1 double precision, lng1 double precision, lat2 double precision, lng2 double precision) TO anon;
 GRANT EXECUTE ON FUNCTION public._haversine_km(lat1 double precision, lng1 double precision, lat2 double precision, lng2 double precision) TO authenticated;
 GRANT EXECUTE ON FUNCTION public._haversine_km(lat1 double precision, lng1 double precision, lat2 double precision, lng2 double precision) TO service_role;
+
 ALTER FUNCTION public.accept_booking(p_booking_id text) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.accept_booking(p_booking_id text) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.accept_booking(p_booking_id text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.accept_booking(p_booking_id text) TO postgres;
 GRANT EXECUTE ON FUNCTION public.accept_booking(p_booking_id text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.accept_booking(p_booking_id text) TO service_role;
+
 ALTER FUNCTION public.accept_quote(p_quote_id uuid, p_expected_amount integer) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.accept_quote(p_quote_id uuid, p_expected_amount integer) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.accept_quote(p_quote_id uuid, p_expected_amount integer) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.accept_quote(p_quote_id uuid, p_expected_amount integer) TO postgres;
 GRANT EXECUTE ON FUNCTION public.accept_quote(p_quote_id uuid, p_expected_amount integer) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.accept_quote(p_quote_id uuid, p_expected_amount integer) TO service_role;
+
+ALTER FUNCTION public.acknowledge_quickcoins_reward(p_booking_id text) OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.acknowledge_quickcoins_reward(p_booking_id text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.acknowledge_quickcoins_reward(p_booking_id text) TO postgres;
+GRANT EXECUTE ON FUNCTION public.acknowledge_quickcoins_reward(p_booking_id text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.acknowledge_quickcoins_reward(p_booking_id text) TO service_role;
+
 ALTER FUNCTION public.activate_pass(p_campaign_id bigint) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.activate_pass(p_campaign_id bigint) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.activate_pass(p_campaign_id bigint) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.activate_pass(p_campaign_id bigint) TO postgres;
 GRANT EXECUTE ON FUNCTION public.activate_pass(p_campaign_id bigint) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.activate_pass(p_campaign_id bigint) TO service_role;
+
 ALTER FUNCTION public.award_quickcoins(p_booking_id text) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.award_quickcoins(p_booking_id text) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.award_quickcoins(p_booking_id text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.award_quickcoins(p_booking_id text) TO postgres;
-GRANT EXECUTE ON FUNCTION public.award_quickcoins(p_booking_id text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.award_quickcoins(p_booking_id text) TO service_role;
+
 ALTER FUNCTION public.can_read_quote_history(p_quote_id uuid) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.can_read_quote_history(p_quote_id uuid) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.can_read_quote_history(p_quote_id uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.can_read_quote_history(p_quote_id uuid) TO postgres;
-GRANT EXECUTE ON FUNCTION public.can_read_quote_history(p_quote_id uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.can_read_quote_history(p_quote_id uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.can_read_quote_history(p_quote_id uuid) TO service_role;
+
 ALTER FUNCTION public.can_read_request_translation(p_request_id uuid, p_lang text) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.can_read_request_translation(p_request_id uuid, p_lang text) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.can_read_request_translation(p_request_id uuid, p_lang text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.can_read_request_translation(p_request_id uuid, p_lang text) TO postgres;
-GRANT EXECUTE ON FUNCTION public.can_read_request_translation(p_request_id uuid, p_lang text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.can_read_request_translation(p_request_id uuid, p_lang text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.can_read_request_translation(p_request_id uuid, p_lang text) TO service_role;
+
 ALTER FUNCTION public.cancel_accepted_booking(p_booking_id text) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.cancel_accepted_booking(p_booking_id text) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.cancel_accepted_booking(p_booking_id text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.cancel_accepted_booking(p_booking_id text) TO postgres;
 GRANT EXECUTE ON FUNCTION public.cancel_accepted_booking(p_booking_id text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.cancel_accepted_booking(p_booking_id text) TO service_role;
+
 ALTER FUNCTION public.cancel_booking_by_customer(p_booking_id text) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.cancel_booking_by_customer(p_booking_id text) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.cancel_booking_by_customer(p_booking_id text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.cancel_booking_by_customer(p_booking_id text) TO postgres;
 GRANT EXECUTE ON FUNCTION public.cancel_booking_by_customer(p_booking_id text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.cancel_booking_by_customer(p_booking_id text) TO service_role;
+
 ALTER FUNCTION public.cancel_request(p_request_id uuid) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.cancel_request(p_request_id uuid) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.cancel_request(p_request_id uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.cancel_request(p_request_id uuid) TO postgres;
 GRANT EXECUTE ON FUNCTION public.cancel_request(p_request_id uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.cancel_request(p_request_id uuid) TO service_role;
+
 ALTER FUNCTION public.check_booking_otp_attempt(p_booking_id text, p_otp_type text, p_correct boolean) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.check_booking_otp_attempt(p_booking_id text, p_otp_type text, p_correct boolean) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.check_booking_otp_attempt(p_booking_id text, p_otp_type text, p_correct boolean) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.check_booking_otp_attempt(p_booking_id text, p_otp_type text, p_correct boolean) TO postgres;
 GRANT EXECUTE ON FUNCTION public.check_booking_otp_attempt(p_booking_id text, p_otp_type text, p_correct boolean) TO service_role;
+
 ALTER FUNCTION public.confirm_quote_booking(p_quote_id uuid, p_expected_amount integer, p_payment_method text, p_expected_total integer, p_pass_id bigint, p_coins_redeemed integer) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.confirm_quote_booking(p_quote_id uuid, p_expected_amount integer, p_payment_method text, p_expected_total integer, p_pass_id bigint, p_coins_redeemed integer) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.confirm_quote_booking(p_quote_id uuid, p_expected_amount integer, p_payment_method text, p_expected_total integer, p_pass_id bigint, p_coins_redeemed integer) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.confirm_quote_booking(p_quote_id uuid, p_expected_amount integer, p_payment_method text, p_expected_total integer, p_pass_id bigint, p_coins_redeemed integer) TO postgres;
 GRANT EXECUTE ON FUNCTION public.confirm_quote_booking(p_quote_id uuid, p_expected_amount integer, p_payment_method text, p_expected_total integer, p_pass_id bigint, p_coins_redeemed integer) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.confirm_quote_booking(p_quote_id uuid, p_expected_amount integer, p_payment_method text, p_expected_total integer, p_pass_id bigint, p_coins_redeemed integer) TO service_role;
+
+ALTER FUNCTION public.consume_pass_on_completion() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.consume_pass_on_completion() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.consume_pass_on_completion() TO postgres;
+GRANT EXECUTE ON FUNCTION public.consume_pass_on_completion() TO service_role;
+
 ALTER FUNCTION public.consume_pass_visit(p_booking_id text) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.consume_pass_visit(p_booking_id text) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.consume_pass_visit(p_booking_id text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.consume_pass_visit(p_booking_id text) TO postgres;
 GRANT EXECUTE ON FUNCTION public.consume_pass_visit(p_booking_id text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.consume_pass_visit(p_booking_id text) TO service_role;
+
 ALTER FUNCTION public.counter_quote(p_quote_id uuid, p_offer integer, p_expected_amount integer) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.counter_quote(p_quote_id uuid, p_offer integer, p_expected_amount integer) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.counter_quote(p_quote_id uuid, p_offer integer, p_expected_amount integer) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.counter_quote(p_quote_id uuid, p_offer integer, p_expected_amount integer) TO postgres;
 GRANT EXECUTE ON FUNCTION public.counter_quote(p_quote_id uuid, p_offer integer, p_expected_amount integer) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.counter_quote(p_quote_id uuid, p_offer integer, p_expected_amount integer) TO service_role;
+
 ALTER FUNCTION public.create_booking(p_id text, p_worker_id uuid, p_worker_role text, p_worker_emoji text, p_item_name text, p_is_emergency boolean, p_is_advance boolean, p_date text, p_time text, p_address text, p_notes text, p_area_id bigint, p_customer_lat double precision, p_customer_lng double precision, p_payment_method text, p_pass_id bigint, p_price integer, p_base_price integer, p_coins_redeemed integer, p_quantity integer, p_job_size text) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.create_booking(p_id text, p_worker_id uuid, p_worker_role text, p_worker_emoji text, p_item_name text, p_is_emergency boolean, p_is_advance boolean, p_date text, p_time text, p_address text, p_notes text, p_area_id bigint, p_customer_lat double precision, p_customer_lng double precision, p_payment_method text, p_pass_id bigint, p_price integer, p_base_price integer, p_coins_redeemed integer, p_quantity integer, p_job_size text) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.create_booking(p_id text, p_worker_id uuid, p_worker_role text, p_worker_emoji text, p_item_name text, p_is_emergency boolean, p_is_advance boolean, p_date text, p_time text, p_address text, p_notes text, p_area_id bigint, p_customer_lat double precision, p_customer_lng double precision, p_payment_method text, p_pass_id bigint, p_price integer, p_base_price integer, p_coins_redeemed integer, p_quantity integer, p_job_size text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.create_booking(p_id text, p_worker_id uuid, p_worker_role text, p_worker_emoji text, p_item_name text, p_is_emergency boolean, p_is_advance boolean, p_date text, p_time text, p_address text, p_notes text, p_area_id bigint, p_customer_lat double precision, p_customer_lng double precision, p_payment_method text, p_pass_id bigint, p_price integer, p_base_price integer, p_coins_redeemed integer, p_quantity integer, p_job_size text) TO postgres;
 GRANT EXECUTE ON FUNCTION public.create_booking(p_id text, p_worker_id uuid, p_worker_role text, p_worker_emoji text, p_item_name text, p_is_emergency boolean, p_is_advance boolean, p_date text, p_time text, p_address text, p_notes text, p_area_id bigint, p_customer_lat double precision, p_customer_lng double precision, p_payment_method text, p_pass_id bigint, p_price integer, p_base_price integer, p_coins_redeemed integer, p_quantity integer, p_job_size text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.create_booking(p_id text, p_worker_id uuid, p_worker_role text, p_worker_emoji text, p_item_name text, p_is_emergency boolean, p_is_advance boolean, p_date text, p_time text, p_address text, p_notes text, p_area_id bigint, p_customer_lat double precision, p_customer_lng double precision, p_payment_method text, p_pass_id bigint, p_price integer, p_base_price integer, p_coins_redeemed integer, p_quantity integer, p_job_size text) TO service_role;
+
+ALTER FUNCTION public.create_next_recurring_request() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.create_next_recurring_request() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.create_next_recurring_request() TO postgres;
+GRANT EXECUTE ON FUNCTION public.create_next_recurring_request() TO service_role;
+
+ALTER FUNCTION public.credit_quickcoins_on_completion() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.credit_quickcoins_on_completion() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.credit_quickcoins_on_completion() TO postgres;
+GRANT EXECUTE ON FUNCTION public.credit_quickcoins_on_completion() TO service_role;
+
+ALTER FUNCTION public.current_availability_shift() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.current_availability_shift() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.current_availability_shift() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.current_availability_shift() TO postgres;
+GRANT EXECUTE ON FUNCTION public.current_availability_shift() TO anon;
+GRANT EXECUTE ON FUNCTION public.current_availability_shift() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.current_availability_shift() TO service_role;
+
 ALTER FUNCTION public.customer_decline_quote(p_quote_id uuid) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.customer_decline_quote(p_quote_id uuid) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.customer_decline_quote(p_quote_id uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.customer_decline_quote(p_quote_id uuid) TO postgres;
 GRANT EXECUTE ON FUNCTION public.customer_decline_quote(p_quote_id uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.customer_decline_quote(p_quote_id uuid) TO service_role;
+
 ALTER FUNCTION public.enforce_achievement_catalog() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.enforce_achievement_catalog() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.enforce_achievement_catalog() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.enforce_achievement_catalog() TO postgres;
 GRANT EXECUTE ON FUNCTION public.enforce_achievement_catalog() TO service_role;
+
 ALTER FUNCTION public.enforce_booking_insert_integrity() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.enforce_booking_insert_integrity() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.enforce_booking_insert_integrity() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.enforce_booking_insert_integrity() TO postgres;
 GRANT EXECUTE ON FUNCTION public.enforce_booking_insert_integrity() TO service_role;
+
 ALTER FUNCTION public.enforce_booking_insert_via_rpc() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.enforce_booking_insert_via_rpc() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.enforce_booking_insert_via_rpc() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.enforce_booking_insert_via_rpc() TO postgres;
 GRANT EXECUTE ON FUNCTION public.enforce_booking_insert_via_rpc() TO service_role;
+
 ALTER FUNCTION public.enforce_booking_update_boundaries() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.enforce_booking_update_boundaries() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.enforce_booking_update_boundaries() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.enforce_booking_update_boundaries() TO postgres;
 GRANT EXECUTE ON FUNCTION public.enforce_booking_update_boundaries() TO service_role;
+
 ALTER FUNCTION public.enforce_quote_price_limits() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.enforce_quote_price_limits() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.enforce_quote_price_limits() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.enforce_quote_price_limits() TO postgres;
 GRANT EXECUTE ON FUNCTION public.enforce_quote_price_limits() TO service_role;
+
+ALTER FUNCTION public.exclude_ineligible_emergency_shifts() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.exclude_ineligible_emergency_shifts() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.exclude_ineligible_emergency_shifts() TO postgres;
+GRANT EXECUTE ON FUNCTION public.exclude_ineligible_emergency_shifts() TO service_role;
+
 ALTER FUNCTION public.expected_base_price(p_skill text, p_service text, p_qty integer, p_emergency boolean, p_size text) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.expected_base_price(p_skill text, p_service text, p_qty integer, p_emergency boolean, p_size text) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.expected_base_price(p_skill text, p_service text, p_qty integer, p_emergency boolean, p_size text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.expected_base_price(p_skill text, p_service text, p_qty integer, p_emergency boolean, p_size text) TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public.expected_base_price(p_skill text, p_service text, p_qty integer, p_emergency boolean, p_size text) TO postgres;
 GRANT EXECUTE ON FUNCTION public.expected_base_price(p_skill text, p_service text, p_qty integer, p_emergency boolean, p_size text) TO anon;
 GRANT EXECUTE ON FUNCTION public.expected_base_price(p_skill text, p_service text, p_qty integer, p_emergency boolean, p_size text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.expected_base_price(p_skill text, p_service text, p_qty integer, p_emergency boolean, p_size text) TO service_role;
+
+ALTER FUNCTION public.finalize_emergency_shift_history() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.finalize_emergency_shift_history() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.finalize_emergency_shift_history() TO postgres;
+GRANT EXECUTE ON FUNCTION public.finalize_emergency_shift_history() TO service_role;
+
 ALTER FUNCTION public.get_available_jobs() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.get_available_jobs() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.get_available_jobs() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.get_available_jobs() TO postgres;
 GRANT EXECUTE ON FUNCTION public.get_available_jobs() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_available_jobs() TO service_role;
+
 ALTER FUNCTION public.get_customer_area_worker_distances(p_area_id bigint, p_role text, p_emergency_only boolean) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.get_customer_area_worker_distances(p_area_id bigint, p_role text, p_emergency_only boolean) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.get_customer_area_worker_distances(p_area_id bigint, p_role text, p_emergency_only boolean) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.get_customer_area_worker_distances(p_area_id bigint, p_role text, p_emergency_only boolean) TO postgres;
-GRANT EXECUTE ON FUNCTION public.get_customer_area_worker_distances(p_area_id bigint, p_role text, p_emergency_only boolean) TO service_role;
 GRANT EXECUTE ON FUNCTION public.get_customer_area_worker_distances(p_area_id bigint, p_role text, p_emergency_only boolean) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_customer_area_worker_distances(p_area_id bigint, p_role text, p_emergency_only boolean) TO service_role;
+
 ALTER FUNCTION public.get_customer_quote_distances() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.get_customer_quote_distances() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.get_customer_quote_distances() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.get_customer_quote_distances() TO postgres;
-GRANT EXECUTE ON FUNCTION public.get_customer_quote_distances() TO service_role;
 GRANT EXECUTE ON FUNCTION public.get_customer_quote_distances() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_customer_quote_distances() TO service_role;
+
 ALTER FUNCTION public.get_customer_quote_route_points(p_quote_id uuid) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.get_customer_quote_route_points(p_quote_id uuid) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.get_customer_quote_route_points(p_quote_id uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.get_customer_quote_route_points(p_quote_id uuid) TO postgres;
 GRANT EXECUTE ON FUNCTION public.get_customer_quote_route_points(p_quote_id uuid) TO service_role;
+
 ALTER FUNCTION public.get_customer_requests() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.get_customer_requests() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.get_customer_requests() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.get_customer_requests() TO postgres;
 GRANT EXECUTE ON FUNCTION public.get_customer_requests() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_customer_requests() TO service_role;
+
 ALTER FUNCTION public.get_customer_worker_profiles(p_worker_ids uuid[], p_role text, p_available_only boolean) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.get_customer_worker_profiles(p_worker_ids uuid[], p_role text, p_available_only boolean) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.get_customer_worker_profiles(p_worker_ids uuid[], p_role text, p_available_only boolean) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.get_customer_worker_profiles(p_worker_ids uuid[], p_role text, p_available_only boolean) TO postgres;
-GRANT EXECUTE ON FUNCTION public.get_customer_worker_profiles(p_worker_ids uuid[], p_role text, p_available_only boolean) TO service_role;
 GRANT EXECUTE ON FUNCTION public.get_customer_worker_profiles(p_worker_ids uuid[], p_role text, p_available_only boolean) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_customer_worker_profiles(p_worker_ids uuid[], p_role text, p_available_only boolean) TO service_role;
+
+ALTER FUNCTION public.get_customer_worker_stats(p_worker_ids uuid[]) OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.get_customer_worker_stats(p_worker_ids uuid[]) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.get_customer_worker_stats(p_worker_ids uuid[]) TO postgres;
+GRANT EXECUTE ON FUNCTION public.get_customer_worker_stats(p_worker_ids uuid[]) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_customer_worker_stats(p_worker_ids uuid[]) TO service_role;
+
+ALTER FUNCTION public.get_emergency_disciplinary_state(p_worker_id uuid) OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.get_emergency_disciplinary_state(p_worker_id uuid) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.get_emergency_disciplinary_state(p_worker_id uuid) TO postgres;
+GRANT EXECUTE ON FUNCTION public.get_emergency_disciplinary_state(p_worker_id uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_emergency_disciplinary_state(p_worker_id uuid) TO service_role;
+
 ALTER FUNCTION public.get_my_booking_otps() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.get_my_booking_otps() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.get_my_booking_otps() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.get_my_booking_otps() TO postgres;
-GRANT EXECUTE ON FUNCTION public.get_my_booking_otps() TO service_role;
 GRANT EXECUTE ON FUNCTION public.get_my_booking_otps() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_my_booking_otps() TO service_role;
+
 ALTER FUNCTION public.get_private_quote_route_points(p_quote_id uuid, p_customer_id uuid) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.get_private_quote_route_points(p_quote_id uuid, p_customer_id uuid) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.get_private_quote_route_points(p_quote_id uuid, p_customer_id uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.get_private_quote_route_points(p_quote_id uuid, p_customer_id uuid) TO postgres;
 GRANT EXECUTE ON FUNCTION public.get_private_quote_route_points(p_quote_id uuid, p_customer_id uuid) TO service_role;
+
 ALTER FUNCTION public.get_setting_num(p_key text, p_default numeric) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.get_setting_num(p_key text, p_default numeric) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.get_setting_num(p_key text, p_default numeric) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.get_setting_num(p_key text, p_default numeric) TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_setting_num(p_key text, p_default numeric) TO postgres;
 GRANT EXECUTE ON FUNCTION public.get_setting_num(p_key text, p_default numeric) TO anon;
 GRANT EXECUTE ON FUNCTION public.get_setting_num(p_key text, p_default numeric) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_setting_num(p_key text, p_default numeric) TO service_role;
+
+ALTER FUNCTION public.get_worker_booking_customer_contacts(p_customer_ids uuid[]) OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.get_worker_booking_customer_contacts(p_customer_ids uuid[]) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.get_worker_booking_customer_contacts(p_customer_ids uuid[]) TO postgres;
+GRANT EXECUTE ON FUNCTION public.get_worker_booking_customer_contacts(p_customer_ids uuid[]) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_worker_booking_customer_contacts(p_customer_ids uuid[]) TO service_role;
+
 ALTER FUNCTION public.get_worker_positive_tags() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.get_worker_positive_tags() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.get_worker_positive_tags() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.get_worker_positive_tags() TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_worker_positive_tags() TO postgres;
 GRANT EXECUTE ON FUNCTION public.get_worker_positive_tags() TO anon;
 GRANT EXECUTE ON FUNCTION public.get_worker_positive_tags() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_worker_positive_tags() TO service_role;
+
 ALTER FUNCTION public.get_worker_requests() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.get_worker_requests() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.get_worker_requests() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.get_worker_requests() TO postgres;
 GRANT EXECUTE ON FUNCTION public.get_worker_requests() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_worker_requests() TO service_role;
+
 ALTER FUNCTION public.get_worker_stats(p_worker_id uuid) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.get_worker_stats(p_worker_id uuid) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.get_worker_stats(p_worker_id uuid) TO PUBLIC;
+REVOKE ALL PRIVILEGES ON FUNCTION public.get_worker_stats(p_worker_id uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.get_worker_stats(p_worker_id uuid) TO postgres;
-GRANT EXECUTE ON FUNCTION public.get_worker_stats(p_worker_id uuid) TO anon;
 GRANT EXECUTE ON FUNCTION public.get_worker_stats(p_worker_id uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_worker_stats(p_worker_id uuid) TO service_role;
+
 ALTER FUNCTION public.get_worker_stats_bulk(p_worker_ids uuid[]) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.get_worker_stats_bulk(p_worker_ids uuid[]) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.get_worker_stats_bulk(p_worker_ids uuid[]) TO PUBLIC;
+REVOKE ALL PRIVILEGES ON FUNCTION public.get_worker_stats_bulk(p_worker_ids uuid[]) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.get_worker_stats_bulk(p_worker_ids uuid[]) TO postgres;
-GRANT EXECUTE ON FUNCTION public.get_worker_stats_bulk(p_worker_ids uuid[]) TO anon;
 GRANT EXECUTE ON FUNCTION public.get_worker_stats_bulk(p_worker_ids uuid[]) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_worker_stats_bulk(p_worker_ids uuid[]) TO service_role;
+
+ALTER FUNCTION public.guard_booking_lifecycle_update() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.guard_booking_lifecycle_update() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.guard_booking_lifecycle_update() TO postgres;
+GRANT EXECUTE ON FUNCTION public.guard_booking_lifecycle_update() TO service_role;
+
+ALTER FUNCTION public.guard_booking_recurrence() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.guard_booking_recurrence() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.guard_booking_recurrence() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.guard_booking_recurrence() TO postgres;
+GRANT EXECUTE ON FUNCTION public.guard_booking_recurrence() TO anon;
+GRANT EXECUTE ON FUNCTION public.guard_booking_recurrence() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.guard_booking_recurrence() TO service_role;
+
+ALTER FUNCTION public.guard_booking_review_update() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.guard_booking_review_update() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.guard_booking_review_update() TO postgres;
+GRANT EXECUTE ON FUNCTION public.guard_booking_review_update() TO service_role;
+
 ALTER FUNCTION public.handle_new_user() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.handle_new_user() TO postgres;
 GRANT EXECUTE ON FUNCTION public.handle_new_user() TO service_role;
+
 ALTER FUNCTION public.handle_review_streak() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.handle_review_streak() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.handle_review_streak() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.handle_review_streak() TO postgres;
 GRANT EXECUTE ON FUNCTION public.handle_review_streak() TO service_role;
+
+ALTER FUNCTION public.initialize_emergency_shift_history() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.initialize_emergency_shift_history() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.initialize_emergency_shift_history() TO postgres;
+GRANT EXECUTE ON FUNCTION public.initialize_emergency_shift_history() TO service_role;
+
 ALTER FUNCTION public.is_admin() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.is_admin() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO postgres;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO anon;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO service_role;
+
+ALTER FUNCTION public.is_emergency_hours() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.is_emergency_hours() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.is_emergency_hours() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_emergency_hours() TO postgres;
+GRANT EXECUTE ON FUNCTION public.is_emergency_hours() TO anon;
+GRANT EXECUTE ON FUNCTION public.is_emergency_hours() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_emergency_hours() TO service_role;
+
 ALTER FUNCTION public.is_request_owner(p_request_id uuid) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.is_request_owner(p_request_id uuid) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.is_request_owner(p_request_id uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.is_request_owner(p_request_id uuid) TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public.is_request_owner(p_request_id uuid) TO postgres;
 GRANT EXECUTE ON FUNCTION public.is_request_owner(p_request_id uuid) TO anon;
 GRANT EXECUTE ON FUNCTION public.is_request_owner(p_request_id uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_request_owner(p_request_id uuid) TO service_role;
+
+ALTER FUNCTION public.is_worker_location_fresh(p_lat double precision, p_lng double precision, p_updated_at timestamp with time zone) OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.is_worker_location_fresh(p_lat double precision, p_lng double precision, p_updated_at timestamp with time zone) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.is_worker_location_fresh(p_lat double precision, p_lng double precision, p_updated_at timestamp with time zone) TO postgres;
+GRANT EXECUTE ON FUNCTION public.is_worker_location_fresh(p_lat double precision, p_lng double precision, p_updated_at timestamp with time zone) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_worker_location_fresh(p_lat double precision, p_lng double precision, p_updated_at timestamp with time zone) TO service_role;
+
+ALTER FUNCTION public.log_emergency_toggle_change() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.log_emergency_toggle_change() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.log_emergency_toggle_change() TO postgres;
+GRANT EXECUTE ON FUNCTION public.log_emergency_toggle_change() TO service_role;
+
+ALTER FUNCTION public.monitor_emergency_worker_reachability() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.monitor_emergency_worker_reachability() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.monitor_emergency_worker_reachability() TO postgres;
+GRANT EXECUTE ON FUNCTION public.monitor_emergency_worker_reachability() TO service_role;
+
 ALTER FUNCTION public.normalize_phone(p text) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.normalize_phone(p text) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.normalize_phone(p text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.normalize_phone(p text) TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public.normalize_phone(p text) TO postgres;
 GRANT EXECUTE ON FUNCTION public.normalize_phone(p text) TO anon;
 GRANT EXECUTE ON FUNCTION public.normalize_phone(p text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.normalize_phone(p text) TO service_role;
-ALTER FUNCTION public.post_request(p_category text, p_description text, p_date text, p_time text, p_address text, p_area_id bigint, p_customer_lat double precision, p_customer_lng double precision, p_is_emergency boolean, p_payment_method text) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.post_request(p_category text, p_description text, p_date text, p_time text, p_address text, p_area_id bigint, p_customer_lat double precision, p_customer_lng double precision, p_is_emergency boolean, p_payment_method text) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.post_request(p_category text, p_description text, p_date text, p_time text, p_address text, p_area_id bigint, p_customer_lat double precision, p_customer_lng double precision, p_is_emergency boolean, p_payment_method text) TO postgres;
-GRANT EXECUTE ON FUNCTION public.post_request(p_category text, p_description text, p_date text, p_time text, p_address text, p_area_id bigint, p_customer_lat double precision, p_customer_lng double precision, p_is_emergency boolean, p_payment_method text) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.post_request(p_category text, p_description text, p_date text, p_time text, p_address text, p_area_id bigint, p_customer_lat double precision, p_customer_lng double precision, p_is_emergency boolean, p_payment_method text) TO service_role;
+
+ALTER FUNCTION public.post_request(p_category text, p_description text, p_date text, p_time text, p_address text, p_area_id bigint, p_customer_lat double precision, p_customer_lng double precision, p_is_emergency boolean, p_payment_method text, p_recurrence text) OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.post_request(p_category text, p_description text, p_date text, p_time text, p_address text, p_area_id bigint, p_customer_lat double precision, p_customer_lng double precision, p_is_emergency boolean, p_payment_method text, p_recurrence text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.post_request(p_category text, p_description text, p_date text, p_time text, p_address text, p_area_id bigint, p_customer_lat double precision, p_customer_lng double precision, p_is_emergency boolean, p_payment_method text, p_recurrence text) TO postgres;
+GRANT EXECUTE ON FUNCTION public.post_request(p_category text, p_description text, p_date text, p_time text, p_address text, p_area_id bigint, p_customer_lat double precision, p_customer_lng double precision, p_is_emergency boolean, p_payment_method text, p_recurrence text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.post_request(p_category text, p_description text, p_date text, p_time text, p_address text, p_area_id bigint, p_customer_lat double precision, p_customer_lng double precision, p_is_emergency boolean, p_payment_method text, p_recurrence text) TO service_role;
+
+ALTER FUNCTION public.preserve_active_worker_ban() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.preserve_active_worker_ban() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.preserve_active_worker_ban() TO postgres;
+GRANT EXECUTE ON FUNCTION public.preserve_active_worker_ban() TO service_role;
+
 ALTER FUNCTION public.prevent_admin_role_on_insert() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.prevent_admin_role_on_insert() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.prevent_admin_role_on_insert() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.prevent_admin_role_on_insert() TO postgres;
 GRANT EXECUTE ON FUNCTION public.prevent_admin_role_on_insert() TO service_role;
+
 ALTER FUNCTION public.prevent_cross_role_phone_reuse() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.prevent_cross_role_phone_reuse() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.prevent_cross_role_phone_reuse() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.prevent_cross_role_phone_reuse() TO postgres;
 GRANT EXECUTE ON FUNCTION public.prevent_cross_role_phone_reuse() TO service_role;
+
 ALTER FUNCTION public.prevent_direct_pass_tampering() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.prevent_direct_pass_tampering() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.prevent_direct_pass_tampering() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.prevent_direct_pass_tampering() TO postgres;
 GRANT EXECUTE ON FUNCTION public.prevent_direct_pass_tampering() TO service_role;
+
 ALTER FUNCTION public.prevent_past_scheduled_date() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.prevent_past_scheduled_date() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.prevent_past_scheduled_date() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.prevent_past_scheduled_date() TO postgres;
 GRANT EXECUTE ON FUNCTION public.prevent_past_scheduled_date() TO service_role;
+
 ALTER FUNCTION public.prevent_quickcoins_tampering() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.prevent_quickcoins_tampering() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.prevent_quickcoins_tampering() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.prevent_quickcoins_tampering() TO postgres;
 GRANT EXECUTE ON FUNCTION public.prevent_quickcoins_tampering() TO service_role;
+
 ALTER FUNCTION public.prevent_role_self_escalation() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.prevent_role_self_escalation() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.prevent_role_self_escalation() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.prevent_role_self_escalation() TO postgres;
 GRANT EXECUTE ON FUNCTION public.prevent_role_self_escalation() TO service_role;
+
 ALTER FUNCTION public.prevent_worker_stat_tampering() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.prevent_worker_stat_tampering() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.prevent_worker_stat_tampering() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.prevent_worker_stat_tampering() TO postgres;
 GRANT EXECUTE ON FUNCTION public.prevent_worker_stat_tampering() TO service_role;
+
 ALTER FUNCTION public.protect_booking_immutable_fields() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.protect_booking_immutable_fields() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.protect_booking_immutable_fields() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.protect_booking_immutable_fields() TO postgres;
 GRANT EXECUTE ON FUNCTION public.protect_booking_immutable_fields() TO service_role;
+
+ALTER FUNCTION public.protect_initial_disciplinary_ban() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.protect_initial_disciplinary_ban() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.protect_initial_disciplinary_ban() TO postgres;
+GRANT EXECUTE ON FUNCTION public.protect_initial_disciplinary_ban() TO service_role;
+
+ALTER FUNCTION public.protect_quickcoins_reward_fields() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.protect_quickcoins_reward_fields() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.protect_quickcoins_reward_fields() TO postgres;
+GRANT EXECUTE ON FUNCTION public.protect_quickcoins_reward_fields() TO service_role;
+
+ALTER FUNCTION public.protect_worker_current_location() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.protect_worker_current_location() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.protect_worker_current_location() TO postgres;
+GRANT EXECUTE ON FUNCTION public.protect_worker_current_location() TO service_role;
+
+ALTER FUNCTION public.protect_worker_emergency_revocation() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.protect_worker_emergency_revocation() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.protect_worker_emergency_revocation() TO postgres;
+GRANT EXECUTE ON FUNCTION public.protect_worker_emergency_revocation() TO service_role;
+
 ALTER FUNCTION public.protect_worker_initial_stats() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.protect_worker_initial_stats() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.protect_worker_initial_stats() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.protect_worker_initial_stats() TO postgres;
 GRANT EXECUTE ON FUNCTION public.protect_worker_initial_stats() TO service_role;
+
 ALTER FUNCTION public.protect_worker_sensitive_columns() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.protect_worker_sensitive_columns() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.protect_worker_sensitive_columns() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.protect_worker_sensitive_columns() TO postgres;
 GRANT EXECUTE ON FUNCTION public.protect_worker_sensitive_columns() TO service_role;
+
+ALTER FUNCTION public.protect_worker_shift_fields() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.protect_worker_shift_fields() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.protect_worker_shift_fields() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.protect_worker_shift_fields() TO postgres;
+GRANT EXECUTE ON FUNCTION public.protect_worker_shift_fields() TO anon;
+GRANT EXECUTE ON FUNCTION public.protect_worker_shift_fields() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.protect_worker_shift_fields() TO service_role;
+
+ALTER FUNCTION public.qf_guard_booking_history_hide() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.qf_guard_booking_history_hide() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.qf_guard_booking_history_hide() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.qf_guard_booking_history_hide() TO postgres;
+GRANT EXECUTE ON FUNCTION public.qf_guard_booking_history_hide() TO anon;
+GRANT EXECUTE ON FUNCTION public.qf_guard_booking_history_hide() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.qf_guard_booking_history_hide() TO service_role;
+
 ALTER FUNCTION public.quickcoins_redemption_value(p_coins integer) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.quickcoins_redemption_value(p_coins integer) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.quickcoins_redemption_value(p_coins integer) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.quickcoins_redemption_value(p_coins integer) TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public.quickcoins_redemption_value(p_coins integer) TO postgres;
 GRANT EXECUTE ON FUNCTION public.quickcoins_redemption_value(p_coins integer) TO anon;
 GRANT EXECUTE ON FUNCTION public.quickcoins_redemption_value(p_coins integer) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.quickcoins_redemption_value(p_coins integer) TO service_role;
+
+ALTER FUNCTION public.record_emergency_activity(p_worker_id uuid, p_event_type text, p_event_source text) OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.record_emergency_activity(p_worker_id uuid, p_event_type text, p_event_source text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.record_emergency_activity(p_worker_id uuid, p_event_type text, p_event_source text) TO postgres;
+GRANT EXECUTE ON FUNCTION public.record_emergency_activity(p_worker_id uuid, p_event_type text, p_event_source text) TO service_role;
+
 ALTER FUNCTION public.record_quote_negotiation() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.record_quote_negotiation() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.record_quote_negotiation() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.record_quote_negotiation() TO postgres;
 GRANT EXECUTE ON FUNCTION public.record_quote_negotiation() TO service_role;
+
+ALTER FUNCTION public.record_worker_session_activity(p_event_type text) OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.record_worker_session_activity(p_event_type text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.record_worker_session_activity(p_event_type text) TO postgres;
+GRANT EXECUTE ON FUNCTION public.record_worker_session_activity(p_event_type text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.record_worker_session_activity(p_event_type text) TO service_role;
+
+ALTER FUNCTION public.reinstate_emergency_eligibility(p_worker_id uuid, p_reason text) OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.reinstate_emergency_eligibility(p_worker_id uuid, p_reason text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.reinstate_emergency_eligibility(p_worker_id uuid, p_reason text) TO postgres;
+GRANT EXECUTE ON FUNCTION public.reinstate_emergency_eligibility(p_worker_id uuid, p_reason text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.reinstate_emergency_eligibility(p_worker_id uuid, p_reason text) TO service_role;
+
 ALTER FUNCTION public.reject_booking(p_booking_id text) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.reject_booking(p_booking_id text) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.reject_booking(p_booking_id text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.reject_booking(p_booking_id text) TO postgres;
 GRANT EXECUTE ON FUNCTION public.reject_booking(p_booking_id text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.reject_booking(p_booking_id text) TO service_role;
+
+ALTER FUNCTION public.review_emergency_violation(p_shift_id uuid, p_decision text, p_reason text) OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.review_emergency_violation(p_shift_id uuid, p_decision text, p_reason text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.review_emergency_violation(p_shift_id uuid, p_decision text, p_reason text) TO postgres;
+GRANT EXECUTE ON FUNCTION public.review_emergency_violation(p_shift_id uuid, p_decision text, p_reason text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.review_emergency_violation(p_shift_id uuid, p_decision text, p_reason text) TO service_role;
+
+ALTER FUNCTION public.set_worker_availability(p_emergency boolean, p_online boolean) OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.set_worker_availability(p_emergency boolean, p_online boolean) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.set_worker_availability(p_emergency boolean, p_online boolean) TO postgres;
+GRANT EXECUTE ON FUNCTION public.set_worker_availability(p_emergency boolean, p_online boolean) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.set_worker_availability(p_emergency boolean, p_online boolean) TO service_role;
+
 ALTER FUNCTION public.store_booking_private_otps() OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.store_booking_private_otps() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.store_booking_private_otps() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.store_booking_private_otps() TO postgres;
 GRANT EXECUTE ON FUNCTION public.store_booking_private_otps() TO service_role;
+
+ALTER FUNCTION public.submit_booking_review(p_booking_id text, p_rating integer, p_comment text, p_tags text[]) OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.submit_booking_review(p_booking_id text, p_rating integer, p_comment text, p_tags text[]) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.submit_booking_review(p_booking_id text, p_rating integer, p_comment text, p_tags text[]) TO postgres;
+GRANT EXECUTE ON FUNCTION public.submit_booking_review(p_booking_id text, p_rating integer, p_comment text, p_tags text[]) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.submit_booking_review(p_booking_id text, p_rating integer, p_comment text, p_tags text[]) TO service_role;
+
 ALTER FUNCTION public.submit_quote(p_request_id uuid, p_amount integer) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.submit_quote(p_request_id uuid, p_amount integer) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.submit_quote(p_request_id uuid, p_amount integer) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.submit_quote(p_request_id uuid, p_amount integer) TO postgres;
 GRANT EXECUTE ON FUNCTION public.submit_quote(p_request_id uuid, p_amount integer) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.submit_quote(p_request_id uuid, p_amount integer) TO service_role;
+
+ALTER FUNCTION public.sync_emergency_availability_tracking() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.sync_emergency_availability_tracking() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.sync_emergency_availability_tracking() TO postgres;
+GRANT EXECUTE ON FUNCTION public.sync_emergency_availability_tracking() TO service_role;
+
+ALTER FUNCTION public.sync_emergency_disciplinary_ban() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.sync_emergency_disciplinary_ban() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.sync_emergency_disciplinary_ban() TO postgres;
+GRANT EXECUTE ON FUNCTION public.sync_emergency_disciplinary_ban() TO service_role;
+
+ALTER FUNCTION public.sync_worker_availability_shifts() OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.sync_worker_availability_shifts() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.sync_worker_availability_shifts() TO postgres;
+GRANT EXECUTE ON FUNCTION public.sync_worker_availability_shifts() TO service_role;
+
+ALTER FUNCTION public.update_worker_location(p_lat double precision, p_lng double precision) OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.update_worker_location(p_lat double precision, p_lng double precision) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.update_worker_location(p_lat double precision, p_lng double precision) TO postgres;
+GRANT EXECUTE ON FUNCTION public.update_worker_location(p_lat double precision, p_lng double precision) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.update_worker_location(p_lat double precision, p_lng double precision) TO service_role;
+
 ALTER FUNCTION public.verify_arrival_otp(p_booking_id text, p_entered_otp text) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.verify_arrival_otp(p_booking_id text, p_entered_otp text) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.verify_arrival_otp(p_booking_id text, p_entered_otp text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.verify_arrival_otp(p_booking_id text, p_entered_otp text) TO postgres;
 GRANT EXECUTE ON FUNCTION public.verify_arrival_otp(p_booking_id text, p_entered_otp text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.verify_arrival_otp(p_booking_id text, p_entered_otp text) TO service_role;
+
 ALTER FUNCTION public.verify_arrival_otp_customer(p_booking_id text, p_entered_otp text) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.verify_arrival_otp_customer(p_booking_id text, p_entered_otp text) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.verify_arrival_otp_customer(p_booking_id text, p_entered_otp text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.verify_arrival_otp_customer(p_booking_id text, p_entered_otp text) TO postgres;
-GRANT EXECUTE ON FUNCTION public.verify_arrival_otp_customer(p_booking_id text, p_entered_otp text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.verify_arrival_otp_customer(p_booking_id text, p_entered_otp text) TO service_role;
+
 ALTER FUNCTION public.verify_completion_otp(p_booking_id text, p_entered_otp text) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.verify_completion_otp(p_booking_id text, p_entered_otp text) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.verify_completion_otp(p_booking_id text, p_entered_otp text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.verify_completion_otp(p_booking_id text, p_entered_otp text) TO postgres;
 GRANT EXECUTE ON FUNCTION public.verify_completion_otp(p_booking_id text, p_entered_otp text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.verify_completion_otp(p_booking_id text, p_entered_otp text) TO service_role;
+
 ALTER FUNCTION public.verify_completion_otp_customer(p_booking_id text, p_entered_otp text) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.verify_completion_otp_customer(p_booking_id text, p_entered_otp text) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.verify_completion_otp_customer(p_booking_id text, p_entered_otp text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.verify_completion_otp_customer(p_booking_id text, p_entered_otp text) TO postgres;
-GRANT EXECUTE ON FUNCTION public.verify_completion_otp_customer(p_booking_id text, p_entered_otp text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.verify_completion_otp_customer(p_booking_id text, p_entered_otp text) TO service_role;
+
 ALTER FUNCTION public.withdraw_quote(p_quote_id uuid) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.withdraw_quote(p_quote_id uuid) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.withdraw_quote(p_quote_id uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.withdraw_quote(p_quote_id uuid) TO postgres;
-GRANT EXECUTE ON FUNCTION public.withdraw_quote(p_quote_id uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.withdraw_quote(p_quote_id uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.withdraw_quote(p_quote_id uuid) TO service_role;
+
 ALTER FUNCTION public.worker_can_see_request(p_category text, p_lat double precision, p_lng double precision) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.worker_can_see_request(p_category text, p_lat double precision, p_lng double precision) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.worker_can_see_request(p_category text, p_lat double precision, p_lng double precision) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.worker_can_see_request(p_category text, p_lat double precision, p_lng double precision) TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public.worker_can_see_request(p_category text, p_lat double precision, p_lng double precision) TO postgres;
 GRANT EXECUTE ON FUNCTION public.worker_can_see_request(p_category text, p_lat double precision, p_lng double precision) TO anon;
 GRANT EXECUTE ON FUNCTION public.worker_can_see_request(p_category text, p_lat double precision, p_lng double precision) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.worker_can_see_request(p_category text, p_lat double precision, p_lng double precision) TO service_role;
+
+ALTER FUNCTION public.worker_currently_available(p_worker workers) OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.worker_currently_available(p_worker workers) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.worker_currently_available(p_worker workers) TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.worker_currently_available(p_worker workers) TO postgres;
+GRANT EXECUTE ON FUNCTION public.worker_currently_available(p_worker workers) TO anon;
+GRANT EXECUTE ON FUNCTION public.worker_currently_available(p_worker workers) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.worker_currently_available(p_worker workers) TO service_role;
+
 ALTER FUNCTION public.worker_has_quoted(p_request_id uuid) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.worker_has_quoted(p_request_id uuid) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.worker_has_quoted(p_request_id uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.worker_has_quoted(p_request_id uuid) TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public.worker_has_quoted(p_request_id uuid) TO postgres;
 GRANT EXECUTE ON FUNCTION public.worker_has_quoted(p_request_id uuid) TO anon;
 GRANT EXECUTE ON FUNCTION public.worker_has_quoted(p_request_id uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.worker_has_quoted(p_request_id uuid) TO service_role;
+
 ALTER FUNCTION public.worker_matches_category(p_category text) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.worker_matches_category(p_category text) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.worker_matches_category(p_category text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.worker_matches_category(p_category text) TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public.worker_matches_category(p_category text) TO postgres;
 GRANT EXECUTE ON FUNCTION public.worker_matches_category(p_category text) TO anon;
 GRANT EXECUTE ON FUNCTION public.worker_matches_category(p_category text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.worker_matches_category(p_category text) TO service_role;
+
 ALTER FUNCTION public.worker_respond_quote(p_quote_id uuid, p_action text, p_expected_offer integer, p_new_amount integer) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.worker_respond_quote(p_quote_id uuid, p_action text, p_expected_offer integer, p_new_amount integer) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL PRIVILEGES ON FUNCTION public.worker_respond_quote(p_quote_id uuid, p_action text, p_expected_offer integer, p_new_amount integer) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.worker_respond_quote(p_quote_id uuid, p_action text, p_expected_offer integer, p_new_amount integer) TO postgres;
 GRANT EXECUTE ON FUNCTION public.worker_respond_quote(p_quote_id uuid, p_action text, p_expected_offer integer, p_new_amount integer) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.worker_respond_quote(p_quote_id uuid, p_action text, p_expected_offer integer, p_new_amount integer) TO service_role;
-CREATE TRIGGER trg_enforce_booking_insert_integrity BEFORE INSERT ON public.bookings FOR EACH ROW EXECUTE FUNCTION public.enforce_booking_insert_integrity();
-CREATE TRIGGER trg_enforce_booking_insert_via_rpc BEFORE INSERT ON public.bookings FOR EACH ROW EXECUTE FUNCTION public.enforce_booking_insert_via_rpc();
-CREATE TRIGGER trg_enforce_booking_update_boundaries BEFORE UPDATE ON public.bookings FOR EACH ROW EXECUTE FUNCTION public.enforce_booking_update_boundaries();
-CREATE TRIGGER trg_prevent_past_scheduled_date BEFORE INSERT ON public.bookings FOR EACH ROW EXECUTE FUNCTION public.prevent_past_scheduled_date();
-CREATE TRIGGER trg_protect_booking_immutable_fields BEFORE UPDATE ON public.bookings FOR EACH ROW EXECUTE FUNCTION public.protect_booking_immutable_fields();
-CREATE TRIGGER trg_zz_store_booking_private_otps BEFORE INSERT ON public.bookings FOR EACH ROW EXECUTE FUNCTION public.store_booking_private_otps();
-CREATE TRIGGER trg_enforce_quote_price_limits BEFORE UPDATE ON public.quotes FOR EACH ROW EXECUTE FUNCTION public.enforce_quote_price_limits();
-CREATE TRIGGER trg_record_quote_negotiation AFTER INSERT OR UPDATE ON public.quotes FOR EACH ROW EXECUTE FUNCTION public.record_quote_negotiation();
-CREATE TRIGGER trg_review_streak AFTER INSERT ON public.reviews FOR EACH ROW EXECUTE FUNCTION public.handle_review_streak();
-CREATE TRIGGER trg_prevent_past_scheduled_date_sr BEFORE INSERT ON public.service_requests FOR EACH ROW EXECUTE FUNCTION public.prevent_past_scheduled_date();
-CREATE TRIGGER trg_prevent_direct_pass_tampering BEFORE UPDATE ON public.user_passes FOR EACH ROW EXECUTE FUNCTION public.prevent_direct_pass_tampering();
-CREATE TRIGGER trg_prevent_admin_role_on_insert BEFORE INSERT ON public.users FOR EACH ROW EXECUTE FUNCTION public.prevent_admin_role_on_insert();
-CREATE TRIGGER trg_prevent_cross_role_phone_users BEFORE INSERT OR UPDATE OF phone ON public.users FOR EACH ROW EXECUTE FUNCTION public.prevent_cross_role_phone_reuse();
-CREATE TRIGGER trg_prevent_quickcoins_tampering BEFORE INSERT OR UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.prevent_quickcoins_tampering();
-CREATE TRIGGER trg_prevent_role_self_escalation BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.prevent_role_self_escalation();
-CREATE TRIGGER trg_enforce_achievement_catalog BEFORE INSERT ON public.worker_achievements FOR EACH ROW EXECUTE FUNCTION public.enforce_achievement_catalog();
-CREATE TRIGGER trg_prevent_cross_role_phone_workers BEFORE INSERT OR UPDATE OF phone ON public.workers FOR EACH ROW EXECUTE FUNCTION public.prevent_cross_role_phone_reuse();
-CREATE TRIGGER trg_prevent_worker_stat_tampering BEFORE UPDATE ON public.workers FOR EACH ROW EXECUTE FUNCTION public.prevent_worker_stat_tampering();
-CREATE TRIGGER trg_protect_worker_initial_stats BEFORE INSERT ON public.workers FOR EACH ROW EXECUTE FUNCTION public.protect_worker_initial_stats();
-CREATE TRIGGER trg_protect_worker_sensitive_columns BEFORE INSERT OR UPDATE ON public.workers FOR EACH ROW EXECUTE FUNCTION public.protect_worker_sensitive_columns();
-CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
-COMMIT;
 
+ALTER FUNCTION public.worker_shift_eligible(p_worker workers, p_is_emergency boolean) OWNER TO postgres;
+REVOKE ALL PRIVILEGES ON FUNCTION public.worker_shift_eligible(p_worker workers, p_is_emergency boolean) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.worker_shift_eligible(p_worker workers, p_is_emergency boolean) TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.worker_shift_eligible(p_worker workers, p_is_emergency boolean) TO postgres;
+GRANT EXECUTE ON FUNCTION public.worker_shift_eligible(p_worker workers, p_is_emergency boolean) TO anon;
+GRANT EXECUTE ON FUNCTION public.worker_shift_eligible(p_worker workers, p_is_emergency boolean) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.worker_shift_eligible(p_worker workers, p_is_emergency boolean) TO service_role;
 
--- ===== policies.sql =====
--- QuickFix live definition snapshot, 2026-12-03. Fresh Supabase only; NOT a production migration.
-BEGIN;
-SET LOCAL search_path = public, extensions, pg_catalog;
--- QuickFix live definition snapshot, 2026-12-03. Fresh Supabase only; NOT a production migration.
-CREATE POLICY "Admins can read their own row" ON public."admins" AS PERMISSIVE FOR SELECT TO authenticated USING ((email = auth.email()));
-CREATE POLICY "app_settings_admin_write" ON public."app_settings" AS PERMISSIVE FOR ALL TO authenticated USING (is_admin()) WITH CHECK (is_admin());
-CREATE POLICY "app_settings_read" ON public."app_settings" AS PERMISSIVE FOR SELECT TO authenticated USING (true);
-CREATE POLICY "Allow public read areas" ON public."areas" AS PERMISSIVE FOR SELECT TO public USING (true);
-CREATE POLICY "Customers can update their own bookings" ON public."bookings" AS PERMISSIVE FOR UPDATE TO authenticated USING ((auth.uid() = user_id)) WITH CHECK ((auth.uid() = user_id));
-CREATE POLICY "Workers can update assigned bookings" ON public."bookings" AS PERMISSIVE FOR UPDATE TO authenticated USING ((auth.uid() = worker_id)) WITH CHECK ((auth.uid() = worker_id));
-CREATE POLICY "admins_can_select_all_bookings" ON public."bookings" AS PERMISSIVE FOR SELECT TO public USING ((EXISTS ( SELECT 1
-   FROM admins
-  WHERE ((admins.email = auth.email()) AND (admins.is_active = true)))));
-CREATE POLICY "bookings_update" ON public."bookings" AS PERMISSIVE FOR UPDATE TO public USING (((auth.uid() = user_id) OR (auth.uid() = worker_id)));
-CREATE POLICY "bookings_user_insert" ON public."bookings" AS PERMISSIVE FOR INSERT TO public WITH CHECK (((auth.uid() = user_id) AND (status = 'Pending'::text) AND (current_setting('quickfix.trusted_write'::text, true) = 'true'::text)));
-CREATE POLICY "bookings_user_read" ON public."bookings" AS PERMISSIVE FOR SELECT TO public USING ((auth.uid() = user_id));
-CREATE POLICY "bookings_worker_read" ON public."bookings" AS PERMISSIVE FOR SELECT TO public USING ((auth.uid() = worker_id));
-CREATE POLICY "worker update own booking location" ON public."bookings" AS PERMISSIVE FOR UPDATE TO public USING (((auth.uid())::text = (worker_id)::text));
-CREATE POLICY "Active admins can delete campaigns" ON public."campaigns" AS PERMISSIVE FOR DELETE TO authenticated USING ((EXISTS ( SELECT 1
-   FROM admins
-  WHERE ((admins.email = (auth.jwt() ->> 'email'::text)) AND (admins.is_active = true)))));
-CREATE POLICY "Active admins can insert campaigns" ON public."campaigns" AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK ((EXISTS ( SELECT 1
-   FROM admins
-  WHERE ((admins.email = (auth.jwt() ->> 'email'::text)) AND (admins.is_active = true)))));
-CREATE POLICY "Active admins can update campaigns" ON public."campaigns" AS PERMISSIVE FOR UPDATE TO authenticated USING ((EXISTS ( SELECT 1
-   FROM admins
-  WHERE ((admins.email = (auth.jwt() ->> 'email'::text)) AND (admins.is_active = true))))) WITH CHECK ((EXISTS ( SELECT 1
-   FROM admins
-  WHERE ((admins.email = (auth.jwt() ->> 'email'::text)) AND (admins.is_active = true)))));
-CREATE POLICY "Active admins can view campaigns" ON public."campaigns" AS PERMISSIVE FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
-   FROM admins
-  WHERE ((admins.email = (auth.jwt() ->> 'email'::text)) AND (admins.is_active = true)))));
-CREATE POLICY "Admins can delete campaigns" ON public."campaigns" AS PERMISSIVE FOR DELETE TO authenticated USING ((EXISTS ( SELECT 1
-   FROM admins a
-  WHERE ((a.email = auth.email()) AND (a.is_active = true)))));
-CREATE POLICY "Admins can insert campaigns" ON public."campaigns" AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK ((EXISTS ( SELECT 1
-   FROM admins a
-  WHERE ((a.email = auth.email()) AND (a.is_active = true)))));
-CREATE POLICY "Admins can update campaigns" ON public."campaigns" AS PERMISSIVE FOR UPDATE TO authenticated USING ((EXISTS ( SELECT 1
-   FROM admins a
-  WHERE ((a.email = auth.email()) AND (a.is_active = true))))) WITH CHECK ((EXISTS ( SELECT 1
-   FROM admins a
-  WHERE ((a.email = auth.email()) AND (a.is_active = true)))));
-CREATE POLICY "Admins manage campaigns" ON public."campaigns" AS PERMISSIVE FOR ALL TO authenticated USING ((EXISTS ( SELECT 1
-   FROM users
-  WHERE ((users.id = auth.uid()) AND (users.role = 'admin'::text))))) WITH CHECK ((EXISTS ( SELECT 1
-   FROM users
-  WHERE ((users.id = auth.uid()) AND (users.role = 'admin'::text)))));
-CREATE POLICY "Anyone can read active campaigns" ON public."campaigns" AS PERMISSIVE FOR SELECT TO public USING (true);
-CREATE POLICY "admins_can_select_all_disputes" ON public."disputes" AS PERMISSIVE FOR SELECT TO public USING ((EXISTS ( SELECT 1
-   FROM admins
-  WHERE ((admins.email = auth.email()) AND (admins.is_active = true)))));
-CREATE POLICY "admins_can_update_disputes" ON public."disputes" AS PERMISSIVE FOR UPDATE TO public USING ((EXISTS ( SELECT 1
-   FROM admins
-  WHERE ((admins.email = auth.email()) AND (admins.is_active = true))))) WITH CHECK ((EXISTS ( SELECT 1
-   FROM admins
-  WHERE ((admins.email = auth.email()) AND (admins.is_active = true)))));
-CREATE POLICY "users_can_insert_own_disputes" ON public."disputes" AS PERMISSIVE FOR INSERT TO public WITH CHECK ((auth.uid() = user_id));
-CREATE POLICY "users_can_select_own_disputes" ON public."disputes" AS PERMISSIVE FOR SELECT TO public USING ((auth.uid() = user_id));
-CREATE POLICY "negotiation_history_read" ON public."quote_negotiation_history" AS PERMISSIVE FOR SELECT TO authenticated USING (can_read_quote_history(quote_id));
-CREATE POLICY "quotes_read" ON public."quotes" AS PERMISSIVE FOR SELECT TO authenticated USING (((worker_id = auth.uid()) OR is_request_owner(request_id) OR is_admin()));
-CREATE POLICY "rt_read" ON public."request_translations" AS PERMISSIVE FOR SELECT TO authenticated USING (can_read_request_translation(request_id, lang));
-CREATE POLICY "reviews_insert" ON public."reviews" AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK (((auth.uid() = user_id) AND (EXISTS ( SELECT 1
+CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION handle_new_user();
+
+CREATE TRIGGER trg_create_next_recurring_request AFTER UPDATE OF status ON public.bookings FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) AND (new.status = 'Completed'::text))) EXECUTE FUNCTION create_next_recurring_request();
+
+CREATE TRIGGER trg_enforce_booking_insert_integrity BEFORE INSERT ON public.bookings FOR EACH ROW EXECUTE FUNCTION enforce_booking_insert_integrity();
+
+CREATE TRIGGER trg_enforce_booking_insert_via_rpc BEFORE INSERT ON public.bookings FOR EACH ROW EXECUTE FUNCTION enforce_booking_insert_via_rpc();
+
+CREATE TRIGGER trg_enforce_booking_update_boundaries BEFORE UPDATE ON public.bookings FOR EACH ROW EXECUTE FUNCTION enforce_booking_update_boundaries();
+
+CREATE TRIGGER trg_guard_booking_lifecycle BEFORE UPDATE ON public.bookings FOR EACH ROW EXECUTE FUNCTION guard_booking_lifecycle_update();
+
+CREATE TRIGGER trg_guard_booking_recurrence BEFORE UPDATE ON public.bookings FOR EACH ROW EXECUTE FUNCTION guard_booking_recurrence();
+
+CREATE TRIGGER trg_guard_booking_review BEFORE UPDATE ON public.bookings FOR EACH ROW EXECUTE FUNCTION guard_booking_review_update();
+
+CREATE TRIGGER trg_prevent_past_scheduled_date BEFORE INSERT ON public.bookings FOR EACH ROW EXECUTE FUNCTION prevent_past_scheduled_date();
+
+CREATE TRIGGER trg_protect_booking_immutable_fields BEFORE UPDATE ON public.bookings FOR EACH ROW EXECUTE FUNCTION protect_booking_immutable_fields();
+
+CREATE TRIGGER trg_protect_quickcoins_reward_fields BEFORE INSERT OR UPDATE ON public.bookings FOR EACH ROW EXECUTE FUNCTION protect_quickcoins_reward_fields();
+
+CREATE TRIGGER trg_qf_guard_booking_history_hide BEFORE UPDATE OF hidden_by_user ON public.bookings FOR EACH ROW EXECUTE FUNCTION qf_guard_booking_history_hide();
+
+CREATE TRIGGER trg_zz_credit_quickcoins_on_completion BEFORE UPDATE OF status ON public.bookings FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) AND (new.status = 'Completed'::text))) EXECUTE FUNCTION credit_quickcoins_on_completion();
+
+CREATE TRIGGER trg_zz_store_booking_private_otps BEFORE INSERT ON public.bookings FOR EACH ROW EXECUTE FUNCTION store_booking_private_otps();
+
+CREATE TRIGGER trg_zzz_consume_pass_on_completion BEFORE UPDATE OF status ON public.bookings FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) AND (new.status = 'Completed'::text))) EXECUTE FUNCTION consume_pass_on_completion();
+
+CREATE TRIGGER trg_sync_emergency_disciplinary_ban AFTER INSERT ON public.emergency_disciplinary_records FOR EACH ROW EXECUTE FUNCTION sync_emergency_disciplinary_ban();
+
+CREATE TRIGGER trg_enforce_quote_price_limits BEFORE UPDATE ON public.quotes FOR EACH ROW EXECUTE FUNCTION enforce_quote_price_limits();
+
+CREATE TRIGGER trg_record_quote_negotiation AFTER INSERT OR UPDATE ON public.quotes FOR EACH ROW EXECUTE FUNCTION record_quote_negotiation();
+
+CREATE TRIGGER trg_review_streak AFTER INSERT ON public.reviews FOR EACH ROW EXECUTE FUNCTION handle_review_streak();
+
+CREATE TRIGGER trg_prevent_past_scheduled_date_sr BEFORE INSERT ON public.service_requests FOR EACH ROW EXECUTE FUNCTION prevent_past_scheduled_date();
+
+CREATE TRIGGER trg_prevent_direct_pass_tampering BEFORE UPDATE ON public.user_passes FOR EACH ROW EXECUTE FUNCTION prevent_direct_pass_tampering();
+
+CREATE TRIGGER trg_prevent_admin_role_on_insert BEFORE INSERT ON public.users FOR EACH ROW EXECUTE FUNCTION prevent_admin_role_on_insert();
+
+CREATE TRIGGER trg_prevent_cross_role_phone_users BEFORE INSERT OR UPDATE OF phone ON public.users FOR EACH ROW EXECUTE FUNCTION prevent_cross_role_phone_reuse();
+
+CREATE TRIGGER trg_prevent_quickcoins_tampering BEFORE INSERT OR UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION prevent_quickcoins_tampering();
+
+CREATE TRIGGER trg_prevent_role_self_escalation BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION prevent_role_self_escalation();
+
+CREATE TRIGGER trg_enforce_achievement_catalog BEFORE INSERT ON public.worker_achievements FOR EACH ROW EXECUTE FUNCTION enforce_achievement_catalog();
+
+CREATE TRIGGER trg_exclude_ineligible_emergency_shifts AFTER UPDATE OF verification_status, banned_until, emergency_available, skill ON public.workers FOR EACH ROW EXECUTE FUNCTION exclude_ineligible_emergency_shifts();
+
+CREATE TRIGGER trg_log_emergency_toggle_change AFTER UPDATE OF emergency_online ON public.workers FOR EACH ROW WHEN ((old.emergency_online IS DISTINCT FROM new.emergency_online)) EXECUTE FUNCTION log_emergency_toggle_change();
+
+CREATE TRIGGER trg_preserve_active_worker_ban BEFORE UPDATE OF banned_until, emergency_disciplinary_banned_until ON public.workers FOR EACH ROW EXECUTE FUNCTION preserve_active_worker_ban();
+
+CREATE TRIGGER trg_prevent_cross_role_phone_workers BEFORE INSERT OR UPDATE OF phone ON public.workers FOR EACH ROW EXECUTE FUNCTION prevent_cross_role_phone_reuse();
+
+CREATE TRIGGER trg_prevent_worker_stat_tampering BEFORE UPDATE ON public.workers FOR EACH ROW EXECUTE FUNCTION prevent_worker_stat_tampering();
+
+CREATE TRIGGER trg_protect_initial_disciplinary_ban BEFORE INSERT ON public.workers FOR EACH ROW EXECUTE FUNCTION protect_initial_disciplinary_ban();
+
+CREATE TRIGGER trg_protect_worker_current_location BEFORE INSERT OR UPDATE ON public.workers FOR EACH ROW EXECUTE FUNCTION protect_worker_current_location();
+
+CREATE TRIGGER trg_protect_worker_emergency_revocation BEFORE INSERT OR UPDATE ON public.workers FOR EACH ROW EXECUTE FUNCTION protect_worker_emergency_revocation();
+
+CREATE TRIGGER trg_protect_worker_initial_stats BEFORE INSERT ON public.workers FOR EACH ROW EXECUTE FUNCTION protect_worker_initial_stats();
+
+CREATE TRIGGER trg_protect_worker_sensitive_columns BEFORE INSERT OR UPDATE ON public.workers FOR EACH ROW EXECUTE FUNCTION protect_worker_sensitive_columns();
+
+CREATE TRIGGER trg_protect_worker_shift_fields BEFORE INSERT OR UPDATE ON public.workers FOR EACH ROW EXECUTE FUNCTION protect_worker_shift_fields();
+
+-- POLICIES AND PERMISSIONS
+
+CREATE POLICY "Admins can read their own row" ON public.admins AS PERMISSIVE FOR SELECT TO authenticated USING ((auth_user_id = ( SELECT auth.uid() AS uid)));
+
+CREATE POLICY app_settings_admin_write ON public.app_settings AS PERMISSIVE FOR ALL TO authenticated USING (is_admin()) WITH CHECK (is_admin());
+
+CREATE POLICY app_settings_read ON public.app_settings AS PERMISSIVE FOR SELECT TO authenticated USING (true);
+
+CREATE POLICY "Allow public read areas" ON public.areas AS PERMISSIVE FOR SELECT TO PUBLIC USING (true);
+
+CREATE POLICY "Customers can update their own bookings" ON public.bookings AS PERMISSIVE FOR UPDATE TO authenticated USING ((auth.uid() = user_id)) WITH CHECK ((auth.uid() = user_id));
+
+CREATE POLICY "Workers can update assigned bookings" ON public.bookings AS PERMISSIVE FOR UPDATE TO authenticated USING ((auth.uid() = worker_id)) WITH CHECK ((auth.uid() = worker_id));
+
+CREATE POLICY admins_can_select_all_bookings ON public.bookings AS PERMISSIVE FOR SELECT TO authenticated USING (( SELECT is_admin() AS is_admin));
+
+CREATE POLICY bookings_update ON public.bookings AS PERMISSIVE FOR UPDATE TO PUBLIC USING (((auth.uid() = user_id) OR (auth.uid() = worker_id)));
+
+CREATE POLICY bookings_user_insert ON public.bookings AS PERMISSIVE FOR INSERT TO PUBLIC WITH CHECK (((auth.uid() = user_id) AND (status = 'Pending'::text) AND (current_setting('quickfix.trusted_write'::text, true) = 'true'::text)));
+
+CREATE POLICY bookings_user_read ON public.bookings AS PERMISSIVE FOR SELECT TO PUBLIC USING ((auth.uid() = user_id));
+
+CREATE POLICY bookings_worker_read ON public.bookings AS PERMISSIVE FOR SELECT TO PUBLIC USING ((auth.uid() = worker_id));
+
+CREATE POLICY "worker update own booking location" ON public.bookings AS PERMISSIVE FOR UPDATE TO PUBLIC USING (((auth.uid())::text = (worker_id)::text));
+
+CREATE POLICY "Active admins can delete campaigns" ON public.campaigns AS PERMISSIVE FOR DELETE TO authenticated USING (( SELECT is_admin() AS is_admin));
+
+CREATE POLICY "Active admins can insert campaigns" ON public.campaigns AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK (( SELECT is_admin() AS is_admin));
+
+CREATE POLICY "Active admins can update campaigns" ON public.campaigns AS PERMISSIVE FOR UPDATE TO authenticated USING (( SELECT is_admin() AS is_admin)) WITH CHECK (( SELECT is_admin() AS is_admin));
+
+CREATE POLICY "Active admins can view campaigns" ON public.campaigns AS PERMISSIVE FOR SELECT TO authenticated USING (( SELECT is_admin() AS is_admin));
+
+CREATE POLICY "Admins can delete campaigns" ON public.campaigns AS PERMISSIVE FOR DELETE TO authenticated USING (( SELECT is_admin() AS is_admin));
+
+CREATE POLICY "Admins can insert campaigns" ON public.campaigns AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK (( SELECT is_admin() AS is_admin));
+
+CREATE POLICY "Admins can update campaigns" ON public.campaigns AS PERMISSIVE FOR UPDATE TO authenticated USING (( SELECT is_admin() AS is_admin)) WITH CHECK (( SELECT is_admin() AS is_admin));
+
+CREATE POLICY "Admins manage campaigns" ON public.campaigns AS PERMISSIVE FOR ALL TO authenticated USING (is_admin()) WITH CHECK (is_admin());
+
+CREATE POLICY "Anyone can read active campaigns" ON public.campaigns AS PERMISSIVE FOR SELECT TO PUBLIC USING ((status = 'active'::text));
+
+CREATE POLICY qf_customers_read_owned_pass_campaigns ON public.campaigns AS PERMISSIVE FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM user_passes up
+  WHERE ((up.campaign_id = campaigns.id) AND (up.user_id = auth.uid())))));
+
+CREATE POLICY admins_can_select_all_disputes ON public.disputes AS PERMISSIVE FOR SELECT TO authenticated USING (( SELECT is_admin() AS is_admin));
+
+CREATE POLICY admins_can_update_disputes ON public.disputes AS PERMISSIVE FOR UPDATE TO authenticated USING (( SELECT is_admin() AS is_admin)) WITH CHECK (( SELECT is_admin() AS is_admin));
+
+CREATE POLICY users_can_insert_own_disputes ON public.disputes AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK (((auth.uid() = user_id) AND (status = 'open'::text) AND (admin_note IS NULL) AND (resolved_at IS NULL) AND (EXISTS ( SELECT 1
    FROM bookings b
-  WHERE ((b.id = reviews.booking_id) AND (b.user_id = auth.uid()) AND (b.worker_id = reviews.worker_id) AND (b.status = 'Completed'::text))))));
-CREATE POLICY "reviews_read" ON public."reviews" AS PERMISSIVE FOR SELECT TO authenticated USING (((auth.uid() = user_id) OR (auth.uid() = worker_id) OR is_admin()));
-CREATE POLICY "reviews_select_own_or_admin" ON public."reviews" AS PERMISSIVE FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR (EXISTS ( SELECT 1
-   FROM admins a
-  WHERE ((a.email = auth.email()) AND (a.is_active = true))))));
-CREATE POLICY "service_catalog_admin_write" ON public."service_catalog" AS PERMISSIVE FOR ALL TO authenticated USING (is_admin()) WITH CHECK (is_admin());
-CREATE POLICY "service_catalog_read" ON public."service_catalog" AS PERMISSIVE FOR SELECT TO authenticated USING (true);
-CREATE POLICY "sr_read" ON public."service_requests" AS PERMISSIVE FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR is_admin()));
-CREATE POLICY "Active admins can view all user passes" ON public."user_passes" AS PERMISSIVE FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
-   FROM admins
-  WHERE ((admins.email = (auth.jwt() ->> 'email'::text)) AND (admins.is_active = true)))));
-CREATE POLICY "Admins read all passes" ON public."user_passes" AS PERMISSIVE FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
-   FROM users
-  WHERE ((users.id = auth.uid()) AND (users.role = 'admin'::text)))));
-CREATE POLICY "Prevent direct inserts - use activate_pass RPC" ON public."user_passes" AS PERMISSIVE FOR INSERT TO public WITH CHECK (false);
-CREATE POLICY "Users can update their own passes" ON public."user_passes" AS PERMISSIVE FOR UPDATE TO public USING ((auth.uid() = user_id)) WITH CHECK ((auth.uid() = user_id));
-CREATE POLICY "Users can view own passes" ON public."user_passes" AS PERMISSIVE FOR SELECT TO public USING ((auth.uid() = user_id));
-CREATE POLICY "Users can view their own passes" ON public."user_passes" AS PERMISSIVE FOR SELECT TO authenticated USING ((auth.uid() = user_id));
-CREATE POLICY "Active admins can view all users" ON public."users" AS PERMISSIVE FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
-   FROM admins
-  WHERE ((admins.email = (auth.jwt() ->> 'email'::text)) AND (admins.is_active = true)))));
-CREATE POLICY "Admins read all users" ON public."users" AS PERMISSIVE FOR SELECT TO authenticated USING (is_admin());
-CREATE POLICY "Users can insert own row" ON public."users" AS PERMISSIVE FOR INSERT TO public WITH CHECK (((auth.uid() = id) AND (role = 'user'::text)));
-CREATE POLICY "Users can read own row" ON public."users" AS PERMISSIVE FOR SELECT TO public USING ((auth.uid() = id));
-CREATE POLICY "Users can update own row" ON public."users" AS PERMISSIVE FOR UPDATE TO public USING ((auth.uid() = id)) WITH CHECK ((auth.uid() = id));
-CREATE POLICY "admins_can_select_all_users" ON public."users" AS PERMISSIVE FOR SELECT TO public USING ((EXISTS ( SELECT 1
-   FROM admins
-  WHERE ((admins.email = auth.email()) AND (admins.is_active = true)))));
-CREATE POLICY "workers_can_view_customer_phone_for_active_bookings" ON public."users" AS PERMISSIVE FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
-   FROM bookings b
-  WHERE ((b.user_id = users.id) AND (b.worker_id = auth.uid()) AND (b.status = ANY (ARRAY['Accepted'::text, 'Scheduled'::text, 'Confirmed'::text, 'Worker on Way'::text, 'Arrived'::text]))))));
-CREATE POLICY "worker_achievements_insert" ON public."worker_achievements" AS PERMISSIVE FOR INSERT TO public WITH CHECK ((auth.uid() = worker_id));
-CREATE POLICY "worker_achievements_select" ON public."worker_achievements" AS PERMISSIVE FOR SELECT TO public USING (true);
-CREATE POLICY "admins_can_insert_worker_bans" ON public."worker_bans" AS PERMISSIVE FOR INSERT TO public WITH CHECK ((EXISTS ( SELECT 1
-   FROM admins
-  WHERE ((admins.email = auth.email()) AND (admins.is_active = true)))));
-CREATE POLICY "admins_can_select_worker_bans" ON public."worker_bans" AS PERMISSIVE FOR SELECT TO public USING ((EXISTS ( SELECT 1
-   FROM admins
-  WHERE ((admins.email = auth.email()) AND (admins.is_active = true)))));
-CREATE POLICY "admins_can_select_worker_bonuses" ON public."worker_bonuses" AS PERMISSIVE FOR SELECT TO public USING ((EXISTS ( SELECT 1
-   FROM admins
-  WHERE ((admins.email = auth.email()) AND (admins.is_active = true)))));
-CREATE POLICY "workers_can_select_own_bonuses" ON public."worker_bonuses" AS PERMISSIVE FOR SELECT TO public USING ((auth.uid() = worker_id));
-CREATE POLICY "admins_can_update_any_worker" ON public."workers" AS PERMISSIVE FOR UPDATE TO public USING ((EXISTS ( SELECT 1
-   FROM admins
-  WHERE ((admins.email = auth.email()) AND (admins.is_active = true))))) WITH CHECK ((EXISTS ( SELECT 1
-   FROM admins
-  WHERE ((admins.email = auth.email()) AND (admins.is_active = true)))));
-CREATE POLICY "admins_can_update_worker_verification" ON public."workers" AS PERMISSIVE FOR UPDATE TO public USING ((EXISTS ( SELECT 1
-   FROM admins
-  WHERE ((admins.email = auth.email()) AND (admins.is_active = true))))) WITH CHECK ((EXISTS ( SELECT 1
-   FROM admins
-  WHERE ((admins.email = auth.email()) AND (admins.is_active = true)))));
-CREATE POLICY "workers_own_insert" ON public."workers" AS PERMISSIVE FOR INSERT TO public WITH CHECK ((auth.uid() = id));
-CREATE POLICY "workers_read_own_or_admin" ON public."workers" AS PERMISSIVE FOR SELECT TO authenticated USING (((auth.uid() = id) OR is_admin()));
-CREATE POLICY "workers_update" ON public."workers" AS PERMISSIVE FOR UPDATE TO public USING ((auth.uid() = id)) WITH CHECK ((auth.uid() = id));
+  WHERE ((b.id = disputes.booking_id) AND (b.user_id = auth.uid()) AND (NOT (b.worker_id IS DISTINCT FROM disputes.worker_id)))))));
 
-ALTER TABLE public."admins" ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public."admins" FROM PUBLIC, anon, authenticated, service_role;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."admins" TO anon;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."admins" TO authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."admins" TO service_role;
-ALTER TABLE public."app_settings" ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public."app_settings" FROM PUBLIC, anon, authenticated, service_role;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."app_settings" TO anon;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."app_settings" TO authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."app_settings" TO service_role;
-ALTER TABLE public."areas" ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public."areas" FROM PUBLIC, anon, authenticated, service_role;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."areas" TO anon;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."areas" TO authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."areas" TO service_role;
-ALTER TABLE public."booking_otp_attempts" ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public."booking_otp_attempts" FROM PUBLIC, anon, authenticated, service_role;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."booking_otp_attempts" TO service_role;
-ALTER TABLE public."booking_private_otps" ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public."booking_private_otps" FROM PUBLIC, anon, authenticated, service_role;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."booking_private_otps" TO service_role;
-ALTER TABLE public."bookings" ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public."bookings" FROM PUBLIC, anon, authenticated, service_role;
-GRANT DELETE, SELECT, UPDATE ON TABLE public."bookings" TO anon;
-GRANT DELETE, SELECT, UPDATE ON TABLE public."bookings" TO authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."bookings" TO service_role;
-ALTER TABLE public."campaigns" ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public."campaigns" FROM PUBLIC, anon, authenticated, service_role;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."campaigns" TO anon;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."campaigns" TO authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."campaigns" TO service_role;
-ALTER TABLE public."disputes" ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public."disputes" FROM PUBLIC, anon, authenticated, service_role;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."disputes" TO anon;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."disputes" TO authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."disputes" TO service_role;
-ALTER TABLE public."quote_negotiation_history" ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public."quote_negotiation_history" FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT ON TABLE public."quote_negotiation_history" TO authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."quote_negotiation_history" TO service_role;
-ALTER TABLE public."quotes" ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public."quotes" FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT ON TABLE public."quotes" TO anon;
-GRANT SELECT ON TABLE public."quotes" TO authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."quotes" TO service_role;
-ALTER TABLE public."request_translations" ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public."request_translations" FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT ON TABLE public."request_translations" TO anon;
-GRANT SELECT ON TABLE public."request_translations" TO authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."request_translations" TO service_role;
-ALTER TABLE public."reviews" ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public."reviews" FROM PUBLIC, anon, authenticated, service_role;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."reviews" TO anon;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."reviews" TO authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."reviews" TO service_role;
-ALTER TABLE public."service_catalog" ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public."service_catalog" FROM PUBLIC, anon, authenticated, service_role;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."service_catalog" TO anon;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."service_catalog" TO authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."service_catalog" TO service_role;
-ALTER TABLE public."service_catalog_old_backup" ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public."service_catalog_old_backup" FROM PUBLIC, anon, authenticated, service_role;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."service_catalog_old_backup" TO anon;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."service_catalog_old_backup" TO authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."service_catalog_old_backup" TO service_role;
-ALTER TABLE public."service_requests" ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public."service_requests" FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT ON TABLE public."service_requests" TO anon;
-GRANT SELECT ON TABLE public."service_requests" TO authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."service_requests" TO service_role;
-ALTER TABLE public."user_passes" ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public."user_passes" FROM PUBLIC, anon, authenticated, service_role;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."user_passes" TO anon;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."user_passes" TO authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."user_passes" TO service_role;
-ALTER TABLE public."users" ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public."users" FROM PUBLIC, anon, authenticated, service_role;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."users" TO anon;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."users" TO authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."users" TO service_role;
-ALTER TABLE public."worker_achievements" ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public."worker_achievements" FROM PUBLIC, anon, authenticated, service_role;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."worker_achievements" TO anon;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."worker_achievements" TO authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."worker_achievements" TO service_role;
-ALTER TABLE public."worker_bans" ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public."worker_bans" FROM PUBLIC, anon, authenticated, service_role;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."worker_bans" TO anon;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."worker_bans" TO authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."worker_bans" TO service_role;
-ALTER TABLE public."worker_bonuses" ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public."worker_bonuses" FROM PUBLIC, anon, authenticated, service_role;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."worker_bonuses" TO anon;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."worker_bonuses" TO authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."worker_bonuses" TO service_role;
-ALTER TABLE public."workers" ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public."workers" FROM PUBLIC, anon, authenticated, service_role;
-GRANT DELETE, INSERT, UPDATE ON TABLE public."workers" TO anon;
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."workers" TO authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public."workers" TO service_role;
-REVOKE ALL ON SEQUENCE public.admins_id_seq FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT, UPDATE, USAGE ON SEQUENCE public.admins_id_seq TO anon, authenticated, service_role;
-REVOKE ALL ON SEQUENCE public.areas_id_seq FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT, UPDATE, USAGE ON SEQUENCE public.areas_id_seq TO anon, authenticated, service_role;
-REVOKE ALL ON SEQUENCE public.campaigns_id_seq FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT, UPDATE, USAGE ON SEQUENCE public.campaigns_id_seq TO anon, authenticated, service_role;
-REVOKE ALL ON SEQUENCE public.quote_negotiation_history_id_seq FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT, UPDATE, USAGE ON SEQUENCE public.quote_negotiation_history_id_seq TO anon, authenticated, service_role;
-REVOKE ALL ON SEQUENCE public.service_catalog_id_seq FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT, UPDATE, USAGE ON SEQUENCE public.service_catalog_id_seq TO anon, authenticated, service_role;
-REVOKE ALL ON SEQUENCE public.user_passes_id_seq FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT, UPDATE, USAGE ON SEQUENCE public.user_passes_id_seq TO anon, authenticated, service_role;
-REVOKE ALL ON SEQUENCE public.worker_achievements_id_seq FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT, UPDATE, USAGE ON SEQUENCE public.worker_achievements_id_seq TO anon, authenticated, service_role;
+CREATE POLICY users_can_select_own_disputes ON public.disputes AS PERMISSIVE FOR SELECT TO PUBLIC USING ((auth.uid() = user_id));
+
+CREATE POLICY emergency_activity_admin_read ON public.emergency_activity_logs AS PERMISSIVE FOR SELECT TO authenticated USING (is_admin());
+
+CREATE POLICY emergency_disciplinary_admin_read ON public.emergency_disciplinary_records AS PERMISSIVE FOR SELECT TO authenticated USING (is_admin());
+
+CREATE POLICY emergency_disciplinary_worker_read ON public.emergency_disciplinary_records AS PERMISSIVE FOR SELECT TO authenticated USING ((worker_id = auth.uid()));
+
+CREATE POLICY emergency_reinstatement_admin_read ON public.emergency_reinstatement_history AS PERMISSIVE FOR SELECT TO authenticated USING (is_admin());
+
+CREATE POLICY emergency_shift_admin_read ON public.emergency_shift_history AS PERMISSIVE FOR SELECT TO authenticated USING (is_admin());
+
+CREATE POLICY negotiation_history_read ON public.quote_negotiation_history AS PERMISSIVE FOR SELECT TO authenticated USING (can_read_quote_history(quote_id));
+
+CREATE POLICY quotes_read ON public.quotes AS PERMISSIVE FOR SELECT TO authenticated USING (((worker_id = auth.uid()) OR is_request_owner(request_id) OR is_admin()));
+
+CREATE POLICY rt_read ON public.request_translations AS PERMISSIVE FOR SELECT TO authenticated USING (can_read_request_translation(request_id, lang));
+
+CREATE POLICY reviews_insert ON public.reviews AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK (false);
+
+CREATE POLICY reviews_read ON public.reviews AS PERMISSIVE FOR SELECT TO authenticated USING (((auth.uid() = user_id) OR (auth.uid() = worker_id) OR is_admin()));
+
+CREATE POLICY reviews_select_own_or_admin ON public.reviews AS PERMISSIVE FOR SELECT TO authenticated USING (((user_id = ( SELECT auth.uid() AS uid)) OR ( SELECT is_admin() AS is_admin)));
+
+CREATE POLICY service_catalog_admin_write ON public.service_catalog AS PERMISSIVE FOR ALL TO authenticated USING (is_admin()) WITH CHECK (is_admin());
+
+CREATE POLICY service_catalog_read ON public.service_catalog AS PERMISSIVE FOR SELECT TO authenticated USING (true);
+
+CREATE POLICY sr_read ON public.service_requests AS PERMISSIVE FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR is_admin()));
+
+CREATE POLICY "Active admins can view all user passes" ON public.user_passes AS PERMISSIVE FOR SELECT TO authenticated USING (( SELECT is_admin() AS is_admin));
+
+CREATE POLICY "Admins read all passes" ON public.user_passes AS PERMISSIVE FOR SELECT TO authenticated USING (is_admin());
+
+CREATE POLICY "Prevent direct inserts - use activate_pass RPC" ON public.user_passes AS PERMISSIVE FOR INSERT TO PUBLIC WITH CHECK (false);
+
+CREATE POLICY "Users can update their own passes" ON public.user_passes AS PERMISSIVE FOR UPDATE TO PUBLIC USING ((auth.uid() = user_id)) WITH CHECK ((auth.uid() = user_id));
+
+CREATE POLICY "Users can view own passes" ON public.user_passes AS PERMISSIVE FOR SELECT TO PUBLIC USING ((auth.uid() = user_id));
+
+CREATE POLICY "Users can view their own passes" ON public.user_passes AS PERMISSIVE FOR SELECT TO authenticated USING ((auth.uid() = user_id));
+
+CREATE POLICY "Active admins can view all users" ON public.users AS PERMISSIVE FOR SELECT TO authenticated USING (( SELECT is_admin() AS is_admin));
+
+CREATE POLICY "Admins read all users" ON public.users AS PERMISSIVE FOR SELECT TO authenticated USING (is_admin());
+
+CREATE POLICY "Users can insert own row" ON public.users AS PERMISSIVE FOR INSERT TO PUBLIC WITH CHECK (((auth.uid() = id) AND (role = 'user'::text)));
+
+CREATE POLICY "Users can read own row" ON public.users AS PERMISSIVE FOR SELECT TO PUBLIC USING ((auth.uid() = id));
+
+CREATE POLICY "Users can update own row" ON public.users AS PERMISSIVE FOR UPDATE TO PUBLIC USING ((auth.uid() = id)) WITH CHECK ((auth.uid() = id));
+
+CREATE POLICY admins_can_select_all_users ON public.users AS PERMISSIVE FOR SELECT TO authenticated USING (( SELECT is_admin() AS is_admin));
+
+CREATE POLICY worker_achievements_insert ON public.worker_achievements AS PERMISSIVE FOR INSERT TO PUBLIC WITH CHECK ((auth.uid() = worker_id));
+
+CREATE POLICY worker_achievements_select ON public.worker_achievements AS PERMISSIVE FOR SELECT TO PUBLIC USING (true);
+
+CREATE POLICY admins_can_insert_worker_bans ON public.worker_bans AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK (( SELECT is_admin() AS is_admin));
+
+CREATE POLICY admins_can_select_worker_bans ON public.worker_bans AS PERMISSIVE FOR SELECT TO authenticated USING (( SELECT is_admin() AS is_admin));
+
+CREATE POLICY admins_can_select_worker_bonuses ON public.worker_bonuses AS PERMISSIVE FOR SELECT TO authenticated USING (( SELECT is_admin() AS is_admin));
+
+CREATE POLICY workers_can_select_own_bonuses ON public.worker_bonuses AS PERMISSIVE FOR SELECT TO PUBLIC USING ((auth.uid() = worker_id));
+
+CREATE POLICY admins_can_update_any_worker ON public.workers AS PERMISSIVE FOR UPDATE TO authenticated USING (( SELECT is_admin() AS is_admin)) WITH CHECK (( SELECT is_admin() AS is_admin));
+
+CREATE POLICY admins_can_update_worker_verification ON public.workers AS PERMISSIVE FOR UPDATE TO authenticated USING (( SELECT is_admin() AS is_admin)) WITH CHECK (( SELECT is_admin() AS is_admin));
+
+CREATE POLICY workers_own_insert ON public.workers AS PERMISSIVE FOR INSERT TO PUBLIC WITH CHECK ((auth.uid() = id));
+
+CREATE POLICY workers_read_own_or_admin ON public.workers AS PERMISSIVE FOR SELECT TO authenticated USING (((auth.uid() = id) OR is_admin()));
+
+CREATE POLICY workers_update ON public.workers AS PERMISSIVE FOR UPDATE TO PUBLIC USING ((auth.uid() = id)) WITH CHECK ((auth.uid() = id));
+
+REVOKE ALL PRIVILEGES ON TABLE public.admins FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.admins TO postgres;
+GRANT INSERT ON TABLE public.admins TO postgres;
+GRANT MAINTAIN ON TABLE public.admins TO postgres;
+GRANT REFERENCES ON TABLE public.admins TO postgres;
+GRANT SELECT ON TABLE public.admins TO postgres;
+GRANT TRIGGER ON TABLE public.admins TO postgres;
+GRANT TRUNCATE ON TABLE public.admins TO postgres;
+GRANT UPDATE ON TABLE public.admins TO postgres;
+GRANT MAINTAIN ON TABLE public.admins TO anon;
+GRANT MAINTAIN ON TABLE public.admins TO authenticated;
+GRANT SELECT ON TABLE public.admins TO authenticated;
+GRANT DELETE ON TABLE public.admins TO service_role;
+GRANT INSERT ON TABLE public.admins TO service_role;
+GRANT MAINTAIN ON TABLE public.admins TO service_role;
+GRANT REFERENCES ON TABLE public.admins TO service_role;
+GRANT SELECT ON TABLE public.admins TO service_role;
+GRANT TRIGGER ON TABLE public.admins TO service_role;
+GRANT TRUNCATE ON TABLE public.admins TO service_role;
+GRANT UPDATE ON TABLE public.admins TO service_role;
+
+REVOKE ALL PRIVILEGES ON SEQUENCE public.admins_id_seq FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT ON SEQUENCE public.admins_id_seq TO postgres;
+GRANT UPDATE ON SEQUENCE public.admins_id_seq TO postgres;
+GRANT USAGE ON SEQUENCE public.admins_id_seq TO postgres;
+GRANT SELECT ON SEQUENCE public.admins_id_seq TO anon;
+GRANT UPDATE ON SEQUENCE public.admins_id_seq TO anon;
+GRANT USAGE ON SEQUENCE public.admins_id_seq TO anon;
+GRANT SELECT ON SEQUENCE public.admins_id_seq TO authenticated;
+GRANT UPDATE ON SEQUENCE public.admins_id_seq TO authenticated;
+GRANT USAGE ON SEQUENCE public.admins_id_seq TO authenticated;
+GRANT SELECT ON SEQUENCE public.admins_id_seq TO service_role;
+GRANT UPDATE ON SEQUENCE public.admins_id_seq TO service_role;
+GRANT USAGE ON SEQUENCE public.admins_id_seq TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.app_settings FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.app_settings TO postgres;
+GRANT INSERT ON TABLE public.app_settings TO postgres;
+GRANT MAINTAIN ON TABLE public.app_settings TO postgres;
+GRANT REFERENCES ON TABLE public.app_settings TO postgres;
+GRANT SELECT ON TABLE public.app_settings TO postgres;
+GRANT TRIGGER ON TABLE public.app_settings TO postgres;
+GRANT TRUNCATE ON TABLE public.app_settings TO postgres;
+GRANT UPDATE ON TABLE public.app_settings TO postgres;
+GRANT MAINTAIN ON TABLE public.app_settings TO anon;
+GRANT DELETE ON TABLE public.app_settings TO authenticated;
+GRANT INSERT ON TABLE public.app_settings TO authenticated;
+GRANT MAINTAIN ON TABLE public.app_settings TO authenticated;
+GRANT SELECT ON TABLE public.app_settings TO authenticated;
+GRANT UPDATE ON TABLE public.app_settings TO authenticated;
+GRANT DELETE ON TABLE public.app_settings TO service_role;
+GRANT INSERT ON TABLE public.app_settings TO service_role;
+GRANT MAINTAIN ON TABLE public.app_settings TO service_role;
+GRANT REFERENCES ON TABLE public.app_settings TO service_role;
+GRANT SELECT ON TABLE public.app_settings TO service_role;
+GRANT TRIGGER ON TABLE public.app_settings TO service_role;
+GRANT TRUNCATE ON TABLE public.app_settings TO service_role;
+GRANT UPDATE ON TABLE public.app_settings TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.areas FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.areas TO postgres;
+GRANT INSERT ON TABLE public.areas TO postgres;
+GRANT MAINTAIN ON TABLE public.areas TO postgres;
+GRANT REFERENCES ON TABLE public.areas TO postgres;
+GRANT SELECT ON TABLE public.areas TO postgres;
+GRANT TRIGGER ON TABLE public.areas TO postgres;
+GRANT TRUNCATE ON TABLE public.areas TO postgres;
+GRANT UPDATE ON TABLE public.areas TO postgres;
+GRANT MAINTAIN ON TABLE public.areas TO anon;
+GRANT SELECT ON TABLE public.areas TO anon;
+GRANT MAINTAIN ON TABLE public.areas TO authenticated;
+GRANT SELECT ON TABLE public.areas TO authenticated;
+GRANT DELETE ON TABLE public.areas TO service_role;
+GRANT INSERT ON TABLE public.areas TO service_role;
+GRANT MAINTAIN ON TABLE public.areas TO service_role;
+GRANT REFERENCES ON TABLE public.areas TO service_role;
+GRANT SELECT ON TABLE public.areas TO service_role;
+GRANT TRIGGER ON TABLE public.areas TO service_role;
+GRANT TRUNCATE ON TABLE public.areas TO service_role;
+GRANT UPDATE ON TABLE public.areas TO service_role;
+
+REVOKE ALL PRIVILEGES ON SEQUENCE public.areas_id_seq FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT ON SEQUENCE public.areas_id_seq TO postgres;
+GRANT UPDATE ON SEQUENCE public.areas_id_seq TO postgres;
+GRANT USAGE ON SEQUENCE public.areas_id_seq TO postgres;
+GRANT SELECT ON SEQUENCE public.areas_id_seq TO anon;
+GRANT UPDATE ON SEQUENCE public.areas_id_seq TO anon;
+GRANT USAGE ON SEQUENCE public.areas_id_seq TO anon;
+GRANT SELECT ON SEQUENCE public.areas_id_seq TO authenticated;
+GRANT UPDATE ON SEQUENCE public.areas_id_seq TO authenticated;
+GRANT USAGE ON SEQUENCE public.areas_id_seq TO authenticated;
+GRANT SELECT ON SEQUENCE public.areas_id_seq TO service_role;
+GRANT UPDATE ON SEQUENCE public.areas_id_seq TO service_role;
+GRANT USAGE ON SEQUENCE public.areas_id_seq TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.booking_otp_attempts FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.booking_otp_attempts TO postgres;
+GRANT INSERT ON TABLE public.booking_otp_attempts TO postgres;
+GRANT MAINTAIN ON TABLE public.booking_otp_attempts TO postgres;
+GRANT REFERENCES ON TABLE public.booking_otp_attempts TO postgres;
+GRANT SELECT ON TABLE public.booking_otp_attempts TO postgres;
+GRANT TRIGGER ON TABLE public.booking_otp_attempts TO postgres;
+GRANT TRUNCATE ON TABLE public.booking_otp_attempts TO postgres;
+GRANT UPDATE ON TABLE public.booking_otp_attempts TO postgres;
+GRANT DELETE ON TABLE public.booking_otp_attempts TO service_role;
+GRANT INSERT ON TABLE public.booking_otp_attempts TO service_role;
+GRANT MAINTAIN ON TABLE public.booking_otp_attempts TO service_role;
+GRANT REFERENCES ON TABLE public.booking_otp_attempts TO service_role;
+GRANT SELECT ON TABLE public.booking_otp_attempts TO service_role;
+GRANT TRIGGER ON TABLE public.booking_otp_attempts TO service_role;
+GRANT TRUNCATE ON TABLE public.booking_otp_attempts TO service_role;
+GRANT UPDATE ON TABLE public.booking_otp_attempts TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.booking_private_otps FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.booking_private_otps TO postgres;
+GRANT INSERT ON TABLE public.booking_private_otps TO postgres;
+GRANT MAINTAIN ON TABLE public.booking_private_otps TO postgres;
+GRANT REFERENCES ON TABLE public.booking_private_otps TO postgres;
+GRANT SELECT ON TABLE public.booking_private_otps TO postgres;
+GRANT TRIGGER ON TABLE public.booking_private_otps TO postgres;
+GRANT TRUNCATE ON TABLE public.booking_private_otps TO postgres;
+GRANT UPDATE ON TABLE public.booking_private_otps TO postgres;
+GRANT DELETE ON TABLE public.booking_private_otps TO service_role;
+GRANT INSERT ON TABLE public.booking_private_otps TO service_role;
+GRANT MAINTAIN ON TABLE public.booking_private_otps TO service_role;
+GRANT REFERENCES ON TABLE public.booking_private_otps TO service_role;
+GRANT SELECT ON TABLE public.booking_private_otps TO service_role;
+GRANT TRIGGER ON TABLE public.booking_private_otps TO service_role;
+GRANT TRUNCATE ON TABLE public.booking_private_otps TO service_role;
+GRANT UPDATE ON TABLE public.booking_private_otps TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.bookings FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.bookings TO postgres;
+GRANT INSERT ON TABLE public.bookings TO postgres;
+GRANT MAINTAIN ON TABLE public.bookings TO postgres;
+GRANT REFERENCES ON TABLE public.bookings TO postgres;
+GRANT SELECT ON TABLE public.bookings TO postgres;
+GRANT TRIGGER ON TABLE public.bookings TO postgres;
+GRANT TRUNCATE ON TABLE public.bookings TO postgres;
+GRANT UPDATE ON TABLE public.bookings TO postgres;
+GRANT MAINTAIN ON TABLE public.bookings TO anon;
+GRANT MAINTAIN ON TABLE public.bookings TO authenticated;
+GRANT SELECT ON TABLE public.bookings TO authenticated;
+GRANT UPDATE ON TABLE public.bookings TO authenticated;
+GRANT DELETE ON TABLE public.bookings TO service_role;
+GRANT INSERT ON TABLE public.bookings TO service_role;
+GRANT MAINTAIN ON TABLE public.bookings TO service_role;
+GRANT REFERENCES ON TABLE public.bookings TO service_role;
+GRANT SELECT ON TABLE public.bookings TO service_role;
+GRANT TRIGGER ON TABLE public.bookings TO service_role;
+GRANT TRUNCATE ON TABLE public.bookings TO service_role;
+GRANT UPDATE ON TABLE public.bookings TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.campaigns FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.campaigns TO postgres;
+GRANT INSERT ON TABLE public.campaigns TO postgres;
+GRANT MAINTAIN ON TABLE public.campaigns TO postgres;
+GRANT REFERENCES ON TABLE public.campaigns TO postgres;
+GRANT SELECT ON TABLE public.campaigns TO postgres;
+GRANT TRIGGER ON TABLE public.campaigns TO postgres;
+GRANT TRUNCATE ON TABLE public.campaigns TO postgres;
+GRANT UPDATE ON TABLE public.campaigns TO postgres;
+GRANT MAINTAIN ON TABLE public.campaigns TO anon;
+GRANT SELECT ON TABLE public.campaigns TO anon;
+GRANT DELETE ON TABLE public.campaigns TO authenticated;
+GRANT INSERT ON TABLE public.campaigns TO authenticated;
+GRANT MAINTAIN ON TABLE public.campaigns TO authenticated;
+GRANT SELECT ON TABLE public.campaigns TO authenticated;
+GRANT UPDATE ON TABLE public.campaigns TO authenticated;
+GRANT DELETE ON TABLE public.campaigns TO service_role;
+GRANT INSERT ON TABLE public.campaigns TO service_role;
+GRANT MAINTAIN ON TABLE public.campaigns TO service_role;
+GRANT REFERENCES ON TABLE public.campaigns TO service_role;
+GRANT SELECT ON TABLE public.campaigns TO service_role;
+GRANT TRIGGER ON TABLE public.campaigns TO service_role;
+GRANT TRUNCATE ON TABLE public.campaigns TO service_role;
+GRANT UPDATE ON TABLE public.campaigns TO service_role;
+
+REVOKE ALL PRIVILEGES ON SEQUENCE public.campaigns_id_seq FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT ON SEQUENCE public.campaigns_id_seq TO postgres;
+GRANT UPDATE ON SEQUENCE public.campaigns_id_seq TO postgres;
+GRANT USAGE ON SEQUENCE public.campaigns_id_seq TO postgres;
+GRANT SELECT ON SEQUENCE public.campaigns_id_seq TO anon;
+GRANT UPDATE ON SEQUENCE public.campaigns_id_seq TO anon;
+GRANT USAGE ON SEQUENCE public.campaigns_id_seq TO anon;
+GRANT SELECT ON SEQUENCE public.campaigns_id_seq TO authenticated;
+GRANT UPDATE ON SEQUENCE public.campaigns_id_seq TO authenticated;
+GRANT USAGE ON SEQUENCE public.campaigns_id_seq TO authenticated;
+GRANT SELECT ON SEQUENCE public.campaigns_id_seq TO service_role;
+GRANT UPDATE ON SEQUENCE public.campaigns_id_seq TO service_role;
+GRANT USAGE ON SEQUENCE public.campaigns_id_seq TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.disputes FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.disputes TO postgres;
+GRANT INSERT ON TABLE public.disputes TO postgres;
+GRANT MAINTAIN ON TABLE public.disputes TO postgres;
+GRANT REFERENCES ON TABLE public.disputes TO postgres;
+GRANT SELECT ON TABLE public.disputes TO postgres;
+GRANT TRIGGER ON TABLE public.disputes TO postgres;
+GRANT TRUNCATE ON TABLE public.disputes TO postgres;
+GRANT UPDATE ON TABLE public.disputes TO postgres;
+GRANT MAINTAIN ON TABLE public.disputes TO anon;
+GRANT DELETE ON TABLE public.disputes TO authenticated;
+GRANT MAINTAIN ON TABLE public.disputes TO authenticated;
+GRANT SELECT ON TABLE public.disputes TO authenticated;
+GRANT UPDATE ON TABLE public.disputes TO authenticated;
+GRANT DELETE ON TABLE public.disputes TO service_role;
+GRANT INSERT ON TABLE public.disputes TO service_role;
+GRANT MAINTAIN ON TABLE public.disputes TO service_role;
+GRANT REFERENCES ON TABLE public.disputes TO service_role;
+GRANT SELECT ON TABLE public.disputes TO service_role;
+GRANT TRIGGER ON TABLE public.disputes TO service_role;
+GRANT TRUNCATE ON TABLE public.disputes TO service_role;
+GRANT UPDATE ON TABLE public.disputes TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.emergency_activity_logs FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.emergency_activity_logs TO postgres;
+GRANT INSERT ON TABLE public.emergency_activity_logs TO postgres;
+GRANT MAINTAIN ON TABLE public.emergency_activity_logs TO postgres;
+GRANT REFERENCES ON TABLE public.emergency_activity_logs TO postgres;
+GRANT SELECT ON TABLE public.emergency_activity_logs TO postgres;
+GRANT TRIGGER ON TABLE public.emergency_activity_logs TO postgres;
+GRANT TRUNCATE ON TABLE public.emergency_activity_logs TO postgres;
+GRANT UPDATE ON TABLE public.emergency_activity_logs TO postgres;
+GRANT SELECT ON TABLE public.emergency_activity_logs TO authenticated;
+GRANT DELETE ON TABLE public.emergency_activity_logs TO service_role;
+GRANT INSERT ON TABLE public.emergency_activity_logs TO service_role;
+GRANT MAINTAIN ON TABLE public.emergency_activity_logs TO service_role;
+GRANT REFERENCES ON TABLE public.emergency_activity_logs TO service_role;
+GRANT SELECT ON TABLE public.emergency_activity_logs TO service_role;
+GRANT TRIGGER ON TABLE public.emergency_activity_logs TO service_role;
+GRANT TRUNCATE ON TABLE public.emergency_activity_logs TO service_role;
+GRANT UPDATE ON TABLE public.emergency_activity_logs TO service_role;
+
+REVOKE ALL PRIVILEGES ON SEQUENCE public.emergency_activity_logs_id_seq FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT ON SEQUENCE public.emergency_activity_logs_id_seq TO postgres;
+GRANT UPDATE ON SEQUENCE public.emergency_activity_logs_id_seq TO postgres;
+GRANT USAGE ON SEQUENCE public.emergency_activity_logs_id_seq TO postgres;
+GRANT SELECT ON SEQUENCE public.emergency_activity_logs_id_seq TO anon;
+GRANT UPDATE ON SEQUENCE public.emergency_activity_logs_id_seq TO anon;
+GRANT USAGE ON SEQUENCE public.emergency_activity_logs_id_seq TO anon;
+GRANT SELECT ON SEQUENCE public.emergency_activity_logs_id_seq TO authenticated;
+GRANT UPDATE ON SEQUENCE public.emergency_activity_logs_id_seq TO authenticated;
+GRANT USAGE ON SEQUENCE public.emergency_activity_logs_id_seq TO authenticated;
+GRANT SELECT ON SEQUENCE public.emergency_activity_logs_id_seq TO service_role;
+GRANT UPDATE ON SEQUENCE public.emergency_activity_logs_id_seq TO service_role;
+GRANT USAGE ON SEQUENCE public.emergency_activity_logs_id_seq TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.emergency_disciplinary_records FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.emergency_disciplinary_records TO postgres;
+GRANT INSERT ON TABLE public.emergency_disciplinary_records TO postgres;
+GRANT MAINTAIN ON TABLE public.emergency_disciplinary_records TO postgres;
+GRANT REFERENCES ON TABLE public.emergency_disciplinary_records TO postgres;
+GRANT SELECT ON TABLE public.emergency_disciplinary_records TO postgres;
+GRANT TRIGGER ON TABLE public.emergency_disciplinary_records TO postgres;
+GRANT TRUNCATE ON TABLE public.emergency_disciplinary_records TO postgres;
+GRANT UPDATE ON TABLE public.emergency_disciplinary_records TO postgres;
+GRANT SELECT ON TABLE public.emergency_disciplinary_records TO authenticated;
+GRANT DELETE ON TABLE public.emergency_disciplinary_records TO service_role;
+GRANT INSERT ON TABLE public.emergency_disciplinary_records TO service_role;
+GRANT MAINTAIN ON TABLE public.emergency_disciplinary_records TO service_role;
+GRANT REFERENCES ON TABLE public.emergency_disciplinary_records TO service_role;
+GRANT SELECT ON TABLE public.emergency_disciplinary_records TO service_role;
+GRANT TRIGGER ON TABLE public.emergency_disciplinary_records TO service_role;
+GRANT TRUNCATE ON TABLE public.emergency_disciplinary_records TO service_role;
+GRANT UPDATE ON TABLE public.emergency_disciplinary_records TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.emergency_reinstatement_history FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.emergency_reinstatement_history TO postgres;
+GRANT INSERT ON TABLE public.emergency_reinstatement_history TO postgres;
+GRANT MAINTAIN ON TABLE public.emergency_reinstatement_history TO postgres;
+GRANT REFERENCES ON TABLE public.emergency_reinstatement_history TO postgres;
+GRANT SELECT ON TABLE public.emergency_reinstatement_history TO postgres;
+GRANT TRIGGER ON TABLE public.emergency_reinstatement_history TO postgres;
+GRANT TRUNCATE ON TABLE public.emergency_reinstatement_history TO postgres;
+GRANT UPDATE ON TABLE public.emergency_reinstatement_history TO postgres;
+GRANT SELECT ON TABLE public.emergency_reinstatement_history TO authenticated;
+GRANT DELETE ON TABLE public.emergency_reinstatement_history TO service_role;
+GRANT INSERT ON TABLE public.emergency_reinstatement_history TO service_role;
+GRANT MAINTAIN ON TABLE public.emergency_reinstatement_history TO service_role;
+GRANT REFERENCES ON TABLE public.emergency_reinstatement_history TO service_role;
+GRANT SELECT ON TABLE public.emergency_reinstatement_history TO service_role;
+GRANT TRIGGER ON TABLE public.emergency_reinstatement_history TO service_role;
+GRANT TRUNCATE ON TABLE public.emergency_reinstatement_history TO service_role;
+GRANT UPDATE ON TABLE public.emergency_reinstatement_history TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.emergency_shift_history FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.emergency_shift_history TO postgres;
+GRANT INSERT ON TABLE public.emergency_shift_history TO postgres;
+GRANT MAINTAIN ON TABLE public.emergency_shift_history TO postgres;
+GRANT REFERENCES ON TABLE public.emergency_shift_history TO postgres;
+GRANT SELECT ON TABLE public.emergency_shift_history TO postgres;
+GRANT TRIGGER ON TABLE public.emergency_shift_history TO postgres;
+GRANT TRUNCATE ON TABLE public.emergency_shift_history TO postgres;
+GRANT UPDATE ON TABLE public.emergency_shift_history TO postgres;
+GRANT SELECT ON TABLE public.emergency_shift_history TO authenticated;
+GRANT DELETE ON TABLE public.emergency_shift_history TO service_role;
+GRANT INSERT ON TABLE public.emergency_shift_history TO service_role;
+GRANT MAINTAIN ON TABLE public.emergency_shift_history TO service_role;
+GRANT REFERENCES ON TABLE public.emergency_shift_history TO service_role;
+GRANT SELECT ON TABLE public.emergency_shift_history TO service_role;
+GRANT TRIGGER ON TABLE public.emergency_shift_history TO service_role;
+GRANT TRUNCATE ON TABLE public.emergency_shift_history TO service_role;
+GRANT UPDATE ON TABLE public.emergency_shift_history TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.quote_negotiation_history FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.quote_negotiation_history TO postgres;
+GRANT INSERT ON TABLE public.quote_negotiation_history TO postgres;
+GRANT MAINTAIN ON TABLE public.quote_negotiation_history TO postgres;
+GRANT REFERENCES ON TABLE public.quote_negotiation_history TO postgres;
+GRANT SELECT ON TABLE public.quote_negotiation_history TO postgres;
+GRANT TRIGGER ON TABLE public.quote_negotiation_history TO postgres;
+GRANT TRUNCATE ON TABLE public.quote_negotiation_history TO postgres;
+GRANT UPDATE ON TABLE public.quote_negotiation_history TO postgres;
+GRANT SELECT ON TABLE public.quote_negotiation_history TO authenticated;
+GRANT DELETE ON TABLE public.quote_negotiation_history TO service_role;
+GRANT INSERT ON TABLE public.quote_negotiation_history TO service_role;
+GRANT MAINTAIN ON TABLE public.quote_negotiation_history TO service_role;
+GRANT REFERENCES ON TABLE public.quote_negotiation_history TO service_role;
+GRANT SELECT ON TABLE public.quote_negotiation_history TO service_role;
+GRANT TRIGGER ON TABLE public.quote_negotiation_history TO service_role;
+GRANT TRUNCATE ON TABLE public.quote_negotiation_history TO service_role;
+GRANT UPDATE ON TABLE public.quote_negotiation_history TO service_role;
+
+REVOKE ALL PRIVILEGES ON SEQUENCE public.quote_negotiation_history_id_seq FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT ON SEQUENCE public.quote_negotiation_history_id_seq TO postgres;
+GRANT UPDATE ON SEQUENCE public.quote_negotiation_history_id_seq TO postgres;
+GRANT USAGE ON SEQUENCE public.quote_negotiation_history_id_seq TO postgres;
+GRANT SELECT ON SEQUENCE public.quote_negotiation_history_id_seq TO anon;
+GRANT UPDATE ON SEQUENCE public.quote_negotiation_history_id_seq TO anon;
+GRANT USAGE ON SEQUENCE public.quote_negotiation_history_id_seq TO anon;
+GRANT SELECT ON SEQUENCE public.quote_negotiation_history_id_seq TO authenticated;
+GRANT UPDATE ON SEQUENCE public.quote_negotiation_history_id_seq TO authenticated;
+GRANT USAGE ON SEQUENCE public.quote_negotiation_history_id_seq TO authenticated;
+GRANT SELECT ON SEQUENCE public.quote_negotiation_history_id_seq TO service_role;
+GRANT UPDATE ON SEQUENCE public.quote_negotiation_history_id_seq TO service_role;
+GRANT USAGE ON SEQUENCE public.quote_negotiation_history_id_seq TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.quotes FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.quotes TO postgres;
+GRANT INSERT ON TABLE public.quotes TO postgres;
+GRANT MAINTAIN ON TABLE public.quotes TO postgres;
+GRANT REFERENCES ON TABLE public.quotes TO postgres;
+GRANT SELECT ON TABLE public.quotes TO postgres;
+GRANT TRIGGER ON TABLE public.quotes TO postgres;
+GRANT TRUNCATE ON TABLE public.quotes TO postgres;
+GRANT UPDATE ON TABLE public.quotes TO postgres;
+GRANT MAINTAIN ON TABLE public.quotes TO anon;
+GRANT MAINTAIN ON TABLE public.quotes TO authenticated;
+GRANT SELECT ON TABLE public.quotes TO authenticated;
+GRANT DELETE ON TABLE public.quotes TO service_role;
+GRANT INSERT ON TABLE public.quotes TO service_role;
+GRANT MAINTAIN ON TABLE public.quotes TO service_role;
+GRANT REFERENCES ON TABLE public.quotes TO service_role;
+GRANT SELECT ON TABLE public.quotes TO service_role;
+GRANT TRIGGER ON TABLE public.quotes TO service_role;
+GRANT TRUNCATE ON TABLE public.quotes TO service_role;
+GRANT UPDATE ON TABLE public.quotes TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.request_translations FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.request_translations TO postgres;
+GRANT INSERT ON TABLE public.request_translations TO postgres;
+GRANT MAINTAIN ON TABLE public.request_translations TO postgres;
+GRANT REFERENCES ON TABLE public.request_translations TO postgres;
+GRANT SELECT ON TABLE public.request_translations TO postgres;
+GRANT TRIGGER ON TABLE public.request_translations TO postgres;
+GRANT TRUNCATE ON TABLE public.request_translations TO postgres;
+GRANT UPDATE ON TABLE public.request_translations TO postgres;
+GRANT MAINTAIN ON TABLE public.request_translations TO anon;
+GRANT MAINTAIN ON TABLE public.request_translations TO authenticated;
+GRANT SELECT ON TABLE public.request_translations TO authenticated;
+GRANT DELETE ON TABLE public.request_translations TO service_role;
+GRANT INSERT ON TABLE public.request_translations TO service_role;
+GRANT MAINTAIN ON TABLE public.request_translations TO service_role;
+GRANT REFERENCES ON TABLE public.request_translations TO service_role;
+GRANT SELECT ON TABLE public.request_translations TO service_role;
+GRANT TRIGGER ON TABLE public.request_translations TO service_role;
+GRANT TRUNCATE ON TABLE public.request_translations TO service_role;
+GRANT UPDATE ON TABLE public.request_translations TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.reviews FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.reviews TO postgres;
+GRANT INSERT ON TABLE public.reviews TO postgres;
+GRANT MAINTAIN ON TABLE public.reviews TO postgres;
+GRANT REFERENCES ON TABLE public.reviews TO postgres;
+GRANT SELECT ON TABLE public.reviews TO postgres;
+GRANT TRIGGER ON TABLE public.reviews TO postgres;
+GRANT TRUNCATE ON TABLE public.reviews TO postgres;
+GRANT UPDATE ON TABLE public.reviews TO postgres;
+GRANT MAINTAIN ON TABLE public.reviews TO anon;
+GRANT MAINTAIN ON TABLE public.reviews TO authenticated;
+GRANT SELECT ON TABLE public.reviews TO authenticated;
+GRANT DELETE ON TABLE public.reviews TO service_role;
+GRANT INSERT ON TABLE public.reviews TO service_role;
+GRANT MAINTAIN ON TABLE public.reviews TO service_role;
+GRANT REFERENCES ON TABLE public.reviews TO service_role;
+GRANT SELECT ON TABLE public.reviews TO service_role;
+GRANT TRIGGER ON TABLE public.reviews TO service_role;
+GRANT TRUNCATE ON TABLE public.reviews TO service_role;
+GRANT UPDATE ON TABLE public.reviews TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.service_catalog FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.service_catalog TO postgres;
+GRANT INSERT ON TABLE public.service_catalog TO postgres;
+GRANT MAINTAIN ON TABLE public.service_catalog TO postgres;
+GRANT REFERENCES ON TABLE public.service_catalog TO postgres;
+GRANT SELECT ON TABLE public.service_catalog TO postgres;
+GRANT TRIGGER ON TABLE public.service_catalog TO postgres;
+GRANT TRUNCATE ON TABLE public.service_catalog TO postgres;
+GRANT UPDATE ON TABLE public.service_catalog TO postgres;
+GRANT MAINTAIN ON TABLE public.service_catalog TO anon;
+GRANT DELETE ON TABLE public.service_catalog TO authenticated;
+GRANT INSERT ON TABLE public.service_catalog TO authenticated;
+GRANT MAINTAIN ON TABLE public.service_catalog TO authenticated;
+GRANT SELECT ON TABLE public.service_catalog TO authenticated;
+GRANT UPDATE ON TABLE public.service_catalog TO authenticated;
+GRANT DELETE ON TABLE public.service_catalog TO service_role;
+GRANT INSERT ON TABLE public.service_catalog TO service_role;
+GRANT MAINTAIN ON TABLE public.service_catalog TO service_role;
+GRANT REFERENCES ON TABLE public.service_catalog TO service_role;
+GRANT SELECT ON TABLE public.service_catalog TO service_role;
+GRANT TRIGGER ON TABLE public.service_catalog TO service_role;
+GRANT TRUNCATE ON TABLE public.service_catalog TO service_role;
+GRANT UPDATE ON TABLE public.service_catalog TO service_role;
+
+REVOKE ALL PRIVILEGES ON SEQUENCE public.service_catalog_id_seq FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT ON SEQUENCE public.service_catalog_id_seq TO postgres;
+GRANT UPDATE ON SEQUENCE public.service_catalog_id_seq TO postgres;
+GRANT USAGE ON SEQUENCE public.service_catalog_id_seq TO postgres;
+GRANT SELECT ON SEQUENCE public.service_catalog_id_seq TO anon;
+GRANT UPDATE ON SEQUENCE public.service_catalog_id_seq TO anon;
+GRANT USAGE ON SEQUENCE public.service_catalog_id_seq TO anon;
+GRANT SELECT ON SEQUENCE public.service_catalog_id_seq TO authenticated;
+GRANT UPDATE ON SEQUENCE public.service_catalog_id_seq TO authenticated;
+GRANT USAGE ON SEQUENCE public.service_catalog_id_seq TO authenticated;
+GRANT SELECT ON SEQUENCE public.service_catalog_id_seq TO service_role;
+GRANT UPDATE ON SEQUENCE public.service_catalog_id_seq TO service_role;
+GRANT USAGE ON SEQUENCE public.service_catalog_id_seq TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.service_catalog_old_backup FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.service_catalog_old_backup TO postgres;
+GRANT INSERT ON TABLE public.service_catalog_old_backup TO postgres;
+GRANT MAINTAIN ON TABLE public.service_catalog_old_backup TO postgres;
+GRANT REFERENCES ON TABLE public.service_catalog_old_backup TO postgres;
+GRANT SELECT ON TABLE public.service_catalog_old_backup TO postgres;
+GRANT TRIGGER ON TABLE public.service_catalog_old_backup TO postgres;
+GRANT TRUNCATE ON TABLE public.service_catalog_old_backup TO postgres;
+GRANT UPDATE ON TABLE public.service_catalog_old_backup TO postgres;
+GRANT DELETE ON TABLE public.service_catalog_old_backup TO service_role;
+GRANT INSERT ON TABLE public.service_catalog_old_backup TO service_role;
+GRANT MAINTAIN ON TABLE public.service_catalog_old_backup TO service_role;
+GRANT REFERENCES ON TABLE public.service_catalog_old_backup TO service_role;
+GRANT SELECT ON TABLE public.service_catalog_old_backup TO service_role;
+GRANT TRIGGER ON TABLE public.service_catalog_old_backup TO service_role;
+GRANT TRUNCATE ON TABLE public.service_catalog_old_backup TO service_role;
+GRANT UPDATE ON TABLE public.service_catalog_old_backup TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.service_requests FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.service_requests TO postgres;
+GRANT INSERT ON TABLE public.service_requests TO postgres;
+GRANT MAINTAIN ON TABLE public.service_requests TO postgres;
+GRANT REFERENCES ON TABLE public.service_requests TO postgres;
+GRANT SELECT ON TABLE public.service_requests TO postgres;
+GRANT TRIGGER ON TABLE public.service_requests TO postgres;
+GRANT TRUNCATE ON TABLE public.service_requests TO postgres;
+GRANT UPDATE ON TABLE public.service_requests TO postgres;
+GRANT MAINTAIN ON TABLE public.service_requests TO anon;
+GRANT MAINTAIN ON TABLE public.service_requests TO authenticated;
+GRANT SELECT ON TABLE public.service_requests TO authenticated;
+GRANT DELETE ON TABLE public.service_requests TO service_role;
+GRANT INSERT ON TABLE public.service_requests TO service_role;
+GRANT MAINTAIN ON TABLE public.service_requests TO service_role;
+GRANT REFERENCES ON TABLE public.service_requests TO service_role;
+GRANT SELECT ON TABLE public.service_requests TO service_role;
+GRANT TRIGGER ON TABLE public.service_requests TO service_role;
+GRANT TRUNCATE ON TABLE public.service_requests TO service_role;
+GRANT UPDATE ON TABLE public.service_requests TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.user_passes FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.user_passes TO postgres;
+GRANT INSERT ON TABLE public.user_passes TO postgres;
+GRANT MAINTAIN ON TABLE public.user_passes TO postgres;
+GRANT REFERENCES ON TABLE public.user_passes TO postgres;
+GRANT SELECT ON TABLE public.user_passes TO postgres;
+GRANT TRIGGER ON TABLE public.user_passes TO postgres;
+GRANT TRUNCATE ON TABLE public.user_passes TO postgres;
+GRANT UPDATE ON TABLE public.user_passes TO postgres;
+GRANT MAINTAIN ON TABLE public.user_passes TO anon;
+GRANT DELETE ON TABLE public.user_passes TO authenticated;
+GRANT INSERT ON TABLE public.user_passes TO authenticated;
+GRANT MAINTAIN ON TABLE public.user_passes TO authenticated;
+GRANT SELECT ON TABLE public.user_passes TO authenticated;
+GRANT UPDATE ON TABLE public.user_passes TO authenticated;
+GRANT DELETE ON TABLE public.user_passes TO service_role;
+GRANT INSERT ON TABLE public.user_passes TO service_role;
+GRANT MAINTAIN ON TABLE public.user_passes TO service_role;
+GRANT REFERENCES ON TABLE public.user_passes TO service_role;
+GRANT SELECT ON TABLE public.user_passes TO service_role;
+GRANT TRIGGER ON TABLE public.user_passes TO service_role;
+GRANT TRUNCATE ON TABLE public.user_passes TO service_role;
+GRANT UPDATE ON TABLE public.user_passes TO service_role;
+
+REVOKE ALL PRIVILEGES ON SEQUENCE public.user_passes_id_seq FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT ON SEQUENCE public.user_passes_id_seq TO postgres;
+GRANT UPDATE ON SEQUENCE public.user_passes_id_seq TO postgres;
+GRANT USAGE ON SEQUENCE public.user_passes_id_seq TO postgres;
+GRANT SELECT ON SEQUENCE public.user_passes_id_seq TO anon;
+GRANT UPDATE ON SEQUENCE public.user_passes_id_seq TO anon;
+GRANT USAGE ON SEQUENCE public.user_passes_id_seq TO anon;
+GRANT SELECT ON SEQUENCE public.user_passes_id_seq TO authenticated;
+GRANT UPDATE ON SEQUENCE public.user_passes_id_seq TO authenticated;
+GRANT USAGE ON SEQUENCE public.user_passes_id_seq TO authenticated;
+GRANT SELECT ON SEQUENCE public.user_passes_id_seq TO service_role;
+GRANT UPDATE ON SEQUENCE public.user_passes_id_seq TO service_role;
+GRANT USAGE ON SEQUENCE public.user_passes_id_seq TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.users FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.users TO postgres;
+GRANT INSERT ON TABLE public.users TO postgres;
+GRANT MAINTAIN ON TABLE public.users TO postgres;
+GRANT REFERENCES ON TABLE public.users TO postgres;
+GRANT SELECT ON TABLE public.users TO postgres;
+GRANT TRIGGER ON TABLE public.users TO postgres;
+GRANT TRUNCATE ON TABLE public.users TO postgres;
+GRANT UPDATE ON TABLE public.users TO postgres;
+GRANT MAINTAIN ON TABLE public.users TO anon;
+GRANT DELETE ON TABLE public.users TO authenticated;
+GRANT INSERT ON TABLE public.users TO authenticated;
+GRANT MAINTAIN ON TABLE public.users TO authenticated;
+GRANT SELECT ON TABLE public.users TO authenticated;
+GRANT UPDATE ON TABLE public.users TO authenticated;
+GRANT DELETE ON TABLE public.users TO service_role;
+GRANT INSERT ON TABLE public.users TO service_role;
+GRANT MAINTAIN ON TABLE public.users TO service_role;
+GRANT REFERENCES ON TABLE public.users TO service_role;
+GRANT SELECT ON TABLE public.users TO service_role;
+GRANT TRIGGER ON TABLE public.users TO service_role;
+GRANT TRUNCATE ON TABLE public.users TO service_role;
+GRANT UPDATE ON TABLE public.users TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.worker_achievements FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.worker_achievements TO postgres;
+GRANT INSERT ON TABLE public.worker_achievements TO postgres;
+GRANT MAINTAIN ON TABLE public.worker_achievements TO postgres;
+GRANT REFERENCES ON TABLE public.worker_achievements TO postgres;
+GRANT SELECT ON TABLE public.worker_achievements TO postgres;
+GRANT TRIGGER ON TABLE public.worker_achievements TO postgres;
+GRANT TRUNCATE ON TABLE public.worker_achievements TO postgres;
+GRANT UPDATE ON TABLE public.worker_achievements TO postgres;
+GRANT MAINTAIN ON TABLE public.worker_achievements TO anon;
+GRANT SELECT ON TABLE public.worker_achievements TO anon;
+GRANT DELETE ON TABLE public.worker_achievements TO authenticated;
+GRANT INSERT ON TABLE public.worker_achievements TO authenticated;
+GRANT MAINTAIN ON TABLE public.worker_achievements TO authenticated;
+GRANT SELECT ON TABLE public.worker_achievements TO authenticated;
+GRANT UPDATE ON TABLE public.worker_achievements TO authenticated;
+GRANT DELETE ON TABLE public.worker_achievements TO service_role;
+GRANT INSERT ON TABLE public.worker_achievements TO service_role;
+GRANT MAINTAIN ON TABLE public.worker_achievements TO service_role;
+GRANT REFERENCES ON TABLE public.worker_achievements TO service_role;
+GRANT SELECT ON TABLE public.worker_achievements TO service_role;
+GRANT TRIGGER ON TABLE public.worker_achievements TO service_role;
+GRANT TRUNCATE ON TABLE public.worker_achievements TO service_role;
+GRANT UPDATE ON TABLE public.worker_achievements TO service_role;
+
+REVOKE ALL PRIVILEGES ON SEQUENCE public.worker_achievements_id_seq FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT ON SEQUENCE public.worker_achievements_id_seq TO postgres;
+GRANT UPDATE ON SEQUENCE public.worker_achievements_id_seq TO postgres;
+GRANT USAGE ON SEQUENCE public.worker_achievements_id_seq TO postgres;
+GRANT SELECT ON SEQUENCE public.worker_achievements_id_seq TO anon;
+GRANT UPDATE ON SEQUENCE public.worker_achievements_id_seq TO anon;
+GRANT USAGE ON SEQUENCE public.worker_achievements_id_seq TO anon;
+GRANT SELECT ON SEQUENCE public.worker_achievements_id_seq TO authenticated;
+GRANT UPDATE ON SEQUENCE public.worker_achievements_id_seq TO authenticated;
+GRANT USAGE ON SEQUENCE public.worker_achievements_id_seq TO authenticated;
+GRANT SELECT ON SEQUENCE public.worker_achievements_id_seq TO service_role;
+GRANT UPDATE ON SEQUENCE public.worker_achievements_id_seq TO service_role;
+GRANT USAGE ON SEQUENCE public.worker_achievements_id_seq TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.worker_bans FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.worker_bans TO postgres;
+GRANT INSERT ON TABLE public.worker_bans TO postgres;
+GRANT MAINTAIN ON TABLE public.worker_bans TO postgres;
+GRANT REFERENCES ON TABLE public.worker_bans TO postgres;
+GRANT SELECT ON TABLE public.worker_bans TO postgres;
+GRANT TRIGGER ON TABLE public.worker_bans TO postgres;
+GRANT TRUNCATE ON TABLE public.worker_bans TO postgres;
+GRANT UPDATE ON TABLE public.worker_bans TO postgres;
+GRANT MAINTAIN ON TABLE public.worker_bans TO anon;
+GRANT DELETE ON TABLE public.worker_bans TO authenticated;
+GRANT INSERT ON TABLE public.worker_bans TO authenticated;
+GRANT MAINTAIN ON TABLE public.worker_bans TO authenticated;
+GRANT SELECT ON TABLE public.worker_bans TO authenticated;
+GRANT UPDATE ON TABLE public.worker_bans TO authenticated;
+GRANT DELETE ON TABLE public.worker_bans TO service_role;
+GRANT INSERT ON TABLE public.worker_bans TO service_role;
+GRANT MAINTAIN ON TABLE public.worker_bans TO service_role;
+GRANT REFERENCES ON TABLE public.worker_bans TO service_role;
+GRANT SELECT ON TABLE public.worker_bans TO service_role;
+GRANT TRIGGER ON TABLE public.worker_bans TO service_role;
+GRANT TRUNCATE ON TABLE public.worker_bans TO service_role;
+GRANT UPDATE ON TABLE public.worker_bans TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.worker_bonuses FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.worker_bonuses TO postgres;
+GRANT INSERT ON TABLE public.worker_bonuses TO postgres;
+GRANT MAINTAIN ON TABLE public.worker_bonuses TO postgres;
+GRANT REFERENCES ON TABLE public.worker_bonuses TO postgres;
+GRANT SELECT ON TABLE public.worker_bonuses TO postgres;
+GRANT TRIGGER ON TABLE public.worker_bonuses TO postgres;
+GRANT TRUNCATE ON TABLE public.worker_bonuses TO postgres;
+GRANT UPDATE ON TABLE public.worker_bonuses TO postgres;
+GRANT MAINTAIN ON TABLE public.worker_bonuses TO anon;
+GRANT MAINTAIN ON TABLE public.worker_bonuses TO authenticated;
+GRANT SELECT ON TABLE public.worker_bonuses TO authenticated;
+GRANT DELETE ON TABLE public.worker_bonuses TO service_role;
+GRANT INSERT ON TABLE public.worker_bonuses TO service_role;
+GRANT MAINTAIN ON TABLE public.worker_bonuses TO service_role;
+GRANT REFERENCES ON TABLE public.worker_bonuses TO service_role;
+GRANT SELECT ON TABLE public.worker_bonuses TO service_role;
+GRANT TRIGGER ON TABLE public.worker_bonuses TO service_role;
+GRANT TRUNCATE ON TABLE public.worker_bonuses TO service_role;
+GRANT UPDATE ON TABLE public.worker_bonuses TO service_role;
+
+REVOKE ALL PRIVILEGES ON TABLE public.workers FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE ON TABLE public.workers TO postgres;
+GRANT INSERT ON TABLE public.workers TO postgres;
+GRANT MAINTAIN ON TABLE public.workers TO postgres;
+GRANT REFERENCES ON TABLE public.workers TO postgres;
+GRANT SELECT ON TABLE public.workers TO postgres;
+GRANT TRIGGER ON TABLE public.workers TO postgres;
+GRANT TRUNCATE ON TABLE public.workers TO postgres;
+GRANT UPDATE ON TABLE public.workers TO postgres;
+GRANT MAINTAIN ON TABLE public.workers TO anon;
+GRANT DELETE ON TABLE public.workers TO authenticated;
+GRANT INSERT ON TABLE public.workers TO authenticated;
+GRANT MAINTAIN ON TABLE public.workers TO authenticated;
+GRANT SELECT ON TABLE public.workers TO authenticated;
+GRANT UPDATE ON TABLE public.workers TO authenticated;
+GRANT DELETE ON TABLE public.workers TO service_role;
+GRANT INSERT ON TABLE public.workers TO service_role;
+GRANT MAINTAIN ON TABLE public.workers TO service_role;
+GRANT REFERENCES ON TABLE public.workers TO service_role;
+GRANT SELECT ON TABLE public.workers TO service_role;
+GRANT TRIGGER ON TABLE public.workers TO service_role;
+GRANT TRUNCATE ON TABLE public.workers TO service_role;
+GRANT UPDATE ON TABLE public.workers TO service_role;
+
+GRANT INSERT (booking_id) ON TABLE public.disputes TO authenticated;
+
+GRANT INSERT (description) ON TABLE public.disputes TO authenticated;
+
+GRANT INSERT (reason) ON TABLE public.disputes TO authenticated;
+
+GRANT INSERT (user_id) ON TABLE public.disputes TO authenticated;
+
+GRANT INSERT (worker_id) ON TABLE public.disputes TO authenticated;
+
+GRANT SELECT (area) ON TABLE public.workers TO authenticated;
+
+GRANT SELECT (bio) ON TABLE public.workers TO authenticated;
+
+GRANT SELECT (emergency_available) ON TABLE public.workers TO authenticated;
+
+GRANT SELECT (exp) ON TABLE public.workers TO authenticated;
+
+GRANT SELECT (id) ON TABLE public.workers TO authenticated;
+
+GRANT SELECT (is_available) ON TABLE public.workers TO authenticated;
+
+GRANT SELECT (lat) ON TABLE public.workers TO authenticated;
+
+GRANT SELECT (lng) ON TABLE public.workers TO authenticated;
+
+GRANT SELECT (name) ON TABLE public.workers TO authenticated;
+
+GRANT SELECT (price) ON TABLE public.workers TO authenticated;
+
+GRANT SELECT (profile_photo_url) ON TABLE public.workers TO authenticated;
+
+GRANT SELECT (radius) ON TABLE public.workers TO authenticated;
+
+GRANT SELECT (rating) ON TABLE public.workers TO authenticated;
+
+GRANT SELECT (skill) ON TABLE public.workers TO authenticated;
+
+GRANT SELECT (total_jobs) ON TABLE public.workers TO authenticated;
+
+GRANT SELECT (worker_score) ON TABLE public.workers TO authenticated;
+
 ALTER TABLE public.bookings REPLICA IDENTITY DEFAULT;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.bookings;
+
 ALTER TABLE public.disputes REPLICA IDENTITY DEFAULT;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.disputes;
+
 ALTER TABLE public.quote_negotiation_history REPLICA IDENTITY DEFAULT;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.quote_negotiation_history;
+
 ALTER TABLE public.quotes REPLICA IDENTITY DEFAULT;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.quotes;
+
 ALTER TABLE public.reviews REPLICA IDENTITY DEFAULT;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.reviews;
+
 ALTER TABLE public.service_requests REPLICA IDENTITY DEFAULT;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.service_requests;
+
 ALTER TABLE public.workers REPLICA IDENTITY DEFAULT;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.workers;
+
+-- STORAGE
+
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types) VALUES ('booking-photos', 'booking-photos', false, 5242880, '{image/jpeg,image/png}'::text[]);
+
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types) VALUES ('worker-documents', 'worker-documents', false, 5242880, '{image/jpeg,image/png}'::text[]);
+
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types) VALUES ('worker-photos', 'worker-photos', true, 5242880, '{image/jpeg,image/png}'::text[]);
+
+CREATE POLICY admins_can_select_worker_documents ON storage.objects AS PERMISSIVE FOR SELECT TO authenticated USING (((bucket_id = 'worker-documents'::text) AND ( SELECT is_admin() AS is_admin)));
+
+CREATE POLICY "allow_worker_photos_upload 15rstgp_0" ON storage.objects AS PERMISSIVE FOR UPDATE TO authenticated USING (((bucket_id = 'worker-documents'::text) AND (owner_id = (auth.uid())::text))) WITH CHECK (((bucket_id = 'worker-documents'::text) AND (owner_id = (auth.uid())::text) AND (name = ANY (ARRAY[(('worker_'::text || (auth.uid())::text) || '.jpg'::text), (('worker_'::text || (auth.uid())::text) || '.jpeg'::text), (('worker_'::text || (auth.uid())::text) || '.png'::text)]))));
+
+CREATE POLICY "allow_worker_photos_upload 15rstgp_1" ON storage.objects AS PERMISSIVE FOR SELECT TO authenticated USING (((bucket_id = 'worker-documents'::text) AND ((owner_id = (auth.uid())::text) OR is_admin())));
+
+CREATE POLICY "allow_worker_photos_upload v5d3u8_0" ON storage.objects AS PERMISSIVE FOR UPDATE TO authenticated USING (((bucket_id = 'worker-photos'::text) AND (owner_id = (auth.uid())::text))) WITH CHECK (((bucket_id = 'worker-photos'::text) AND (owner_id = (auth.uid())::text) AND (name = ANY (ARRAY[(('profile_'::text || (auth.uid())::text) || '.jpg'::text), (('profile_'::text || (auth.uid())::text) || '.jpeg'::text), (('profile_'::text || (auth.uid())::text) || '.png'::text)]))));
+
+CREATE POLICY "allow_worker_photos_upload v5d3u8_1" ON storage.objects AS PERMISSIVE FOR SELECT TO PUBLIC USING ((bucket_id = 'worker-photos'::text));
+
+CREATE POLICY "allow_worker_photos_upload v5d3u8_2" ON storage.objects AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'worker-photos'::text) AND (name = ANY (ARRAY[(('profile_'::text || (auth.uid())::text) || '.jpg'::text), (('profile_'::text || (auth.uid())::text) || '.jpeg'::text), (('profile_'::text || (auth.uid())::text) || '.png'::text)]))));
+
+CREATE POLICY anyone_can_view_booking_photos ON storage.objects AS PERMISSIVE FOR SELECT TO authenticated USING (((bucket_id = 'booking-photos'::text) AND (( SELECT is_admin() AS is_admin) OR (EXISTS ( SELECT 1
+   FROM bookings b
+  WHERE ((b.id = split_part(objects.name, '_'::text, 2)) AND ((b.user_id = ( SELECT auth.uid() AS uid)) OR (b.worker_id = ( SELECT auth.uid() AS uid)))))))));
+
+CREATE POLICY public_upload_worker_docs ON storage.objects AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'worker-documents'::text) AND (name = ANY (ARRAY[(('worker_'::text || (auth.uid())::text) || '.jpg'::text), (('worker_'::text || (auth.uid())::text) || '.jpeg'::text), (('worker_'::text || (auth.uid())::text) || '.png'::text)]))));
+
+CREATE POLICY workers_can_upload_booking_photos ON storage.objects AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'booking-photos'::text) AND (name ~ '^(arrival|completion)_[A-Za-z0-9-]+_[0-9]+[.](jpg|jpeg|png)$'::text) AND (EXISTS ( SELECT 1
+   FROM bookings b
+  WHERE ((b.id = split_part(objects.name, '_'::text, 2)) AND (b.worker_id = ( SELECT auth.uid() AS uid)) AND (((split_part(objects.name, '_'::text, 1) = 'arrival'::text) AND (b.status = ANY (ARRAY['Arrived'::text, 'Completed'::text]))) OR ((split_part(objects.name, '_'::text, 1) = 'completion'::text) AND (b.status = 'Completed'::text))))))));
+
 COMMIT;
-
-
--- ===== storage.sql =====
--- ============================================================
--- storage.sql
--- Synchronized with live Supabase Storage configuration (2026-12-03).
--- Scope: bucket creation, bucket configuration, storage object policies only.
--- No tables, indexes, table RLS policies, functions, migrations, or seed data.
--- ============================================================
-
--- ------------------------------------------------------------
--- 1. Storage Buckets
--- ------------------------------------------------------------
-
--- Bucket: worker-photos (public, 5 MB)
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('worker-photos', 'worker-photos', true, 5242880,
-        ARRAY['image/jpeg', 'image/png'])
-on conflict (id) do update
-set public = excluded.public,
-    file_size_limit = excluded.file_size_limit,
-    allowed_mime_types = excluded.allowed_mime_types;
-
--- Bucket: worker-documents (private, 5 MB)
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('worker-documents', 'worker-documents', false, 5242880,
-        ARRAY['image/jpeg', 'image/png'])
-on conflict (id) do update
-set public = excluded.public,
-    file_size_limit = excluded.file_size_limit,
-    allowed_mime_types = excluded.allowed_mime_types;
-
--- Bucket: booking-photos (public, 5 MB)
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('booking-photos', 'booking-photos', true, 5242880,
-        ARRAY['image/jpeg', 'image/png'])
-on conflict (id) do update
-set public = excluded.public,
-    file_size_limit = excluded.file_size_limit,
-    allowed_mime_types = excluded.allowed_mime_types;
-
--- ------------------------------------------------------------
--- 2. Storage Object Policies (storage.objects)
--- ------------------------------------------------------------
-
--- Bucket: worker-photos
-
-drop policy if exists "allow_worker_photos_upload v5d3u8_1" on storage.objects;
-create policy "allow_worker_photos_upload v5d3u8_1"
-on storage.objects
-for select
-to public
-using (bucket_id = 'worker-photos');
-
-drop policy if exists "allow_worker_photos_upload v5d3u8_2" on storage.objects;
-create policy "allow_worker_photos_upload v5d3u8_2"
-on storage.objects
-for insert
-to authenticated
-with check (bucket_id = 'worker-photos');
-
-drop policy if exists "allow_worker_photos_upload v5d3u8_0" on storage.objects;
-create policy "allow_worker_photos_upload v5d3u8_0"
-on storage.objects
-for update
-to authenticated
-using (
-  bucket_id = 'worker-photos'
-  AND owner_id = auth.uid()::text
-)
-with check (
-  bucket_id = 'worker-photos'
-  AND owner_id = auth.uid()::text
-);
-
--- Bucket: worker-documents
-
-drop policy if exists "public_upload_worker_docs" on storage.objects;
-create policy "public_upload_worker_docs"
-on storage.objects
-for insert
-to authenticated
-with check (bucket_id = 'worker-documents');
-
-drop policy if exists "allow_worker_photos_upload 15rstgp_0" on storage.objects;
-create policy "allow_worker_photos_upload 15rstgp_0"
-on storage.objects
-for update
-to authenticated
-using (
-  bucket_id = 'worker-documents'
-  AND owner_id = auth.uid()::text
-)
-with check (
-  bucket_id = 'worker-documents'
-  AND owner_id = auth.uid()::text
-);
-
-drop policy if exists "allow_worker_photos_upload 15rstgp_1" on storage.objects;
-create policy "allow_worker_photos_upload 15rstgp_1"
-on storage.objects
-for select
-to authenticated
-using (
-  bucket_id = 'worker-documents'
-  AND (
-    owner_id = auth.uid()::text
-    OR is_admin()
-  )
-);
-
--- Phase 8 — admin.js: openAdminDocView() retrieves a document via
--- createSignedUrl(), which itself requires the caller to pass a SELECT
--- policy on storage.objects. "allow_worker_photos_upload 15rstgp_1"
--- above already covers this via its OR is_admin() branch for a caller
--- whose admins.is_active check resolves through is_admin() — this
--- second, admins-table-scoped policy was added independently during
--- Phase 8 and is functionally redundant with it, not a bug.
-drop policy if exists "admins_can_select_worker_documents" on storage.objects;
-create policy "admins_can_select_worker_documents"
-on storage.objects
-for select
-to public
-using (
-  bucket_id = 'worker-documents'
-  AND EXISTS (SELECT 1 FROM admins a WHERE a.email = auth.email() AND a.is_active = true)
-);
-
--- Bucket: booking-photos
-
-drop policy if exists "anyone_can_view_booking_photos" on storage.objects;
-create policy "anyone_can_view_booking_photos"
-on storage.objects
-for select
-to public
-using (bucket_id = 'booking-photos');
-
-drop policy if exists "workers_can_upload_booking_photos" on storage.objects;
-create policy "workers_can_upload_booking_photos"
-on storage.objects
-for insert
-to public
-with check (
-  bucket_id = 'booking-photos'
-  AND auth.role() = 'authenticated'
-);
-
--- ============================================================
--- Phase 17 — SQL synchronization (2026-12-03)
--- Buckets: 3
--- Storage object policies: 9
--- Policy definitions synchronized with live database exports.
--- Existing bucket visibility and upload permissions preserved.
--- Fresh-install execution validation pending.
--- ============================================================

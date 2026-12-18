@@ -1,45 +1,68 @@
-# QuickFix SQL Package
+# QuickFix B8 SQL Snapshot
 
-## Current Documentation Status
+Synchronized from live Supabase database metadata.
 
-The included SQL package is a historical database snapshot dated 2026-12-03.
+## Coverage
 
-Phase 18.31 Part 1 updates documentation only. No SQL definitions have been modified.
+- 25 public tables
+- 299 columns
+- 102 application functions
+- 144 constraints
+- 56 indexes
+- 37 application triggers
+- 8 sequences
+- 63 public RLS policies
+- 9 storage policies
+- 3 storage buckets
+- 7 realtime tables
+- Explicit function, table, sequence and column grants
 
-## Important Limitations
+The Supabase platform helper rls_auto_enable is excluded.
+Platform-managed schemas and internal objects are not
+recreated.
 
-Later security, recurring request, booking lifecycle, review, payment and pass-related changes may not be represented in this snapshot.
+## Installation
 
-Known differences include:
+Use ONLY a new disposable Supabase project.
 
-- The current post_request call includes recurrence input.
-- The frontend calls newer review-related operations.
-- Booking photo storage was subsequently reported as private.
-- Later database grants, triggers, policies and function signatures require reconciliation.
+Required platform schemas, roles, extensions and the
+supabase_realtime publication must already exist.
+PostgreSQL must support the exported privileges,
+including MAINTAIN.
 
-Do not treat this package as a current live database export or execute it against the deployed database.
+Run migrations.sql once.
 
-## Fresh Development Environment
+Alternatively run the following files in order:
 
-Obtain an approved current database definition and required reference data before installing a new backend.
+1. schema.sql
+2. indexes.sql
+3. functions.sql
+4. policies.sql
+5. storage.sql
 
-Use a disposable Supabase project for installation and destructive testing.
+Do not use both methods.
 
-Never execute rollback.sql against a live project.
+Run verify_snapshot.sql for read-only verification.
 
-## Historical Snapshot Instructions
+The scheduler is separate and requires explicit opt-in.
 
-The original installation and validation notes below are preserved for reference to the dated SQL package only.
+Historical rollback and worker location migration files
+are disabled. Old versions remain in Git history.
 
-QuickFix SQL package — 2026-12-03
-Snapshot of live definitions, not an upgrade script for the deployed project. Never run these scripts against production. No live customer, worker, booking, OTP or credential data is included.
-Fresh Supabase installation (disposable project)
-Use migrations.sql alone, OR run schema.sql, indexes.sql, functions.sql, policies.sql, storage.sql in that order. Do not use both paths. Run as postgres in a fresh Supabase project with auth, storage, roles and supabase_realtime already provisioned. Verify pgcrypto and uuid-ossp in extensions; platform extensions and event triggers are not installed or changed by these scripts. The platform rls_auto_enable function is recorded as a comment only. Default privileges for postgres and supabase_admin are platform prerequisites; explicit application grants are set in the scripts. Existing project objects or publication membership may cause installation to fail; do not rerun blindly.
+seed.sql remains unchanged and contains historical
+development fixtures, not current production data.
 
-seed.sql is optional, one-time development fixtures (five areas and three campaigns), not a live data export. Live app_settings values and service_catalog rows have not been exported into this package; obtain approved reference data before functional testing. Do not use guessed pricing or payment configuration.
-Rollback
-rollback.sql is destructive teardown, not a production rollback. Only on a disposable project, explicitly set SET quickfix.allow_dev_teardown = 'yes'; in the same session before running. It intentionally retains storage buckets/files and platform-managed objects. No CASCADE; external dependencies or missing relations can cause a safe failure. It is not a partial-install recovery script.
-Validation status
-21 tables, 250 columns, 111 constraints, seven sequences; 65 application function definitions plus one platform helper recorded for reference, 21 regular triggers, 58 public policies and nine storage policies, 418 exported table privilege entries, 17 secondary indexes, seven realtime tables. Function bodies and policy expressions copied from exports; index/bucket/realtime configuration based on recorded earlier results. Combined script uses the previously generated schema snapshot. Numeric typmods, column-level grants, platform configuration and exact index parity have not been independently established. No PostgreSQL execution or end-to-end test performed. Existing security audit findings remain open; this is synchronization, not security signoff. Existing historical migration remains available in Git history. No payment logic intentionally changed.
+## Limitations
 
-Documentation baseline: source commit `bb49549`. Updated in Phase 18.31, Part 1.
+This is an application-definition snapshot.
+It is not a production migration or disaster-recovery backup.
+
+Platform privileges and managed objects remain platform
+prerequisites. No production row data or sequence current
+values are copied.
+
+Fresh installation and runtime regression testing are
+required separately.
+
+Never run installation scripts against the existing
+production QuickFix database.

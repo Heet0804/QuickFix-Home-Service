@@ -1,0 +1,132 @@
+SELECT
+    (
+        SELECT count(*)
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'public'
+          AND c.relkind = 'r'
+    ) AS tables,
+
+    (
+        SELECT count(*)
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+    ) AS columns,
+
+    (
+        SELECT count(*)
+        FROM pg_proc p
+        JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'public'
+          AND p.prokind = 'f'
+          AND p.proname <> 'rls_auto_enable'
+    ) AS functions,
+
+    (
+        SELECT count(*)
+        FROM pg_constraint con
+        JOIN pg_class c ON c.oid = con.conrelid
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'public'
+    ) AS constraints,
+
+    (
+        SELECT count(*)
+        FROM pg_indexes
+        WHERE schemaname = 'public'
+    ) AS indexes,
+
+    (
+        SELECT count(*)
+        FROM pg_sequences
+        WHERE schemaname = 'public'
+    ) AS sequences,
+
+    (
+        SELECT count(*)
+        FROM pg_trigger t
+        JOIN pg_class c ON c.oid = t.tgrelid
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE NOT t.tgisinternal
+        AND (
+            n.nspname = 'public'
+            OR (
+                n.nspname = 'auth'
+                AND c.relname = 'users'
+                AND t.tgname = 'on_auth_user_created'
+            )
+        )
+    ) AS triggers,
+
+    (
+        SELECT count(*)
+        FROM pg_policies
+        WHERE schemaname = 'public'
+    ) AS public_policies,
+
+    (
+        SELECT count(*)
+        FROM pg_policies
+        WHERE schemaname = 'storage'
+    ) AS storage_policies,
+
+    (
+        SELECT count(*)
+        FROM storage.buckets
+    ) AS buckets,
+
+    (
+        SELECT count(*)
+        FROM pg_publication_tables
+        WHERE schemaname = 'public'
+          AND pubname = 'supabase_realtime'
+    ) AS realtime_tables,
+
+    NOT EXISTS (
+        SELECT 1
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'public'
+          AND c.relkind = 'r'
+          AND NOT c.relrowsecurity
+    ) AS rls_enabled,
+
+    NOT EXISTS (
+        SELECT 1
+        FROM pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'users'
+          AND policyname =
+              'workers_can_view_customer_phone_for_active_bookings'
+    ) AS legacy_policy_removed,
+
+    to_regprocedure(
+        'public.get_worker_booking_customer_contacts(uuid[])'
+    ) IS NOT NULL AS secure_contact_rpc,
+
+    EXISTS (
+        SELECT 1
+        FROM pg_proc p
+        JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'public'
+          AND p.proname = 'get_customer_worker_stats'
+    ) AS secure_statistics_rpc,
+
+    NOT has_function_privilege(
+        'anon',
+        'public.get_worker_booking_customer_contacts(uuid[])',
+        'EXECUTE'
+    ) AS anonymous_contact_blocked,
+
+    has_function_privilege(
+        'authenticated',
+        'public.get_worker_booking_customer_contacts(uuid[])',
+        'EXECUTE'
+    ) AS authenticated_contact_allowed,
+
+    EXISTS (
+        SELECT 1
+        FROM storage.buckets
+        WHERE id = 'booking-photos'
+          AND NOT public
+    ) AS booking_photos_private;
