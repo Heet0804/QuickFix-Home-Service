@@ -144,4 +144,24 @@ SELECT
     pg_get_functiondef(
         'public.protect_worker_sensitive_columns()'::regprocedure
     ) NOT LIKE '%a.email = auth.email()%'
-        AS legacy_admin_email_fallback_removed;
+        AS legacy_admin_email_fallback_removed,
+
+    NOT EXISTS (
+        SELECT 1
+        FROM pg_proc p
+        JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'public'
+          AND p.proname IN (
+              'expected_base_price',
+              'get_setting_num',
+              'get_worker_positive_tags',
+              'is_admin',
+              'is_request_owner',
+              'worker_can_see_request',
+              'worker_has_quoted',
+              'worker_matches_category'
+          )
+          AND has_function_privilege(
+              'anon', p.oid, 'EXECUTE'
+          )
+    ) AS unnecessary_anonymous_rpcs_blocked;

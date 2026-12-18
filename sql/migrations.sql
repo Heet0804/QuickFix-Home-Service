@@ -7686,9 +7686,7 @@ GRANT EXECUTE ON FUNCTION public.exclude_ineligible_emergency_shifts() TO servic
 
 ALTER FUNCTION public.expected_base_price(p_skill text, p_service text, p_qty integer, p_emergency boolean, p_size text) OWNER TO postgres;
 REVOKE ALL PRIVILEGES ON FUNCTION public.expected_base_price(p_skill text, p_service text, p_qty integer, p_emergency boolean, p_size text) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.expected_base_price(p_skill text, p_service text, p_qty integer, p_emergency boolean, p_size text) TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public.expected_base_price(p_skill text, p_service text, p_qty integer, p_emergency boolean, p_size text) TO postgres;
-GRANT EXECUTE ON FUNCTION public.expected_base_price(p_skill text, p_service text, p_qty integer, p_emergency boolean, p_size text) TO anon;
 GRANT EXECUTE ON FUNCTION public.expected_base_price(p_skill text, p_service text, p_qty integer, p_emergency boolean, p_size text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.expected_base_price(p_skill text, p_service text, p_qty integer, p_emergency boolean, p_size text) TO service_role;
 
@@ -7757,9 +7755,7 @@ GRANT EXECUTE ON FUNCTION public.get_private_quote_route_points(p_quote_id uuid,
 
 ALTER FUNCTION public.get_setting_num(p_key text, p_default numeric) OWNER TO postgres;
 REVOKE ALL PRIVILEGES ON FUNCTION public.get_setting_num(p_key text, p_default numeric) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.get_setting_num(p_key text, p_default numeric) TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_setting_num(p_key text, p_default numeric) TO postgres;
-GRANT EXECUTE ON FUNCTION public.get_setting_num(p_key text, p_default numeric) TO anon;
 GRANT EXECUTE ON FUNCTION public.get_setting_num(p_key text, p_default numeric) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_setting_num(p_key text, p_default numeric) TO service_role;
 
@@ -7771,9 +7767,7 @@ GRANT EXECUTE ON FUNCTION public.get_worker_booking_customer_contacts(p_customer
 
 ALTER FUNCTION public.get_worker_positive_tags() OWNER TO postgres;
 REVOKE ALL PRIVILEGES ON FUNCTION public.get_worker_positive_tags() FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.get_worker_positive_tags() TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_worker_positive_tags() TO postgres;
-GRANT EXECUTE ON FUNCTION public.get_worker_positive_tags() TO anon;
 GRANT EXECUTE ON FUNCTION public.get_worker_positive_tags() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_worker_positive_tags() TO service_role;
 
@@ -7830,9 +7824,7 @@ GRANT EXECUTE ON FUNCTION public.initialize_emergency_shift_history() TO service
 
 ALTER FUNCTION public.is_admin() OWNER TO postgres;
 REVOKE ALL PRIVILEGES ON FUNCTION public.is_admin() FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.is_admin() TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO postgres;
-GRANT EXECUTE ON FUNCTION public.is_admin() TO anon;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO service_role;
 
@@ -7846,9 +7838,7 @@ GRANT EXECUTE ON FUNCTION public.is_emergency_hours() TO service_role;
 
 ALTER FUNCTION public.is_request_owner(p_request_id uuid) OWNER TO postgres;
 REVOKE ALL PRIVILEGES ON FUNCTION public.is_request_owner(p_request_id uuid) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.is_request_owner(p_request_id uuid) TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public.is_request_owner(p_request_id uuid) TO postgres;
-GRANT EXECUTE ON FUNCTION public.is_request_owner(p_request_id uuid) TO anon;
 GRANT EXECUTE ON FUNCTION public.is_request_owner(p_request_id uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_request_owner(p_request_id uuid) TO service_role;
 
@@ -8089,9 +8079,7 @@ GRANT EXECUTE ON FUNCTION public.withdraw_quote(p_quote_id uuid) TO service_role
 
 ALTER FUNCTION public.worker_can_see_request(p_category text, p_lat double precision, p_lng double precision) OWNER TO postgres;
 REVOKE ALL PRIVILEGES ON FUNCTION public.worker_can_see_request(p_category text, p_lat double precision, p_lng double precision) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.worker_can_see_request(p_category text, p_lat double precision, p_lng double precision) TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public.worker_can_see_request(p_category text, p_lat double precision, p_lng double precision) TO postgres;
-GRANT EXECUTE ON FUNCTION public.worker_can_see_request(p_category text, p_lat double precision, p_lng double precision) TO anon;
 GRANT EXECUTE ON FUNCTION public.worker_can_see_request(p_category text, p_lat double precision, p_lng double precision) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.worker_can_see_request(p_category text, p_lat double precision, p_lng double precision) TO service_role;
 
@@ -8105,17 +8093,13 @@ GRANT EXECUTE ON FUNCTION public.worker_currently_available(p_worker workers) TO
 
 ALTER FUNCTION public.worker_has_quoted(p_request_id uuid) OWNER TO postgres;
 REVOKE ALL PRIVILEGES ON FUNCTION public.worker_has_quoted(p_request_id uuid) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.worker_has_quoted(p_request_id uuid) TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public.worker_has_quoted(p_request_id uuid) TO postgres;
-GRANT EXECUTE ON FUNCTION public.worker_has_quoted(p_request_id uuid) TO anon;
 GRANT EXECUTE ON FUNCTION public.worker_has_quoted(p_request_id uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.worker_has_quoted(p_request_id uuid) TO service_role;
 
 ALTER FUNCTION public.worker_matches_category(p_category text) OWNER TO postgres;
 REVOKE ALL PRIVILEGES ON FUNCTION public.worker_matches_category(p_category text) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.worker_matches_category(p_category text) TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public.worker_matches_category(p_category text) TO postgres;
-GRANT EXECUTE ON FUNCTION public.worker_matches_category(p_category text) TO anon;
 GRANT EXECUTE ON FUNCTION public.worker_matches_category(p_category text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.worker_matches_category(p_category text) TO service_role;
 
