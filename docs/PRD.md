@@ -61,6 +61,10 @@ Success is measured using documented acceptance tests, independent negative-case
 
 See [SRS](SRS.md) and [Testing](TESTING.md).
 
-Documentation baseline: source commit `bb49549`. Updated in Phase 18.31, Part 1.
+Documentation refreshed on 19 December 2026 against the current repository snapshot.
 
-**Database boundary:** The checked-in SQL is a 2026-12-03 snapshot, not a verified export of the current live database. Later frontend and database changes require reconciliation before a fresh deployment.
+**Database boundary:** The repository contains the B8 synchronized application-definition snapshot and subsequent security updates. It is not a production migration or a complete disaster-recovery backup. Fresh installation and live verification remain separate requirements.
+
+## Final Experience Refinements
+
+The application includes selective loading placeholders, responsive booking and payment summaries, and consistent success/error sounds. Administrator access requires additional authentication assurance.
