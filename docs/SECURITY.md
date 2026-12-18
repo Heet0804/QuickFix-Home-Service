@@ -74,6 +74,21 @@ Scan the repository and Git history for secrets. Rotate any confirmed compromise
 
 See [Testing](TESTING.md) and [Verification](VERIFICATION.md).
 
-Documentation baseline: source commit `bb49549`. Updated in Phase 18.31, Part 1.
+Documentation refreshed on 19 December 2026 against the current repository snapshot.
 
-**Database boundary:** The checked-in SQL is a 2026-12-03 snapshot, not a verified export of the current live database. Later frontend and database changes require reconciliation before a fresh deployment.
+**Database boundary:** The repository contains the B8 synchronized application-definition snapshot and subsequent security updates. It is not a production migration or a complete disaster-recovery backup. Fresh installation and live verification remain separate requirements.
+
+## December 2026 Security Updates
+
+- Administrator access requires MFA assurance level aal2.
+- Legacy email-based administrator fallback was removed.
+- Customer contact information is restricted through authorized RPC access.
+- Professional statistics use controlled RPC access.
+- Unnecessary anonymous RPC permissions were revoked.
+- Gitleaks scanned 687 commits and reported 13 JWT findings.
+- Local classification identified one unique JWT with the anon role across all findings.
+- No privileged JWT findings were identified in that scan.
+- JWT claims were decoded, not signature-verified.
+- Public anon configuration does not replace RLS or backend authorization.
+- Vercel returned HTTP 403 security challenges during automated testing.
+- These results are not a comprehensive security certification.
