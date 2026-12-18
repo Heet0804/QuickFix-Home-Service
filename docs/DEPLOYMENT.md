@@ -45,7 +45,7 @@ Legacy HTML URLs are redirected according to vercel.json.
 
 Configure the public browser client, email/password authentication, approved recovery redirect URLs, database permissions, storage and required reference data.
 
-The historical SQL snapshot must be reconciled before installing the current application into a fresh backend.
+Use the synchronized B8 SQL snapshot only in a fresh disposable Supabase project, following sql/README.md.
 
 ## Edge Functions
 
@@ -80,6 +80,10 @@ Maintain compatible application and backend versions.
 
 Never use sql/rollback.sql against the deployed database. It is a destructive disposable-environment teardown script.
 
-Documentation baseline: source commit `bb49549`. Updated in Phase 18.31, Part 1.
+Documentation refreshed on 19 December 2026 against the current repository snapshot.
 
-**Database boundary:** The checked-in SQL is a 2026-12-03 snapshot, not a verified export of the current live database. Later frontend and database changes require reconciliation before a fresh deployment.
+**Database boundary:** The repository contains the B8 synchronized application-definition snapshot and subsequent security updates. It is not a production migration or a complete disaster-recovery backup. Fresh installation and live verification remain separate requirements.
+
+## Final Deployment Verification
+
+Keep production security protections enabled. Automated requests may encounter Vercel security challenges. A blocked audit is not a valid application performance measurement. Use the synchronized SQL snapshot only for a fresh disposable backend.
