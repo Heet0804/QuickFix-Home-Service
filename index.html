@@ -31,7 +31,7 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/></noscript>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <script src="/js/common/theme.js" data-page="customer"></script>
-<link rel="stylesheet" href="/css/customer/index.css?v=checkout-final-7">
+<link rel="stylesheet" href="/css/customer/index.css?v=booking-list-1">
 <link rel="stylesheet" href="/css/common/theme.css?v=skeleton-1">
 </head>
 <body class="qf-guest">
@@ -730,6 +730,10 @@
       <button class="tab" onclick="switchTab('upcoming',this)">Upcoming</button>
       <button class="tab" onclick="switchTab('completed',this)">Completed</button>
       <button class="tab" onclick="switchTab('cancelled',this)">Cancelled</button>
+    </div>
+    <div id="qfBookingDetailHeader" class="qf-booking-detail-header" hidden>
+      <button type="button" class="qf-booking-back" onclick="qfBackToBookings()">&#8592; Back to bookings</button>
+      <h2>Booking Details</h2>
     </div>
     <div id="bkList"><div class="qf-sk-set" data-qf-skeleton role="status" aria-label="Loading bookings"><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div></div></div>
   </div>
@@ -1477,6 +1481,6 @@
 <script defer src="/js/common/toast.js"></script>
 <script defer src="/js/common/dialog.js"></script>
 <script defer src="/js/common/maps.js"></script>
-<script defer src="/js/customer/index.js?v=skeleton-1"></script>
+<script defer src="/js/customer/index.js?v=booking-list-1"></script>
 </body>
 </html>
