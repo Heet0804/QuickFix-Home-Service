@@ -4891,3 +4891,189 @@ body.qf-home-emergency .ebar{
         grid-column:1/-1;
     }
 }
+
+
+/* =================================================
+   QUICKFIX COMPACT BOOKING LIST
+   Original detailed booking card CSS is unchanged.
+   ================================================= */
+
+#page-bookings[data-qf-booking-detail] .wrap > .pghdr,
+#page-bookings[data-qf-booking-detail] .wrap > .bktabs,
+#qfBookingDetailHeader[hidden] {
+    display:none !important;
+}
+
+.qf-booking-detail-header {
+    width:100%;
+    max-width:68rem;
+    margin:0 auto 1rem;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:.65rem;
+}
+
+.qf-booking-detail-header h2 {
+    font-size:1.2rem;
+    margin:0;
+}
+
+.qf-booking-back {
+    background:transparent;
+    border:0;
+    color:var(--text);
+    font:inherit;
+    font-weight:600;
+    cursor:pointer;
+    min-height:44px;
+    padding:0 .3rem;
+}
+
+.qf-booking-preview-list {
+    width:100%;
+    max-width:68rem;
+    margin:0 auto;
+    display:grid;
+    gap:.75rem;
+    grid-template-columns:minmax(0,1fr);
+}
+
+.qf-booking-preview {
+    width:100%;
+    min-width:0;
+    box-sizing:border-box;
+    display:grid;
+
+    grid-template-columns:
+        clamp(40px,12vw,54px)
+        minmax(0,1fr)
+        18px;
+
+    align-items:center;
+    gap:12px;
+    padding:14px;
+    background:var(--surface);
+    color:var(--text);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    text-align:left;
+    cursor:pointer;
+    font:inherit;
+    box-shadow:var(--sh0);
+}
+
+.qf-booking-preview-avatar {
+    align-self:start;
+    display:grid;
+    place-items:center;
+    aspect-ratio:1;
+    min-width:0;
+    overflow:hidden;
+    background:var(--surface3);
+    border:1px solid var(--border);
+    border-radius:50%;
+    font-size:1.2rem;
+}
+
+.qf-booking-preview-avatar img {
+    display:block;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+}
+
+.qf-booking-preview-main {
+    display:flex;
+    min-width:0;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:4px;
+    overflow-wrap:anywhere;
+    line-height:1.35;
+}
+
+.qf-booking-preview-name {
+    font-size:.98rem;
+    font-weight:650;
+}
+
+.qf-booking-preview-service {
+    font-size:.875rem;
+    color:var(--text2);
+}
+
+.qf-booking-preview-date {
+    font-size:.8rem;
+    color:var(--text2);
+}
+
+.qf-booking-preview-status {
+    font-size:.75rem;
+    font-weight:600;
+    color:var(--text2);
+    margin-top:2px;
+}
+
+.qf-booking-preview-status[data-state="active"],
+.qf-booking-preview-status[data-state="done"] {
+    color:var(--teal);
+}
+
+.qf-booking-preview-status[data-state="cancelled"] {
+    color:var(--danger);
+}
+
+.qf-booking-preview-chevron {
+    font-size:1.5rem;
+    color:var(--text2);
+    text-align:right;
+}
+
+.qf-booking-preview:focus-visible,
+.qf-booking-back:focus-visible {
+    outline:2px solid var(--brand);
+    outline-offset:3px;
+}
+
+@media(hover:hover) {
+    .qf-booking-preview:hover {
+        background:var(--surface2);
+        box-shadow:var(--sh1);
+    }
+}
+
+@media(min-width:800px) {
+    .qf-booking-preview-list {
+        grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+}
+
+@media(max-width:360px) {
+    .qf-booking-preview {
+        gap:9px;
+        padding:12px;
+    }
+}
+
+/* =================================================
+   BOOKING CONFIRMATION SPACING
+   Preserve compact layouts on short screens and
+   receipts containing additional discounts/rewards.
+   ================================================= */
+
+@media(min-width:375px) and (min-height:740px) {
+
+    #quoteResultModal[data-outcome="success"]:not(
+        :has(#quoteResultDetails .mrow:nth-child(14))
+    ) #quoteResultDetails {
+        row-gap:11px;
+        padding:16px;
+    }
+
+    #quoteResultModal[data-outcome="success"]:has(
+        #quoteResultDetails .mrow
+    ) :is(#quoteResultTitle) {
+        margin-bottom:2px;
+    }
+}
