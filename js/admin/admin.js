@@ -329,7 +329,32 @@ async function qfAdminLoginImpl(){
 
 }
 
+let qfLogoutInProgress=false;
+
 async function adminLogout(){
+  if(qfLogoutInProgress) return;
+  qfLogoutInProgress=true;
+
+  try{
+    const confirmed=await showConfirm(
+      'Are you sure you want to log out?',
+      {
+        title:'Confirm Logout',
+        okText:'Logout',
+        cancelText:'Cancel',
+        icon:'help'
+      }
+    );
+
+    if(!confirmed) return;
+
+    await qfPerformConfirmedLogout();
+  }finally{
+    qfLogoutInProgress=false;
+  }
+}
+
+async function qfPerformConfirmedLogout(){
   await sb.auth.signOut();
   window.location.reload();
 }

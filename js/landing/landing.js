@@ -2,7 +2,7 @@
 
 /* sb now comes from js/common/supabase.js, loaded before this file. */
 
-/* Restore an existing customer session on entry. */
+/* Restore existing customer and professional sessions on entry. */
 (async()=>{
   try{
     const {data:{session},error} =
@@ -12,7 +12,7 @@
 
     const role=await qfResolveRole(session.user);
 
-    if(role==='user'){
+    if(role==='user' || role==='worker'){
       window.location.replace(
         qfDashboardPath(role)
       );

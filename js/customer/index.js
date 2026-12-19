@@ -233,7 +233,32 @@ async function initializeCustomerSession(session){
    - Uses location.replace() (not .href) so '/index.html' is dropped from
      browser history — pressing Back after logout cannot re-show a
      bfcache'd authenticated page or restore the previous session. */
+let qfLogoutInProgress=false;
+
 async function signOut(){
+  if(qfLogoutInProgress) return;
+  qfLogoutInProgress=true;
+
+  try{
+    const confirmed=await showConfirm(
+      'Are you sure you want to log out?',
+      {
+        title:'Confirm Logout',
+        okText:'Logout',
+        cancelText:'Cancel',
+        icon:'help'
+      }
+    );
+
+    if(!confirmed) return;
+
+    await qfPerformConfirmedLogout();
+  }finally{
+    qfLogoutInProgress=false;
+  }
+}
+
+async function qfPerformConfirmedLogout(){
   closeQuotationResult();
   stopPoll();
   pendingQuotationCheckout=null;

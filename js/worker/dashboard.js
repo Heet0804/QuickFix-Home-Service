@@ -3558,7 +3558,32 @@ function tickClock(){
 }
 /* showToast now comes from js/common/toast.js, loaded before this file. */
 
+let qfLogoutInProgress=false;
+
 async function logout(){
+  if(qfLogoutInProgress) return;
+  qfLogoutInProgress=true;
+
+  try{
+    const confirmed=await showConfirm(
+      'Are you sure you want to log out?',
+      {
+        title:'Confirm Logout',
+        okText:'Logout',
+        cancelText:'Cancel',
+        icon:'help'
+      }
+    );
+
+    if(!confirmed) return;
+
+    await qfPerformConfirmedLogout();
+  }finally{
+    qfLogoutInProgress=false;
+  }
+}
+
+async function qfPerformConfirmedLogout(){
   try{
     const {error} = await sb.rpc(
       'record_worker_session_activity',
