@@ -5077,3 +5077,27 @@ body.qf-home-emergency .ebar{
         margin-bottom:2px;
     }
 }
+
+
+/* QuickFix final booking summary middle-section spacing */
+
+@media (min-width:375px) and (min-height:520px) {
+
+    #quoteResultModal[data-outcome="success"]
+    #quoteResultDetails:not(:has(.mrow:nth-child(14)))
+    [data-summary-field="Job description"],
+
+    #quoteResultModal[data-outcome="success"]
+    #quoteResultDetails:not(:has(.mrow:nth-child(14)))
+    [data-summary-field="Date and time"],
+
+    #quoteResultModal[data-outcome="success"]
+    #quoteResultDetails:not(:has(.mrow:nth-child(14)))
+    [data-summary-field="Address"],
+
+    #quoteResultModal[data-outcome="success"]
+    #quoteResultDetails:not(:has(.mrow:nth-child(14)))
+    [data-summary-field="Professional"] {
+        margin-top:4px;
+    }
+}
