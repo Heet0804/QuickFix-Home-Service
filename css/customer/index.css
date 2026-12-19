@@ -5101,3 +5101,50 @@ body.qf-home-emergency .ebar{
         margin-top:4px;
     }
 }
+
+
+/* QUICKFIX UNIFORM BOOKING SUMMARY SPACING */
+
+@media (min-width:375px) and (min-height:481px) {
+
+    #quoteResultModal[data-outcome="success"]
+    #quoteResultDetails:not([hidden]):not(:has(.mrow:nth-child(14)))
+    > .mrow:is(
+        [data-summary-field="Service"],
+        [data-summary-field="Job description"],
+        [data-summary-field="Date and time"],
+        [data-summary-field="Address"],
+        [data-summary-field="Professional"]
+    ) {
+        margin-block:0 !important;
+        padding-block:0 !important;
+    }
+
+    #quoteResultModal[data-outcome="success"]
+    #quoteResultDetails:not([hidden]):not(:has(.mrow:nth-child(14)))
+    > .mrow:is(
+        [data-summary-field="Job description"],
+        [data-summary-field="Date and time"],
+        [data-summary-field="Address"],
+        [data-summary-field="Professional"]
+    ) {
+        padding-block-start:2px !important;
+    }
+
+    #quoteResultModal[data-outcome="success"]
+    #quoteResultDetails:not([hidden]):not(:has(.mrow:nth-child(14)))
+    > .mrow[data-summary-field="Professional"] {
+        padding-block-end:7px !important;
+        margin-block-end:1px !important;
+    }
+}
+
+@media (min-width:375px) and (min-height:660px) {
+
+    #quoteResultModal[data-outcome="success"]
+    #quoteResultDetails:not([hidden]):not(:has(.mrow:nth-child(14)))
+    > .mrow[data-summary-field="Professional"] {
+        padding-block-end:10px !important;
+        margin-block-end:3px !important;
+    }
+}
