@@ -1,0 +1,20 @@
+{
+  "version": "5",
+  "redirects": {
+    "https://esm.sh/iceberg-js@%5E0.8.1?target=denonext": "https://esm.sh/iceberg-js@0.8.1?target=denonext"
+  },
+  "remote": {
+    "https://esm.sh/@supabase/auth-js@2.120.1/denonext/auth-js.mjs": "70c08345971b4638223024ec13b8683a9787b01305624bc1f3bcfdbf64685f12",
+    "https://esm.sh/@supabase/functions-js@2.120.1/denonext/functions-js.mjs": "b0e7682a2c7297a935b6241474b6ae417469aca821432913056ee915663f1e28",
+    "https://esm.sh/@supabase/phoenix@0.4.5/denonext/phoenix.mjs": "40bd2a70829cd847848baac58e635bacd83fd62188f6624b44e2c295341004eb",
+    "https://esm.sh/@supabase/postgrest-js@2.120.1/denonext/postgrest-js.mjs": "da5bd27d4067ed216f61f6e9992601074a833781ec1d17fd54cda1a6ebc40c2e",
+    "https://esm.sh/@supabase/realtime-js@2.120.1/denonext/realtime-js.mjs": "f98ee5b1c611c7ea586c945ae95421f99e026fc98392e57e2396342fa1662c02",
+    "https://esm.sh/@supabase/storage-js@2.120.1/denonext/storage-js.mjs": "be1110ee040d2237b3ec1f918a6527f27a1321a799607296fb331b7eca570fed",
+    "https://esm.sh/@supabase/supabase-js@2.120.1": "4bdd16d0a097c786ecb23ca69e8361e4d5e731e4060cd4bf6d1195c0673a0abc",
+    "https://esm.sh/@supabase/supabase-js@2.120.1/denonext/dist/tracingRegistry.mjs": "accbe52063e8f6764bba7966846c6c91c3124312cc7046394043ac24ea5c39a0",
+    "https://esm.sh/@supabase/supabase-js@2.120.1/denonext/supabase-js.mjs": "f1f4947f959806c041090dad62deaad4a96e8e3287f9fbb995d1c03bfdc493fc",
+    "https://esm.sh/iceberg-js@0.8.1/denonext/iceberg-js.mjs": "d839d81a2e3966500ca2cdd0c1cb458e9608bacfc91f7bb67a69b2e878dcdb4f",
+    "https://esm.sh/iceberg-js@0.8.1?target=denonext": "58c849d7fe2bf4eca4a84eb501e83c161a7d8c34ca1bec15a962b3bec3062633",
+    "https://esm.sh/tslib@2.8.1/denonext/tslib.mjs": "c38da5dd6da6281964435002ce204cd586634fe3bdfb24a0ee116f48cf3292e9"
+  }
+}
