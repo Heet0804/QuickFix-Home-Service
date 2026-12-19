@@ -217,12 +217,7 @@ async function checkAdminRole(user){
     loginStatusDialog.open &&
     loginStatusDialog.dataset.state==='pending'
   ){
-    qfLoginStatus('success');
-
-    setTimeout(
-      ()=>qfLoginStatus('close'),
-      CONSTANTS.AUTH_REDIRECT_DELAY_MS
-    );
+    qfLoginStatus('success',null,null,()=>qfLoginStatus('close'));
   }
 
 
@@ -3098,7 +3093,119 @@ function qfSetPasswordVisibility(input, button, visible) {
 
 
 
-function qfLoginStatus(mode, title, description) {
+function qfLoginStatus(mode, title, description, done) {
+    const d = document.getElementById("qfLoginStatusDialog");
+    const ring = d && d.querySelector(".qf-round");
+
+    if (!ring || !d.showModal) {
+        if (done) done();
+        return;
+    }
+
+    if (
+        mode === "dismissPending" &&
+        d.dataset.state !== "pending"
+    ) return;
+
+    clearInterval(d.qfTimer);
+
+    if (mode === "close" || mode === "dismissPending") {
+        qfPaintStatus(mode);
+        return;
+    }
+
+    const reduce = matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    const span = 850;
+    const now = performance.now();
+    const svg = ring.ownerSVGElement;
+
+    function draw(p) {
+        ring.setAttribute(
+            "stroke-dashoffset",
+            String(251.3274 * (1 - p))
+        );
+    }
+
+    if (mode === "pending") {
+        d.qfStart = now;
+
+        svg.setAttribute("stroke", "var(--brand)");
+
+        draw(reduce ? 1 : 0);
+
+        qfPaintStatus(mode, title, description);
+
+        if (!reduce && d.open) {
+            d.qfTimer = setInterval(() => {
+                draw(
+                    ((performance.now() - now) % span) / span
+                );
+            }, 16);
+        }
+
+        return;
+    }
+
+    if (mode !== "success") return;
+
+    if (!d.open) {
+        if (done) done();
+        return;
+    }
+
+    d.dataset.state = "finishing";
+
+    const start = d.qfStart || now;
+
+    const boundary = reduce
+        ? now
+        : start + span * Math.max(
+            1,
+            Math.ceil((now - start) / span)
+        );
+
+    let green = false;
+
+    function frame() {
+        const t = performance.now();
+
+        if (t < boundary) {
+            draw(
+                Math.max(0, 1 - (boundary - t) / span)
+            );
+            return;
+        }
+
+        if (!green) {
+            green = true;
+
+            svg.setAttribute("stroke", "var(--teal)");
+
+            qfPaintStatus(
+                "success",
+                title,
+                description
+            );
+        }
+
+        const p = (t - boundary) / span;
+
+        draw(reduce ? 1 : Math.min(1, p));
+
+        if (p >= 1) {
+            clearInterval(d.qfTimer);
+            if (done) done();
+        }
+    }
+
+    d.qfTimer = setInterval(frame, 16);
+    frame();
+}
+
+function qfPaintStatus(mode, title, description) {
 
     const dialog = document.getElementById(
         "qfLoginStatusDialog"

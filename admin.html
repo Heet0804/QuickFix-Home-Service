@@ -777,7 +777,7 @@
 <script defer src="/js/common/constants.js"></script>
 <script defer src="/js/common/utils.js?v=console-audio-map-1"></script>
 <script defer src="/js/common/dialog.js"></script>
-<script defer src="/js/admin/admin.js?v=auth-visual-refinement-2"></script>
+<script defer src="/js/admin/admin.js?v=tick-round-1"></script>
 
 
 <!-- QUICKFIX_LOGIN_STATUS_MODAL_V1 -->
@@ -791,54 +791,31 @@
 
         <div class="qf-login-status-icon" aria-hidden="true">
 
-            <svg class="qf-login-pending-icon"
-                 viewBox="0 0 100 100"
-                 fill="none"
-                 xmlns="http://www.w3.org/2000/svg">
+            
+<svg viewBox="0 0 100 100"
+     fill="none"
+     stroke="var(--brand)"
+     stroke-width="4"
+     stroke-linecap="round"
+     stroke-linejoin="round">
 
-                <circle class="qf-login-ring-track"
-                        cx="50" cy="50" r="40"
-                        stroke-width="5"/>
+    <circle cx="50"
+            cy="50"
+            r="40"
+            stroke="var(--border)"/>
 
-                <circle class="qf-login-ring-progress"
-                        cx="50" cy="50" r="40"
-                        stroke-width="5"
-                        stroke-linecap="round"
-                        stroke-dasharray="76 176"/>
+    <circle class="qf-round"
+            cx="50"
+            cy="50"
+            r="40"
+            transform="rotate(-90 50 50)"
+            stroke-dasharray="251.3274"
+            stroke-dashoffset="251.3274"/>
 
-                <rect class="qf-login-lock-body"
-                      x="35" y="45"
-                      width="30" height="24" rx="5"/>
+    <path d="M30 50L44 64L72 36"
+          stroke-width="5"/>
+</svg>
 
-                <path class="qf-login-lock-line"
-                      d="M41 45V37a9 9 0 0 1 18 0v8"
-                      stroke-width="3"
-                      stroke-linecap="round"/>
-
-                <circle cx="50" cy="55"
-                        r="2.5" fill="white"/>
-
-                <path d="M50 57v5"
-                      stroke="white"
-                      stroke-width="2"
-                      stroke-linecap="round"/>
-            </svg>
-
-            <svg class="qf-login-success-icon"
-                 viewBox="0 0 100 100"
-                 fill="none"
-                 xmlns="http://www.w3.org/2000/svg">
-
-                <circle class="qf-login-success-circle"
-                        cx="50" cy="50" r="40"
-                        stroke-width="3"/>
-
-                <path class="qf-login-success-tick"
-                      d="M30 50L44 64L72 36"
-                      stroke-width="6"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"/>
-            </svg>
 
         </div>
 
