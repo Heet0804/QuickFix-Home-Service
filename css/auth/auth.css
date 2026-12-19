@@ -559,3 +559,83 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role="button"]:focus
         transition: none;
     }
 }
+
+
+/* QUICKFIX_SMOOTH_AUTH_SLIDERS */
+
+/* Role selector: one flat sliding pill. */
+
+.right .role-toggle::before {
+    box-shadow: none;
+    filter: none;
+    width: calc((100% - 10px) / 2);
+    transform: translate3d(0, 0, 0);
+    transition: transform 300ms cubic-bezier(.4, 0, .2, 1);
+    will-change: transform;
+}
+
+.right .role-toggle:has(#tabWorker.on)::before {
+    transform: translate3d(100%, 0, 0);
+}
+
+.right .role-toggle .rtab,
+.right .role-toggle .rtab.on,
+.right .role-toggle .rtab:hover,
+.right .role-toggle .rtab:active {
+    background: transparent;
+    box-shadow: none;
+    filter: none;
+    text-shadow: none;
+    transform: none;
+    transition: color 300ms cubic-bezier(.4, 0, .2, 1);
+}
+
+/* Authentication tabs: one flat sliding underline. */
+
+.right .auth-box .form-tabs {
+    isolation: isolate;
+}
+
+.right .auth-box .form-tabs::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 50%;
+    height: 2px;
+    background: var(--brand);
+    border-radius: 0;
+    box-shadow: none;
+    filter: none;
+    pointer-events: none;
+    transform: translate3d(0, 0, 0);
+    transition: transform 300ms cubic-bezier(.4, 0, .2, 1);
+    will-change: transform;
+}
+
+.right .auth-box .form-tabs:has(#ftSignup.on)::after {
+    transform: translate3d(100%, 0, 0);
+}
+
+.right .auth-box .form-tabs .ftab,
+.right .auth-box .form-tabs .ftab.on,
+.right .auth-box .form-tabs .ftab:hover,
+.right .auth-box .form-tabs .ftab:active {
+    border-bottom-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    text-shadow: none;
+    filter: none;
+    transform: none;
+    transition: color 300ms cubic-bezier(.4, 0, .2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .right .role-toggle::before,
+    .right .role-toggle .rtab,
+    .right .auth-box .form-tabs::after,
+    .right .auth-box .form-tabs .ftab {
+        transition: none;
+        will-change: auto;
+    }
+}
