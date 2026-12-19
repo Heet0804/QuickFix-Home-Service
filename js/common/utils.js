@@ -152,6 +152,7 @@ function compressImageFile(file, maxDimension=1280, quality=0.75){
   'use strict';
 
   let ctx=null, resumeTask=null, uiUntil=0;
+  let gestureUnlockTask=null;
   let lastFeedbackAt=-Infinity, lastFeedbackKind='';
   let lastEmittedAt=-Infinity, lastEmittedKind='';
 
@@ -160,18 +161,54 @@ function compressImageFile(file, maxDimension=1280, quality=0.75){
     error:[[420,0,.085,.06],[300,.075,.12,.06]]
   };
 
-  function unlock(){
+  function unlock(fromGesture=false){
     try{
+      if(resumeTask && !fromGesture) return resumeTask;
+
       const AC=window.AudioContext||window.webkitAudioContext;
       if(!AC) return;
       if(!ctx) ctx=new AC();
 
       if(ctx.state!=='running'){
-        resumeTask=ctx.resume().then(flushPendingNotifications).catch(()=>{});
-      }else{
-        flushPendingNotifications();
+        const task=ctx.resume().then(flushPendingNotifications).catch(()=>{});
+
+        resumeTask=task;
+
+        task.finally(()=>{
+          if(resumeTask===task) resumeTask=null;
+        });
+
+        return task;
       }
+
+      flushPendingNotifications();
     }catch(e){}
+  }
+
+  function scheduleGestureUnlock(){
+    if(gestureUnlockTask) return;
+    if(ctx?.state==='running' && !pendingNotifications.size) return;
+
+    const nav=window.navigator;
+    const ua=nav?.userAgent||'';
+
+    const chromium=/(?:Chrome|Chromium|Edg)\//.test(ua) &&
+      !/iPhone|iPad|iPod/.test(ua);
+
+    // Chromium permits Web Audio after sticky user activation.
+    // Other browsers retain the direct trusted-gesture path.
+
+    if(!chromium || !nav?.userActivation?.hasBeenActive){
+      unlock(true);
+      return;
+    }
+
+    gestureUnlockTask=new Promise(resolve=>{
+      setTimeout(()=>{
+        gestureUnlockTask=null;
+        resolve(unlock(true));
+      },0);
+    });
   }
 
   function emit(kind,queueUI){
@@ -232,10 +269,11 @@ function compressImageFile(file, maxDimension=1280, quality=0.75){
   function ui(kind){
     if(ctx?.state==='running'){
       emit(kind,true);
-    }else if(resumeTask){
+    }else if(gestureUnlockTask || resumeTask){
       const requested=Date.now();
+      const task=gestureUnlockTask || resumeTask;
 
-      resumeTask.then(()=>{
+      task.then(()=>{
         if(Date.now()-requested<500){
           emit(kind,true);
         }
@@ -245,7 +283,7 @@ function compressImageFile(file, maxDimension=1280, quality=0.75){
 
   function feedback(kind){
     if(kind!=='success' && kind!=='error') return;
-    if(!ctx) return;
+    if(!ctx && !gestureUnlockTask) return;
 
     const now=Date.now();
 
@@ -265,8 +303,8 @@ function compressImageFile(file, maxDimension=1280, quality=0.75){
       if(!e.isTrusted) return;
       if(window.navigator?.userActivation &&
          !window.navigator.userActivation.isActive) return;
-      unlock();
-    },true);
+      scheduleGestureUnlock();
+    },{capture:true,passive:true});
   }
 
   // Event-based notification deduplication.
@@ -291,7 +329,8 @@ function compressImageFile(file, maxDimension=1280, quality=0.75){
     flushPendingNotifications();
 
     if(ctx && ctx.state!=='running' && pendingNotifications.size &&
-       window.navigator?.userActivation?.hasBeenActive){
+       window.navigator?.userActivation?.hasBeenActive &&
+       !gestureUnlockTask){
       unlock();
     }
   }
@@ -394,7 +433,7 @@ function compressImageFile(file, maxDimension=1280, quality=0.75){
         return;
       }
 
-      unlock();
+      if(!gestureUnlockTask) unlock();
     }
 
     notify(key,1200);
