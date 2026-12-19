@@ -317,3 +317,9 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role="button"]:focus
     min-height:24px;
   }
 }
+
+/* Landing dark theme logo contrast */
+[data-theme="dark"] .logo-mark {
+    background: var(--brand-mid);
+    color: #2b1609;
+}
