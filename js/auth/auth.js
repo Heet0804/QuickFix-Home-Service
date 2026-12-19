@@ -1084,43 +1084,18 @@ function qfLoginStatus(mode, title, description, done) {
 
     clearInterval(d.qfTimer);
 
+    const svg = ring.ownerSVGElement;
+    const icon = svg.parentElement;
+
     if (mode === "close" || mode === "dismissPending") {
         qfPaintStatus(mode);
+        icon.style.display = "";
         return;
     }
 
-    const reduce = matchMedia(
-        "(prefers-reduced-motion: reduce)"
-    ).matches;
-
-    const span = 850;
-    const now = performance.now();
-    const svg = ring.ownerSVGElement;
-
-    function draw(p) {
-        ring.setAttribute(
-            "stroke-dashoffset",
-            String(251.3274 * (1 - p))
-        );
-    }
-
     if (mode === "pending") {
-        d.qfStart = now;
-
-        svg.setAttribute("stroke", "var(--brand)");
-
-        draw(reduce ? 1 : 0);
-
+        icon.style.display = "none";
         qfPaintStatus(mode, title, description);
-
-        if (!reduce && d.open) {
-            d.qfTimer = setInterval(() => {
-                draw(
-                    ((performance.now() - now) % span) / span
-                );
-            }, 16);
-        }
-
         return;
     }
 
@@ -1131,47 +1106,44 @@ function qfLoginStatus(mode, title, description, done) {
         return;
     }
 
-    d.dataset.state = "finishing";
+    const reduce = matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    ).matches;
 
-    const start = d.qfStart || now;
+    const duration = 850;
+    const circumference = 251.3274;
 
-    const boundary = reduce
-        ? now
-        : start + span * Math.max(
-            1,
-            Math.ceil((now - start) / span)
-        );
+    svg.setAttribute("stroke", "var(--teal)");
 
-    let green = false;
+    ring.setAttribute(
+        "stroke-dashoffset",
+        reduce ? "0" : String(circumference)
+    );
+
+    icon.style.display = "";
+
+    qfPaintStatus("success", title, description);
+
+    const start = performance.now();
 
     function frame() {
-        const t = performance.now();
+        const progress = Math.min(
+            1,
+            (performance.now() - start) / duration
+        );
 
-        if (t < boundary) {
-            draw(
-                Math.max(0, 1 - (boundary - t) / span)
-            );
-            return;
-        }
-
-        if (!green) {
-            green = true;
-
-            svg.setAttribute("stroke", "var(--teal)");
-
-            qfPaintStatus(
-                "success",
-                title,
-                description
+        if (!reduce) {
+            ring.setAttribute(
+                "stroke-dashoffset",
+                String(circumference * (1 - progress))
             );
         }
 
-        const p = (t - boundary) / span;
-
-        draw(reduce ? 1 : Math.min(1, p));
-
-        if (p >= 1) {
+        if (progress >= 1) {
             clearInterval(d.qfTimer);
+
+            ring.setAttribute("stroke-dashoffset", "0");
+
             if (done) done();
         }
     }
