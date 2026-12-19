@@ -1,7 +1,7 @@
 /* ===== QuickFix — Shared application stylesheet ===== */
 
 :root{
-  color-scheme:light;
+  color-scheme:light;color-scheme:only light;
 
   /* Brand — AA-safe: white on --brand-fill = 5.04:1, --brand on cream surfaces >= 4.56:1 */
   --brand:#a65c1b;--brand-fill:var(--brand);--brand-dark:#7a3f0d;--brand-mid:#d4875a;--brand-light:#fdf6ee;--brand-soft:#f6e2c9;
@@ -58,7 +58,7 @@ html.qf-no-tr *,html.qf-no-tr *::before,html.qf-no-tr *::after{transition:none!i
    Variable overrides cover every page's :root token set; the rules below
    only patch components that hard-code light colours. */
 :root[data-theme="dark"]{
-  color-scheme:dark;
+  color-scheme:dark;color-scheme:only dark;
   --bg:#121212;--surface:#1c1c1c;--surface2:#232323;--surface3:#2b2b2b;
   --border:#363636;--border2:#2e2e2e;
   --text:#f2f2f2;--text2:#c4c4c4;--text3:#9e9e9e;
