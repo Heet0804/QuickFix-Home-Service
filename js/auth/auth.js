@@ -1159,85 +1159,130 @@ function qfLoginStatus(mode, title, description) {
 /* QUICKFIX_SMOOTH_FORM_CONTENT */
 
 function qfBeginFormMotion() {
-    const box = document.querySelector(".auth-box");
+    const box = document.querySelector(".right .auth-box");
 
     if (
         !box ||
-        document.readyState === "loading" ||
+        !box.animate ||
         qfRecoveryMode ||
-        typeof box.animate !== "function" ||
-        window.matchMedia(
-            "(prefers-reduced-motion: reduce)"
-        ).matches
-    ) {
-        return null;
-    }
+        document.readyState === "loading"
+    ) return;
 
-    const height = box.getBoundingClientRect().height;
+    const rect = box.getBoundingClientRect();
 
-    for (const animation of box.getAnimations()) {
-        if (animation.id === "qf-auth-height") {
-            animation.cancel();
-        }
-    }
+    const old = [
+        ...box.querySelectorAll(
+            "#fLogin,#fSignupUser,#fSignupWorker"
+        )
+    ]
+    .filter(p => p.offsetHeight)
+    .sort((a,b) =>
+        getComputedStyle(b).opacity -
+        getComputedStyle(a).opacity
+    )[0];
 
-    return { box, height };
-}
-
-function qfFinishFormMotion(state) {
-    if (!state) return;
-
-    const { box, height } = state;
-    const nextHeight = box.getBoundingClientRect().height;
-
-    const panel = box.querySelector(
-        "#fLogin.on, #fSignupUser.on, #fSignupWorker.on"
-    );
-
-    const options = {
-        duration: 500,
-        easing: "cubic-bezier(.42,0,.58,1)",
-        fill: "none"
+    const state = old && {
+        box,
+        old,
+        h: rect.height,
+        top: old.getBoundingClientRect().top - rect.top,
+        alpha: Number(getComputedStyle(old).opacity)
     };
 
-    if (Math.abs(nextHeight - height) > 1) {
-        const resize = box.animate(
-            [
-                {
-                    height: height + "px",
-                    overflow: "hidden"
-                },
-                {
-                    height: nextHeight + "px",
-                    overflow: "hidden"
-                }
-            ],
-            options
-        );
+    box.qfStop?.();
 
-        resize.id = "qf-auth-height";
-    }
+    if (!matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    ).matches) return state;
+}
 
-    if (panel) {
-        for (const animation of panel.getAnimations()) {
-            if (animation.id === "qf-auth-content") {
-                animation.cancel();
-            }
-        }
+function qfFinishFormMotion(s) {
+    if (!s) return;
 
-        const fade = panel.animate(
-            [
-                { opacity: 0 },
-                { opacity: 1 }
-            ],
-            options
-        );
+    const { box, old, h, top, alpha } = s;
 
-        fade.effect.updateTiming({
-            duration: 450,
-            easing: "cubic-bezier(.25,.1,.25,1)"
+    const next = box.querySelector(
+        "#fLogin.on,#fSignupUser.on,#fSignupWorker.on"
+    );
+
+    if (!next) return;
+
+    const end = box.getBoundingClientRect().height;
+    const list = [];
+
+    const run = (node, frames, duration, delay = 0) => {
+        const anim = node.animate(frames, {
+            duration,
+            delay,
+            fill: "both",
+            easing: "cubic-bezier(.37,0,.3,1)"
         });
 
-        fade.id = "qf-auth-content";
+        list.push(anim);
+        return anim;
+    };
+
+    const swap = old !== next;
+    const inert = old.inert;
+
+    const resize = run(box, [
+        {
+            height: h + "px",
+            position: "relative",
+            overflow: "clip"
+        },
+        {
+            height: end + "px",
+            position: "relative",
+            overflow: "clip"
+        }
+    ], 440);
+
+    if (swap) {
+        old.inert = true;
+
+        const layer = {
+            position: "absolute",
+            left: "0px",
+            right: "0px",
+            top: top + "px"
+        };
+
+        const display = old.style.display;
+
+        old.style.display = "block";
+
+        old.qfRestore = () => {
+            old.style.display = display;
+            old.inert = inert;
+            delete old.qfRestore;
+        };
+
+        const out = run(old, [
+            { ...layer, opacity: alpha },
+            { ...layer, opacity: 0 }
+        ], 145);
+
+        out.onfinish = () => {
+            out.cancel();
+            old.qfRestore?.();
+        };
     }
+
+    run(next, [
+        { opacity: swap ? 0 : alpha },
+        { opacity: 1 }
+    ], 295, swap ? 145 : 0);
+
+    box.qfStop = () => {
+        for (const a of list) {
+            a.onfinish = null;
+            a.cancel();
+        }
+
+        old.qfRestore?.();
+        delete box.qfStop;
+    };
+
+    resize.onfinish = box.qfStop;
 }
