@@ -4587,7 +4587,7 @@ async function _buildTrackingMap(b){
 
   slot.innerHTML = ''; /* clear the lock placeholder if it was showing */
   const mapEl = document.createElement('div');
-  mapEl.className = 'trk-map';
+  mapEl.className = 'trk-map qf-map-awaiting-tiles';
   mapEl.id = 'trk-map-live-'+b.id;
   slot.appendChild(mapEl);
 
@@ -4598,11 +4598,30 @@ async function _buildTrackingMap(b){
 })
                .setView([lat, lng], CONFIG.TRACKING_ZOOM);
 
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  const trackingTiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
   maxZoom:19,
   className:'qf-map-tiles',
   attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-}).addTo(map);
+});
+
+  const finishInitialTiles = () => {
+    clearTimeout(initialTilesTimer);
+
+    mapEl.classList.remove(
+      'qf-map-awaiting-tiles'
+    );
+
+    trackingTiles.off('load', finishInitialTiles);
+    map.off('unload', finishInitialTiles);
+  };
+
+  const initialTilesTimer = setTimeout(
+    finishInitialTiles, 10000
+  );
+
+  trackingTiles.once('load', finishInitialTiles);
+  map.once('unload', finishInitialTiles);
+  trackingTiles.addTo(map);
 
   const workerIcon = L.divIcon({
     className: "worker-marker",
@@ -5407,8 +5426,8 @@ function renderCustomerRequests(){
         <p class="qf-static-white-space-overflow-wrap">${escHtml(r.description_original||'')}</p>
 
         <p class="qf-static-font-size-color-5">
-          📅 ${escHtml(r.scheduled_date||'—')}
-          · 🕒 ${escHtml(r.scheduled_time||'—')}
+          📅 ${escHtml(r.scheduled_date?fmtDate(r.scheduled_date):'—')}
+          · 🕒 ${escHtml(r.scheduled_time?fmt12(r.scheduled_time):'—')}
         </p>
 
         <div class="qf-static-border-top-margin-top">
@@ -8815,8 +8834,8 @@ function qfExpiredRequestHtml(open){
       escHtml(r.category||'Service')+
       '</strong><span>Expired</span><p>'+
       escHtml(r.description_original||'')+'</p><small>'+
-      escHtml(r.scheduled_date||'')+' '+
-      escHtml(r.scheduled_time||'')+
+      escHtml([r.scheduled_date?fmtDate(r.scheduled_date):'',
+      r.scheduled_time?fmt12(r.scheduled_time):''].filter(Boolean).join(' | '))+
       ' - Start a new request from Home.</small></article>'
     ).join('')+'</details>';
 }
