@@ -121,6 +121,8 @@ function setRole(role){
   if(qfAuthBusy || qfAuthRedirecting) return;
   role=role==='worker'?'worker':'user';
 
+  const qfMotion = curRole !== role && curForm === 'signup'
+    ? qfBeginFormMotion() : null;
   curRole=role;
   sessionStorage.setItem('qf_role',role);
 
@@ -138,9 +140,12 @@ function setRole(role){
   }
 
   hideErr();
+  qfFinishFormMotion(qfMotion);
 }
 function setForm(form){
   if(qfAuthBusy || qfAuthRedirecting) return;
+  const qfMotion = curForm !== form
+    ? qfBeginFormMotion() : null;
   curForm=form;
   document.getElementById('ftLogin').classList.toggle('on',form==='login');
   document.getElementById('ftSignup').classList.toggle('on',form==='signup');
@@ -148,6 +153,7 @@ function setForm(form){
   if(form==='signup')showSignupPanel(curRole);
   else{document.getElementById('fSignupUser').classList.remove('on');document.getElementById('fSignupWorker').classList.remove('on');}
   updateAuthText();hideErr();
+  qfFinishFormMotion(qfMotion);
 }
 function showSignupPanel(role){
   if(curForm!=='signup')return;
@@ -1148,3 +1154,85 @@ function qfLoginStatus(mode, title, description) {
     });
 
 })();
+
+
+/* QUICKFIX_SMOOTH_FORM_CONTENT */
+
+function qfBeginFormMotion() {
+    const box = document.querySelector(".auth-box");
+
+    if (
+        !box ||
+        document.readyState === "loading" ||
+        qfRecoveryMode ||
+        typeof box.animate !== "function" ||
+        window.matchMedia(
+            "(prefers-reduced-motion: reduce)"
+        ).matches
+    ) {
+        return null;
+    }
+
+    const height = box.getBoundingClientRect().height;
+
+    for (const animation of box.getAnimations()) {
+        if (animation.id === "qf-auth-height") {
+            animation.cancel();
+        }
+    }
+
+    return { box, height };
+}
+
+function qfFinishFormMotion(state) {
+    if (!state) return;
+
+    const { box, height } = state;
+    const nextHeight = box.getBoundingClientRect().height;
+
+    const panel = box.querySelector(
+        "#fLogin.on, #fSignupUser.on, #fSignupWorker.on"
+    );
+
+    const options = {
+        duration: 350,
+        easing: "cubic-bezier(.4,0,.2,1)",
+        fill: "none"
+    };
+
+    if (Math.abs(nextHeight - height) > 1) {
+        const resize = box.animate(
+            [
+                {
+                    height: height + "px",
+                    overflow: "hidden"
+                },
+                {
+                    height: nextHeight + "px",
+                    overflow: "hidden"
+                }
+            ],
+            options
+        );
+
+        resize.id = "qf-auth-height";
+    }
+
+    if (panel) {
+        for (const animation of panel.getAnimations()) {
+            if (animation.id === "qf-auth-content") {
+                animation.cancel();
+            }
+        }
+
+        const fade = panel.animate(
+            [
+                { opacity: 0 },
+                { opacity: 1 }
+            ],
+            options
+        );
+
+        fade.id = "qf-auth-content";
+    }
+}

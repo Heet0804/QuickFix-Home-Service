@@ -694,3 +694,12 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role="button"]:focus
         animation: none;
     }
 }
+
+
+/* QUICKFIX_SMOOTH_FORM_CONTENT */
+
+.right .auth-box #fLogin.on,
+.right .auth-box #fSignupUser.on,
+.right .auth-box #fSignupWorker.on {
+    animation: none;
+}
