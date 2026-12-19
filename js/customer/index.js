@@ -28,6 +28,9 @@
 let CURRENT_SESSION = null;
 let customerReady = false;
 let customerAuthResolved = false;
+let qfBookingDetailId=null, qfBookingRenderVersion=0;
+let qfBookingReturnScroll=0, qfBookingReturnId=null;
+let qfBookingRestorePending=false;
 
 function setCustomerMode(authenticated){
   customerReady = authenticated;
@@ -93,6 +96,7 @@ function qfResumeServiceIntent(){
 sb.auth.onAuthStateChange((event, session)=>{
   if(CURRENT_SESSION?.user?.id!==session?.user?.id){
     closeQuotationResult();
+    if(CURRENT_SESSION?.user?.id) qfResetBookingAccount();
   }
   CURRENT_SESSION = session;
 
@@ -1666,6 +1670,28 @@ function goPage(id,fromHistory=false){
      any leftover entry point redirects Home instead of rendering it. */
   if(id==='services') id='home';
 
+  const detailId=id==='bookings' && fromHistory
+    ? history.state?.qfBookingDetail || null : null;
+  const wasDetail=qfBookingDetailId!==null;
+
+  if(wasDetail && id==='bookings' && fromHistory && !detailId){
+    qfBookingRestorePending=true;
+  }
+
+  if(id!=='bookings' || !fromHistory){
+    qfBookingRestorePending=false;
+    qfBookingReturnId=null;
+    qfBookingReturnScroll=0;
+  }
+
+  qfSetBookingView(detailId);
+
+  if(!fromHistory && history.state?.qfBookingDetail){
+    if(history.state.qfCustomerPage===id){
+      qfClearBookingHistoryDetail();
+    }
+  }
+
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
   document.querySelectorAll('.nl[data-pg]').forEach(l=>l.classList.remove('on'));
 
@@ -1674,6 +1700,7 @@ function goPage(id,fromHistory=false){
 
   if(!fromHistory && history.state?.qfCustomerPage!==id){
     const state={...history.state,qfCustomerPage:id};
+    delete state.qfBookingDetail;
 
     if(history.state?.qfCustomerPage==='booking' &&
        ['requests','bookings'].includes(id)){
@@ -1694,7 +1721,7 @@ function goPage(id,fromHistory=false){
 
   const b=document.querySelector(`.nl[data-pg="${id}"]`);
   if(b) b.classList.add('on');
-  window.scrollTo({top:0,behavior:'smooth'});
+  if(!qfBookingRestorePending) window.scrollTo({top:0,behavior:'smooth'});
   if(id==='services') renderServices();
   if(id==='home'){ renderHomeCats(); }
   if(id==='bookings'){
@@ -4305,8 +4332,17 @@ function toggleTracking(bkId){
         _reattachTrackingDom(bkId);
         _trkState[bkId].map.invalidateSize();
       } else {
+        const trackingUser=CURRENT_SESSION?.user?.id;
+
         const fresh = normalizeBookings(await DB.bookings());
+
+        if(CURRENT_SESSION?.user?.id!==trackingUser ||
+           !isActivePage('bookings') ||
+           qfBookingDetailId!==String(bkId) ||
+           !document.getElementById('trk-wrap-'+bkId)?.classList.contains('open')) return;
+
         const booking = fresh.find(b => String(b.id) === String(bkId));
+
         _buildTrackingMap(booking);
       }
     })();
@@ -4468,6 +4504,16 @@ function _hasFreshWorkerGPS(b){
 async function _buildTrackingMap(b){
   if(!b) return;
 
+  const trackingUser=CURRENT_SESSION?.user?.id;
+
+  const detailOpen=()=>trackingUser &&
+    CURRENT_SESSION?.user?.id===trackingUser &&
+    isActivePage('bookings') &&
+    qfBookingDetailId===String(b.id) &&
+    document.getElementById('trk-wrap-'+b.id)?.classList.contains('open');
+
+  if(!detailOpen()) return;
+
   /* Tracking is a booking-sensitive feature too — never initialise
      Leaflet, never touch worker location, before the reveal window. */
   if(!shouldReveal(b)){
@@ -4505,7 +4551,7 @@ async function _buildTrackingMap(b){
     return;
   }
 
-  if(!shouldReveal(b) || !_hasFreshWorkerGPS(b)) return;
+  if(!detailOpen() || !shouldReveal(b) || !_hasFreshWorkerGPS(b)) return;
   if(_trkState[b.id]?.map) return;
 
   const lat = Number(b.worker_live_lat);
@@ -7373,8 +7419,187 @@ async function qfSignedBookingPhoto(value, bookingId, kind, userId) {
   }
 }
 
+/* Compact booking list: selected card still uses the original detail renderer. */
+
+const qfBookingSkeletonHtml=document.getElementById('bkList').innerHTML;
+
+function qfClearBookingHistoryDetail(){
+  if(!history.state?.qfBookingDetail) return;
+
+  const state={...history.state};
+  delete state.qfBookingDetail;
+  history.replaceState(state,'');
+}
+
+function qfSetBookingView(id){
+  const next=id==null?null:String(id);
+
+  if(qfBookingDetailId===next) return;
+
+  qfBookingDetailId=next;
+  ++qfBookingRenderVersion;
+
+  Object.keys(_trkState).forEach(_destroyTrackingMap);
+
+  document.getElementById('page-bookings')
+    .toggleAttribute('data-qf-booking-detail',next!==null);
+
+  document.getElementById('qfBookingDetailHeader').hidden=next===null;
+
+  document.getElementById('bkList').innerHTML=qfBookingSkeletonHtml;
+}
+
+function qfResetBookingAccount(){
+  qfSetBookingView(null);
+  ++qfBookingRenderVersion;
+
+  qfClearBookingHistoryDetail();
+
+  qfBookingReturnId=null;
+  qfBookingReturnScroll=0;
+  qfBookingRestorePending=false;
+
+  Object.keys(_trkState).forEach(_destroyTrackingMap);
+
+  qfBookingPhotoCache.clear();
+  window._bookingSnapshot=null;
+
+  curTab='all';
+
+  document.querySelectorAll('#page-bookings .tab')
+    .forEach((b,i)=>b.classList.toggle('on',i===0));
+
+  document.getElementById('bkList').innerHTML=qfBookingSkeletonHtml;
+}
+
+function qfOpenBookingDetail(id){
+  if(!customerReady || !CURRENT_SESSION?.user || !isActivePage('bookings')) return;
+
+  if(qfBookingDetailId!==null) return;
+
+  qfBookingReturnScroll=window.scrollY;
+  qfBookingReturnId=String(id);
+  qfBookingRestorePending=false;
+
+  history.pushState({
+    ...history.state,
+    qfCustomerPage:'bookings',
+    qfBookingDetail:String(id)
+  },'');
+
+  qfSetBookingView(id);
+
+  window.scrollTo({top:0,behavior:'instant'});
+
+  document.querySelector('.qf-booking-back')
+    .focus({preventScroll:true});
+
+  void renderBookings();
+}
+
+function qfBackToBookings(){
+  if(qfBookingDetailId===null) return;
+
+  if(history.state?.qfBookingDetail===qfBookingDetailId){
+    history.back();
+    return;
+  }
+
+  qfBookingRestorePending=true;
+
+  qfSetBookingView(null);
+  void renderBookings();
+}
+
+function qfRestoreBookingListPosition(){
+  if(!qfBookingRestorePending || qfBookingDetailId!==null) return;
+
+  qfBookingRestorePending=false;
+
+  const button=[
+    ...document.querySelectorAll('#bkList [data-qf-booking-id]')
+  ].find(el=>el.dataset.qfBookingId===qfBookingReturnId);
+
+  button?.focus({preventScroll:true});
+
+  window.scrollTo({
+    top:qfBookingReturnScroll,
+    behavior:'instant'
+  });
+
+  qfBookingReturnId=null;
+  qfBookingReturnScroll=0;
+}
+
+function qfCompactBookingCard(b){
+  const S=CONSTANTS.BOOKING_STATUS;
+
+  // Preserve the original professional identity reveal rule.
+  const reveal=b.status===S.COMPLETED ||
+    ([S.ACCEPTED,S.CONFIRMED,S.WORKER_ON_WAY,S.ARRIVED,S.SCHEDULED]
+      .includes(b.status)&&shouldReveal(b));
+
+  const service=b.service||b.workerRole||'Service';
+  const name=reveal?(b.workerName||'Professional'):service;
+  const photo=reveal&&b.workerPhotoUrl;
+
+  const state=b.status===S.COMPLETED?'done':
+    b.status===S.CANCELLED||b.status===S.REJECTED?'cancelled':
+    [S.ACCEPTED,S.CONFIRMED,S.WORKER_ON_WAY,S.ARRIVED]
+      .includes(b.status)?'active':'pending';
+
+  return '<button type="button" class="qf-booking-preview" data-qf-booking-id="'+
+    escHtml(String(b.id))+'">'+
+
+    '<span class="qf-booking-preview-avatar" aria-hidden="true">'+
+    (photo
+      ? '<img src="'+escHtml(photo)+'" alt="" loading="lazy">'
+      : escHtml(b.workerEmoji||'🔧'))+
+    '</span>'+
+
+    '<span class="qf-booking-preview-main">'+
+
+      '<span class="qf-booking-preview-name">'+
+        escHtml(name)+
+      '</span>'+
+
+      (reveal
+        ? '<span class="qf-booking-preview-service">'+escHtml(service)+'</span>'
+        : '')+
+
+      '<span class="qf-booking-preview-date">'+
+        escHtml(
+          [b.date?fmtDate(b.date):'',b.time?fmt12(b.time):'']
+            .filter(Boolean).join(' | ')
+        )+
+      '</span>'+
+
+      '<span class="qf-booking-preview-status" data-state="'+state+'">'+
+        escHtml(b.status)+
+      '</span>'+
+
+    '</span>'+
+
+    '<span class="qf-booking-preview-chevron" aria-hidden="true">&#8250;</span>'+
+
+    '</button>';
+}
+
+document.getElementById('bkList').addEventListener('click',event=>{
+  const card=event.target.closest('[data-qf-booking-id]');
+
+  if(card) qfOpenBookingDetail(card.dataset.qfBookingId);
+});
+
 async function renderBookings(){
-  if(!customerReady || !CURRENT_SESSION?.user) return;
+  if(!customerReady || !CURRENT_SESSION?.user || !isActivePage('bookings')) return;
+
+  const renderVersion=++qfBookingRenderVersion;
+
+  const stillCurrent=()=>renderVersion===qfBookingRenderVersion &&
+    customerReady &&
+    CURRENT_SESSION?.user?.id===bookingUser &&
+    isActivePage('bookings');
   /* Remember which timelines are currently open so we can restore them
      after the list is rebuilt (polling wipes and recreates the DOM). */
   const openTls=new Set(
@@ -7391,12 +7616,12 @@ async function renderBookings(){
     all=normalizeBookings(await DB.bookings(true));
   }catch(err){
     console.warn('Booking load failed:',err);
-    if(CURRENT_SESSION?.user?.id===bookingUser && isActivePage('bookings')){
+    if(stillCurrent()){
       qfLoadError(document.getElementById('bkList'),'bookings',renderBookings);
     }
     return;
   }
-  if(CURRENT_SESSION?.user?.id!==bookingUser || !isActivePage('bookings')) return;
+  if(!stillCurrent()) return;
 
   /* Display any pending database-credited QuickCoins reward. */
   void checkQuickCoinsRewards();
@@ -7408,10 +7633,44 @@ async function renderBookings(){
   if(curTab==='completed') list=all.filter(b=>b.status===CONSTANTS.BOOKING_STATUS.COMPLETED);
   if(curTab==='cancelled') list=all.filter(b=>b.status===CONSTANTS.BOOKING_STATUS.CANCELLED);
   const c=document.getElementById('bkList');
+
+  if(qfBookingDetailId!==null){
+    const selected=all.find(b=>String(b.id)===qfBookingDetailId);
+
+    if(selected){
+      // Keep the selected detail open after a live status change.
+      list=[selected];
+    }else{
+      qfSetBookingView(null);
+      qfClearBookingHistoryDetail();
+      qfBookingRestorePending=true;
+    }
+  }
+
   if(!list.length){
     c.innerHTML=`<div class="empty"><div class="emptyico qf-service-icon"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></div><h3>No bookings here</h3><p>Your bookings will appear here.</p>${curTab==='all'?`<button class="btn bp qf-static-margin-top-4" onclick="goPage('services')">Browse Services</button>`:''}</div>`;
+    qfRestoreBookingListPosition();
+    updateTrackingMaps(all);
     return;
   }
+
+  if(qfBookingDetailId===null){
+    const focusedId=document.activeElement?.dataset?.qfBookingId;
+
+    c.innerHTML='<div class="qf-booking-preview-list">'+
+      list.map(qfCompactBookingCard).join('')+'</div>';
+
+    if(focusedId && !qfBookingRestorePending){
+      [...c.querySelectorAll('[data-qf-booking-id]')]
+        .find(el=>el.dataset.qfBookingId===focusedId)
+        ?.focus({preventScroll:true});
+    }
+
+    qfRestoreBookingListPosition();
+    updateTrackingMaps(all);
+    return;
+  }
+
   const photoUser = CURRENT_SESSION?.user?.id;
   const photoTab = curTab;
 
@@ -7429,7 +7688,7 @@ async function renderBookings(){
   }));
 
   if (
-    !customerReady ||
+    !stillCurrent() ||
     CURRENT_SESSION?.user?.id !== photoUser ||
     curTab !== photoTab
   ) return;
@@ -7579,7 +7838,12 @@ openTrks.forEach(id=>{
   if(_trkState[id]?.map){
     _reattachTrackingDom(id);
   } else {
-    setTimeout(()=>{ _buildTrackingMap(booking); }, CONSTANTS.TRACKING_MAP_BUILD_DELAY_MS);
+    setTimeout(()=>{
+      if(stillCurrent() &&
+         document.getElementById('trk-wrap-'+id)?.classList.contains('open')){
+        _buildTrackingMap(booking);
+      }
+    }, CONSTANTS.TRACKING_MAP_BUILD_DELAY_MS);
   }
 });
   /* Pass full booking list so active bookings are always tracked
@@ -7673,7 +7937,7 @@ async function clrConfirmed(){
   }
 }
 function switchTab(tab,btn){
-  curTab=tab; document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  curTab=tab; document.querySelectorAll('#page-bookings .tab').forEach(b=>b.classList.remove('on'));
   btn.classList.add('on'); renderBookings();
 }
 
