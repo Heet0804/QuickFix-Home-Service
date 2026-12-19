@@ -5293,3 +5293,91 @@ body.qf-home-emergency .ebar{
     outline: 2px solid var(--danger);
     outline-offset: 3px;
 }
+
+
+/* QuickFix real-device UI polish */
+
+/* Booking summary scrollbar */
+
+#quoteResultModal {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) var(--surface);
+}
+
+#quoteResultModal::-webkit-scrollbar {
+  width: 4px;
+}
+
+#quoteResultModal::-webkit-scrollbar-track {
+  background: var(--surface);
+}
+
+#quoteResultModal::-webkit-scrollbar-thumb {
+  background: var(--border);
+}
+
+/* QuickCoins completion message contrast */
+
+#rewardModal #rewardCoins {
+  background: none;
+  color: var(--qf-ok-ink, var(--teal));
+  -webkit-text-fill-color: currentColor;
+}
+
+#rewardModal #rewardBalance {
+  color: var(--text);
+}
+
+/* Tracking map initial loading */
+
+.trk-map.leaflet-container {
+  background: var(--surface3);
+}
+
+.trk-map.qf-map-awaiting-tiles::after {
+  content: "Loading map...";
+  position: absolute;
+  inset: 0;
+  z-index: 700;
+  display: grid;
+  place-items: center;
+  background: var(--surface3);
+  color: var(--text2);
+  font-size: .85rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* Prevent background scrolling while drawer is open */
+
+@media (max-width:1280px) {
+
+  html:has(#navLinks.open),
+  body:has(#navLinks.open) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  #navLinks {
+    overscroll-behavior: contain;
+  }
+
+  #navOverlay.on {
+    touch-action: none;
+  }
+
+  #navLinks > .ncta {
+    flex-shrink: 0;
+  }
+}
+
+/* Mobile browser floating control clearance */
+
+@media (max-width:640px) {
+
+  #navLinks {
+    padding-bottom: calc(
+      64px + env(safe-area-inset-bottom, 0px)
+    );
+  }
+}
