@@ -24,6 +24,7 @@
   function apply(t){
     root.setAttribute('data-theme', t);
     root.style.colorScheme = t;
+    root.style.colorScheme = 'only ' + t;
     var meta = document.querySelector('meta[name="theme-color"]');
     if(!meta){
       meta = document.createElement('meta');
