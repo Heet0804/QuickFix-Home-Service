@@ -7324,4 +7324,119 @@ CREATE TRIGGER trg_protect_worker_sensitive_columns BEFORE INSERT OR UPDATE ON p
 
 CREATE TRIGGER trg_protect_worker_shift_fields BEFORE INSERT OR UPDATE ON public.workers FOR EACH ROW EXECUTE FUNCTION protect_worker_shift_fields();
 
+
+CREATE OR REPLACE FUNCTION public.enforce_exclusive_account_role()
+RETURNS trigger
+LANGUAGE plpgsql
+VOLATILE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+    v_uid uuid;
+BEGIN
+
+    IF TG_TABLE_SCHEMA <> 'public'
+       OR TG_TABLE_NAME NOT IN ('users', 'workers', 'admins')
+    THEN
+        RAISE EXCEPTION 'Invalid role protection trigger.';
+    END IF;
+
+    IF TG_TABLE_NAME = 'admins' THEN
+        v_uid := NEW.auth_user_id;
+    ELSE
+        v_uid := NEW.id;
+    END IF;
+
+    IF TG_TABLE_NAME = 'users' THEN
+        IF NEW.role IS DISTINCT FROM 'user' THEN
+            RAISE EXCEPTION
+                'Only customer profiles are allowed in users'
+                USING ERRCODE = '23514';
+        END IF;
+    END IF;
+
+    IF v_uid IS NULL THEN
+        RETURN NEW;
+    END IF;
+
+    IF current_setting('transaction_isolation')
+       <> 'read committed'
+    THEN
+        RAISE EXCEPTION
+            'Role profile writes require READ COMMITTED isolation';
+    END IF;
+
+    PERFORM pg_catalog.pg_advisory_xact_lock(
+        pg_catalog.hashtextextended(
+            'quickfix-exclusive-role:' || v_uid::text,
+            0::bigint
+        )
+    );
+
+    IF (
+        TG_TABLE_NAME <> 'users'
+        AND EXISTS (
+            SELECT 1 FROM public.users
+            WHERE id = v_uid
+        )
+    )
+    OR (
+        TG_TABLE_NAME <> 'workers'
+        AND EXISTS (
+            SELECT 1 FROM public.workers
+            WHERE id = v_uid
+        )
+    )
+    OR (
+        TG_TABLE_NAME <> 'admins'
+        AND EXISTS (
+            SELECT 1 FROM public.admins
+            WHERE auth_user_id = v_uid
+        )
+    )
+    THEN
+        RAISE EXCEPTION
+            'Account already belongs to a different role'
+            USING ERRCODE = '23514';
+    END IF;
+
+    RETURN NEW;
+END;
+$function$;
+
+ALTER FUNCTION public.enforce_exclusive_account_role()
+OWNER TO postgres;
+
+REVOKE ALL PRIVILEGES
+ON FUNCTION public.enforce_exclusive_account_role()
+FROM PUBLIC, anon, authenticated, service_role;
+
+DROP TRIGGER IF EXISTS qf_exclusive_user_role
+ON public.users;
+
+CREATE TRIGGER qf_exclusive_user_role
+BEFORE INSERT OR UPDATE OF id, role
+ON public.users
+FOR EACH ROW
+EXECUTE FUNCTION public.enforce_exclusive_account_role();
+
+DROP TRIGGER IF EXISTS qf_exclusive_worker_role
+ON public.workers;
+
+CREATE TRIGGER qf_exclusive_worker_role
+BEFORE INSERT OR UPDATE OF id
+ON public.workers
+FOR EACH ROW
+EXECUTE FUNCTION public.enforce_exclusive_account_role();
+
+DROP TRIGGER IF EXISTS qf_exclusive_admin_role
+ON public.admins;
+
+CREATE TRIGGER qf_exclusive_admin_role
+BEFORE INSERT OR UPDATE OF auth_user_id
+ON public.admins
+FOR EACH ROW
+EXECUTE FUNCTION public.enforce_exclusive_account_role();
+
 COMMIT;

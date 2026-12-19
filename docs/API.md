@@ -290,3 +290,12 @@ Documentation refreshed on 19 December 2026 against the current repository snaps
 - get_customer_worker_stats: customer-facing professional statistics.
 - is_admin: administrator authorization requiring an aal2 session.
 - Anonymous execution of unnecessary privileged RPCs is restricted.
+
+
+## Internal account role protection
+
+- Function: `enforce_exclusive_account_role()`
+- Type: SECURITY DEFINER trigger function.
+- Direct anonymous and authenticated execution: prohibited.
+- Enforces mutually exclusive application role profiles.
+- Not a frontend RPC.

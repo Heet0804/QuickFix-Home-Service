@@ -120,3 +120,21 @@ The following inventory is generated directly from sql/schema.sql. It describes 
 Documentation refreshed on 19 December 2026 against the current repository snapshot.
 
 **Database boundary:** The repository contains the B8 synchronized application-definition snapshot and subsequent security updates. It is not a production migration or a complete disaster-recovery backup. Fresh installation and live verification remain separate requirements.
+
+
+## Exclusive account role profiles
+
+- public.users: customer profiles only.
+- public.workers: professional profiles only.
+- public.admins: administrator profiles only.
+- auth.users: shared Supabase authentication identities.
+
+An authentication identity cannot simultaneously belong to
+multiple application role tables.
+
+Database triggers enforce role isolation during profile insertion
+and relevant identity updates. The users role constraint permits
+only the customer role.
+
+The role-isolation update adds one function and three triggers,
+without adding tables or columns.

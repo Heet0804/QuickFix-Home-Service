@@ -725,7 +725,7 @@ ALTER TABLE public.users ADD CONSTRAINT users_quickcoins_earned_check CHECK ((qu
 
 ALTER TABLE public.users ADD CONSTRAINT users_quickcoins_redeemed_check CHECK ((quickcoins_redeemed >= 0));
 
-ALTER TABLE public.users ADD CONSTRAINT users_role_check CHECK ((role = ANY (ARRAY['user'::text, 'worker'::text, 'admin'::text])));
+ALTER TABLE public.users ADD CONSTRAINT users_role_check CHECK (role IS NOT NULL AND role = 'user');
 
 ALTER TABLE public.users ADD CONSTRAINT users_saved_lat_check CHECK (((saved_lat IS NULL) OR ((saved_lat >= ('-90'::integer)::double precision) AND (saved_lat <= (90)::double precision))));
 

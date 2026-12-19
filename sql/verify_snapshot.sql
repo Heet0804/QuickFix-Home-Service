@@ -164,4 +164,48 @@ SELECT
           AND has_function_privilege(
               'anon', p.oid, 'EXECUTE'
           )
-    ) AS unnecessary_anonymous_rpcs_blocked;
+    ) AS unnecessary_anonymous_rpcs_blocked
+,
+
+    NOT EXISTS (
+        SELECT 1 FROM public.users u
+        JOIN public.workers w ON w.id = u.id
+    )
+    AND NOT EXISTS (
+        SELECT 1 FROM public.users u
+        JOIN public.admins a ON a.auth_user_id = u.id
+    )
+    AND NOT EXISTS (
+        SELECT 1 FROM public.workers w
+        JOIN public.admins a ON a.auth_user_id = w.id
+    ) AS exclusive_role_profiles,
+
+    NOT EXISTS (
+        SELECT 1 FROM public.users
+        WHERE role IS DISTINCT FROM 'user'
+    ) AS customer_role_constraint_valid,
+
+    (
+        SELECT count(*) = 3
+        FROM pg_catalog.pg_trigger
+        WHERE tgname IN (
+            'qf_exclusive_user_role',
+            'qf_exclusive_worker_role',
+            'qf_exclusive_admin_role'
+        )
+        AND tgenabled = 'O'
+        AND tgfoid =
+            'public.enforce_exclusive_account_role()'::regprocedure
+    ) AS exclusive_role_triggers_enabled,
+
+    NOT has_function_privilege(
+        'anon',
+        'public.enforce_exclusive_account_role()',
+        'EXECUTE'
+    )
+    AND NOT has_function_privilege(
+        'authenticated',
+        'public.enforce_exclusive_account_role()',
+        'EXECUTE'
+    ) AS role_guard_direct_execution_blocked;
+
