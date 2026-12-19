@@ -703,3 +703,24 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role="button"]:focus
 .right .auth-box #fSignupWorker.on {
     animation: none;
 }
+
+
+/* QUICKFIX_AUTH_TAP_HIGHLIGHT */
+
+#tabUser,
+#tabWorker,
+#ftLogin,
+#ftSignup,
+#tabUser *,
+#tabWorker *,
+#ftLogin *,
+#ftSignup * {
+    -webkit-tap-highlight-color: transparent !important;
+}
+
+#tabUser:focus:not(:focus-visible),
+#tabWorker:focus:not(:focus-visible),
+#ftLogin:focus:not(:focus-visible),
+#ftSignup:focus:not(:focus-visible) {
+    outline: none !important;
+}
