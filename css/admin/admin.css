@@ -1939,3 +1939,23 @@ tbody tr:hover td{
         min-height: 48px;
     }
 }
+
+
+/* QUICKFIX_FINAL_AUTH_MOTION */
+
+@keyframes qfAdminAuthContentFade {
+    from { opacity: .65; }
+    to { opacity: 1; }
+}
+
+#gate #gateLoginForm,
+#gate #gateMfaForm {
+    animation: qfAdminAuthContentFade 180ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #gate #gateLoginForm,
+    #gate #gateMfaForm {
+        animation: none;
+    }
+}

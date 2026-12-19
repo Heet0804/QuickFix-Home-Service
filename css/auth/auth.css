@@ -639,3 +639,58 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role="button"]:focus
         will-change: auto;
     }
 }
+
+
+/* QUICKFIX_FINAL_AUTH_MOTION */
+
+.right .role-toggle button.rtab,
+.right .role-toggle button.rtab.on,
+.right .role-toggle button.rtab:hover,
+.right .role-toggle button.rtab:active {
+    background: none !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    filter: none !important;
+    transform: none !important;
+}
+
+.right .role-toggle::before {
+    background: var(--brand) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+    transition: transform 350ms cubic-bezier(.4,0,.2,1);
+}
+
+.right .auth-box .form-tabs::after {
+    background: var(--brand) !important;
+    box-shadow: none !important;
+    filter: none !important;
+    transition: transform 350ms cubic-bezier(.4,0,.2,1);
+}
+
+.right .auth-box .form-tabs .ftab {
+    border-bottom-color: transparent !important;
+    box-shadow: none !important;
+}
+
+@keyframes qfAuthContentFade {
+    from { opacity: .65; }
+    to { opacity: 1; }
+}
+
+.right .auth-box .form-panel.on {
+    animation: qfAuthContentFade 180ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .right .role-toggle::before,
+    .right .auth-box .form-tabs::after {
+        transition: none;
+    }
+
+    .right .auth-box .form-panel.on {
+        animation: none;
+    }
+}
