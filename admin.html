@@ -15,7 +15,7 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet"/></noscript>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <script src="/js/common/theme.js" data-page="admin"></script>
-<link rel="stylesheet" href="/css/admin/admin.css">
+<link rel="stylesheet" href="/css/admin/admin.css?v=login-status-modal-1">
 <link rel="stylesheet" href="/css/common/theme.css?v=skeleton-1">
 
 <style>
@@ -73,7 +73,7 @@
       <p id="gateMsg">Checking your session…</p>
       <form id="gateLoginForm" style="display:none" onsubmit="event.preventDefault();adminLogin();return false;" autocomplete="on">
         <input type="email" id="gateEmail" aria-label="Admin email" name="email" placeholder="Admin email" autocomplete="username"/>
-        <input type="password" id="gatePw" aria-label="Password" name="password" placeholder="Password" autocomplete="current-password"/>
+        <div class="qf-password-field"><input type="password" id="gatePw" aria-label="Password" name="password" placeholder="Password" autocomplete="current-password"/><button type="button" class="qf-password-toggle" aria-controls="gatePw" aria-label="Show password" hidden>Show</button></div>
         <div class="err" id="gateErr"></div>
         <button type="submit" class="btn bp">Sign In</button>
         <button type="button" class="btn bo" onclick="window.location.href='/landing.html'">Back to Landing</button>
@@ -777,6 +777,89 @@
 <script defer src="/js/common/constants.js"></script>
 <script defer src="/js/common/utils.js?v=console-audio-map-1"></script>
 <script defer src="/js/common/dialog.js"></script>
-<script defer src="/js/admin/admin.js?v=session-logout-1"></script>
+<script defer src="/js/admin/admin.js?v=login-status-modal-1"></script>
+
+
+<!-- QUICKFIX_LOGIN_STATUS_MODAL_V1 -->
+
+<dialog id="qfLoginStatusDialog"
+        data-state="pending"
+        aria-labelledby="qfLoginStatusTitle"
+        aria-describedby="qfLoginStatusText">
+
+    <div class="qf-login-status-content">
+
+        <div class="qf-login-status-icon" aria-hidden="true">
+
+            <svg class="qf-login-pending-icon"
+                 viewBox="0 0 100 100"
+                 fill="none"
+                 xmlns="http://www.w3.org/2000/svg">
+
+                <circle class="qf-login-ring-track"
+                        cx="50" cy="50" r="40"
+                        stroke-width="5"/>
+
+                <circle class="qf-login-ring-progress"
+                        cx="50" cy="50" r="40"
+                        stroke-width="5"
+                        stroke-linecap="round"
+                        stroke-dasharray="76 176"/>
+
+                <rect class="qf-login-lock-body"
+                      x="35" y="45"
+                      width="30" height="24" rx="5"/>
+
+                <path class="qf-login-lock-line"
+                      d="M41 45V37a9 9 0 0 1 18 0v8"
+                      stroke-width="3"
+                      stroke-linecap="round"/>
+
+                <circle cx="50" cy="55"
+                        r="2.5" fill="white"/>
+
+                <path d="M50 57v5"
+                      stroke="white"
+                      stroke-width="2"
+                      stroke-linecap="round"/>
+            </svg>
+
+            <svg class="qf-login-success-icon"
+                 viewBox="0 0 100 100"
+                 fill="none"
+                 xmlns="http://www.w3.org/2000/svg">
+
+                <circle class="qf-login-success-circle"
+                        cx="50" cy="50" r="40"
+                        stroke-width="3"/>
+
+                <path class="qf-login-success-tick"
+                      d="M30 50L44 64L72 36"
+                      stroke-width="6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"/>
+            </svg>
+
+        </div>
+
+        <div role="status"
+             aria-live="polite"
+             aria-atomic="true">
+
+            <h2 id="qfLoginStatusTitle"
+                tabindex="-1" autofocus>
+                Signing in...
+            </h2>
+
+            <p id="qfLoginStatusText">
+                Please wait while we verify your account.
+            </p>
+
+        </div>
+
+    </div>
+
+</dialog>
+
 </body>
 </html>

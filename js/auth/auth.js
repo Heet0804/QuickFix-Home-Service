@@ -187,6 +187,10 @@ async function qfRunAuth(action,bid,tid,label){
     console.error('Authentication request failed:',error);
     showErr('Request failed. Please try again.');
   }finally{
+    if(bid==='loginBtn' && !qfAuthRedirecting){
+      qfLoginStatus('close');
+    }
+
     if(!qfAuthRedirecting){
       qfAuthBusy=false;
       setBtn(bid,tid,false,label);
@@ -282,6 +286,7 @@ async function qfDoLoginImpl(){
   if(!email||!pass){showErr('Please fill in all fields.');return;}
   if(!qfAuthEmailValid(email)){markErr('lEmail');showErr('Enter a valid email address.');return;}
   setBtn('loginBtn','loginBtnTxt',true,'Signing in…');
+  qfLoginStatus('pending');
 
   const {data,error}=await sb.auth.signInWithPassword({email,password:pass});
   if(error){
@@ -377,7 +382,7 @@ async function qfDoLoginImpl(){
 
   sessionStorage.setItem('qf_user',JSON.stringify(sess));
   sessionStorage.setItem('qf_role',authRole);
-  showToast('✅ Signed in! Redirecting…');
+  qfLoginStatus('success');
   qfAuthRedirecting=true;
     setTimeout(()=>redirect(authRole),CONSTANTS.AUTH_REDIRECT_DELAY_MS);
 }
@@ -966,3 +971,180 @@ async function qfUpdateRecoveryPassword(){
 }
 
 if(qfRecoveryMode) void qfInitRecovery();
+
+/* QUICKFIX_PASSWORD_VISIBILITY_V1 */
+
+
+function qfSetPasswordVisibility(input, button, visible) {
+    input.type = visible ? "text" : "password";
+
+    button.textContent = visible ? "Hide" : "Show";
+
+    button.setAttribute(
+        "aria-label",
+        visible ? "Hide password" : "Show password"
+    );
+}
+
+
+(function qfInitPasswordVisibility() {
+
+    const toggles = Array.from(
+        document.querySelectorAll(".qf-password-toggle")
+    );
+
+    function hideAllPasswords() {
+        toggles.forEach(button => {
+
+            const input = document.getElementById(
+                button.getAttribute("aria-controls")
+            );
+
+            if (input) {
+                qfSetPasswordVisibility(input, button, false);
+            }
+        });
+    }
+
+    toggles.forEach(button => {
+
+        const input = document.getElementById(
+            button.getAttribute("aria-controls")
+        );
+
+        if (!input) return;
+
+        qfSetPasswordVisibility(input, button, false);
+
+        button.hidden = false;
+
+        button.addEventListener("click", function () {
+
+            const reveal = input.type === "password";
+
+            qfSetPasswordVisibility(input, button, reveal);
+        });
+    });
+
+    document.addEventListener("click", function (event) {
+
+        if (!event.target.closest) return;
+
+        if (event.target.closest(
+            "#tabUser, #tabWorker, #ftLogin, #ftSignup," +
+            "#loginBtn, #signupUserBtn, #signupWorkerBtn," +
+            "#resetPasswordBtn, #gateLoginForm button[type=submit]"
+        )) {
+            hideAllPasswords();
+        }
+
+    }, true);
+
+    document.addEventListener(
+        "submit",
+        hideAllPasswords,
+        true
+    );
+
+    document.addEventListener("visibilitychange", function () {
+
+        if (document.hidden) {
+            hideAllPasswords();
+        }
+    });
+
+    window.addEventListener("pageshow", hideAllPasswords);
+    window.addEventListener("pagehide", hideAllPasswords);
+
+})();
+
+
+/* QUICKFIX_LOGIN_STATUS_MODAL_V1 */
+
+
+
+function qfLoginStatus(mode, title, description) {
+
+    const dialog = document.getElementById(
+        "qfLoginStatusDialog"
+    );
+
+    if (!dialog) return;
+
+    try {
+
+        if (
+            mode === "dismissPending" &&
+            dialog.dataset.state !== "pending"
+        ) {
+            return;
+        }
+
+        if (
+            mode === "close" ||
+            mode === "dismissPending"
+        ) {
+            if (dialog.open) dialog.close();
+
+            dialog.dataset.state = "pending";
+            return;
+        }
+
+        if (mode !== "pending" && mode !== "success") {
+            return;
+        }
+
+        dialog.dataset.state = mode;
+
+        document.getElementById(
+            "qfLoginStatusTitle"
+        ).textContent = title || (
+            mode === "success"
+                ? "Welcome back!"
+                : "Signing in..."
+        );
+
+        document.getElementById(
+            "qfLoginStatusText"
+        ).textContent = description || (
+            mode === "success"
+                ? "Successfully signed in. Opening your dashboard..."
+                : "Please wait while we verify your account."
+        );
+
+        if (
+            !dialog.open &&
+            typeof dialog.showModal === "function"
+        ) {
+            dialog.showModal();
+        }
+
+    } catch (error) {
+        try {
+            if (dialog.open) dialog.close();
+        } catch {}
+    }
+}
+
+
+(function qfInitLoginStatusModal() {
+
+    const dialog = document.getElementById(
+        "qfLoginStatusDialog"
+    );
+
+    if (!dialog) return;
+
+    dialog.addEventListener("cancel", function (event) {
+        event.preventDefault();
+    });
+
+    window.addEventListener("pagehide", function () {
+        qfLoginStatus("close");
+    });
+
+    window.addEventListener("pageshow", function () {
+        qfLoginStatus("close");
+    });
+
+})();

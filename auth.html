@@ -15,7 +15,7 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet"/></noscript>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <script src="/js/common/theme.js" data-page="auth"></script>
-<link rel="stylesheet" href="/css/auth/auth.css">
+<link rel="stylesheet" href="/css/auth/auth.css?v=login-status-modal-1">
 <link rel="stylesheet" href="/css/common/theme.css">
 <style>
 .qf-skip-link {
@@ -72,18 +72,18 @@
         <label class="flabel" for="resetPass">
           New Password
         </label>
-        <input type="password" class="finput"
+        <div class="qf-password-field"><input type="password" class="finput"
                id="resetPass" minlength="6"
-               autocomplete="new-password" required/>
+               autocomplete="new-password" required/><button type="button" class="qf-password-toggle" aria-controls="resetPass" aria-label="Show password" hidden>Show</button></div>
       </div>
 
       <div class="fg">
         <label class="flabel" for="resetPassConfirm">
           Confirm New Password
         </label>
-        <input type="password" class="finput"
+        <div class="qf-password-field"><input type="password" class="finput"
                id="resetPassConfirm" minlength="6"
-               autocomplete="new-password" required/>
+               autocomplete="new-password" required/><button type="button" class="qf-password-toggle" aria-controls="resetPassConfirm" aria-label="Show password" hidden>Show</button></div>
       </div>
 
       <button type="submit" class="submit-btn"
@@ -101,7 +101,7 @@
     <!-- LOGIN -->
     <div class="form-panel on" id="fLogin">
       <div class="fg"><label for="lEmail" class="flabel">Email Address</label><input type="email" class="finput" id="lEmail" autocomplete="username" required placeholder="you@email.com" onkeydown="if(event.key==='Enter')doLogin()"/></div>
-      <div class="fg"><label for="lPass" class="flabel">Password</label><input type="password" class="finput" id="lPass" autocomplete="current-password" required placeholder="Your password" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+      <div class="fg"><label for="lPass" class="flabel">Password</label><div class="qf-password-field"><input type="password" class="finput" id="lPass" autocomplete="current-password" required placeholder="Your password" onkeydown="if(event.key==='Enter')doLogin()"/><button type="button" class="qf-password-toggle" aria-controls="lPass" aria-label="Show password" hidden>Show</button></div></div>
       <div class="forgot-row"><a href="#" onclick="forgotPassword(event)" class="forgot-link">Forgot password?</a></div>
       <button class="submit-btn" id="loginBtn" onclick="doLogin()"><span id="loginBtnTxt">Sign In →</span></button>
     </div>
@@ -120,7 +120,7 @@
   <option value="hinglish">Hinglish (Hindi + English)</option>
 </select>
       </div>
-      <div class="fg"><label for="suPass" class="flabel">Password * <span class="flabel-hint">(min 6 characters)</span></label><input type="password" class="finput" id="suPass" autocomplete="new-password" required placeholder="Create a password"/></div>
+      <div class="fg"><label for="suPass" class="flabel">Password * <span class="flabel-hint">(min 6 characters)</span></label><div class="qf-password-field"><input type="password" class="finput" id="suPass" autocomplete="new-password" required placeholder="Create a password"/><button type="button" class="qf-password-toggle" aria-controls="suPass" aria-label="Show password" hidden>Show</button></div></div>
       <button class="submit-btn" id="signupUserBtn" onclick="doSignup('user')"><span id="suBtnTxt">Create Account →</span></button>
     </div>
 
@@ -216,7 +216,7 @@
           <input type="file" id="swPhotoFile" aria-labelledby="swPhotoTitle" aria-describedby="swPhotoNotice" required accept=".jpg,.jpeg,.png,image/jpeg,image/png" capture="user" onchange="handlePhotoUpload(this)"/>
         </label>
       </div>
-      <div class="fg"><label for="swPass" class="flabel">Password * <span class="flabel-hint">(min 6 characters)</span></label><input type="password" class="finput" id="swPass" autocomplete="new-password" required placeholder="Create a password"/></div>
+      <div class="fg"><label for="swPass" class="flabel">Password * <span class="flabel-hint">(min 6 characters)</span></label><div class="qf-password-field"><input type="password" class="finput" id="swPass" autocomplete="new-password" required placeholder="Create a password"/><button type="button" class="qf-password-toggle" aria-controls="swPass" aria-label="Show password" hidden>Show</button></div></div>
       <button class="submit-btn" id="signupWorkerBtn" onclick="doSignup('worker')"><span id="swBtnTxt">Register as Professional →</span></button>
     </div>
 
@@ -245,6 +245,89 @@
 <script defer src="/js/common/utils.js?v=console-audio-map-1"></script>
 <script defer src="/js/common/toast.js"></script>
 <script defer src="/js/common/dialog.js"></script>
-<script defer src="/js/auth/auth.js"></script>
+<script defer src="/js/auth/auth.js?v=login-status-modal-1"></script>
+
+
+<!-- QUICKFIX_LOGIN_STATUS_MODAL_V1 -->
+
+<dialog id="qfLoginStatusDialog"
+        data-state="pending"
+        aria-labelledby="qfLoginStatusTitle"
+        aria-describedby="qfLoginStatusText">
+
+    <div class="qf-login-status-content">
+
+        <div class="qf-login-status-icon" aria-hidden="true">
+
+            <svg class="qf-login-pending-icon"
+                 viewBox="0 0 100 100"
+                 fill="none"
+                 xmlns="http://www.w3.org/2000/svg">
+
+                <circle class="qf-login-ring-track"
+                        cx="50" cy="50" r="40"
+                        stroke-width="5"/>
+
+                <circle class="qf-login-ring-progress"
+                        cx="50" cy="50" r="40"
+                        stroke-width="5"
+                        stroke-linecap="round"
+                        stroke-dasharray="76 176"/>
+
+                <rect class="qf-login-lock-body"
+                      x="35" y="45"
+                      width="30" height="24" rx="5"/>
+
+                <path class="qf-login-lock-line"
+                      d="M41 45V37a9 9 0 0 1 18 0v8"
+                      stroke-width="3"
+                      stroke-linecap="round"/>
+
+                <circle cx="50" cy="55"
+                        r="2.5" fill="white"/>
+
+                <path d="M50 57v5"
+                      stroke="white"
+                      stroke-width="2"
+                      stroke-linecap="round"/>
+            </svg>
+
+            <svg class="qf-login-success-icon"
+                 viewBox="0 0 100 100"
+                 fill="none"
+                 xmlns="http://www.w3.org/2000/svg">
+
+                <circle class="qf-login-success-circle"
+                        cx="50" cy="50" r="40"
+                        stroke-width="3"/>
+
+                <path class="qf-login-success-tick"
+                      d="M30 50L44 64L72 36"
+                      stroke-width="6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"/>
+            </svg>
+
+        </div>
+
+        <div role="status"
+             aria-live="polite"
+             aria-atomic="true">
+
+            <h2 id="qfLoginStatusTitle"
+                tabindex="-1" autofocus>
+                Signing in...
+            </h2>
+
+            <p id="qfLoginStatusText">
+                Please wait while we verify your account.
+            </p>
+
+        </div>
+
+    </div>
+
+</dialog>
+
 </body>
 </html>

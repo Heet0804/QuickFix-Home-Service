@@ -1671,3 +1671,217 @@ tbody tr:hover td{
   }
 
 }
+
+/* QUICKFIX_PASSWORD_VISIBILITY_V1 */
+
+.qf-password-field {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+}
+
+.qf-password-field > input {
+    width: 100%;
+    min-width: 0;
+}
+
+.qf-password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 54px;
+    min-height: 40px;
+    padding: 5px 8px;
+    background: transparent;
+    color: var(--text2);
+    border: 0;
+    border-radius: 7px;
+    box-shadow: none;
+    font-family: inherit;
+    font-size: .75rem;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.qf-password-toggle[hidden] {
+    display: none !important;
+}
+
+.qf-password-toggle:hover {
+    color: var(--brand);
+    background: var(--surface3);
+}
+
+.qf-password-toggle:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 1px;
+}
+
+.qf-password-field input::-ms-reveal {
+    display: none;
+}
+
+@media (max-width: 780px) {
+    .qf-password-toggle {
+        min-height: 44px;
+    }
+}
+
+
+/* Admin login fields only */
+
+#gate #gateLoginForm .qf-password-field {
+    margin-bottom: .8rem;
+}
+
+#gate #gateLoginForm input {
+    background: var(--surface);
+    color: var(--text);
+}
+
+#gate #gateLoginForm .qf-password-field > input {
+    margin-bottom: 0;
+    padding-right: 4.4rem;
+    min-height: 44px;
+}
+
+@media (max-width: 780px) {
+    #gate #gateLoginForm .qf-password-field > input {
+        min-height: 48px;
+    }
+}
+
+
+/* QUICKFIX_LOGIN_STATUS_MODAL_V1 */
+
+#qfLoginStatusDialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    padding: 0;
+    width: min(340px, calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
+    max-height: calc(100dvh - 24px);
+    overflow: auto;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    box-shadow: 0 20px 65px rgba(0,0,0,.28);
+    z-index: 99999;
+}
+
+#qfLoginStatusDialog:not([open]) {
+    display: none;
+}
+
+#qfLoginStatusDialog::backdrop {
+    background: rgba(0,0,0,.52);
+    backdrop-filter: blur(3px);
+}
+
+#qfLoginStatusDialog .qf-login-status-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 30px 24px;
+    gap: 20px;
+}
+
+#qfLoginStatusDialog .qf-login-status-icon {
+    width: 100px;
+    height: 100px;
+    flex-shrink: 0;
+}
+
+#qfLoginStatusDialog svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+#qfLoginStatusDialog .qf-login-ring-track {
+    stroke: var(--border);
+}
+
+#qfLoginStatusDialog .qf-login-ring-progress {
+    stroke: var(--brand);
+    transform-origin: 50% 50%;
+    animation: qfLoginModalSpin 1.1s linear infinite;
+}
+
+#qfLoginStatusDialog .qf-login-lock-body {
+    fill: var(--brand);
+}
+
+#qfLoginStatusDialog .qf-login-lock-line {
+    stroke: var(--brand);
+}
+
+#qfLoginStatusDialog .qf-login-success-circle {
+    fill: var(--teal-light);
+    stroke: var(--teal);
+}
+
+#qfLoginStatusDialog .qf-login-success-tick {
+    stroke: var(--teal);
+}
+
+#qfLoginStatusDialog[data-state="pending"]
+.qf-login-success-icon {
+    display: none;
+}
+
+#qfLoginStatusDialog[data-state="success"]
+.qf-login-pending-icon {
+    display: none;
+}
+
+#qfLoginStatusDialog #qfLoginStatusTitle {
+    display: block;
+    margin: 0 0 10px;
+    padding: 0;
+    font-family: 'Sora', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 750;
+    line-height: 1.3;
+    color: var(--text);
+    text-align: center;
+    outline: none;
+}
+
+#qfLoginStatusDialog #qfLoginStatusText {
+    font-size: .875rem;
+    line-height: 1.6;
+    color: var(--text2);
+    margin: 0;
+    text-align: center;
+}
+
+@keyframes qfLoginModalSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@media (max-width: 400px) {
+    #qfLoginStatusDialog .qf-login-status-content {
+        padding: 24px 18px;
+        gap: 16px;
+    }
+
+    #qfLoginStatusDialog .qf-login-status-icon {
+        width: 84px;
+        height: 84px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #qfLoginStatusDialog .qf-login-ring-progress {
+        animation: none;
+    }
+}

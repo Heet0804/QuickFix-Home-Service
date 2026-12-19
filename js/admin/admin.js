@@ -209,6 +209,23 @@ async function checkAdminRole(user){
   document.getElementById('gate').style.display='none';
   document.getElementById('app').style.display='block';
 
+  const loginStatusDialog =
+    document.getElementById('qfLoginStatusDialog');
+
+  if(
+    loginStatusDialog &&
+    loginStatusDialog.open &&
+    loginStatusDialog.dataset.state==='pending'
+  ){
+    qfLoginStatus('success');
+
+    setTimeout(
+      ()=>qfLoginStatus('close'),
+      CONSTANTS.AUTH_REDIRECT_DELAY_MS
+    );
+  }
+
+
   if(!adminAppStarted){
     adminAppStarted=true;
     initAdminApp();
@@ -232,6 +249,8 @@ async function qfAdminVerifyMFA(){
   qfAdminMfaBusy=true;
   button.disabled=true;
   message.textContent='';
+
+  qfLoginStatus('pending','Verifying...','Please wait while we verify your authentication code.');
 
   try{
     const {data:factors,error:listError}=
@@ -268,6 +287,8 @@ async function qfAdminVerifyMFA(){
   }catch(error){
     message.textContent='Verification failed. Please retry.';
   }finally{
+    qfLoginStatus('dismissPending');
+
     input.value='';
     qfAdminMfaBusy=false;
     button.disabled=input.disabled;
@@ -308,6 +329,8 @@ async function adminLogin(){
     document.getElementById('gateErr').textContent=
       'Sign-in failed. Please try again.';
   }finally{
+    qfLoginStatus('dismissPending');
+
     qfAdminLoginBusy=false;
     if(btn) btn.disabled=false;
   }
@@ -322,6 +345,8 @@ async function qfAdminLoginImpl(){
     errEl.textContent = 'Enter email and password.';
     return;
   }
+
+  qfLoginStatus('pending');
 
   const {data, error} = await sb.auth.signInWithPassword({email, password:pw});
   if(error || !data?.user){ denyAccess(); return; }
@@ -2981,3 +3006,180 @@ async function submitEmergencyDisciplinaryAction(
     }
   }
 }
+
+/* QUICKFIX_PASSWORD_VISIBILITY_V1 */
+
+
+function qfSetPasswordVisibility(input, button, visible) {
+    input.type = visible ? "text" : "password";
+
+    button.textContent = visible ? "Hide" : "Show";
+
+    button.setAttribute(
+        "aria-label",
+        visible ? "Hide password" : "Show password"
+    );
+}
+
+
+(function qfInitPasswordVisibility() {
+
+    const toggles = Array.from(
+        document.querySelectorAll(".qf-password-toggle")
+    );
+
+    function hideAllPasswords() {
+        toggles.forEach(button => {
+
+            const input = document.getElementById(
+                button.getAttribute("aria-controls")
+            );
+
+            if (input) {
+                qfSetPasswordVisibility(input, button, false);
+            }
+        });
+    }
+
+    toggles.forEach(button => {
+
+        const input = document.getElementById(
+            button.getAttribute("aria-controls")
+        );
+
+        if (!input) return;
+
+        qfSetPasswordVisibility(input, button, false);
+
+        button.hidden = false;
+
+        button.addEventListener("click", function () {
+
+            const reveal = input.type === "password";
+
+            qfSetPasswordVisibility(input, button, reveal);
+        });
+    });
+
+    document.addEventListener("click", function (event) {
+
+        if (!event.target.closest) return;
+
+        if (event.target.closest(
+            "#tabUser, #tabWorker, #ftLogin, #ftSignup," +
+            "#loginBtn, #signupUserBtn, #signupWorkerBtn," +
+            "#resetPasswordBtn, #gateLoginForm button[type=submit]"
+        )) {
+            hideAllPasswords();
+        }
+
+    }, true);
+
+    document.addEventListener(
+        "submit",
+        hideAllPasswords,
+        true
+    );
+
+    document.addEventListener("visibilitychange", function () {
+
+        if (document.hidden) {
+            hideAllPasswords();
+        }
+    });
+
+    window.addEventListener("pageshow", hideAllPasswords);
+    window.addEventListener("pagehide", hideAllPasswords);
+
+})();
+
+
+/* QUICKFIX_LOGIN_STATUS_MODAL_V1 */
+
+
+
+function qfLoginStatus(mode, title, description) {
+
+    const dialog = document.getElementById(
+        "qfLoginStatusDialog"
+    );
+
+    if (!dialog) return;
+
+    try {
+
+        if (
+            mode === "dismissPending" &&
+            dialog.dataset.state !== "pending"
+        ) {
+            return;
+        }
+
+        if (
+            mode === "close" ||
+            mode === "dismissPending"
+        ) {
+            if (dialog.open) dialog.close();
+
+            dialog.dataset.state = "pending";
+            return;
+        }
+
+        if (mode !== "pending" && mode !== "success") {
+            return;
+        }
+
+        dialog.dataset.state = mode;
+
+        document.getElementById(
+            "qfLoginStatusTitle"
+        ).textContent = title || (
+            mode === "success"
+                ? "Welcome back!"
+                : "Signing in..."
+        );
+
+        document.getElementById(
+            "qfLoginStatusText"
+        ).textContent = description || (
+            mode === "success"
+                ? "Successfully signed in. Opening your dashboard..."
+                : "Please wait while we verify your account."
+        );
+
+        if (
+            !dialog.open &&
+            typeof dialog.showModal === "function"
+        ) {
+            dialog.showModal();
+        }
+
+    } catch (error) {
+        try {
+            if (dialog.open) dialog.close();
+        } catch {}
+    }
+}
+
+
+(function qfInitLoginStatusModal() {
+
+    const dialog = document.getElementById(
+        "qfLoginStatusDialog"
+    );
+
+    if (!dialog) return;
+
+    dialog.addEventListener("cancel", function (event) {
+        event.preventDefault();
+    });
+
+    window.addEventListener("pagehide", function () {
+        qfLoginStatus("close");
+    });
+
+    window.addEventListener("pageshow", function () {
+        qfLoginStatus("close");
+    });
+
+})();
