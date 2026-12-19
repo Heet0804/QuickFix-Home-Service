@@ -15,7 +15,7 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet"/></noscript>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <script src="/js/common/theme.js" data-page="auth"></script>
-<link rel="stylesheet" href="/css/auth/auth.css?v=login-status-modal-1">
+<link rel="stylesheet" href="/css/auth/auth.css?v=auth-visual-refinement-2">
 <link rel="stylesheet" href="/css/common/theme.css">
 <style>
 .qf-skip-link {
@@ -52,8 +52,8 @@
   <button type="button" class="qf-theme-btn qf-theme-btn--float" data-theme-toggle aria-label="Switch theme"></button>
   <a class="back-link" href="/landing.html">← Back to Home</a>
   <div class="role-toggle">
-    <button class="rtab on" id="tabUser" onclick="setRole('user')">🏠 I'm a User</button>
-    <button class="rtab" id="tabWorker" onclick="setRole('worker')">🔧 I'm a Professional</button>
+    <button class="rtab on" id="tabUser" onclick="setRole('user')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M9 21v-7h6v7"/></svg><span>I'm a User</span></button>
+    <button class="rtab" id="tabWorker" onclick="setRole('worker')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18a2.1 2.1 0 0 0 3 3l5.3-5.3a5 5 0 0 0 6.4-6.4L14 13l-3-3Z"/></svg><span>I'm a Professional</span></button>
   </div>
   <div class="auth-box">
     <h1 id="authTitle">Welcome back</h1>
@@ -74,7 +74,7 @@
         </label>
         <div class="qf-password-field"><input type="password" class="finput"
                id="resetPass" minlength="6"
-               autocomplete="new-password" required/><button type="button" class="qf-password-toggle" aria-controls="resetPass" aria-label="Show password" hidden>Show</button></div>
+               autocomplete="new-password" required/><button type="button" class="qf-password-toggle" aria-controls="resetPass" aria-label="Show password" hidden><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       </div>
 
       <div class="fg">
@@ -83,7 +83,7 @@
         </label>
         <div class="qf-password-field"><input type="password" class="finput"
                id="resetPassConfirm" minlength="6"
-               autocomplete="new-password" required/><button type="button" class="qf-password-toggle" aria-controls="resetPassConfirm" aria-label="Show password" hidden>Show</button></div>
+               autocomplete="new-password" required/><button type="button" class="qf-password-toggle" aria-controls="resetPassConfirm" aria-label="Show password" hidden><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       </div>
 
       <button type="submit" class="submit-btn"
@@ -101,7 +101,7 @@
     <!-- LOGIN -->
     <div class="form-panel on" id="fLogin">
       <div class="fg"><label for="lEmail" class="flabel">Email Address</label><input type="email" class="finput" id="lEmail" autocomplete="username" required placeholder="you@email.com" onkeydown="if(event.key==='Enter')doLogin()"/></div>
-      <div class="fg"><label for="lPass" class="flabel">Password</label><div class="qf-password-field"><input type="password" class="finput" id="lPass" autocomplete="current-password" required placeholder="Your password" onkeydown="if(event.key==='Enter')doLogin()"/><button type="button" class="qf-password-toggle" aria-controls="lPass" aria-label="Show password" hidden>Show</button></div></div>
+      <div class="fg"><label for="lPass" class="flabel">Password</label><div class="qf-password-field"><input type="password" class="finput" id="lPass" autocomplete="current-password" required placeholder="Your password" onkeydown="if(event.key==='Enter')doLogin()"/><button type="button" class="qf-password-toggle" aria-controls="lPass" aria-label="Show password" hidden><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
       <div class="forgot-row"><a href="#" onclick="forgotPassword(event)" class="forgot-link">Forgot password?</a></div>
       <button class="submit-btn" id="loginBtn" onclick="doLogin()"><span id="loginBtnTxt">Sign In →</span></button>
     </div>
@@ -120,7 +120,7 @@
   <option value="hinglish">Hinglish (Hindi + English)</option>
 </select>
       </div>
-      <div class="fg"><label for="suPass" class="flabel">Password * <span class="flabel-hint">(min 6 characters)</span></label><div class="qf-password-field"><input type="password" class="finput" id="suPass" autocomplete="new-password" required placeholder="Create a password"/><button type="button" class="qf-password-toggle" aria-controls="suPass" aria-label="Show password" hidden>Show</button></div></div>
+      <div class="fg"><label for="suPass" class="flabel">Password * <span class="flabel-hint">(min 6 characters)</span></label><div class="qf-password-field"><input type="password" class="finput" id="suPass" autocomplete="new-password" required placeholder="Create a password"/><button type="button" class="qf-password-toggle" aria-controls="suPass" aria-label="Show password" hidden><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
       <button class="submit-btn" id="signupUserBtn" onclick="doSignup('user')"><span id="suBtnTxt">Create Account →</span></button>
     </div>
 
@@ -216,7 +216,7 @@
           <input type="file" id="swPhotoFile" aria-labelledby="swPhotoTitle" aria-describedby="swPhotoNotice" required accept=".jpg,.jpeg,.png,image/jpeg,image/png" capture="user" onchange="handlePhotoUpload(this)"/>
         </label>
       </div>
-      <div class="fg"><label for="swPass" class="flabel">Password * <span class="flabel-hint">(min 6 characters)</span></label><div class="qf-password-field"><input type="password" class="finput" id="swPass" autocomplete="new-password" required placeholder="Create a password"/><button type="button" class="qf-password-toggle" aria-controls="swPass" aria-label="Show password" hidden>Show</button></div></div>
+      <div class="fg"><label for="swPass" class="flabel">Password * <span class="flabel-hint">(min 6 characters)</span></label><div class="qf-password-field"><input type="password" class="finput" id="swPass" autocomplete="new-password" required placeholder="Create a password"/><button type="button" class="qf-password-toggle" aria-controls="swPass" aria-label="Show password" hidden><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
       <button class="submit-btn" id="signupWorkerBtn" onclick="doSignup('worker')"><span id="swBtnTxt">Register as Professional →</span></button>
     </div>
 
@@ -245,7 +245,7 @@
 <script defer src="/js/common/utils.js?v=console-audio-map-1"></script>
 <script defer src="/js/common/toast.js"></script>
 <script defer src="/js/common/dialog.js"></script>
-<script defer src="/js/auth/auth.js?v=login-status-modal-1"></script>
+<script defer src="/js/auth/auth.js?v=auth-visual-refinement-2"></script>
 
 
 <!-- QUICKFIX_LOGIN_STATUS_MODAL_V1 -->

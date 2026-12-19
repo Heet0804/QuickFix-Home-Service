@@ -15,7 +15,7 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet"/></noscript>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <script src="/js/common/theme.js" data-page="admin"></script>
-<link rel="stylesheet" href="/css/admin/admin.css?v=login-status-modal-1">
+<link rel="stylesheet" href="/css/admin/admin.css?v=auth-visual-refinement-2">
 <link rel="stylesheet" href="/css/common/theme.css?v=skeleton-1">
 
 <style>
@@ -73,7 +73,7 @@
       <p id="gateMsg">Checking your session…</p>
       <form id="gateLoginForm" style="display:none" onsubmit="event.preventDefault();adminLogin();return false;" autocomplete="on">
         <input type="email" id="gateEmail" aria-label="Admin email" name="email" placeholder="Admin email" autocomplete="username"/>
-        <div class="qf-password-field"><input type="password" id="gatePw" aria-label="Password" name="password" placeholder="Password" autocomplete="current-password"/><button type="button" class="qf-password-toggle" aria-controls="gatePw" aria-label="Show password" hidden>Show</button></div>
+        <div class="qf-password-field"><input type="password" id="gatePw" aria-label="Password" name="password" placeholder="Password" autocomplete="current-password"/><button type="button" class="qf-password-toggle" aria-controls="gatePw" aria-label="Show password" hidden><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
         <div class="err" id="gateErr"></div>
         <button type="submit" class="btn bp">Sign In</button>
         <button type="button" class="btn bo" onclick="window.location.href='/landing.html'">Back to Landing</button>
@@ -777,7 +777,7 @@
 <script defer src="/js/common/constants.js"></script>
 <script defer src="/js/common/utils.js?v=console-audio-map-1"></script>
 <script defer src="/js/common/dialog.js"></script>
-<script defer src="/js/admin/admin.js?v=login-status-modal-1"></script>
+<script defer src="/js/admin/admin.js?v=auth-visual-refinement-2"></script>
 
 
 <!-- QUICKFIX_LOGIN_STATUS_MODAL_V1 -->

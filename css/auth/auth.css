@@ -367,3 +367,195 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role="button"]:focus
         animation: none;
     }
 }
+
+
+/* QUICKFIX_AUTH_VISUAL_REFINEMENT_V2 */
+
+.qf-password-field .qf-password-toggle {
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    right: 3px;
+    padding: 0;
+    border-radius: 9px;
+    color: var(--text2);
+    background: transparent;
+    box-shadow: none;
+}
+
+.qf-password-field .qf-password-toggle svg {
+    display: block;
+    width: 21px;
+    height: 21px;
+    flex-shrink: 0;
+    pointer-events: none;
+}
+
+.qf-password-field .qf-password-toggle:hover {
+    color: var(--brand);
+    background: rgba(var(--brand-rgb), .08);
+}
+
+.qf-password-field .qf-password-toggle:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: -3px;
+}
+
+
+.right .auth-box,
+.right .role-toggle {
+    width: 100%;
+    max-width: 420px;
+}
+
+.right .role-toggle {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    padding: 5px;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 50px;
+    background: var(--surface);
+    margin-bottom: 1.8rem;
+}
+
+.right .role-toggle::before {
+    content: "";
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    left: 5px;
+    width: calc(50% - 5px);
+    border-radius: 50px;
+    background: var(--brand);
+    box-shadow: 0 3px 10px rgba(var(--brand-rgb), .25);
+    transform: translateX(0);
+    transition: transform 320ms cubic-bezier(.22,.61,.36,1);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.right .role-toggle:has(#tabWorker.on)::before {
+    transform: translateX(100%);
+}
+
+.right .role-toggle .rtab {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 46px;
+    padding: 10px 5px;
+    gap: 8px;
+    font-size: .85rem;
+    font-weight: 650;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text2);
+    transition: color 180ms ease;
+}
+
+.right .role-toggle .rtab.on {
+    background: transparent;
+    box-shadow: none;
+    color: #fff;
+}
+
+.right .role-toggle .rtab svg {
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+    pointer-events: none;
+}
+
+.right .auth-box .form-tabs {
+    gap: 0;
+    padding: 0;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+}
+
+.right .auth-box .form-tabs .ftab {
+    flex: 1 1 0;
+    text-align: center;
+    min-height: 44px;
+    padding: 12px 5px;
+    border-bottom: 2px solid transparent;
+}
+
+.right .auth-box .form-tabs .ftab.on {
+    color: var(--brand);
+    border-bottom-color: var(--brand);
+}
+
+.right .auth-box .sub {
+    margin-bottom: 1.65rem;
+}
+
+.right .auth-box .fg {
+    margin-bottom: 1.1rem;
+}
+
+.right .auth-box .flabel {
+    margin-bottom: .5rem;
+}
+
+.right .auth-box .finput,
+.right .auth-box .fselect {
+    border-radius: 10px;
+    min-height: 46px;
+}
+
+.right .auth-box .finput:not(.err):focus,
+.right .auth-box .fselect:not(.err):focus {
+    background-color: var(--surface);
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgba(var(--brand-rgb), .12);
+}
+
+.right .auth-box .qf-password-field > .finput {
+    padding-right: 3.3rem;
+}
+
+.right .auth-box .submit-btn {
+    min-height: 48px;
+    border-radius: 10px;
+}
+
+@media (max-width: 780px) {
+    .right .auth-box,
+    .right .role-toggle {
+        max-width: 420px;
+    }
+
+    .right .auth-box .finput,
+    .right .auth-box .fselect {
+        min-height: 48px;
+    }
+
+    .right .auth-box .submit-btn {
+        min-height: 52px;
+    }
+}
+
+@media (max-width: 400px) {
+    .right .role-toggle .rtab {
+        font-size: .75rem;
+        gap: 5px;
+        padding-inline: 3px;
+    }
+
+    .right .role-toggle .rtab svg {
+        width: 17px;
+        height: 17px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .right .role-toggle::before,
+    .right .role-toggle .rtab {
+        transition: none;
+    }
+}

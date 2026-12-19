@@ -1885,3 +1885,57 @@ tbody tr:hover td{
         animation: none;
     }
 }
+
+
+/* QUICKFIX_AUTH_VISUAL_REFINEMENT_V2 */
+
+.qf-password-field .qf-password-toggle {
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    right: 3px;
+    padding: 0;
+    border-radius: 9px;
+    color: var(--text2);
+    background: transparent;
+    box-shadow: none;
+}
+
+.qf-password-field .qf-password-toggle svg {
+    display: block;
+    width: 21px;
+    height: 21px;
+    flex-shrink: 0;
+    pointer-events: none;
+}
+
+.qf-password-field .qf-password-toggle:hover {
+    color: var(--brand);
+    background: rgba(var(--brand-rgb), .08);
+}
+
+.qf-password-field .qf-password-toggle:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: -3px;
+}
+
+
+#gate #gateLoginForm input {
+    border-radius: 10px;
+    min-height: 46px;
+}
+
+#gate #gateLoginForm .qf-password-field > input {
+    padding-right: 3.3rem;
+}
+
+#gate #gateLoginForm input:focus {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgba(var(--brand-rgb), .12);
+}
+
+@media (max-width: 780px) {
+    #gate #gateLoginForm input {
+        min-height: 48px;
+    }
+}
