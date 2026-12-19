@@ -1195,8 +1195,8 @@ function qfFinishFormMotion(state) {
     );
 
     const options = {
-        duration: 350,
-        easing: "cubic-bezier(.4,0,.2,1)",
+        duration: 500,
+        easing: "cubic-bezier(.42,0,.58,1)",
         fill: "none"
     };
 
@@ -1232,6 +1232,11 @@ function qfFinishFormMotion(state) {
             ],
             options
         );
+
+        fade.effect.updateTiming({
+            duration: 450,
+            easing: "cubic-bezier(.25,.1,.25,1)"
+        });
 
         fade.id = "qf-auth-content";
     }
