@@ -90,6 +90,26 @@ function qfDashboardPath(role){
 /* Revalidate access when restoring a page from
    the browser's Back/Forward cache. */
 
+// Close the socket on document navigation (not ordinary tab switching).
+// Existing persisted pageshow reload revalidates the session and subscriptions.
+window.addEventListener('pagehide',()=>{
+  const realtime=sb.realtime;
+
+  if(!realtime || typeof realtime.disconnect!=='function') return;
+
+  try{
+    const closing=realtime.disconnect(1000,'Page navigation');
+
+    if(closing && typeof closing.catch==='function'){
+      closing.catch(error=>
+        console.warn('Realtime disconnect failed:',error)
+      );
+    }
+  }catch(error){
+    console.warn('Realtime disconnect failed:',error);
+  }
+});
+
 window.addEventListener('pageshow',event=>{
   if(event.persisted){
     window.location.reload();

@@ -1408,17 +1408,6 @@ async function openWorkerNegotiation(
 
     renderWorkerNegotiationActions(quote);
 
-    if(!liveRefresh){
-      requestAnimationFrame(()=>{
-        if(
-          loadVersion===_workerNegotiationLoadVersion &&
-          activeWorkerQuoteId===quoteId &&
-          modal.classList.contains('on')
-        ){
-          history.scrollTop=history.scrollHeight;
-        }
-      });
-    }
     if(liveRefresh && previousDraft!==null){
       const input=document.getElementById(
         'workerRevisedAmount'
@@ -1952,16 +1941,19 @@ function renderWorkerNegotiationHistory(events,forceScroll=false){
 
   if(!history) return;
 
-  const previousScroll=history.scrollTop;
-  const nearBottom=
-    history.scrollHeight-history.clientHeight-history.scrollTop<60;
+  const version=_workerNegotiationLoadVersion;
+  const quoteId=activeWorkerQuoteId;
+
+  const current=()=>version===_workerNegotiationLoadVersion &&
+    quoteId===activeWorkerQuoteId &&
+    document.getElementById('workerNegotiationModal')?.classList.contains('on');
 
   if(!events.length){
-    history.innerHTML=`
+    qfRenderScrollableHistory(history,`
       <p class="negotiation-empty">
         No negotiation history available.
       </p>
-    `;
+    `,false,current);
 
     return;
   }
@@ -1978,7 +1970,7 @@ function renderWorkerNegotiationHistory(events,forceScroll=false){
     booking_confirmed:'Booking confirmed'
   };
 
-  history.innerHTML=`
+  const markup=`
 
     <div class="negotiation-start">
       Negotiation started
@@ -2003,16 +1995,7 @@ function renderWorkerNegotiationHistory(events,forceScroll=false){
         actionLabels[event.action] ||
         event.action;
 
-      const timestamp=new Date(
-        event.created_at
-      ).toLocaleString('en-IN',{
-        timeZone:'Asia/Kolkata',
-        day:'numeric',
-        month:'short',
-        hour:'2-digit',
-        minute:'2-digit',
-        hour12:true
-      });
+      const timestamp=qfNegotiationDate(event.created_at);
 
       const isLatest=index===events.length-1;
 
@@ -2059,9 +2042,7 @@ function renderWorkerNegotiationHistory(events,forceScroll=false){
 
   `;
 
-  history.scrollTop=forceScroll || nearBottom
-    ? history.scrollHeight
-    : previousScroll;
+  qfRenderScrollableHistory(history,markup,forceScroll,current);
 }
 
 let _dismissedJobIds=new Set();
@@ -2276,6 +2257,16 @@ function showAchievementUnlockPopup(row){
 
   /* ---------- REALTIME BOOKING SYNC ---------- */
 
+  const queueWorkerBookingRefresh=qfCoalesceRefresh(async()=>{
+
+    if(!W?.id || !navigator.onLine) return;
+
+    await loadBookings();
+
+  },120,error=>
+    console.warn('[QuickFix] Worker dashboard sync:',error)
+  );
+
   sb.channel('worker-bookings-' + W.id)
   .on(
     'postgres_changes',
@@ -2285,9 +2276,7 @@ function showAchievementUnlockPopup(row){
       table: 'bookings',
       filter: `worker_id=eq.${W.id}`
     },
-    async () => {
-      await loadBookings();
-    }
+    queueWorkerBookingRefresh
   )
   .subscribe();
 
@@ -2368,15 +2357,10 @@ function showAchievementUnlockPopup(row){
      above, which still remains the primary way updates travel. */
   clearInterval(window._workerBookingPoll);
 
-  let automaticSyncBusy=false;
   let automaticSyncLastRun=0;
 
-  async function syncWorkerDashboard(force=false){
-    if(
-      !W?.id ||
-      !navigator.onLine ||
-      automaticSyncBusy
-    ) return;
+  function syncWorkerDashboard(force=false){
+    if(!W?.id || !navigator.onLine) return;
 
     const interval=document.hidden
       ? 30000
@@ -2387,19 +2371,9 @@ function showAchievementUnlockPopup(row){
       Date.now()-automaticSyncLastRun<interval
     ) return;
 
-    automaticSyncBusy=true;
     automaticSyncLastRun=Date.now();
 
-    try{
-      await loadBookings();
-    }catch(err){
-      console.warn(
-        '[QuickFix] Worker dashboard sync:',
-        err
-      );
-    }finally{
-      automaticSyncBusy=false;
-    }
+    queueWorkerBookingRefresh();
   }
 
   window._workerBookingPoll=setInterval(

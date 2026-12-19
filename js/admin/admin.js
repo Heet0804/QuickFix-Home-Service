@@ -438,16 +438,61 @@ async function initAdminApp(){
   renderDisputesTable();
   renderAnalytics();
 
-  setInterval(async ()=>{
-    await Promise.all([loadCampaigns(), loadPasses(), loadReviews(), loadBannedWorkers(), loadUsers(), loadWorkersFull()]);
-    renderCampaignsTable();
-    renderPassesTable();
-    renderReviewsTable();
-    renderBannedWorkersTable();
-    renderUsersTable();
-    renderWorkersTable();
-    renderAnalytics();
-  }, CONSTANTS.ADMIN_DASHBOARD_POLL_INTERVAL_MS);
+  const adminRefreshers={
+    campaigns:[loadCampaigns,renderCampaignsTable],
+    passes:[loadPasses,renderPassesTable],
+    reviews:[loadReviews,renderReviewsTable],
+    bans:[loadBannedWorkers,renderBannedWorkersTable],
+    users:[loadUsers,renderUsersTable],
+    workers:[loadWorkersFull,renderWorkersTable],
+    disputes:[loadDisputes,renderDisputesTable]
+  };
+
+  const pendingSections=new Set();
+
+  const runAdminRefresh=qfCoalesceRefresh(async()=>{
+
+    const sections=[...pendingSections];
+
+    pendingSections.clear();
+
+    await Promise.all(
+      sections
+        .filter(key=>key!=='analytics')
+        .map(key=>adminRefreshers[key][0]())
+    );
+
+    for(const key of sections){
+      if(key==='analytics'){
+        renderAnalytics();
+      }else{
+        await adminRefreshers[key][1]();
+      }
+    }
+
+  },120,error=>
+    console.warn('[QuickFix] Admin refresh:',error)
+  );
+
+  function queueAdminRefresh(...sections){
+    sections.forEach(key=>pendingSections.add(key));
+
+    runAdminRefresh();
+  }
+
+  setInterval(()=>{
+
+    queueAdminRefresh(
+      'campaigns',
+      'passes',
+      'reviews',
+      'bans',
+      'users',
+      'workers',
+      'analytics'
+    );
+
+  },CONSTANTS.ADMIN_DASHBOARD_POLL_INTERVAL_MS);
 
   /* Realtime: a new review should appear on the admin panel the moment
      it's submitted, not on the next 15s poll tick. INSERT is the only
@@ -457,10 +502,7 @@ async function initAdminApp(){
     .on(
       'postgres_changes',
       { event:'INSERT', schema:'public', table:'reviews' },
-      async ()=>{
-        await loadReviews();
-        renderReviewsTable();
-      }
+      ()=>queueAdminRefresh('reviews')
     )
     .subscribe();
 
@@ -475,10 +517,7 @@ async function initAdminApp(){
     .on(
       'postgres_changes',
       { event:'*', schema:'public', table:'users' },
-      async ()=>{
-        await loadUsers();
-        renderUsersTable();
-      }
+      ()=>queueAdminRefresh('users')
     )
     .subscribe();
 
@@ -486,14 +525,7 @@ async function initAdminApp(){
     .on(
       'postgres_changes',
       { event:'*', schema:'public', table:'workers' },
-      async ()=>{
-        await loadWorkersFull();
-        renderWorkersTable();
-        await loadReviews();
-        renderReviewsTable();
-        await loadBannedWorkers();
-        renderBannedWorkersTable();
-      }
+      ()=>queueAdminRefresh('workers','reviews','bans')
     )
     .subscribe();
 
@@ -501,10 +533,7 @@ async function initAdminApp(){
     .on(
       'postgres_changes',
       { event:'*', schema:'public', table:'disputes' },
-      async ()=>{
-        await loadDisputes();
-        renderDisputesTable();
-      }
+      ()=>queueAdminRefresh('disputes')
     )
     .subscribe();
 }

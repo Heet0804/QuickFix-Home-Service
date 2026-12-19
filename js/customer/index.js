@@ -6162,14 +6162,6 @@ async function confirmQuotationBooking(method){
       );
     }
 
-    console.info(
-      '[QuickFix] Quotation booking confirmed',
-      {
-        bookingId:result.booking_id,
-        finalPrice:result.final_price,
-        workerEarning:result.worker_earning
-      }
-    );
   }catch(err){
     console.error('[QuickFix] Confirm quotation booking:',err);
 
@@ -6519,19 +6511,6 @@ async function openQuotationCheckout(quoteId,btn){
     if(!finalConfirmed) return;
     if(CURRENT_SESSION?.user?.id!==userId) return;
     pendingQuotationCheckout=prepared;
-    console.info(
-      '[QuickFix] Quotation checkout ready',
-      {
-        quoteId:prepared.quoteId,
-        agreedAmount:prepared.agreedAmount,
-        basePrice:prepared.basePrice,
-        platformFee:prepared.platformFee,
-        coinsRedeemed:prepared.coinsRedeemed,
-        discountAmount:prepared.discountAmount,
-        passUsed:prepared.passUsed,
-        price:prepared.price
-      }
-    );
 
     await continueQuotationCheckout(prepared);
   }catch(err){
@@ -7253,15 +7232,18 @@ function renderCustomerNegotiationHistory(events,workerName){
 
   if(!history) return;
 
-  const previousScroll=history.scrollTop;
-  const nearBottom=
-    history.scrollHeight-history.clientHeight-history.scrollTop<60;
+  const version=_customerNegotiationLoadVersion;
+  const quoteId=activeCustomerQuoteId;
+
+  const current=()=>version===_customerNegotiationLoadVersion &&
+    quoteId===activeCustomerQuoteId &&
+    document.getElementById('customerNegotiationModal')?.classList.contains('on');
 
   if(!events.length){
-    history.innerHTML=`
+    qfRenderScrollableHistory(history,`
       <div class="negotiation-empty">
         No negotiation history yet.
-      </div>`;
+      </div>`,false,current);
 
     return;
   }
@@ -7278,7 +7260,7 @@ function renderCustomerNegotiationHistory(events,workerName){
     booking_confirmed:'Booking confirmed'
   };
 
-  history.innerHTML=`
+  const markup=`
     <div class="negotiation-start">
       Negotiation started
     </div>
@@ -7301,16 +7283,7 @@ function renderCustomerNegotiationHistory(events,workerName){
 
       const label=actionLabels[event.action]||event.action;
 
-      const timestamp=new Date(
-        event.created_at
-      ).toLocaleString('en-IN',{
-        day:'numeric',
-        month:'short',
-        hour:'2-digit',
-        minute:'2-digit',
-        hour12:true,
-        timeZone:'Asia/Kolkata'
-      });
+      const timestamp=qfNegotiationDate(event.created_at);
 
       const isAccepted=
         event.action==='offer_accepted' ||
@@ -7353,9 +7326,7 @@ function renderCustomerNegotiationHistory(events,workerName){
     }).join('')}
   `;
 
-  history.scrollTop=nearBottom
-    ? history.scrollHeight
-    : previousScroll;
+  qfRenderScrollableHistory(history,markup,false,current);
 }
 
 const qfBookingPhotoCache = new Map();

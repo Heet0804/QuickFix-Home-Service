@@ -17,12 +17,30 @@
    Identical implementation previously duplicated in auth.js and
    index.js. Generic: takes any element id, flags it as errored,
    and clears the flag on the next input/change. */
+const qfFieldErrorListeners=new WeakSet();
+
 function markErr(id){
   const el=document.getElementById(id);
+
   if(!el)return;
+
   el.classList.add('err');
-  el.addEventListener('input', ()=>el.classList.remove('err'),{once:true});
-  el.addEventListener('change',()=>el.classList.remove('err'),{once:true});
+
+  if(qfFieldErrorListeners.has(el)) return;
+
+  qfFieldErrorListeners.add(el);
+
+  const clear=()=>{
+    el.classList.remove('err');
+
+    el.removeEventListener('input',clear);
+    el.removeEventListener('change',clear);
+
+    qfFieldErrorListeners.delete(el);
+  };
+
+  el.addEventListener('input',clear);
+  el.addEventListener('change',clear);
 }
 
 /* ── GENERIC MODAL CLOSE ───────────────────────────────────────
@@ -406,6 +424,131 @@ function qfAuthPhoneValid(value){
   return /^(?:\+?91)?[6-9]\d{9}$/.test(phone);
 }
 
+
+
+/* Coalesce background refresh bursts without dropping updates
+   received while a refresh is already running. */
+
+function qfCoalesceRefresh(
+  run,
+  delay=120,
+  report=error=>console.warn('Background refresh failed:',error)
+){
+  let timer=null;
+  let busy=false;
+  let pending=false;
+
+  function enqueue(){
+    pending=true;
+
+    if(timer!==null || busy) return;
+
+    timer=setTimeout(async()=>{
+      timer=null;
+
+      if(!pending) return;
+
+      pending=false;
+      busy=true;
+
+      try{
+        await run();
+      }catch(error){
+        report(error);
+      }finally{
+        busy=false;
+
+        if(pending) enqueue();
+      }
+    },delay);
+  }
+
+  return enqueue;
+}
+
+/* Separate chat history DOM updates and scroll measurements
+   across rendering opportunities. Skip unchanged messages. */
+
+const qfHistoryRenderStates=new WeakMap();
+
+function qfRenderScrollableHistory(
+  el,
+  markup,
+  forceBottom=false,
+  isCurrent=()=>true
+){
+  if(!el) return;
+
+  const old=qfHistoryRenderStates.get(el);
+  const first=el.firstChild;
+
+  if(
+    !forceBottom &&
+    old?.rendered &&
+    old.markup===markup &&
+    old.first===first
+  ){
+    return;
+  }
+
+  const state={
+    markup,
+    first,
+    rendered:false
+  };
+
+  qfHistoryRenderStates.set(el,state);
+
+  const valid=()=>el.isConnected &&
+    isCurrent() &&
+    qfHistoryRenderStates.get(el)===state &&
+    el.firstChild===state.first;
+
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+
+    if(!valid()) return;
+
+    const previousScroll=el.scrollTop;
+
+    const bottom=forceBottom ||
+      el.scrollHeight-el.clientHeight-previousScroll<60;
+
+    el.innerHTML=markup;
+
+    state.first=el.firstChild;
+    state.rendered=true;
+
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+
+      if(!valid()) return;
+
+      el.scrollTop=bottom
+        ? el.scrollHeight
+        : previousScroll;
+
+    }));
+
+  }));
+}
+
+const qfNegotiationDateFormatter=
+  new Intl.DateTimeFormat('en-IN',{
+    day:'numeric',
+    month:'short',
+    hour:'2-digit',
+    minute:'2-digit',
+    hour12:true,
+    timeZone:'Asia/Kolkata'
+  });
+
+function qfNegotiationDate(value){
+  const date=new Date(value);
+
+  return Number.isNaN(date.getTime())
+    ? 'Invalid Date'
+    : qfNegotiationDateFormatter.format(date);
+}
+
 ;(()=>{
   const selector='.overlay,.modal-bg,.badges-modal-bg';
 
@@ -515,6 +658,7 @@ function qfAuthPhoneValid(value){
   });
 
   document.addEventListener('keydown',e=>{
+    if(e.key!=='Tab' && e.key!=='Escape') return;
     const el=top();
 
     if(!el||!el.classList.contains('on')||separate()) return;
