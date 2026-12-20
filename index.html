@@ -700,6 +700,12 @@
 
         </div>
 
+        <div id="bkCleaningFields" hidden>
+          <div class="fg"><label class="flabel" for="bkCleaningWorkload">Cleaning workload *</label>
+            <select class="fselect" id="bkCleaningWorkload" disabled><option value="">Select workload...</option><option value="light">Light - quick surface cleaning</option><option value="regular">Regular - routine cleaning</option><option value="deep">Deep - intensive cleaning</option></select></div>
+          <div class="fg"><label class="flabel" for="bkCleaningAreas">Number of rooms / areas *</label>
+            <input class="finput" id="bkCleaningAreas" type="number" inputmode="numeric" min="1" max="1000" step="1" disabled placeholder="Enter number of areas"></div>
+        </div>
         <div class="fg">
   <label class="flabel" for="bkNotes">Describe Your Problem *</label>
   <textarea
@@ -1517,6 +1523,6 @@
 <script defer src="/js/common/toast.js"></script>
 <script defer src="/js/common/dialog.js"></script>
 <script defer src="/js/common/maps.js"></script>
-<script defer src="/js/customer/index.js?v=task5-6-utensils-1"></script>
+<script defer src="/js/customer/index.js?v=workload-revision-1"></script>
 </body>
 </html>
