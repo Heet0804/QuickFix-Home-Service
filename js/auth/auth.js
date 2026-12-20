@@ -1083,9 +1083,12 @@ function qfLoginStatus(mode, title, description, done) {
     ) return;
 
     clearInterval(d.qfTimer);
+    d.qfTimer = null;
 
     const svg = ring.ownerSVGElement;
     const icon = svg.parentElement;
+
+    svg.style.transform = "";
 
     if (mode === "close" || mode === "dismissPending") {
         qfPaintStatus(mode);
@@ -1106,19 +1109,45 @@ function qfLoginStatus(mode, title, description, done) {
         return;
     }
 
+    const tick = svg.querySelector(".qf-tick");
+
+    if (!tick) {
+        qfPaintStatus("success", title, description);
+        if (done) done();
+        return;
+    }
+
     const reduce = matchMedia(
         "(prefers-reduced-motion: reduce)"
     ).matches;
 
-    const duration = 850;
+    const ringMs = 850;
+    const tickMs = 350;
+    const bounceMs = 350;
+
+    const duration = reduce
+        ? ringMs
+        : ringMs + tickMs + bounceMs;
+
     const circumference = 251.3274;
+    const clamp = n => Math.max(0, Math.min(1, n));
 
     svg.setAttribute("stroke", "var(--teal)");
+    svg.style.transformOrigin = "50% 50%";
 
     ring.setAttribute(
         "stroke-dashoffset",
         reduce ? "0" : String(circumference)
     );
+
+    ring.setAttribute("opacity", reduce ? "1" : "0");
+
+    tick.setAttribute(
+        "stroke-dashoffset",
+        reduce ? "0" : "1"
+    );
+
+    tick.setAttribute("opacity", reduce ? "1" : "0");
 
     icon.style.display = "";
 
@@ -1127,22 +1156,69 @@ function qfLoginStatus(mode, title, description, done) {
     const start = performance.now();
 
     function frame() {
-        const progress = Math.min(
-            1,
-            (performance.now() - start) / duration
+        const elapsed = Math.max(
+            0,
+            performance.now() - start
         );
 
         if (!reduce) {
+            const ringProgress = clamp(
+                elapsed / ringMs
+            );
+
+            const tickProgress = clamp(
+                (elapsed - ringMs) / tickMs
+            );
+
+            const draw = 1 - Math.pow(
+                1 - tickProgress,
+                3
+            );
+
+            const bounce = clamp(
+                (elapsed - ringMs - tickMs) / bounceMs
+            );
+
+            const scale = 1 + .04 * (
+                1 - Math.cos(2 * Math.PI * bounce)
+            );
+
             ring.setAttribute(
                 "stroke-dashoffset",
-                String(circumference * (1 - progress))
+                String(circumference * (1 - ringProgress))
             );
+
+            ring.setAttribute(
+                "opacity",
+                ringProgress > 0 ? "1" : "0"
+            );
+
+            tick.setAttribute(
+                "stroke-dashoffset",
+                String(1 - draw)
+            );
+
+            tick.setAttribute(
+                "opacity",
+                tickProgress > 0 ? "1" : "0"
+            );
+
+            svg.style.transform = scale === 1
+                ? ""
+                : "scale(" + scale + ")";
         }
 
-        if (progress >= 1) {
+        if (elapsed >= duration) {
             clearInterval(d.qfTimer);
+            d.qfTimer = null;
 
             ring.setAttribute("stroke-dashoffset", "0");
+            ring.setAttribute("opacity", "1");
+
+            tick.setAttribute("stroke-dashoffset", "0");
+            tick.setAttribute("opacity", "1");
+
+            svg.style.transform = "";
 
             if (done) done();
         }
