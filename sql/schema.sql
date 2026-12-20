@@ -896,3 +896,7 @@ ALTER TABLE public.app_settings
     );
 
 COMMIT;
+
+
+ALTER TABLE public.bookings ADD COLUMN workload_multiplier_snapshot numeric;
+ALTER TABLE public.bookings ADD COLUMN workload_revision jsonb;

@@ -5,11 +5,11 @@ Synchronized from live Supabase database metadata.
 ## Coverage
 
 - 25 public tables
-- 303 columns
-- 107 application functions
+- 305 columns
+- 110 application functions
 - 148 constraints
 - 56 indexes
-- 40 application triggers
+- 41 application triggers
 - 8 sequences
 - 63 public RLS policies
 - 9 storage policies
@@ -140,3 +140,8 @@ not current settings; non-pass balance is not profit.
 
 ## Task 3 - Emergency service expansion
 Emergency categories: Electrician, Plumber, Locksmith, Appliance Repair, Househelp and Cleaner. Hours remain 8:30 PM to 8:30 AM IST. Approval, emergency opt-in, suspension, shift tracking, reachability and radius rules remain in force. Existing workers are not automatically enrolled. New registrations can opt in; existing workers must be enrolled with their consent through authorized administration. Negotiation, preferred fee, 1.5x default multiplier, independent worker shares, QuickCoins and QuickPass are unchanged.
+
+### Workload details and revision
+
+Cleaner requests record workload (light, regular, deep) and 1–1000 rooms/areas in the original description; Househelp utensil fields are unchanged.
+For new cash or simulated GPay Househelp/Cleaner bookings after arrival, the assigned professional may propose one extra base service charge with a reason. The booked multiplier and worker share remain fixed. The customer alone can approve or decline; the worker can withdraw. Pending requests block completion. Declined/withdrawn requests leave amounts unchanged. QuickPass and pre-migration bookings cannot be revised. Approval preserves existing preference fee and discounts, with incremental simulated GPay or cash; no actual payment service is called. Original request notes and recurring workload remain unchanged. The pricing display is unchanged.

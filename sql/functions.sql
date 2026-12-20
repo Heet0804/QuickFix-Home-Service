@@ -2303,9 +2303,16 @@ BEGIN
        AND current_setting('quickfix.trusted_write', true) IS DISTINCT FROM 'true' THEN
       RAISE EXCEPTION 'Customers cannot modify OTP fields';
     END IF;
-    IF NEW.price IS DISTINCT FROM OLD.price
+    IF (NEW.price IS DISTINCT FROM OLD.price
        OR NEW.base_price IS DISTINCT FROM OLD.base_price
-       OR NEW.worker_earning IS DISTINCT FROM OLD.worker_earning THEN
+       OR NEW.worker_earning IS DISTINCT FROM OLD.worker_earning)
+       AND NOT COALESCE(
+         current_setting('quickfix.workload_approval', true) = 'true'
+         AND OLD.workload_revision->>'state' = 'pending'
+         AND NEW.workload_revision->>'state' = 'approved'
+         AND OLD.workload_revision->>'id' = NEW.workload_revision->>'id',
+         false
+       ) THEN
       RAISE EXCEPTION 'Customers cannot modify price or earning fields';
     END IF;
     IF NEW.quickcoins_awarded IS DISTINCT FROM OLD.quickcoins_awarded
@@ -7744,3 +7751,135 @@ GRANT EXECUTE ON FUNCTION public.get_worker_requests_with_preference()
 TO postgres, service_role, authenticated;
 
 COMMIT;
+
+
+CREATE OR REPLACE FUNCTION public.qf_workload_amounts(
+  p_base integer, p_price integer, p_preference integer, p_discount integer,
+  p_milestone integer, p_share numeric, p_multiplier numeric, p_extra integer
+) RETURNS jsonb LANGUAGE plpgsql IMMUTABLE SET search_path TO public, pg_temp AS $qf$
+DECLARE
+  v_base integer;
+BEGIN
+  IF p_base IS NULL OR p_price IS NULL OR p_preference IS NULL OR p_discount IS NULL
+     OR p_milestone IS NULL OR p_share IS NULL OR p_multiplier IS NULL OR p_extra IS NULL
+     OR p_base < 0 OR p_base > 1000000 OR p_preference < 0 OR p_discount < 0 OR p_milestone < 0
+     OR p_share NOT BETWEEN 0 AND 1 OR p_multiplier NOT BETWEEN 1 AND 10
+     OR p_extra NOT BETWEEN 1 AND 100000
+     OR p_price <> greatest(0,p_base+p_preference-p_discount-p_milestone) THEN
+    RAISE EXCEPTION 'Booking price or revision is not eligible';
+  END IF;
+  v_base := p_base + round(p_extra*p_multiplier)::integer;
+  RETURN jsonb_build_object('new_base',v_base,
+    'new_price',greatest(0,v_base+p_preference-p_discount-p_milestone),
+    'new_earning',round(v_base*p_share)::integer+round(p_preference*0.30)::integer);
+END;
+$qf$;
+
+CREATE OR REPLACE FUNCTION public.qf_guard_workload_revision()
+RETURNS trigger LANGUAGE plpgsql SET search_path TO public, pg_temp AS $qf$
+BEGIN
+  IF TG_OP='INSERT' THEN
+    NEW.workload_revision := NULL;
+    NEW.workload_multiplier_snapshot := CASE WHEN NEW.is_emergency IS TRUE
+      THEN public.get_setting_num('emergency_multiplier',1.5) ELSE 1 END;
+    RETURN NEW;
+  END IF;
+  IF NEW.workload_multiplier_snapshot IS DISTINCT FROM OLD.workload_multiplier_snapshot THEN
+    RAISE EXCEPTION 'Booking multiplier snapshot cannot change';
+  END IF;
+  IF NEW.workload_revision IS DISTINCT FROM OLD.workload_revision AND current_user <> 'postgres' THEN
+    RAISE EXCEPTION 'Workload revisions require an authorized backend operation';
+  END IF;
+  IF OLD.workload_revision->>'state'='pending' AND NEW.status='Completed' THEN
+    RAISE EXCEPTION 'Resolve the pending workload revision before completion';
+  END IF;
+  RETURN NEW;
+END;
+$qf$;
+
+CREATE OR REPLACE FUNCTION public.qf_workload_revision(
+  p_booking_id text, p_action text, p_revision_id uuid DEFAULT NULL,
+  p_extra integer DEFAULT NULL, p_reason text DEFAULT NULL
+) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO public, pg_temp AS $qf$
+DECLARE
+  b public.bookings%ROWTYPE;
+  r jsonb;
+  a jsonb;
+  u uuid := auth.uid();
+  old_flag text;
+BEGIN
+  IF u IS NULL THEN RAISE EXCEPTION 'Not authenticated'; END IF;
+  SELECT * INTO b FROM public.bookings WHERE id=p_booking_id
+    AND (user_id=u OR worker_id=u) FOR UPDATE;
+  IF NOT FOUND OR b.status IS DISTINCT FROM 'Arrived' THEN
+    RAISE EXCEPTION 'Booking unavailable for workload revision';
+  END IF;
+  IF p_action='propose' THEN
+    IF u IS DISTINCT FROM b.worker_id OR b.workload_revision IS NOT NULL
+       OR b.worker_role IS NULL OR b.worker_role NOT IN ('Househelp','Cleaner')
+       OR b.pass_used IS TRUE OR b.pass_id IS NOT NULL
+       OR b.payment_method IS NULL OR b.payment_method NOT IN ('cash','gpay')
+       OR b.worker_share_snapshot IS NULL OR b.workload_multiplier_snapshot IS NULL
+       OR b.worker_earning IS DISTINCT FROM
+          (round(b.base_price*b.worker_share_snapshot)::integer+round(b.preference_fee*0.30)::integer)
+       OR p_reason IS NULL OR char_length(trim(p_reason)) NOT BETWEEN 10 AND 500
+       OR NOT EXISTS (SELECT 1 FROM public.workers w WHERE w.id=u
+          AND w.verification_status='approved' AND (w.banned_until IS NULL OR w.banned_until<=now())) THEN
+      RAISE EXCEPTION 'This booking cannot receive a workload revision';
+    END IF;
+    a := public.qf_workload_amounts(b.base_price,b.price,b.preference_fee,b.discount_amount,
+      b.milestone_discount,b.worker_share_snapshot,b.workload_multiplier_snapshot,p_extra);
+    r := a || jsonb_build_object('id',gen_random_uuid(),'state','pending','reason',trim(p_reason),
+      'extra',p_extra,'old_base',b.base_price,'old_price',b.price,'old_earning',b.worker_earning,
+      'created_at',now());
+    UPDATE public.bookings SET workload_revision=r WHERE id=b.id;
+    RETURN r;
+  END IF;
+  r := b.workload_revision;
+  IF r IS NULL OR r->>'state' IS DISTINCT FROM 'pending'
+     OR p_revision_id IS NULL OR r->>'id' IS DISTINCT FROM p_revision_id::text THEN
+    RAISE EXCEPTION 'Revision is no longer pending';
+  END IF;
+  IF p_action='withdraw' AND u=b.worker_id THEN
+    r := r || jsonb_build_object('state','withdrawn','resolved_at',now());
+  ELSIF p_action='decline' AND u=b.user_id THEN
+    r := r || jsonb_build_object('state','declined','resolved_at',now());
+  ELSIF p_action='approve' AND u=b.user_id THEN
+    IF b.pass_used IS TRUE OR b.pass_id IS NOT NULL
+       OR b.payment_method IS NULL OR b.payment_method NOT IN ('cash','gpay')
+       OR b.base_price IS DISTINCT FROM (r->>'old_base')::integer
+       OR b.price IS DISTINCT FROM (r->>'old_price')::integer
+       OR b.worker_earning IS DISTINCT FROM (r->>'old_earning')::integer THEN
+      RAISE EXCEPTION 'Booking price has changed';
+    END IF;
+    a := public.qf_workload_amounts(b.base_price,b.price,b.preference_fee,b.discount_amount,
+      b.milestone_discount,b.worker_share_snapshot,b.workload_multiplier_snapshot,(r->>'extra')::integer);
+    IF a IS DISTINCT FROM (r - ARRAY['id','state','reason','extra','old_base','old_price','old_earning','created_at']) THEN
+      RAISE EXCEPTION 'Revision amounts have changed';
+    END IF;
+    r := r || jsonb_build_object('state','approved','resolved_at',now(),
+      'payment_method',b.payment_method,'payment_mode',CASE WHEN b.payment_method='gpay' THEN 'simulated' ELSE 'cash' END);
+    old_flag := current_setting('quickfix.workload_approval',true);
+    PERFORM set_config('quickfix.workload_approval','true',true);
+    UPDATE public.bookings SET workload_revision=r,
+      base_price=(a->>'new_base')::integer, price=(a->>'new_price')::integer,
+      worker_earning=(a->>'new_earning')::integer WHERE id=b.id;
+    PERFORM set_config('quickfix.workload_approval',coalesce(old_flag,''),true);
+    RETURN r;
+  ELSE
+    RAISE EXCEPTION 'Unauthorized workload revision action';
+  END IF;
+  UPDATE public.bookings SET workload_revision=r WHERE id=b.id;
+  RETURN r;
+END;
+$qf$;
+
+ALTER FUNCTION public.qf_workload_amounts(integer,integer,integer,integer,integer,numeric,numeric,integer) OWNER TO postgres;
+ALTER FUNCTION public.qf_guard_workload_revision() OWNER TO postgres;
+ALTER FUNCTION public.qf_workload_revision(text,text,uuid,integer,text) OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.qf_workload_amounts(integer,integer,integer,integer,integer,numeric,numeric,integer) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.qf_guard_workload_revision() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.qf_workload_revision(text,text,uuid,integer,text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.qf_workload_revision(text,text,uuid,integer,text) TO authenticated;
+CREATE TRIGGER trg_qf_workload_revision BEFORE INSERT OR UPDATE ON public.bookings
+FOR EACH ROW EXECUTE FUNCTION public.qf_guard_workload_revision();

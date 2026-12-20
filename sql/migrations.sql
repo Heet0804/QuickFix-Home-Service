@@ -9555,3 +9555,408 @@ ALTER TABLE public.app_settings
     );
 
 COMMIT;
+
+BEGIN;
+DO $qf_preflight$
+BEGIN
+  IF regexp_replace((SELECT prosrc FROM pg_proc WHERE oid='public.enforce_booking_update_boundaries()'::regprocedure), '[[:space:]]+', '', 'g')
+     IS DISTINCT FROM regexp_replace($qf_old$
+BEGIN
+  IF is_admin() THEN
+    RETURN NEW;
+  END IF;
+
+  IF auth.uid() = OLD.user_id THEN
+    IF NEW.status IS DISTINCT FROM OLD.status
+       AND current_setting('quickfix.trusted_write', true) IS DISTINCT FROM 'true' THEN
+      IF NEW.status != 'Cancelled'
+         OR OLD.status IN ('Completed','Cancelled','Rejected') THEN
+        RAISE EXCEPTION 'Customers may only cancel a booking that has not already completed, been cancelled, or been rejected';
+      END IF;
+    END IF;
+    IF NEW.is_no_show IS DISTINCT FROM OLD.is_no_show THEN
+      RAISE EXCEPTION 'Customers cannot set is_no_show';
+    END IF;
+    IF (NEW.rated IS DISTINCT FROM OLD.rated
+        OR NEW.review_rating IS DISTINCT FROM OLD.review_rating
+        OR NEW.review_comment IS DISTINCT FROM OLD.review_comment)
+       AND OLD.status != 'Completed' THEN
+      RAISE EXCEPTION 'Customers can only review a Completed booking';
+    END IF;
+    IF NEW.worker_id IS DISTINCT FROM OLD.worker_id THEN
+      RAISE EXCEPTION 'Customers cannot reassign the worker on a booking';
+    END IF;
+    IF NEW.worker_live_lat IS DISTINCT FROM OLD.worker_live_lat
+       OR NEW.worker_live_lng IS DISTINCT FROM OLD.worker_live_lng
+       OR NEW.worker_last_seen IS DISTINCT FROM OLD.worker_last_seen THEN
+      RAISE EXCEPTION 'Customers cannot modify worker location fields';
+    END IF;
+    IF (NEW.arrival_otp IS DISTINCT FROM OLD.arrival_otp
+       OR NEW.completion_otp IS DISTINCT FROM OLD.completion_otp)
+       AND current_setting('quickfix.trusted_write', true) IS DISTINCT FROM 'true' THEN
+      RAISE EXCEPTION 'Customers cannot modify OTP fields';
+    END IF;
+    IF NEW.price IS DISTINCT FROM OLD.price
+       OR NEW.base_price IS DISTINCT FROM OLD.base_price
+       OR NEW.worker_earning IS DISTINCT FROM OLD.worker_earning THEN
+      RAISE EXCEPTION 'Customers cannot modify price or earning fields';
+    END IF;
+    IF NEW.quickcoins_awarded IS DISTINCT FROM OLD.quickcoins_awarded
+       AND current_setting('quickfix.trusted_write', true) IS DISTINCT FROM 'true' THEN
+      RAISE EXCEPTION 'quickcoins_awarded may only change via award_quickcoins';
+    END IF;
+    IF NEW.coins_redeemed IS DISTINCT FROM OLD.coins_redeemed
+       OR NEW.discount_amount IS DISTINCT FROM OLD.discount_amount
+       OR NEW.milestone_discount IS DISTINCT FROM OLD.milestone_discount THEN
+      RAISE EXCEPTION 'Discount fields cannot be modified after booking creation';
+    END IF;
+    IF NEW.priority_booking IS DISTINCT FROM OLD.priority_booking THEN
+      RAISE EXCEPTION 'priority_booking cannot be modified directly';
+    END IF;
+  END IF;
+
+  IF auth.uid() = OLD.worker_id THEN
+    IF NEW.user_id IS DISTINCT FROM OLD.user_id THEN
+      RAISE EXCEPTION 'Workers cannot reassign the customer on a booking';
+    END IF;
+    IF NEW.customer_lat IS DISTINCT FROM OLD.customer_lat
+       OR NEW.customer_lng IS DISTINCT FROM OLD.customer_lng
+       OR NEW.address IS DISTINCT FROM OLD.address THEN
+      RAISE EXCEPTION 'Workers cannot modify customer location/address fields';
+    END IF;
+    IF NEW.payment_method IS DISTINCT FROM OLD.payment_method THEN
+      RAISE EXCEPTION 'Workers cannot modify the payment method';
+    END IF;
+    IF NEW.rated IS DISTINCT FROM OLD.rated
+       OR NEW.review_rating IS DISTINCT FROM OLD.review_rating
+       OR NEW.review_comment IS DISTINCT FROM OLD.review_comment THEN
+      RAISE EXCEPTION 'Workers cannot modify review fields';
+    END IF;
+    IF (NEW.price IS DISTINCT FROM OLD.price
+       OR NEW.base_price IS DISTINCT FROM OLD.base_price
+       OR NEW.worker_earning IS DISTINCT FROM OLD.worker_earning)
+       AND current_setting('quickfix.trusted_write', true) IS DISTINCT FROM 'true' THEN
+      RAISE EXCEPTION 'Workers cannot modify price or earning fields';
+    END IF;
+    IF NEW.status IS DISTINCT FROM OLD.status
+       AND NEW.status IN ('Arrived','Completed')
+       AND current_setting('quickfix.trusted_write', true) IS DISTINCT FROM 'true' THEN
+      RAISE EXCEPTION 'Status % may only be set via OTP verification', NEW.status;
+    END IF;
+    IF (NEW.arrival_otp IS DISTINCT FROM OLD.arrival_otp
+       OR NEW.completion_otp IS DISTINCT FROM OLD.completion_otp)
+       AND current_setting('quickfix.trusted_write', true) IS DISTINCT FROM 'true' THEN
+      RAISE EXCEPTION 'Workers cannot modify OTP fields directly';
+    END IF;
+    IF NEW.coins_redeemed IS DISTINCT FROM OLD.coins_redeemed
+       OR NEW.discount_amount IS DISTINCT FROM OLD.discount_amount
+       OR NEW.milestone_discount IS DISTINCT FROM OLD.milestone_discount
+       OR NEW.priority_booking IS DISTINCT FROM OLD.priority_booking THEN
+      RAISE EXCEPTION 'Workers cannot modify discount or priority fields';
+    END IF;
+  END IF;
+
+  IF NEW.pass_consumed IS DISTINCT FROM OLD.pass_consumed
+     AND current_setting('quickfix.trusted_write', true) IS DISTINCT FROM 'true' THEN
+    RAISE EXCEPTION 'pass_consumed may only be set via consume_pass_visit';
+  END IF;
+
+  IF NEW.pass_visit_consumed IS DISTINCT FROM OLD.pass_visit_consumed
+     AND current_setting('quickfix.trusted_write', true) IS DISTINCT FROM 'true' THEN
+    RAISE EXCEPTION 'pass_visit_consumed may only change via trusted backend logic';
+  END IF;
+
+  RETURN NEW;
+END;
+$qf_old$, '[[:space:]]+', '', 'g') THEN
+    RAISE EXCEPTION 'Source mismatch: enforce_booking_update_boundaries';
+  END IF;
+END;
+$qf_preflight$;
+
+ALTER TABLE public.bookings ADD COLUMN workload_multiplier_snapshot numeric;
+ALTER TABLE public.bookings ADD COLUMN workload_revision jsonb;
+CREATE OR REPLACE FUNCTION public.enforce_booking_update_boundaries()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+  IF is_admin() THEN
+    RETURN NEW;
+  END IF;
+
+  IF auth.uid() = OLD.user_id THEN
+    IF NEW.status IS DISTINCT FROM OLD.status
+       AND current_setting('quickfix.trusted_write', true) IS DISTINCT FROM 'true' THEN
+      IF NEW.status != 'Cancelled'
+         OR OLD.status IN ('Completed','Cancelled','Rejected') THEN
+        RAISE EXCEPTION 'Customers may only cancel a booking that has not already completed, been cancelled, or been rejected';
+      END IF;
+    END IF;
+    IF NEW.is_no_show IS DISTINCT FROM OLD.is_no_show THEN
+      RAISE EXCEPTION 'Customers cannot set is_no_show';
+    END IF;
+    IF (NEW.rated IS DISTINCT FROM OLD.rated
+        OR NEW.review_rating IS DISTINCT FROM OLD.review_rating
+        OR NEW.review_comment IS DISTINCT FROM OLD.review_comment)
+       AND OLD.status != 'Completed' THEN
+      RAISE EXCEPTION 'Customers can only review a Completed booking';
+    END IF;
+    IF NEW.worker_id IS DISTINCT FROM OLD.worker_id THEN
+      RAISE EXCEPTION 'Customers cannot reassign the worker on a booking';
+    END IF;
+    IF NEW.worker_live_lat IS DISTINCT FROM OLD.worker_live_lat
+       OR NEW.worker_live_lng IS DISTINCT FROM OLD.worker_live_lng
+       OR NEW.worker_last_seen IS DISTINCT FROM OLD.worker_last_seen THEN
+      RAISE EXCEPTION 'Customers cannot modify worker location fields';
+    END IF;
+    IF (NEW.arrival_otp IS DISTINCT FROM OLD.arrival_otp
+       OR NEW.completion_otp IS DISTINCT FROM OLD.completion_otp)
+       AND current_setting('quickfix.trusted_write', true) IS DISTINCT FROM 'true' THEN
+      RAISE EXCEPTION 'Customers cannot modify OTP fields';
+    END IF;
+    IF (NEW.price IS DISTINCT FROM OLD.price
+       OR NEW.base_price IS DISTINCT FROM OLD.base_price
+       OR NEW.worker_earning IS DISTINCT FROM OLD.worker_earning)
+       AND NOT COALESCE(
+         current_setting('quickfix.workload_approval', true) = 'true'
+         AND OLD.workload_revision->>'state' = 'pending'
+         AND NEW.workload_revision->>'state' = 'approved'
+         AND OLD.workload_revision->>'id' = NEW.workload_revision->>'id',
+         false
+       ) THEN
+      RAISE EXCEPTION 'Customers cannot modify price or earning fields';
+    END IF;
+    IF NEW.quickcoins_awarded IS DISTINCT FROM OLD.quickcoins_awarded
+       AND current_setting('quickfix.trusted_write', true) IS DISTINCT FROM 'true' THEN
+      RAISE EXCEPTION 'quickcoins_awarded may only change via award_quickcoins';
+    END IF;
+    IF NEW.coins_redeemed IS DISTINCT FROM OLD.coins_redeemed
+       OR NEW.discount_amount IS DISTINCT FROM OLD.discount_amount
+       OR NEW.milestone_discount IS DISTINCT FROM OLD.milestone_discount THEN
+      RAISE EXCEPTION 'Discount fields cannot be modified after booking creation';
+    END IF;
+    IF NEW.priority_booking IS DISTINCT FROM OLD.priority_booking THEN
+      RAISE EXCEPTION 'priority_booking cannot be modified directly';
+    END IF;
+  END IF;
+
+  IF auth.uid() = OLD.worker_id THEN
+    IF NEW.user_id IS DISTINCT FROM OLD.user_id THEN
+      RAISE EXCEPTION 'Workers cannot reassign the customer on a booking';
+    END IF;
+    IF NEW.customer_lat IS DISTINCT FROM OLD.customer_lat
+       OR NEW.customer_lng IS DISTINCT FROM OLD.customer_lng
+       OR NEW.address IS DISTINCT FROM OLD.address THEN
+      RAISE EXCEPTION 'Workers cannot modify customer location/address fields';
+    END IF;
+    IF NEW.payment_method IS DISTINCT FROM OLD.payment_method THEN
+      RAISE EXCEPTION 'Workers cannot modify the payment method';
+    END IF;
+    IF NEW.rated IS DISTINCT FROM OLD.rated
+       OR NEW.review_rating IS DISTINCT FROM OLD.review_rating
+       OR NEW.review_comment IS DISTINCT FROM OLD.review_comment THEN
+      RAISE EXCEPTION 'Workers cannot modify review fields';
+    END IF;
+    IF (NEW.price IS DISTINCT FROM OLD.price
+       OR NEW.base_price IS DISTINCT FROM OLD.base_price
+       OR NEW.worker_earning IS DISTINCT FROM OLD.worker_earning)
+       AND current_setting('quickfix.trusted_write', true) IS DISTINCT FROM 'true' THEN
+      RAISE EXCEPTION 'Workers cannot modify price or earning fields';
+    END IF;
+    IF NEW.status IS DISTINCT FROM OLD.status
+       AND NEW.status IN ('Arrived','Completed')
+       AND current_setting('quickfix.trusted_write', true) IS DISTINCT FROM 'true' THEN
+      RAISE EXCEPTION 'Status % may only be set via OTP verification', NEW.status;
+    END IF;
+    IF (NEW.arrival_otp IS DISTINCT FROM OLD.arrival_otp
+       OR NEW.completion_otp IS DISTINCT FROM OLD.completion_otp)
+       AND current_setting('quickfix.trusted_write', true) IS DISTINCT FROM 'true' THEN
+      RAISE EXCEPTION 'Workers cannot modify OTP fields directly';
+    END IF;
+    IF NEW.coins_redeemed IS DISTINCT FROM OLD.coins_redeemed
+       OR NEW.discount_amount IS DISTINCT FROM OLD.discount_amount
+       OR NEW.milestone_discount IS DISTINCT FROM OLD.milestone_discount
+       OR NEW.priority_booking IS DISTINCT FROM OLD.priority_booking THEN
+      RAISE EXCEPTION 'Workers cannot modify discount or priority fields';
+    END IF;
+  END IF;
+
+  IF NEW.pass_consumed IS DISTINCT FROM OLD.pass_consumed
+     AND current_setting('quickfix.trusted_write', true) IS DISTINCT FROM 'true' THEN
+    RAISE EXCEPTION 'pass_consumed may only be set via consume_pass_visit';
+  END IF;
+
+  IF NEW.pass_visit_consumed IS DISTINCT FROM OLD.pass_visit_consumed
+     AND current_setting('quickfix.trusted_write', true) IS DISTINCT FROM 'true' THEN
+    RAISE EXCEPTION 'pass_visit_consumed may only change via trusted backend logic';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.qf_workload_amounts(
+  p_base integer, p_price integer, p_preference integer, p_discount integer,
+  p_milestone integer, p_share numeric, p_multiplier numeric, p_extra integer
+) RETURNS jsonb LANGUAGE plpgsql IMMUTABLE SET search_path TO public, pg_temp AS $qf$
+DECLARE
+  v_base integer;
+BEGIN
+  IF p_base IS NULL OR p_price IS NULL OR p_preference IS NULL OR p_discount IS NULL
+     OR p_milestone IS NULL OR p_share IS NULL OR p_multiplier IS NULL OR p_extra IS NULL
+     OR p_base < 0 OR p_base > 1000000 OR p_preference < 0 OR p_discount < 0 OR p_milestone < 0
+     OR p_share NOT BETWEEN 0 AND 1 OR p_multiplier NOT BETWEEN 1 AND 10
+     OR p_extra NOT BETWEEN 1 AND 100000
+     OR p_price <> greatest(0,p_base+p_preference-p_discount-p_milestone) THEN
+    RAISE EXCEPTION 'Booking price or revision is not eligible';
+  END IF;
+  v_base := p_base + round(p_extra*p_multiplier)::integer;
+  RETURN jsonb_build_object('new_base',v_base,
+    'new_price',greatest(0,v_base+p_preference-p_discount-p_milestone),
+    'new_earning',round(v_base*p_share)::integer+round(p_preference*0.30)::integer);
+END;
+$qf$;
+
+CREATE OR REPLACE FUNCTION public.qf_guard_workload_revision()
+RETURNS trigger LANGUAGE plpgsql SET search_path TO public, pg_temp AS $qf$
+BEGIN
+  IF TG_OP='INSERT' THEN
+    NEW.workload_revision := NULL;
+    NEW.workload_multiplier_snapshot := CASE WHEN NEW.is_emergency IS TRUE
+      THEN public.get_setting_num('emergency_multiplier',1.5) ELSE 1 END;
+    RETURN NEW;
+  END IF;
+  IF NEW.workload_multiplier_snapshot IS DISTINCT FROM OLD.workload_multiplier_snapshot THEN
+    RAISE EXCEPTION 'Booking multiplier snapshot cannot change';
+  END IF;
+  IF NEW.workload_revision IS DISTINCT FROM OLD.workload_revision AND current_user <> 'postgres' THEN
+    RAISE EXCEPTION 'Workload revisions require an authorized backend operation';
+  END IF;
+  IF OLD.workload_revision->>'state'='pending' AND NEW.status='Completed' THEN
+    RAISE EXCEPTION 'Resolve the pending workload revision before completion';
+  END IF;
+  RETURN NEW;
+END;
+$qf$;
+
+CREATE OR REPLACE FUNCTION public.qf_workload_revision(
+  p_booking_id text, p_action text, p_revision_id uuid DEFAULT NULL,
+  p_extra integer DEFAULT NULL, p_reason text DEFAULT NULL
+) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO public, pg_temp AS $qf$
+DECLARE
+  b public.bookings%ROWTYPE;
+  r jsonb;
+  a jsonb;
+  u uuid := auth.uid();
+  old_flag text;
+BEGIN
+  IF u IS NULL THEN RAISE EXCEPTION 'Not authenticated'; END IF;
+  SELECT * INTO b FROM public.bookings WHERE id=p_booking_id
+    AND (user_id=u OR worker_id=u) FOR UPDATE;
+  IF NOT FOUND OR b.status IS DISTINCT FROM 'Arrived' THEN
+    RAISE EXCEPTION 'Booking unavailable for workload revision';
+  END IF;
+  IF p_action='propose' THEN
+    IF u IS DISTINCT FROM b.worker_id OR b.workload_revision IS NOT NULL
+       OR b.worker_role IS NULL OR b.worker_role NOT IN ('Househelp','Cleaner')
+       OR b.pass_used IS TRUE OR b.pass_id IS NOT NULL
+       OR b.payment_method IS NULL OR b.payment_method NOT IN ('cash','gpay')
+       OR b.worker_share_snapshot IS NULL OR b.workload_multiplier_snapshot IS NULL
+       OR b.worker_earning IS DISTINCT FROM
+          (round(b.base_price*b.worker_share_snapshot)::integer+round(b.preference_fee*0.30)::integer)
+       OR p_reason IS NULL OR char_length(trim(p_reason)) NOT BETWEEN 10 AND 500
+       OR NOT EXISTS (SELECT 1 FROM public.workers w WHERE w.id=u
+          AND w.verification_status='approved' AND (w.banned_until IS NULL OR w.banned_until<=now())) THEN
+      RAISE EXCEPTION 'This booking cannot receive a workload revision';
+    END IF;
+    a := public.qf_workload_amounts(b.base_price,b.price,b.preference_fee,b.discount_amount,
+      b.milestone_discount,b.worker_share_snapshot,b.workload_multiplier_snapshot,p_extra);
+    r := a || jsonb_build_object('id',gen_random_uuid(),'state','pending','reason',trim(p_reason),
+      'extra',p_extra,'old_base',b.base_price,'old_price',b.price,'old_earning',b.worker_earning,
+      'created_at',now());
+    UPDATE public.bookings SET workload_revision=r WHERE id=b.id;
+    RETURN r;
+  END IF;
+  r := b.workload_revision;
+  IF r IS NULL OR r->>'state' IS DISTINCT FROM 'pending'
+     OR p_revision_id IS NULL OR r->>'id' IS DISTINCT FROM p_revision_id::text THEN
+    RAISE EXCEPTION 'Revision is no longer pending';
+  END IF;
+  IF p_action='withdraw' AND u=b.worker_id THEN
+    r := r || jsonb_build_object('state','withdrawn','resolved_at',now());
+  ELSIF p_action='decline' AND u=b.user_id THEN
+    r := r || jsonb_build_object('state','declined','resolved_at',now());
+  ELSIF p_action='approve' AND u=b.user_id THEN
+    IF b.pass_used IS TRUE OR b.pass_id IS NOT NULL
+       OR b.payment_method IS NULL OR b.payment_method NOT IN ('cash','gpay')
+       OR b.base_price IS DISTINCT FROM (r->>'old_base')::integer
+       OR b.price IS DISTINCT FROM (r->>'old_price')::integer
+       OR b.worker_earning IS DISTINCT FROM (r->>'old_earning')::integer THEN
+      RAISE EXCEPTION 'Booking price has changed';
+    END IF;
+    a := public.qf_workload_amounts(b.base_price,b.price,b.preference_fee,b.discount_amount,
+      b.milestone_discount,b.worker_share_snapshot,b.workload_multiplier_snapshot,(r->>'extra')::integer);
+    IF a IS DISTINCT FROM (r - ARRAY['id','state','reason','extra','old_base','old_price','old_earning','created_at']) THEN
+      RAISE EXCEPTION 'Revision amounts have changed';
+    END IF;
+    r := r || jsonb_build_object('state','approved','resolved_at',now(),
+      'payment_method',b.payment_method,'payment_mode',CASE WHEN b.payment_method='gpay' THEN 'simulated' ELSE 'cash' END);
+    old_flag := current_setting('quickfix.workload_approval',true);
+    PERFORM set_config('quickfix.workload_approval','true',true);
+    UPDATE public.bookings SET workload_revision=r,
+      base_price=(a->>'new_base')::integer, price=(a->>'new_price')::integer,
+      worker_earning=(a->>'new_earning')::integer WHERE id=b.id;
+    PERFORM set_config('quickfix.workload_approval',coalesce(old_flag,''),true);
+    RETURN r;
+  ELSE
+    RAISE EXCEPTION 'Unauthorized workload revision action';
+  END IF;
+  UPDATE public.bookings SET workload_revision=r WHERE id=b.id;
+  RETURN r;
+END;
+$qf$;
+
+ALTER FUNCTION public.qf_workload_amounts(integer,integer,integer,integer,integer,numeric,numeric,integer) OWNER TO postgres;
+ALTER FUNCTION public.qf_guard_workload_revision() OWNER TO postgres;
+ALTER FUNCTION public.qf_workload_revision(text,text,uuid,integer,text) OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.qf_workload_amounts(integer,integer,integer,integer,integer,numeric,numeric,integer) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.qf_guard_workload_revision() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.qf_workload_revision(text,text,uuid,integer,text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.qf_workload_revision(text,text,uuid,integer,text) TO authenticated;
+CREATE TRIGGER trg_qf_workload_revision BEFORE INSERT OR UPDATE ON public.bookings
+FOR EACH ROW EXECUTE FUNCTION public.qf_guard_workload_revision();
+
+DO $qf_tests$
+BEGIN
+  IF public.qf_workload_amounts(300,330,60,30,0,.6,1,100) <> '{"new_base":400,"new_price":430,"new_earning":258}'::jsonb
+     OR public.qf_workload_amounts(450,540,90,0,0,.6,1.5,100) <> '{"new_base":600,"new_price":690,"new_earning":387}'::jsonb
+     OR NOT has_function_privilege('authenticated','public.qf_workload_revision(text,text,uuid,integer,text)','EXECUTE')
+     OR has_function_privilege('anon','public.qf_workload_revision(text,text,uuid,integer,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'Workload migration verification failed';
+  END IF;
+  BEGIN
+    PERFORM public.qf_workload_amounts(300,300,0,0,0,.6,1,0);
+    RAISE EXCEPTION 'Invalid extra accepted' USING ERRCODE='P0002';
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN NULL;
+  END;
+END;
+$qf_tests$;
+COMMIT;
+
+SELECT 'Workload revision backend' AS check_name,
+  CASE WHEN EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid='public.bookings'::regclass
+      AND tgname='trg_qf_workload_revision' AND tgenabled='O')
+    AND has_function_privilege('authenticated','public.qf_workload_revision(text,text,uuid,integer,text)','EXECUTE')
+    AND NOT has_function_privilege('anon','public.qf_workload_revision(text,text,uuid,integer,text)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.qf_workload_amounts(integer,integer,integer,integer,integer,numeric,numeric,integer)','EXECUTE')
+    THEN 'PASS' ELSE 'FAIL' END AS result
+UNION ALL SELECT 'Normal revision with preference and discounts',
+  CASE WHEN public.qf_workload_amounts(300,330,60,30,0,.6,1,100) =
+    '{"new_base":400,"new_price":430,"new_earning":258}'::jsonb THEN 'PASS' ELSE 'FAIL' END
+UNION ALL SELECT 'Emergency revision with preference',
+  CASE WHEN public.qf_workload_amounts(450,540,90,0,0,.6,1.5,100) =
+    '{"new_base":600,"new_price":690,"new_earning":387}'::jsonb THEN 'PASS' ELSE 'FAIL' END
+UNION ALL SELECT 'Historical booking values', 'UNCHANGED (no data migration)';

@@ -380,3 +380,19 @@ SELECT
 FROM public.app_settings
 WHERE key IN ('fee_pct','fee_min','fee_max');
 
+
+
+SELECT 'Workload revision backend' AS check_name,
+  CASE WHEN EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid='public.bookings'::regclass
+      AND tgname='trg_qf_workload_revision' AND tgenabled='O')
+    AND has_function_privilege('authenticated','public.qf_workload_revision(text,text,uuid,integer,text)','EXECUTE')
+    AND NOT has_function_privilege('anon','public.qf_workload_revision(text,text,uuid,integer,text)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.qf_workload_amounts(integer,integer,integer,integer,integer,numeric,numeric,integer)','EXECUTE')
+    THEN 'PASS' ELSE 'FAIL' END AS result
+UNION ALL SELECT 'Normal revision with preference and discounts',
+  CASE WHEN public.qf_workload_amounts(300,330,60,30,0,.6,1,100) =
+    '{"new_base":400,"new_price":430,"new_earning":258}'::jsonb THEN 'PASS' ELSE 'FAIL' END
+UNION ALL SELECT 'Emergency revision with preference',
+  CASE WHEN public.qf_workload_amounts(450,540,90,0,0,.6,1.5,100) =
+    '{"new_base":600,"new_price":690,"new_earning":387}'::jsonb THEN 'PASS' ELSE 'FAIL' END
+UNION ALL SELECT 'Historical booking values', 'UNCHANGED (no data migration)';
