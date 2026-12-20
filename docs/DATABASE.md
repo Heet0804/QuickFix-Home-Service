@@ -68,7 +68,7 @@ Generated directly from sql/schema.sql.
 | `areas` | 4 | `id`, `name`, `lat`, `lng` |
 | `booking_otp_attempts` | 4 | `booking_id`, `otp_type`, `attempts`, `window_started_at` |
 | `booking_private_otps` | 3 | `booking_id`, `arrival_otp`, `completion_otp` |
-| `bookings` | 63 | `id`, `user_id`, `worker_id`, `worker_role`, `worker_emoji`, `service`, `date`, `time`, `address`, `notes`, `price`, `base_price`, `payment_method`, `status`, `w_status`, `arrival_otp`, `completion_otp`, `is_emergency`, `is_advance`, `worker_name`, `worker_phone`, `worker_dist`, `worker_earning`, `rated`, `review_rating`, `review_comment`, `created_at`, `completed_at`, `hidden_by_user`, `accepted_at`, `on_way_at`, `arrived_at`, `started_at`, `reviewed_at`, `worker_live_lat`, `worker_live_lng`, `worker_last_seen`, `area_id`, `customer_lat`, `customer_lng`, `is_no_show`, `scheduled_date`, `scheduled_time`, `pass_used`, `priority_booking`, `pass_id`, `route_distance_km`, `eta_minutes`, `address_verified`, `quickcoins_awarded`, `pass_visit_consumed`, `pass_consumed`, `coins_redeemed`, `discount_amount`, `milestone_discount`, `arrival_photo_url`, `completion_photo_url`, `recurrence`, `recurrence_parent_id`, `quantity`, `job_size`, `quickcoins_reward_amount`, `quickcoins_notified_at` |
+| `bookings` | 64 | `id`, `user_id`, `worker_id`, `worker_role`, `worker_emoji`, `service`, `date`, `time`, `address`, `notes`, `price`, `base_price`, `payment_method`, `status`, `w_status`, `arrival_otp`, `completion_otp`, `is_emergency`, `is_advance`, `worker_name`, `worker_phone`, `worker_dist`, `worker_earning`, `rated`, `review_rating`, `review_comment`, `created_at`, `completed_at`, `hidden_by_user`, `accepted_at`, `on_way_at`, `arrived_at`, `started_at`, `reviewed_at`, `worker_live_lat`, `worker_live_lng`, `worker_last_seen`, `area_id`, `customer_lat`, `customer_lng`, `is_no_show`, `scheduled_date`, `scheduled_time`, `pass_used`, `priority_booking`, `pass_id`, `route_distance_km`, `eta_minutes`, `address_verified`, `quickcoins_awarded`, `pass_visit_consumed`, `pass_consumed`, `coins_redeemed`, `discount_amount`, `milestone_discount`, `arrival_photo_url`, `completion_photo_url`, `recurrence`, `recurrence_parent_id`, `quantity`, `job_size`, `quickcoins_reward_amount`, `quickcoins_notified_at`, `preference_fee` |
 | `campaigns` | 16 | `id`, `title`, `service`, `description`, `price`, `number_of_visits`, `validity_days`, `emergency_included`, `priority_booking`, `offer_start_date`, `offer_end_date`, `priority`, `status`, `created_at`, `purchase_method`, `coin_price` |
 | `disputes` | 10 | `id`, `booking_id`, `user_id`, `worker_id`, `reason`, `description`, `status`, `admin_note`, `resolved_at`, `created_at` |
 | `emergency_activity_logs` | 6 | `id`, `shift_id`, `event_type`, `event_source`, `event_time`, `created_at` |
@@ -81,7 +81,7 @@ Generated directly from sql/schema.sql.
 | `reviews` | 8 | `id`, `booking_id`, `user_id`, `worker_id`, `rating`, `comment`, `created_at`, `tags` |
 | `service_catalog` | 12 | `id`, `skill`, `service_name`, `base_price`, `extra_unit_price`, `max_qty`, `active`, `updated_at`, `allow_sizes`, `std_desc`, `small_desc`, `large_desc` |
 | `service_catalog_old_backup` | 3 | `skill`, `service_name`, `base_price` |
-| `service_requests` | 20 | `id`, `user_id`, `category`, `description_original`, `description_lang`, `address`, `area_id`, `customer_lat`, `customer_lng`, `scheduled_date`, `scheduled_time`, `is_emergency`, `status`, `accepted_quote_id`, `booking_id`, `created_at`, `expires_at`, `payment_method`, `recurrence`, `recurrence_parent_id` |
+| `service_requests` | 22 | `id`, `user_id`, `category`, `description_original`, `description_lang`, `address`, `area_id`, `customer_lat`, `customer_lng`, `scheduled_date`, `scheduled_time`, `is_emergency`, `status`, `accepted_quote_id`, `booking_id`, `created_at`, `expires_at`, `payment_method`, `recurrence`, `recurrence_parent_id`, `preferred_worker_id`, `preference_fee` |
 | `user_passes` | 10 | `id`, `user_id`, `campaign_id`, `purchase_date`, `expiry_date`, `visits_remaining`, `total_visits`, `emergency_included`, `priority_booking`, `status` |
 | `users` | 15 | `id`, `email`, `name`, `phone`, `role`, `created_at`, `saved_address`, `quickcoins_balance`, `quickcoins_earned`, `quickcoins_redeemed`, `total_completed_bookings`, `saved_area_id`, `saved_lat`, `saved_lng`, `preferred_language` |
 | `worker_achievements` | 8 | `id`, `worker_id`, `achievement_id`, `unlocked_at`, `created_at`, `category`, `name`, `description` |
@@ -138,3 +138,30 @@ only the customer role.
 
 The role-isolation update adds one function and three triggers,
 without adding tables or columns.
+
+
+## Preferred professional (Task 1)
+
+A completed booking can initiate a one-time request restricted
+to the same professional.
+
+The backend verifies ownership, availability, category, service
+radius and quotation worker.
+
+Preference fees:
+- Rs 50: Househelp, Cleaner.
+- Rs 60: Electrician, Plumber, Carpenter, Painter, Massage & Wellness.
+- Rs 70: Locksmith, Appliance Repair, Mason, Pest Control, Packers & Movers.
+
+The emergency multiplier applies to the preference fee.
+
+30% of the preference fee, rounded to whole rupees, is added
+to worker earnings. Existing service pricing remains unchanged.
+
+QuickPass is not used for preferred requests. Discounts cannot
+reduce the preference fee.
+
+Switching an existing preferred request to a normal request
+requires explicit cancellation and customer action.
+
+New columns: service_requests.preferred_worker_id, service_requests.preference_fee, bookings.preference_fee.

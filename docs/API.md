@@ -299,3 +299,30 @@ Documentation refreshed on 19 December 2026 against the current repository snaps
 - Direct anonymous and authenticated execution: prohibited.
 - Enforces mutually exclusive application role profiles.
 - Not a frontend RPC.
+
+
+## Preferred professional (Task 1)
+
+A completed booking can initiate a one-time request restricted
+to the same professional.
+
+The backend verifies ownership, availability, category, service
+radius and quotation worker.
+
+Preference fees:
+- Rs 50: Househelp, Cleaner.
+- Rs 60: Electrician, Plumber, Carpenter, Painter, Massage & Wellness.
+- Rs 70: Locksmith, Appliance Repair, Mason, Pest Control, Packers & Movers.
+
+The emergency multiplier applies to the preference fee.
+
+30% of the preference fee, rounded to whole rupees, is added
+to worker earnings. Existing service pricing remains unchanged.
+
+QuickPass is not used for preferred requests. Discounts cannot
+reduce the preference fee.
+
+Switching an existing preferred request to a normal request
+requires explicit cancellation and customer action.
+
+New authenticated RPCs: get_preferred_booking_offer, post_preferred_request, get_worker_requests_with_preference. qf_preference_fee is internal.
