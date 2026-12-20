@@ -68,7 +68,7 @@ Generated directly from sql/schema.sql.
 | `areas` | 4 | `id`, `name`, `lat`, `lng` |
 | `booking_otp_attempts` | 4 | `booking_id`, `otp_type`, `attempts`, `window_started_at` |
 | `booking_private_otps` | 3 | `booking_id`, `arrival_otp`, `completion_otp` |
-| `bookings` | 64 | `id`, `user_id`, `worker_id`, `worker_role`, `worker_emoji`, `service`, `date`, `time`, `address`, `notes`, `price`, `base_price`, `payment_method`, `status`, `w_status`, `arrival_otp`, `completion_otp`, `is_emergency`, `is_advance`, `worker_name`, `worker_phone`, `worker_dist`, `worker_earning`, `rated`, `review_rating`, `review_comment`, `created_at`, `completed_at`, `hidden_by_user`, `accepted_at`, `on_way_at`, `arrived_at`, `started_at`, `reviewed_at`, `worker_live_lat`, `worker_live_lng`, `worker_last_seen`, `area_id`, `customer_lat`, `customer_lng`, `is_no_show`, `scheduled_date`, `scheduled_time`, `pass_used`, `priority_booking`, `pass_id`, `route_distance_km`, `eta_minutes`, `address_verified`, `quickcoins_awarded`, `pass_visit_consumed`, `pass_consumed`, `coins_redeemed`, `discount_amount`, `milestone_discount`, `arrival_photo_url`, `completion_photo_url`, `recurrence`, `recurrence_parent_id`, `quantity`, `job_size`, `quickcoins_reward_amount`, `quickcoins_notified_at`, `preference_fee` |
+| `bookings` | 65 | `id`, `user_id`, `worker_id`, `worker_role`, `worker_emoji`, `service`, `date`, `time`, `address`, `notes`, `price`, `base_price`, `payment_method`, `status`, `w_status`, `arrival_otp`, `completion_otp`, `is_emergency`, `is_advance`, `worker_name`, `worker_phone`, `worker_dist`, `worker_earning`, `rated`, `review_rating`, `review_comment`, `created_at`, `completed_at`, `hidden_by_user`, `accepted_at`, `on_way_at`, `arrived_at`, `started_at`, `reviewed_at`, `worker_live_lat`, `worker_live_lng`, `worker_last_seen`, `area_id`, `customer_lat`, `customer_lng`, `is_no_show`, `scheduled_date`, `scheduled_time`, `pass_used`, `priority_booking`, `pass_id`, `route_distance_km`, `eta_minutes`, `address_verified`, `quickcoins_awarded`, `pass_visit_consumed`, `pass_consumed`, `coins_redeemed`, `discount_amount`, `milestone_discount`, `arrival_photo_url`, `completion_photo_url`, `recurrence`, `recurrence_parent_id`, `quantity`, `job_size`, `quickcoins_reward_amount`, `quickcoins_notified_at`, `preference_fee`, `worker_share_snapshot` |
 | `campaigns` | 16 | `id`, `title`, `service`, `description`, `price`, `number_of_visits`, `validity_days`, `emergency_included`, `priority_booking`, `offer_start_date`, `offer_end_date`, `priority`, `status`, `created_at`, `purchase_method`, `coin_price` |
 | `disputes` | 10 | `id`, `booking_id`, `user_id`, `worker_id`, `reason`, `description`, `status`, `admin_note`, `resolved_at`, `created_at` |
 | `emergency_activity_logs` | 6 | `id`, `shift_id`, `event_type`, `event_source`, `event_time`, `created_at` |
@@ -89,7 +89,7 @@ Generated directly from sql/schema.sql.
 | `worker_bonuses` | 5 | `id`, `worker_id`, `amount`, `streak_at_award`, `created_at` |
 | `workers` | 41 | `id`, `name`, `phone`, `skill`, `radius`, `exp`, `price`, `bio`, `lat`, `lng`, `is_available`, `rating`, `total_jobs`, `emergency_available`, `area`, `accepted_jobs`, `completed_jobs`, `cancelled_jobs`, `no_show_count`, `reliability_score`, `completion_rate`, `activity_score`, `worker_score`, `document_url`, `document_name`, `unlocked_achievements`, `profile_photo_url`, `banned_until`, `ban_count`, `last_ban_duration_label`, `positive_streak`, `bonus_balance`, `verification_status`, `preferred_language`, `current_lat`, `current_lng`, `location_updated_at`, `emergency_online`, `availability_shift_start`, `emergency_revoked`, `emergency_disciplinary_banned_until` |
 
-Total: 25 tables and 299 columns.
+Total: 25 tables and 303 columns.
 
 
 The following inventory is generated directly from sql/schema.sql. It describes the repository snapshot, not a live database query.
@@ -165,3 +165,24 @@ Switching an existing preferred request to a normal request
 requires explicit cancellation and customer action.
 
 New columns: service_requests.preferred_worker_id, service_requests.preference_fee, bookings.preference_fee.
+
+## Task 2 — commission
+
+Normal and emergency worker shares are independent app_settings fractions,
+initially 0.60 each.
+
+The remainder of the emergency-adjusted service price belongs to QuickFix
+before benefits. No additional platform fee applies to new bookings.
+
+Preferred fee is unchanged: 30% worker (rounded), remainder QuickFix.
+
+QuickCoins and QuickPass eligibility and discount rules are unchanged.
+
+New bookings store worker_share_snapshot and worker_earning.
+Existing bookings are not rewritten.
+
+Legacy pending bookings without a snapshot retain the previous worker_share
+acceptance rule. Retired fee settings remain zero for cached clients.
+
+Admin booking analytics use recorded customer and worker amounts,
+not current settings; non-pass balance is not profit.

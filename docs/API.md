@@ -326,3 +326,24 @@ Switching an existing preferred request to a normal request
 requires explicit cancellation and customer action.
 
 New authenticated RPCs: get_preferred_booking_offer, post_preferred_request, get_worker_requests_with_preference. qf_preference_fee is internal.
+
+## Task 2 — commission
+
+Normal and emergency worker shares are independent app_settings fractions,
+initially 0.60 each.
+
+The remainder of the emergency-adjusted service price belongs to QuickFix
+before benefits. No additional platform fee applies to new bookings.
+
+Preferred fee is unchanged: 30% worker (rounded), remainder QuickFix.
+
+QuickCoins and QuickPass eligibility and discount rules are unchanged.
+
+New bookings store worker_share_snapshot and worker_earning.
+Existing bookings are not rewritten.
+
+Legacy pending bookings without a snapshot retain the previous worker_share
+acceptance rule. Retired fee settings remain zero for cached clients.
+
+Admin booking analytics use recorded customer and worker amounts,
+not current settings; non-pass balance is not profit.
