@@ -652,7 +652,7 @@ async function loadQuotationPricing(){
   }
 }
 
-function calculateQuotationEarnings(amount,isEmergency){
+function calculateQuotationEarnings(amount,isEmergency,preferenceFee=0){
   const value=Number(amount);
 
   if(
@@ -666,12 +666,12 @@ function calculateQuotationEarnings(amount,isEmergency){
     value*(isEmergency?quotationPricing.emergency:1)
   );
 
-  return Math.round(base*quotationPricing.share);
+  return Math.round(base*quotationPricing.share)+Math.round(Number(preferenceFee||0)*0.30);
 }
 
-function formatQuotationEarnings(amount,isEmergency){
+function formatQuotationEarnings(amount,isEmergency,preferenceFee=0){
   const earning=calculateQuotationEarnings(
-    amount,isEmergency
+    amount,isEmergency,preferenceFee
   );
 
   return earning===null
@@ -692,7 +692,7 @@ function updateQuotationEarnings(input){
 
   if(output){
     output.textContent=formatQuotationEarnings(
-      input.value,request.is_emergency
+      input.value,request.is_emergency,request.preference_fee
     );
   }
 }
@@ -721,7 +721,7 @@ async function loadQuotationRequests(){
   _quotationLoading=true;
   try{
     const {data:requests,error:requestError}=await sb
-      .rpc('get_worker_requests');
+      .rpc('get_worker_requests_with_preference');
     if(requestError) throw requestError;
     const now=Date.now();
     quotationRequests=(requests||[]).filter(r=>
@@ -991,6 +991,7 @@ function renderQuotationRequests(){
               : ''}
           </div>
 
+          ${Number(r.preference_fee||0)>0?`<p class="qreq-emerg"><strong>Returning customer · Requested you</strong> · Extra earnings ₹${Math.round(Number(r.preference_fee)*0.30)}</p>`: ''}
           <div class="qreq-meta">
 
             <div class="quotation-distance">
@@ -1143,7 +1144,7 @@ function renderQuotationRequests(){
                     id="quote-earnings-${escHtml(r.id)}"
                     aria-live="polite">
                     ${formatQuotationEarnings(
-                      earningsAmount,r.is_emergency
+                      earningsAmount,r.is_emergency,r.preference_fee
                     )}
                   </strong>
                 </div>
@@ -1167,7 +1168,7 @@ function renderQuotationRequests(){
               </span>
               <strong>
                 ${formatQuotationEarnings(
-                  earningsAmount,r.is_emergency
+                  earningsAmount,r.is_emergency,r.preference_fee
                 )}
               </strong>
             </div>

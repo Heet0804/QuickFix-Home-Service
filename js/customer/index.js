@@ -2496,7 +2496,62 @@ function updateBookingProblemPlaceholder(category){
     : 'Describe the issue you need help with...';
 }
 
-async function openBookingForRole(catId){
+
+let qfRebookChecking=false;
+
+async function qfRebookProfessional(bookingId){
+  if(qfRebookChecking||!requireCustomer()) return;
+
+  qfRebookChecking=true;
+
+  const uid=CURRENT_SESSION?.user?.id;
+
+  try{
+    const {data:offer,error}=await sb.rpc(
+      'get_preferred_booking_offer',
+      {p_booking_id:String(bookingId)}
+    );
+
+    if(error) throw error;
+
+    if(CURRENT_SESSION?.user?.id!==uid) return;
+
+    if(!offer?.success){
+
+      if(offer?.category && await showConfirm(
+        offer.error+'. Start a normal request instead?',
+        {
+          title:'Professional unavailable',
+          okText:'Normal request'
+        }
+      )){
+        if(CURRENT_SESSION?.user?.id===uid){
+          await openBookingForRole(offer.category);
+        }
+      }else if(!offer?.category){
+        showToast(offer?.error||'Booking unavailable.');
+      }
+
+      return;
+    }
+
+    await openBookingForRole(
+      offer.category,
+      {
+        ...offer,
+        bookingId:String(bookingId),
+        userId:uid
+      }
+    );
+
+  }catch(error){
+    showToast(error.message||'Unable to check professional availability.');
+  }finally{
+    qfRebookChecking=false;
+  }
+}
+
+async function openBookingForRole(catId,preference=null){
 
   if(!CONSTANTS.SERVICE_CATEGORIES.includes(catId)){
     showToast('Please select a valid service category.');
@@ -2522,7 +2577,8 @@ async function openBookingForRole(catId){
   curW={
     role: catId,
     emoji: emoji,
-    svcs: []
+    svcs: [],
+    preference
   };
   const e=isEmerg();
   document.getElementById('bkBread').textContent=label;
@@ -2535,6 +2591,29 @@ async function openBookingForRole(catId){
         <div class="qf-static-font-size-color-25">Your request will be sent to nearby eligible professionals. Compare their quotations and choose the professional that suits you best.</div>
       </div>
     </div>`;
+
+  if(preference){
+
+    const info=document.getElementById('bkWorkerInfo');
+
+    const description=info.querySelector(
+      '.qf-static-font-size-color-25'
+    );
+
+    description.textContent=
+      'Request only '+preference.worker_name+
+      '. Preference fee: ₹'+preference.preference_fee+
+      '. Pay only after agreeing to the quotation. QuickPass is not available for this request.';
+
+    const normal=document.createElement('button');
+
+    normal.type='button';
+    normal.className='btn bo qf-static-margin-top-4';
+    normal.textContent='Use any professional instead';
+    normal.onclick=()=>openBookingForRole(catId);
+
+    info.append(normal);
+  }
 
   const sel=document.getElementById('bkSvc');
   sel.innerHTML='';
@@ -2662,14 +2741,15 @@ function qfSyncRecurrence(){
 
   const time=document.getElementById('bkTime').value;
 
-  const blocked=isEmerg() ||
+  const preferred=Boolean(curW?.preference);
+  const blocked=preferred || isEmerg() ||
     Boolean(time&&!inWork(time));
 
   if(blocked) select.value='';
 
   select.disabled=blocked;
 
-  note.textContent=blocked
+  note.textContent=preferred ? 'Preferred professional requests are one-time only.' : blocked
     ? 'Repeat bookings are unavailable during emergency hours.'
     : '';
 }
@@ -3572,6 +3652,7 @@ async function _initiateBookingInner(){
 
   pendBk={
     isServiceRequest:true,
+    preference:curW.preference||null,
     workerRole:curW.role,
     workerEmoji:curW.emoji,
     service:curW.role,
@@ -3586,7 +3667,7 @@ async function _initiateBookingInner(){
     areaLng:area.lng,
     customerLat:null,
     customerLng:null,
-    recurrence:(e||!inWork(time))
+    recurrence:(curW.preference||e||!inWork(time))
       ? null
       : (document.getElementById('bkRecurrence')?.value || null)
   };
@@ -3659,7 +3740,16 @@ async function _submitServiceRequest(){
   }
 
   try{
-    const {data:result,error}=await sb.rpc('post_request',{
+    if(request.preference && (
+       request.preference.userId!==draftUserId ||
+       request.preference.is_emergency!==request.isEmergency
+    )){
+      throw new Error(
+        'Service hours or account changed. Reopen the completed booking and try again.'
+      );
+    }
+
+    const params={
       p_category:request.workerRole,
       p_description:request.notes,
       p_date:request.date,
@@ -3673,7 +3763,20 @@ async function _submitServiceRequest(){
       p_recurrence:request.isEmergency
         ? null
         : (request.recurrence || null)
-    });
+    };
+
+    if(request.preference){
+      delete params.p_payment_method;
+      delete params.p_recurrence;
+
+      params.p_booking_id=request.preference.bookingId;
+      params.p_expected_fee=request.preference.preference_fee;
+    }
+
+    const {data:result,error}=await sb.rpc(
+      request.preference?'post_preferred_request':'post_request',
+      params
+    );
 
     if(error){
       throw error;
@@ -5423,6 +5526,15 @@ function renderCustomerRequests(){
           </span>
         </div>
 
+        ${r.preferred_worker_id?`
+          <p class="qf-static-font-size-color-5">
+            <strong>Preferred professional only</strong>
+            · ₹${Number(r.preference_fee)} preference fee
+          </p>
+          <button type="button" class="btn bo" onclick="qfPreferredFallback(${escHtml(JSON.stringify(r.id))})">
+            Cancel and use any professional
+          </button>
+        `:''}
         <p class="qf-static-white-space-overflow-wrap">${escHtml(r.description_original||'')}</p>
 
         <p class="qf-static-font-size-color-5">
@@ -5469,6 +5581,55 @@ function renderCustomerRequests(){
     if(control && !control.disabled){
       control.focus({preventScroll:true});
     }
+  }
+}
+
+
+const qfPreferredCancelling=new Set();
+
+async function qfPreferredFallback(id){
+
+  const r=customerRequests.find(
+    item=>item.id===id && item.preferred_worker_id
+  );
+
+  const uid=CURRENT_SESSION?.user?.id;
+
+  if(!r||!uid||qfPreferredCancelling.has(id)) return;
+
+  qfPreferredCancelling.add(id);
+
+  try{
+    if(!await showConfirm(
+      'Cancel this preferred request and start a new request to nearby professionals?',
+      {
+        title:'Change professional preference',
+        okText:'Cancel and continue'
+      }
+    ))return;
+
+    if(CURRENT_SESSION?.user?.id!==uid)return;
+
+    const {data,error}=await sb.rpc(
+      'cancel_request',
+      {p_request_id:id}
+    );
+
+    if(error||!data?.success){
+      throw new Error(
+        data?.error||error?.message||'Unable to cancel request.'
+      );
+    }
+
+    if(CURRENT_SESSION?.user?.id!==uid)return;
+
+    await loadCustomerRequests();
+    await openBookingForRole(r.category);
+
+  }catch(error){
+    showToast(error.message);
+  }finally{
+    qfPreferredCancelling.delete(id);
   }
 }
 
@@ -5673,7 +5834,8 @@ function renderCustomerQuote(
   );
 
   const fee=calcFee(base);
-  const total=base+fee;
+  const preferenceFee=Number(request.preference_fee||0);
+  const total=base+fee+preferenceFee;
 
   const quoteStatusLabel={
     agreed:'✓ Price Agreed',
@@ -5794,6 +5956,7 @@ function renderCustomerQuote(
           <strong>₹${fee}</strong>
         </div>
 
+        ${preferenceFee?`<div class="quotation-cost-row"><span>Preferred professional fee</span><strong>₹${preferenceFee}</strong></div>`: ''}
         <div class="quotation-cost-row quotation-cost-total">
           <strong>Estimated total</strong>
           <strong>₹${total}</strong>
@@ -6092,6 +6255,7 @@ function showQuotationResult(checkout,result,method,outcome){
       }
 
       add('Platform fee',money(result.platform_fee));
+      if(Number(booking?.preference_fee||0)>0) add('Preferred professional fee',money(booking.preference_fee));
     }
 
     if(booking?.pass_used===true || result.pass_used===true){
@@ -6323,7 +6487,7 @@ async function getEligibleQuotationPass(checkout){
 }
 
 async function prepareQuotationBenefits(checkout){
-  const pass=await getEligibleQuotationPass(checkout);
+  const pass=checkout.preferenceFee?null:await getEligibleQuotationPass(checkout);
   if(CURRENT_SESSION?.user?.id!==checkout.userId){
     return null;
   }
@@ -6348,7 +6512,7 @@ async function prepareQuotationBenefits(checkout){
 
   const eligibleTiers=REDEMPTION_TIERS.filter(
     tier=>tier.coins<=balance &&
-    tier.discount<=checkout.subtotal
+    tier.discount<=checkout.subtotal-(checkout.preferenceFee||0)
   );
 
   let selectedTier=null;
@@ -6461,6 +6625,7 @@ async function openQuotationCheckout(quoteId,btn){
     );
 
     const platformFee=calcFee(basePrice);
+    const preferenceFee=Number(request.preference_fee||0);
     const worker=quotationWorkers.get(
       quote.worker_id
     )||{};
@@ -6470,12 +6635,13 @@ async function openQuotationCheckout(quoteId,btn){
       quoteId:quote.id,
       requestId:request.id,
       workerId:quote.worker_id,
-      workerName:'Selected Professional',
+      workerName:request.preferred_worker_id ? (worker.name||'Preferred Professional') : 'Selected Professional',
       workerRole:request.category,
       agreedAmount,
       basePrice,
       platformFee,
-      subtotal:basePrice+platformFee,
+      preferenceFee,
+      subtotal:basePrice+platformFee+preferenceFee,
       isEmergency:Boolean(request.is_emergency),
       date:request.scheduled_date,
       time:request.scheduled_time,
@@ -6493,6 +6659,7 @@ async function openQuotationCheckout(quoteId,btn){
         ? '\nEmergency-adjusted price: ₹'+checkout.basePrice
         : '')+
       '\nPlatform fee: ₹'+checkout.platformFee+
+      (checkout.preferenceFee?'\nPreferred professional fee: ₹'+checkout.preferenceFee:'')+
       '\nSubtotal before benefits: ₹'+checkout.subtotal,
       {
         title:'Review Agreed Quotation',
@@ -6523,6 +6690,8 @@ async function openQuotationCheckout(quoteId,btn){
     summary.push(
       'Platform fee: ₹'+prepared.platformFee
     );
+
+    if(prepared.preferenceFee) summary.push('Preferred professional fee: ₹'+prepared.preferenceFee);
 
     if(prepared.passUsed){
       summary.push(
@@ -7762,6 +7931,10 @@ async function renderBookings(){
 const cancelBtn=canCancel
   ?`<div><button class="btn bd qf-static-font-size-padding-4" onclick="cancelBk(${b.id})">❌ Cancel</button><div class="qf-static-font-size-color-34">Free cancellation up to 10 min before</div></div>`
   :([CONSTANTS.BOOKING_STATUS.CONFIRMED,CONSTANTS.BOOKING_STATUS.SCHEDULED].includes(b.status)&&rev)?`<div class="qf-static-font-size-color-35">🔒 Cancellation locked — professional is on the way</div>`:'' ;
+    const preferredBtn=b.status===CONSTANTS.BOOKING_STATUS.COMPLETED && b.worker_id
+      ? `<button type="button" class="btn bp qf-static-font-size-padding-4" onclick="qfRebookProfessional(${escHtml(JSON.stringify(String(b.id)))})">Book Same Professional</button>`
+      : '';
+
     const bookAgainBtn=b.status===CONSTANTS.BOOKING_STATUS.CANCELLED?`<button class="btn bp qf-static-font-size-padding-4" onclick="goPage('services')">🔄 Book Again</button>`:'';
     const rateBtn=b.status===CONSTANTS.BOOKING_STATUS.COMPLETED&&!b.rated?`<button class="btn qf-static-font-size-padding-5" onclick="openReview('${b.id}')">⭐ Rate</button>`:'';
     const disputeBtn=b.status===CONSTANTS.BOOKING_STATUS.COMPLETED?`<button class="btn bo qf-static-font-size-padding-4" onclick="openDisputeModal('${b.id}')">⚠️ Report Issue</button>`:'';
@@ -7796,9 +7969,10 @@ const cancelBtn=canCancel
             ${contactHtml}${otpHtml}
           </div>
         `:''}
+        ${Number(b.preference_fee||0)>0?`<div class="qf-static-font-size-color-32">Preferred professional fee: ₹${Number(b.preference_fee)}</div>`: ''}
         ${payHtml}${photosHtml}
         <div class="bk-action-row">
-          <div class="bkacts">${trackBtn}${compBtn}${cancelBtn}${bookAgainBtn}${rateBtn}${disputeBtn}</div>
+          <div class="bkacts">${trackBtn}${compBtn}${cancelBtn}${bookAgainBtn}${preferredBtn}${rateBtn}${disputeBtn}</div>
 
           <button class="tl-toggle" id="tl-btn-${b.id}" onclick="toggleTimeline('${b.id}')">View Timeline <span class="tl-arr">▼</span></button>
 
