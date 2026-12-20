@@ -37,7 +37,7 @@ The primary workflow is request, quotation, negotiation, checkout, assignment, s
 ## Business Rules
 
 - Normal scheduling is available between 08:30 and 20:30 IST.
-- Emergency requests are limited to eligible electricians and plumbers.
+- Emergency requests are limited to eligible Electrician, Plumber, Locksmith, Appliance Repair, Househelp and Cleaner professionals.
 - Negotiation is limited to three rounds.
 - The customer cannot decrease an existing negotiation offer.
 - The professional cannot increase a revised negotiation price.

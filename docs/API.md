@@ -347,3 +347,6 @@ acceptance rule. Retired fee settings remain zero for cached clients.
 
 Admin booking analytics use recorded customer and worker amounts,
 not current settings; non-pass balance is not profit.
+
+## Task 3 - Emergency service expansion
+Emergency categories: Electrician, Plumber, Locksmith, Appliance Repair, Househelp and Cleaner. Hours remain 8:30 PM to 8:30 AM IST. Approval, emergency opt-in, suspension, shift tracking, reachability and radius rules remain in force. Existing workers are not automatically enrolled. New registrations can opt in; existing workers must be enrolled with their consent through authorized administration. Negotiation, preferred fee, 1.5x default multiplier, independent worker shares, QuickCoins and QuickPass are unchanged.

@@ -54,7 +54,7 @@ A submitted quotation is not an assigned booking until customer checkout succeed
 
 Normal scheduling: 08:30 to 20:30 IST.
 
-Emergency availability is limited to eligible electricians and plumbers outside normal service hours.
+Emergency availability covers eligible Electrician, Plumber, Locksmith, Appliance Repair, Househelp and Cleaner professionals outside normal service hours.
 
 Documentation refreshed on 19 December 2026 against the current repository snapshot.
 
