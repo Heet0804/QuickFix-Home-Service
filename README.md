@@ -163,7 +163,7 @@ QuickFix currently supports 12 home service categories.
 | Standard Services | 8:30 AM – 8:30 PM |
 | Emergency Services | 8:30 PM – 8:30 AM |
 
-Emergency services are limited to eligible Electrician and Plumber requests and depend on professional availability.
+Emergency services include Electrician, Plumber, Locksmith, Appliance Repair, Househelp and Cleaner and depend on opted-in, eligible professional availability.
 
 ## Rewards and Benefits
 
