@@ -2594,7 +2594,7 @@ async function openBookingForRole(catId,preference=null){
 
   if(preference){
 
-    const info=document.getElementById('bkWorkerInfo');
+    const info=document.getElementById('bkWorkerInfo'); info.firstElementChild.classList.add('qf-preferred-info');
 
     const description=info.querySelector(
       '.qf-static-font-size-color-25'
@@ -2608,7 +2608,7 @@ async function openBookingForRole(catId,preference=null){
     const normal=document.createElement('button');
 
     normal.type='button';
-    normal.className='btn bo qf-static-margin-top-4';
+    normal.className='btn bo qf-preferred-form-fallback';
     normal.textContent='Use any professional instead';
     normal.onclick=()=>openBookingForRole(catId);
 
@@ -5531,7 +5531,7 @@ function renderCustomerRequests(){
             <strong>Preferred professional only</strong>
             · ₹${Number(r.preference_fee)} preference fee
           </p>
-          <button type="button" class="btn bo" onclick="qfPreferredFallback(${escHtml(JSON.stringify(r.id))})">
+          <button type="button" class="btn bo qf-preferred-request-fallback" onclick="qfPreferredFallback(${escHtml(JSON.stringify(r.id))})">
             Cancel and use any professional
           </button>
         `:''}
@@ -7971,7 +7971,7 @@ const cancelBtn=canCancel
         `:''}
         ${Number(b.preference_fee||0)>0?`<div class="qf-static-font-size-color-32">Preferred professional fee: ₹${Number(b.preference_fee)}</div>`: ''}
         ${payHtml}${photosHtml}
-        <div class="bk-action-row">
+        <div class="bk-action-row${preferredBtn ? ' qf-preferred-actions' : ''}">
           <div class="bkacts">${trackBtn}${compBtn}${cancelBtn}${bookAgainBtn}${preferredBtn}${rateBtn}${disputeBtn}</div>
 
           <button class="tl-toggle" id="tl-btn-${b.id}" onclick="toggleTimeline('${b.id}')">View Timeline <span class="tl-arr">▼</span></button>
