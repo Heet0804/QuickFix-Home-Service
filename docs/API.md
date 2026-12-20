@@ -350,3 +350,21 @@ not current settings; non-pass balance is not profit.
 
 ## Task 3 - Emergency service expansion
 Emergency categories: Electrician, Plumber, Locksmith, Appliance Repair, Househelp and Cleaner. Hours remain 8:30 PM to 8:30 AM IST. Approval, emergency opt-in, suspension, shift tracking, reachability and radius rules remain in force. Existing workers are not automatically enrolled. New registrations can opt in; existing workers must be enrolled with their consent through authorized administration. Negotiation, preferred fee, 1.5x default multiplier, independent worker shares, QuickCoins and QuickPass are unchanged.
+
+## Tasks 5 and 6 - Househelp utensil washing
+
+Househelp requests ask whether utensil washing is needed and,
+if so, the workload (light, regular or heavy) and a whole-number
+people count (1-1000).
+
+No preset family-size bands are used.
+
+These customer-provided details are included in the existing
+request description and carried into booking notes and recurring
+requests.
+
+They inform professional quotations without changing any price
+automatically.
+
+Other categories and Househelp requests without utensil washing
+use the existing description unchanged.

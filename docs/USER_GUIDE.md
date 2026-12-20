@@ -63,3 +63,21 @@ Documentation refreshed on 19 December 2026 against the current repository snaps
 ## Loading and Administrator Access
 
 Data-heavy sections may display temporary skeleton placeholders while loading. Administrator accounts require multi-factor authentication. Payment workflows remain simulated.
+
+## Tasks 5 and 6 - Househelp utensil washing
+
+Househelp requests ask whether utensil washing is needed and,
+if so, the workload (light, regular or heavy) and a whole-number
+people count (1-1000).
+
+No preset family-size bands are used.
+
+These customer-provided details are included in the existing
+request description and carried into booking notes and recurring
+requests.
+
+They inform professional quotations without changing any price
+automatically.
+
+Other categories and Househelp requests without utensil washing
+use the existing description unchanged.
