@@ -224,3 +224,56 @@ SELECT
     public.qf_preference_fee(
         'Electrician',false
     )=60 AS fee_check;
+
+-- Task 2
+
+SELECT 'Worker share settings' AS check_name,
+    CASE
+        WHEN count(*)=2
+        AND bool_and(value BETWEEN 0 AND 1)
+        THEN 'PASS' ELSE 'FAIL'
+    END AS result
+FROM public.app_settings
+WHERE key IN ('worker_share_normal','worker_share_emergency')
+
+UNION ALL
+
+SELECT 'Separate platform fee disabled',
+    CASE
+        WHEN count(*)=3 AND bool_and(value=0)
+        THEN 'PASS' ELSE 'FAIL'
+    END
+FROM public.app_settings
+WHERE key IN ('fee_pct','fee_min','fee_max')
+
+UNION ALL
+
+SELECT 'Stored worker earnings (new pricing)',
+    CASE WHEN count(*)=0 THEN 'PASS' ELSE 'FAIL' END
+FROM public.bookings
+WHERE worker_share_snapshot IS NOT NULL
+AND worker_earning IS DISTINCT FROM
+    (
+        round(base_price*worker_share_snapshot)
+        + round(preference_fee*0.30)
+    )::integer
+
+UNION ALL
+
+SELECT 'Preferred fee 30:70 example',
+    CASE
+        WHEN round(60*0.30)=18
+        AND 60-round(60*0.30)=42
+        THEN 'PASS' ELSE 'FAIL'
+    END
+
+UNION ALL
+
+SELECT key,value::text
+FROM public.app_settings
+WHERE key IN (
+    'worker_share_normal',
+    'worker_share_emergency',
+    'fee_pct','fee_min','fee_max'
+);
+

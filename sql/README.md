@@ -5,9 +5,9 @@ Synchronized from live Supabase database metadata.
 ## Coverage
 
 - 25 public tables
-- 302 columns
+- 303 columns
 - 107 application functions
-- 146 constraints
+- 148 constraints
 - 56 indexes
 - 40 application triggers
 - 8 sequences
@@ -116,3 +116,24 @@ reduce the preference fee.
 
 Switching an existing preferred request to a normal request
 requires explicit cancellation and customer action.
+
+## Task 2 — commission
+
+Normal and emergency worker shares are independent app_settings fractions,
+initially 0.60 each.
+
+The remainder of the emergency-adjusted service price belongs to QuickFix
+before benefits. No additional platform fee applies to new bookings.
+
+Preferred fee is unchanged: 30% worker (rounded), remainder QuickFix.
+
+QuickCoins and QuickPass eligibility and discount rules are unchanged.
+
+New bookings store worker_share_snapshot and worker_earning.
+Existing bookings are not rewritten.
+
+Legacy pending bookings without a snapshot retain the previous worker_share
+acceptance rule. Retired fee settings remain zero for cached clients.
+
+Admin booking analytics use recorded customer and worker amounts,
+not current settings; non-pass balance is not profit.

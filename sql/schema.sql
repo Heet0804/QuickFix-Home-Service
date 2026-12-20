@@ -849,4 +849,50 @@ CHECK (
     )
 );
 
+
+INSERT INTO public.app_settings(key,value,description)
+VALUES
+    (
+        'worker_share_normal',
+        0.60,
+        'Normal booking worker share (0.60 = 60%; QuickFix receives the remainder).'
+    ),
+    (
+        'worker_share_emergency',
+        0.60,
+        'Emergency booking worker share (0.60 = 60%; QuickFix receives the remainder).'
+    )
+ON CONFLICT (key) DO NOTHING;
+
+INSERT INTO public.app_settings(key,value,description)
+VALUES
+    ('fee_pct',0,'Retired: no separate platform fee'),
+    ('fee_min',0,'Retired: no separate platform fee'),
+    ('fee_max',0,'Retired: no separate platform fee')
+ON CONFLICT (key) DO UPDATE
+SET value=0, description=EXCLUDED.description;
+
+ALTER TABLE public.bookings
+    ADD COLUMN worker_share_snapshot numeric;
+
+ALTER TABLE public.bookings
+    ADD CONSTRAINT bookings_worker_share_snapshot_check
+    CHECK (worker_share_snapshot BETWEEN 0 AND 1);
+
+ALTER TABLE public.app_settings
+    ADD CONSTRAINT app_settings_task2_pricing_check
+    CHECK (
+        (
+            key NOT IN (
+                'worker_share_normal',
+                'worker_share_emergency'
+            )
+            OR value BETWEEN 0 AND 1
+        )
+        AND (
+            key NOT IN ('fee_pct','fee_min','fee_max')
+            OR value = 0
+        )
+    );
+
 COMMIT;

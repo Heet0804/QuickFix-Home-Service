@@ -196,10 +196,10 @@ BEGIN
         worker_dist = v_distance,
         status = 'Accepted',
         w_status = 'Accepted',
-        worker_earning = ROUND(
-            base_price *
-            public.get_setting_num('worker_share', 0.80)
-        ),
+        worker_earning = CASE
+            WHEN worker_share_snapshot IS NOT NULL THEN worker_earning
+            ELSE ROUND(base_price * public.get_setting_num('worker_share', 0.80))
+        END,
         accepted_at = now()
     WHERE id = p_booking_id
       AND worker_id IS NULL
@@ -986,22 +986,16 @@ BEGIN
         END
     );
 
-    -- Calculate platform fee.
-    v_fee := LEAST(
-        public.get_setting_num('fee_max', 50),
-        GREATEST(
-            public.get_setting_num('fee_min', 20),
-            ROUND(
-                v_base *
-                public.get_setting_num('fee_pct', 0.10)
-            )
-        )
-    );
+    -- No separate platform fee for new bookings.
+    v_fee := 0;
 
     -- Calculate worker earnings.
     v_earning := ROUND(
         v_base *
-        public.get_setting_num('worker_share', 0.80)
+        public.get_setting_num(
+                CASE WHEN v_req.is_emergency IS TRUE THEN 'worker_share_emergency'
+                     ELSE 'worker_share_normal' END, 0.60
+            )
     ) + ROUND(v_req.preference_fee * 0.30);
 
     v_coins := COALESCE(p_coins_redeemed, 0);
@@ -1560,7 +1554,10 @@ BEGIN
 
   v_arrival_otp    := lpad(floor(random()*1000000)::text, 6, '0');
   v_completion_otp := lpad(floor(random()*1000000)::text, 6, '0');
-  v_earning := ROUND(COALESCE(p_base_price,0) * 0.8);
+  v_earning := ROUND(COALESCE(p_base_price,0) * public.get_setting_num(
+                CASE WHEN p_is_emergency IS TRUE THEN 'worker_share_emergency'
+                     ELSE 'worker_share_normal' END, 0.60
+            ));
   PERFORM set_config('quickfix.trusted_write','true', true);
   BEGIN
     INSERT INTO bookings (
@@ -1984,6 +1981,10 @@ BEGIN
         lpad(floor(random()*900000+100000)::text, 6, '0');
 
     NEW.preference_fee := 0;
+    NEW.worker_share_snapshot := public.get_setting_num(
+                CASE WHEN NEW.is_emergency IS TRUE THEN 'worker_share_emergency'
+                     ELSE 'worker_share_normal' END, 0.60
+            );
 
     -- Validate negotiated bookings.
     IF v_negotiated THEN
@@ -2029,13 +2030,13 @@ BEGIN
 
         NEW.worker_earning := ROUND(
             NEW.base_price *
-            public.get_setting_num('worker_share', 0.80)
+            NEW.worker_share_snapshot
         ) + ROUND(NEW.preference_fee * 0.30);
 
     ELSE
 
         -- Preserve legacy catalog-based booking validation.
-        NEW.worker_earning := NEW.base_price;
+        NEW.worker_earning := ROUND(NEW.base_price * NEW.worker_share_snapshot);
 
         v_norm := public.expected_base_price(
             NEW.worker_role,
@@ -2158,17 +2159,8 @@ BEGIN
 
     ELSE
 
-        -- Existing platform fee calculation.
-        v_fee := LEAST(
-            public.get_setting_num('fee_max', 50),
-            GREATEST(
-                public.get_setting_num('fee_min', 20),
-                ROUND(
-                    NEW.base_price *
-                    public.get_setting_num('fee_pct', 0.10)
-                )
-            )
-        );
+        -- No separate platform fee for new bookings.
+        v_fee := 0;
 
         -- Existing QuickCoins redemption rules.
         v_discount := public.quickcoins_redemption_value(
@@ -2205,7 +2197,7 @@ BEGIN
 
         IF NEW.price IS DISTINCT FROM v_expected_price THEN
             RAISE EXCEPTION
-                'Price does not match required base_price + fee - discount';
+                'Price does not match required service price and benefits';
         END IF;
 
         IF NEW.coins_redeemed > 0 THEN
@@ -4465,6 +4457,7 @@ BEGIN
        OR NEW.base_price IS DISTINCT FROM OLD.base_price
        OR NEW.price IS DISTINCT FROM OLD.price
        OR NEW.worker_earning IS DISTINCT FROM OLD.worker_earning
+       OR NEW.worker_share_snapshot IS DISTINCT FROM OLD.worker_share_snapshot
        OR NEW.pass_id IS DISTINCT FROM OLD.pass_id
        OR NEW.pass_used IS DISTINCT FROM OLD.pass_used
        OR NEW.priority_booking IS DISTINCT FROM OLD.priority_booking
