@@ -447,3 +447,37 @@ table:has(#emWorkersBody [data-qf-skeleton]) + #emEmpty{
     outline-offset: 2px;
 }
 
+
+/* QF_SVG_ICONS_V1 */
+
+svg.qf-svg-icon{
+  display:inline-block;
+  width:1em;
+  height:1em;
+  vertical-align:-.14em;
+  flex:none;
+  overflow:visible;
+  pointer-events:none;
+}
+
+[data-qf-raw-icon]{
+  display:none!important;
+}
+
+.qf-icon-good{color:var(--teal,#278565)}
+.qf-icon-bad{color:var(--danger,#c54d4d)}
+.qf-icon-warn{color:var(--amber,#c68c30)}
+.qf-icon-muted{color:var(--text3,#888)}
+.qf-icon-gold{color:#c89939}
+.qf-icon-silver{color:#a5a5a5}
+.qf-icon-bronze{color:#b98056}
+
+/* Preserve existing payment cards; center only the new icons. */
+#payModal .payopt .poi > svg.qf-svg-icon{
+  color:var(--brand);
+  display:block;
+  margin-inline:auto;
+  width:1em;
+  height:1em;
+  vertical-align:baseline;
+}
