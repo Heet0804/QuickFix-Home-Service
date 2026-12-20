@@ -19,7 +19,7 @@
 <script defer src="/assets/vendor/leaflet-1.9.4/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <script src="/js/common/theme.js?v=theme-browser-scheme-2" data-page="worker"></script>
-<link rel="stylesheet" href="/css/worker/dashboard.css?v=standing-row-1">
+<link rel="stylesheet" href="/css/worker/dashboard.css?v=workload-revision-1">
 <link rel="stylesheet" href="/css/common/theme.css?v=svg-icons-1">
 <style>
 .qf-skip-link {
@@ -345,6 +345,22 @@
   </div>
 </div>
 
+<dialog id="qfWorkloadDialog" class="modal" aria-labelledby="qfWorkloadTitle">
+  <form id="qfWorkloadForm" onsubmit="qfSubmitWorkload(event)">
+    <h3 id="qfWorkloadTitle">Report workload mismatch</h3>
+    <p>Only request extra work agreed with the customer. No increase without approval.</p>
+    <label for="qfWorkloadExtra">Additional service price before emergency adjustment (Rs.)</label>
+    <input id="qfWorkloadExtra" class="negotiation-input" type="number" min="1" max="100000" step="1" required>
+    <label for="qfWorkloadReason">What is different from the original request?</label>
+    <textarea id="qfWorkloadReason" class="negotiation-input" minlength="10" maxlength="500" rows="3" required></textarea>
+    <p id="qfWorkloadError" role="alert"></p>
+    <div class="modal-acts">
+      <button type="button" class="mbtn-secondary" onclick="document.getElementById('qfWorkloadDialog').close()">Cancel</button>
+      <button type="submit" class="mbtn-primary" id="qfWorkloadSend">Request approval</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- ACHIEVEMENTS MODAL -->
 <div class="modal-bg" id="achievementsModal">
   <div class="modal">
@@ -483,6 +499,6 @@
 <script defer src="/js/common/dialog.js"></script>
 <script defer src="/js/common/maps.js"></script>
 <script defer src="/js/common/nav.js"></script>
-<script defer src="/js/worker/dashboard.js?v=task5-6-utensils-1"></script>
+<script defer src="/js/worker/dashboard.js?v=workload-revision-1"></script>
 </body>
 </html>
