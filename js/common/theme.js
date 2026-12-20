@@ -25,6 +25,16 @@
     root.setAttribute('data-theme', t);
     root.style.colorScheme = t;
     root.style.colorScheme = 'only ' + t;
+
+    // Advertise QuickFix themes before stylesheets and after theme changes.
+    var schemeMeta = document.querySelector('meta[name="color-scheme"]');
+    if (schemeMeta) {
+      var supported = t === 'dark' ? 'dark light' : 'light dark';
+      var explicit = supported + ' only';
+      var canUseOnly = window.CSS && typeof window.CSS.supports === 'function'
+        && window.CSS.supports('color-scheme', explicit);
+      schemeMeta.setAttribute('content', canUseOnly ? explicit : supported);
+    }
     var meta = document.querySelector('meta[name="theme-color"]');
     if(!meta){
       meta = document.createElement('meta');
