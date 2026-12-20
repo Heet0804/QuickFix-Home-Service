@@ -419,3 +419,31 @@ table:has(#emWorkersBody [data-qf-skeleton]) + #emEmpty{
         animation:none;
     }
 }
+
+
+/* QUICKFIX_GLOBAL_MOBILE_TAP_HIGHLIGHT */
+
+/* Disable browser tap highlight across all page elements. */
+
+*,
+*::before,
+*::after {
+    -webkit-tap-highlight-color: transparent !important;
+}
+
+/* Remove default pointer-only outlines on touch devices.
+   Preserve existing component-specific focus styles. */
+
+@media (any-pointer: coarse) {
+    :where(:focus:not(:focus-visible)) {
+        outline: none;
+    }
+}
+
+/* Preserve accessible keyboard focus using brand colors. */
+
+:where(:focus-visible) {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+}
+
