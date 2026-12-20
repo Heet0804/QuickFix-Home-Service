@@ -81,3 +81,8 @@ automatically.
 
 Other categories and Househelp requests without utensil washing
 use the existing description unchanged.
+
+### Workload details and revision
+
+Cleaner requests record workload (light, regular, deep) and 1–1000 rooms/areas in the original description; Househelp utensil fields are unchanged.
+For new cash or simulated GPay Househelp/Cleaner bookings after arrival, the assigned professional may propose one extra base service charge with a reason. The booked multiplier and worker share remain fixed. The customer alone can approve or decline; the worker can withdraw. Pending requests block completion. Declined/withdrawn requests leave amounts unchanged. QuickPass and pre-migration bookings cannot be revised. Approval preserves existing preference fee and discounts, with incremental simulated GPay or cash; no actual payment service is called. Original request notes and recurring workload remain unchanged. The pricing display is unchanged.

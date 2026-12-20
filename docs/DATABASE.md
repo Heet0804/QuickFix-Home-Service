@@ -89,7 +89,7 @@ Generated directly from sql/schema.sql.
 | `worker_bonuses` | 5 | `id`, `worker_id`, `amount`, `streak_at_award`, `created_at` |
 | `workers` | 41 | `id`, `name`, `phone`, `skill`, `radius`, `exp`, `price`, `bio`, `lat`, `lng`, `is_available`, `rating`, `total_jobs`, `emergency_available`, `area`, `accepted_jobs`, `completed_jobs`, `cancelled_jobs`, `no_show_count`, `reliability_score`, `completion_rate`, `activity_score`, `worker_score`, `document_url`, `document_name`, `unlocked_achievements`, `profile_photo_url`, `banned_until`, `ban_count`, `last_ban_duration_label`, `positive_streak`, `bonus_balance`, `verification_status`, `preferred_language`, `current_lat`, `current_lng`, `location_updated_at`, `emergency_online`, `availability_shift_start`, `emergency_revoked`, `emergency_disciplinary_banned_until` |
 
-Total: 25 tables and 303 columns.
+Total: 25 tables and 305 columns.
 
 
 The following inventory is generated directly from sql/schema.sql. It describes the repository snapshot, not a live database query.
@@ -189,3 +189,8 @@ not current settings; non-pass balance is not profit.
 
 ## Task 3 - Emergency service expansion
 Emergency categories: Electrician, Plumber, Locksmith, Appliance Repair, Househelp and Cleaner. Hours remain 8:30 PM to 8:30 AM IST. Approval, emergency opt-in, suspension, shift tracking, reachability and radius rules remain in force. Existing workers are not automatically enrolled. New registrations can opt in; existing workers must be enrolled with their consent through authorized administration. Negotiation, preferred fee, 1.5x default multiplier, independent worker shares, QuickCoins and QuickPass are unchanged.
+
+### Workload details and revision
+
+Cleaner requests record workload (light, regular, deep) and 1–1000 rooms/areas in the original description; Househelp utensil fields are unchanged.
+For new cash or simulated GPay Househelp/Cleaner bookings after arrival, the assigned professional may propose one extra base service charge with a reason. The booked multiplier and worker share remain fixed. The customer alone can approve or decline; the worker can withdraw. Pending requests block completion. Declined/withdrawn requests leave amounts unchanged. QuickPass and pre-migration bookings cannot be revised. Approval preserves existing preference fee and discounts, with incremental simulated GPay or cash; no actual payment service is called. Original request notes and recurring workload remain unchanged. The pricing display is unchanged.
