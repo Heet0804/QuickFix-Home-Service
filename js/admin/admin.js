@@ -205,9 +205,6 @@ async function checkAdminRole(user){
 
   document.getElementById('gatePw').value='';
   document.getElementById('gateMfaCode').value='';
-  document.getElementById('gateMfaForm').style.display='none';
-  document.getElementById('gate').style.display='none';
-  document.getElementById('app').style.display='block';
 
   const loginStatusDialog =
     document.getElementById('qfLoginStatusDialog');
@@ -217,9 +214,15 @@ async function checkAdminRole(user){
     loginStatusDialog.open &&
     loginStatusDialog.dataset.state==='pending'
   ){
-    qfLoginStatus('success',null,null,()=>qfLoginStatus('close'));
+    await new Promise(resolve=>{
+      qfLoginStatus('success',null,null,resolve);
+    });
+    qfLoginStatus('close');
   }
 
+  document.getElementById('gateMfaForm').style.display='none';
+  document.getElementById('gate').style.display='none';
+  document.getElementById('app').style.display='block';
 
   if(!adminAppStarted){
     adminAppStarted=true;
