@@ -414,15 +414,15 @@ async function loadPricingAdmin(){
   ]);
   if(c.error || s.error){ console.error('loadPricingAdmin:', c.error?.message || s.error?.message); qfAdminSkeletonError(['settingsBody','svcBody']); return; }
   _svcRows = c.data || [];
-  _settingRows = s.data || [];
+  _settingRows = (s.data || []).filter(r=>!['fee_pct','fee_min','fee_max','worker_share'].includes(r.key));
   renderPricingAdmin();
 }
 
 function renderPricingAdmin(){
   document.getElementById('settingsBody').innerHTML = _settingRows.map(r=>`
     <tr>
-      <td>${escHtml(r.key)}</td>
-      <td><input class="finput set-input" type="number" step="any" id="set_${escHtml(r.key)}" value="${Number(r.value)}"/></td>
+      <td>${escHtml(({worker_share_normal:'Normal worker share',worker_share_emergency:'Emergency worker share'})[r.key]||r.key)}</td>
+      <td><input class="finput set-input" type="number" min="0" ${['worker_share_normal','worker_share_emergency'].includes(r.key)?'max="1" step="0.01"':'step="any"'} id="set_${escHtml(r.key)}" value="${Number(r.value)}"/></td>
       <td class="td-wrap">${escHtml(r.description || '')}</td>
       <td><button class="btn bo bs" onclick="saveSetting('${escHtml(r.key)}')">Save</button></td>
     </tr>`).join('');
@@ -446,9 +446,10 @@ function renderPricingAdmin(){
 }
 
 async function saveSetting(key){
-  const v = parseFloat(document.getElementById('set_'+key).value);
-  if(!(v >= 0)){ alert('Enter a valid number.'); return; }
-  if((key === 'fee_pct' || key === 'worker_share') && v > 1){ alert('This must be a fraction between 0 and 1 (e.g. 0.10).'); return; }
+  if(['fee_pct','fee_min','fee_max','worker_share'].includes(key)) return;
+  const v = Number(document.getElementById('set_'+key).value || NaN);
+  if(!Number.isFinite(v)||v<0){ alert('Enter a valid number.'); return; }
+  if(['worker_share_normal','worker_share_emergency'].includes(key) && v > 1){ alert('This must be a fraction between 0 and 1 (e.g. 0.10).'); return; }
   const {error} = await sb.from('app_settings').update({value:v}).eq('key', key);
   if(error){ alert('Failed to save: ' + error.message); return; }
   alert('Saved. Customers see the new value on their next page load.');
@@ -2346,7 +2347,92 @@ function _replayBanTickAnimation(){
 }
 
 /* ── PART 10: ANALYTICS ────────────────────────────────────── */
+function summarizeBookingMoney(rows){
+  const result=[false,true].map(emergency=>({
+    emergency,
+    count:0,
+    paid:0,
+    earned:0,
+    passEarned:0,
+    cashEarned:0,
+    unknown:0
+  }));
+
+  for(const b of rows){
+    const r=result[b.is_emergency===true?1:0];
+    r.count++;
+
+    if(b.price==null || b.worker_earning==null){
+      r.unknown++;
+      continue;
+    }
+
+    r.earned+=Number(b.worker_earning);
+
+    if(b.pass_used){
+      r.passEarned+=Number(b.worker_earning);
+    }else{
+      r.paid+=Number(b.price);
+      r.cashEarned+=Number(b.worker_earning);
+    }
+  }
+
+  return result;
+}
+
+let bookingMoneyRun=0;
+
+async function loadBookingMoney(){
+  const el=document.getElementById('bookingMoneyBody');
+  if(!el)return;
+
+  const run=++bookingMoneyRun;
+  el.innerHTML='<tr><td colspan="7">Loading completed bookings…</td></tr>';
+
+  try{
+    const rows=[];
+
+    for(let offset=0;;){
+      const {data,error,count}=await sb.from('bookings')
+        .select('id,price,worker_earning,is_emergency,pass_used',{count:'exact'})
+        .eq('status','Completed')
+        .order('id')
+        .range(offset,offset+199);
+
+      if(error||count==null)throw new Error('Report unavailable');
+
+      rows.push(...(data||[]));
+      offset=rows.length;
+
+      if(offset>=count)break;
+      if(!data?.length)throw new Error('Incomplete report');
+    }
+
+    if(run!==bookingMoneyRun)return;
+
+    const money=n=>'₹'+n.toLocaleString('en-IN');
+
+    el.innerHTML=summarizeBookingMoney(rows).map(r=>
+      '<tr><td>'+
+      (r.emergency?'Emergency':'Normal')+
+      '</td><td>'+r.count+
+      '</td><td>'+money(r.paid)+
+      '</td><td>'+money(r.earned)+
+      '</td><td>'+money(r.passEarned)+
+      '</td><td>'+money(r.paid-r.cashEarned)+
+      '</td><td>'+r.unknown+
+      '</td></tr>'
+    ).join('');
+
+  }catch(e){
+    if(run===bookingMoneyRun){
+      el.innerHTML='<tr><td colspan="7">Booking report unavailable. Reopen Analytics to retry.</td></tr>';
+    }
+  }
+}
+
 function renderAnalytics(){
+  void loadBookingMoney();
   const overview = document.getElementById('analyticsOverview');
   const body = document.getElementById('analyticsBody');
   const empty = document.getElementById('analyticsEmpty');

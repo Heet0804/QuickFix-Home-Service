@@ -775,7 +775,7 @@ function getCategorySections(catId){
 /* ── ADMIN-EDITABLE PRICING ──────────────────────────────────
    Built-in CAT_SECTIONS prices are only a fallback. loadPricing()
    overlays the live values from service_catalog / app_settings. */
-let PRICING = { feePct:0.10, feeMin:20, feeMax:50, emerg:1.5, small:0.6, large:1.5 };
+let PRICING = { emerg:1.5, small:0.6, large:1.5 };
 let SIZE_DESC = {};   /* 'skill|service' (lower case) -> [small text, standard text, large text] */
 
 async function loadPricing(){
@@ -787,9 +787,6 @@ async function loadPricing(){
     if(set.data && set.data.length){
       const m={}; set.data.forEach(r=>{ m[r.key]=Number(r.value); });
       PRICING = {
-        feePct: m.fee_pct ?? PRICING.feePct,
-        feeMin: m.fee_min ?? PRICING.feeMin,
-        feeMax: m.fee_max ?? PRICING.feeMax,
         emerg:  m.emergency_multiplier ?? PRICING.emerg,
         small:  m.size_small_mult ?? PRICING.small,
         large:  m.size_large_mult ?? PRICING.large
@@ -822,9 +819,7 @@ function calcBase(unit, extra, qty, isEmergency, size){
   else if(size==='large') raw = _rnd(raw*PRICING.large);
   return isEmergency ? _rnd(raw*PRICING.emerg) : raw;
 }
-function calcFee(base){
-  return base ? Math.min(PRICING.feeMax, Math.max(PRICING.feeMin, Math.round(base*PRICING.feePct))) : 0;
-}
+
 /* Shows the Quantity dropdown only for services that have an extra-unit price. */
 function syncQtyGroup(){
   const sel=document.getElementById('bkSvc'), opt=sel.options[sel.selectedIndex];
@@ -3233,7 +3228,6 @@ async function updatePrice(){
     document.getElementById('bkCategory').value || '—';
 
   document.getElementById('pBase').textContent='Awaiting quotations';
-  document.getElementById('pFee').textContent='Calculated after quotation';
   document.getElementById('pTotal').textContent='To be decided';
 
   activeServicePass=null;
@@ -3249,7 +3243,6 @@ async function updateLegacyPrice(){
   /* Same formula is applied in _initiateBookingInner() before storing,
      and re-checked by the database against service_catalog. */
   const base=fixedBase?calcBase(fixedBase,extraUnit,qty,e,size):0;
-  const fee=calcFee(base);
   document.getElementById('pSvc').textContent=opt?opt.dataset.sname+(qty>1?` × ${qty}`:'')+(size==='small'?' · Small job':size==='large'?' · Large job':''):'—';
   activeServicePass = base ? await _checkActivePassForService(curW.role) : null;
   const payRow = document.getElementById('pPayMethodRow');
@@ -3263,7 +3256,6 @@ async function updateLegacyPrice(){
     if(redeemGrp) redeemGrp.style.display='none';
     if(discountRow) discountRow.style.display='none';
     document.getElementById('pBase').textContent = '₹0 — Covered by Service Pass';
-    document.getElementById('pFee').textContent = '₹0';
     document.getElementById('pTotal').textContent = '₹0';
     if(payRow){ payRow.style.display=''; payVal.textContent='⚡ Service Pass'; }
     return;
@@ -3279,7 +3271,7 @@ async function updateLegacyPrice(){
   const coinsRedeemed=base?(parseInt(redeemSel?.value)||0):0;
   const tier=REDEMPTION_TIERS.find(t=>t.coins===coinsRedeemed);
   const discount=tier?tier.discount:0;
-  const total=Math.max(0, base+fee-discount);
+  const total=Math.max(0, base-discount);
 
   if(discount>0 && discountRow){
     discountRow.style.display='';
@@ -3289,7 +3281,6 @@ async function updateLegacyPrice(){
   }
 
   document.getElementById('pBase').textContent=base?`₹${base}${e?` (incl. ${PRICING.emerg}× emergency)`:''}`:'—';
-  document.getElementById('pFee').textContent=base?`₹${fee}`:'—';
   document.getElementById('pTotal').textContent=base?`₹${total}`:'—';
 }
 
@@ -5833,9 +5824,8 @@ function renderCustomerQuote(
     'standard'
   );
 
-  const fee=calcFee(base);
   const preferenceFee=Number(request.preference_fee||0);
-  const total=base+fee+preferenceFee;
+  const total=base+preferenceFee;
 
   const quoteStatusLabel={
     agreed:'✓ Price Agreed',
@@ -5950,11 +5940,6 @@ function renderCustomerQuote(
             <strong>₹${base}</strong>
           </div>
         `:''}
-
-        <div class="quotation-cost-row">
-          <span>Platform fee</span>
-          <strong>₹${fee}</strong>
-        </div>
 
         ${preferenceFee?`<div class="quotation-cost-row"><span>Preferred professional fee</span><strong>₹${preferenceFee}</strong></div>`: ''}
         <div class="quotation-cost-row quotation-cost-total">
@@ -6254,7 +6239,6 @@ function showQuotationResult(checkout,result,method,outcome){
         add('Emergency-adjusted base',money(result.base_price));
       }
 
-      add('Platform fee',money(result.platform_fee));
       if(Number(booking?.preference_fee||0)>0) add('Preferred professional fee',money(booking.preference_fee));
     }
 
@@ -6624,7 +6608,6 @@ async function openQuotationCheckout(quoteId,btn){
       'standard'
     );
 
-    const platformFee=calcFee(basePrice);
     const preferenceFee=Number(request.preference_fee||0);
     const worker=quotationWorkers.get(
       quote.worker_id
@@ -6639,9 +6622,8 @@ async function openQuotationCheckout(quoteId,btn){
       workerRole:request.category,
       agreedAmount,
       basePrice,
-      platformFee,
       preferenceFee,
-      subtotal:basePrice+platformFee+preferenceFee,
+      subtotal:basePrice+preferenceFee,
       isEmergency:Boolean(request.is_emergency),
       date:request.scheduled_date,
       time:request.scheduled_time,
@@ -6658,7 +6640,6 @@ async function openQuotationCheckout(quoteId,btn){
       (checkout.isEmergency
         ? '\nEmergency-adjusted price: ₹'+checkout.basePrice
         : '')+
-      '\nPlatform fee: ₹'+checkout.platformFee+
       (checkout.preferenceFee?'\nPreferred professional fee: ₹'+checkout.preferenceFee:'')+
       '\nSubtotal before benefits: ₹'+checkout.subtotal,
       {
@@ -6686,10 +6667,6 @@ async function openQuotationCheckout(quoteId,btn){
         prepared.basePrice
       );
     }
-
-    summary.push(
-      'Platform fee: ₹'+prepared.platformFee
-    );
 
     if(prepared.preferenceFee) summary.push('Preferred professional fee: ₹'+prepared.preferenceFee);
 

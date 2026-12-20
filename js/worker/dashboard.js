@@ -620,6 +620,8 @@ async function loadQuotationPricing(){
       .from('app_settings')
       .select('key,value')
       .in('key',[
+        'worker_share_normal',
+        'worker_share_emergency',
         'worker_share',
         'emergency_multiplier'
       ]);
@@ -630,20 +632,20 @@ async function loadQuotationPricing(){
       (data||[]).map(row=>[row.key,Number(row.value)])
     );
 
-    const share=settings.worker_share;
+    const normalShare=settings.worker_share_normal ?? 0.60;
+    const emergencyShare=settings.worker_share_emergency ?? 0.60;
+    const legacyShare=settings.worker_share ?? 0.80;
     const emergency=settings.emergency_multiplier;
 
     if(
-      !Number.isFinite(share) ||
-      share<0 ||
-      share>1 ||
+      ![normalShare,emergencyShare,legacyShare].every(n=>Number.isFinite(n)&&n>=0&&n<=1) ||
       !Number.isFinite(emergency) ||
       emergency<=0
     ){
       throw new Error('Invalid quotation pricing settings');
     }
 
-    quotationPricing={share,emergency};
+    quotationPricing={normalShare,emergencyShare,legacyShare,emergency};
     _quotationPricingLoadedAt=Date.now();
   }catch(err){
     quotationPricing=null;
@@ -666,7 +668,9 @@ function calculateQuotationEarnings(amount,isEmergency,preferenceFee=0){
     value*(isEmergency?quotationPricing.emergency:1)
   );
 
-  return Math.round(base*quotationPricing.share)+Math.round(Number(preferenceFee||0)*0.30);
+  const share=isEmergency?quotationPricing.emergencyShare:quotationPricing.normalShare;
+  const round=n=>Math.round(Math.round(n*1e6)/1e6);
+  return round(base*share)+round(Number(preferenceFee||0)*0.30);
 }
 
 function formatQuotationEarnings(amount,isEmergency,preferenceFee=0){
@@ -2629,6 +2633,7 @@ async function loadBookings(skipWorkerRefresh=false){
      This was the actual bug: no code path previously ever queried
      unassigned jobs at all — a broadcast job was invisible to every
      worker, forever, regardless of how it was created. */
+  await loadQuotationPricing();
   const {data:avail,error:availErr}=await sb.rpc('get_available_jobs');
   if(availErr){
     console.error('get_available_jobs:',availErr.message);
@@ -2864,12 +2869,22 @@ function statusBadge(status){
   return `<span class="badge ${cls}">${label}</span>`;
 }
 
+function bookingEarningLabel(b){
+  if(b.status==='Pending' && b.worker_share_snapshot==null){
+    if(!quotationPricing || b.base_price==null) return 'Not available';
+    return '₹'+Math.round(Number(b.base_price)*quotationPricing.legacyShare);
+  }
+  return b.worker_earning==null
+    ? 'Not available'
+    : '₹'+Number(b.worker_earning).toLocaleString('en-IN');
+}
+
 function renderJobCard(b){
   const cardCls = b.status===CONSTANTS.BOOKING_STATUS.ACCEPTED ? 'accepted'
                 : b.status===CONSTANTS.BOOKING_STATUS.COMPLETED ? 'completed-card'
                 : (b.status===CONSTANTS.BOOKING_STATUS.REJECTED||b.status===CONSTANTS.BOOKING_STATUS.CANCELLED) ? 'cancelled-card'
                 : (b.is_emergency ? 'urgent' : '');
-  const earning = b.worker_earning!=null ? Number(b.worker_earning) : Math.round((Number(b.price)||0)*0.80);
+  const earning = bookingEarningLabel(b);
 
   const customerCallBtn = (b.status===CONSTANTS.BOOKING_STATUS.ACCEPTED && b.customer_phone)
     ? `<a href="tel:${b.customer_phone}" class="jbtn jbtn-call">📞 Call Customer</a>`
@@ -2933,7 +2948,7 @@ function renderJobCard(b){
       </div>
       <div>
         <div class="job-price">₹${b.price??0}</div>
-        <div class="job-earn">You earn ₹${earning}</div>
+        <div class="job-earn">You earn ${earning}</div>
       </div>
     </div>
     ${actions}${trackCustomerHtml}
@@ -2947,9 +2962,9 @@ function promptAccept(id){
   pendAcceptId=id;
   const b=availableJobs.find(x=>String(x.id)===String(id));
   if(!b)return;
-  const earning=Math.round((Number(b.price)||0)*0.80);
+  const earning=bookingEarningLabel(b);
   document.getElementById('acceptModalDesc').innerHTML=
-    `<strong>${escHtml(b.service_name||'Service')}</strong>${b.address?`<br/>📍 ${escHtml(b.address)}`:''}<br/>💰 You earn <strong class="earn-amount">₹${earning}</strong> for this job.`;
+    `<strong>${escHtml(b.service_name||'Service')}</strong>${b.address?`<br/>📍 ${escHtml(b.address)}`:''}<br/>💰 You earn <strong class="earn-amount">${earning}</strong> for this job.`;
   document.getElementById('acceptModal').classList.add('on');
 }
 async function confirmAccept(){
