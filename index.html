@@ -32,7 +32,7 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/></noscript>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <script src="/js/common/theme.js?v=theme-browser-scheme-2" data-page="customer"></script>
-<link rel="stylesheet" href="/css/customer/index.css?v=preferred-professional-ui-2">
+<link rel="stylesheet" href="/css/customer/index.css?v=task3-emergency-1">
 <link rel="stylesheet" href="/css/common/theme.css?v=svg-icons-1">
 </head>
 <body class="qf-guest">
@@ -145,7 +145,7 @@
       <span class="ebar-title"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Emergency Hours Active</span>
       <span class="ebar-hours qf-static-opacity-font-size">8:30 PM – 8:30 AM IST</span>
     </div>
-    <span class="ebar-sub">Electrician &amp; Plumber only</span>
+    <span class="ebar-sub">6 emergency service categories</span>
   </div>
   <span class="elt" id="emergTime"></span>
 </div>
@@ -182,15 +182,15 @@
           <div class="catc" role="button" tabindex="0" onclick="openCategory('Plumber')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg></div><div class="catlbl">Plumber</div></div>
           <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Carpenter')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-hammer"/></svg></div><div class="catlbl">Carpenter</div></div>
           <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Painter')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-roller"/></svg></div><div class="catlbl">Painter</div></div>
-          <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Cleaner')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-broom"/></svg></div><div class="catlbl">Cleaner</div></div>
+          <div class="catc" role="button" tabindex="0" onclick="openCategory('Cleaner')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-broom"/></svg></div><div class="catlbl">Cleaner</div></div>
           <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Mason')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-bricks"/></svg></div><div class="catlbl">Mason</div></div>
           <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Pest Control')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-bug"/></svg></div><div class="catlbl">Pest Control</div></div>
-          <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Appliance Repair')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-plug"/></svg></div><div class="catlbl">Appliance Repair</div></div>
-          <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Locksmith')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-key"/></svg></div><div class="catlbl">Locksmith</div></div>
+          <div class="catc" role="button" tabindex="0" onclick="openCategory('Appliance Repair')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-plug"/></svg></div><div class="catlbl">Appliance Repair</div></div>
+          <div class="catc" role="button" tabindex="0" onclick="openCategory('Locksmith')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-key"/></svg></div><div class="catlbl">Locksmith</div></div>
           <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Packers &amp; Movers')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg></div><div class="catlbl">Packers &amp; Movers</div></div>
-          <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Househelp')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></div><div class="catlbl">Househelp</div></div>
+          <div class="catc" role="button" tabindex="0" onclick="openCategory('Househelp')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></div><div class="catlbl">Househelp</div></div>
           <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Massage &amp; Wellness')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg></div><div class="catlbl">Massage &amp; Wellness</div></div>
-          <div class="qf-static-grid-column-text-align qf-home-emergency-note"><svg class="qf-svg-icon" data-qf-icon="siren" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 17V11a7 7 0 0 1 14 0v6M3 17h18v4H3ZM12 2V0M3 5 1 3m20 2 2-2"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128680;</span> Emergency hours &mdash; Only Electrician &amp; Plumber available (8:30 PM &ndash; 8:30 AM IST)</div>
+          <div class="qf-static-grid-column-text-align qf-home-emergency-note"><svg class="qf-svg-icon" data-qf-icon="siren" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 17V11a7 7 0 0 1 14 0v6M3 17h18v4H3ZM12 2V0M3 5 1 3m20 2 2-2"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128680;</span> Emergency hours &mdash; Services marked 24/7 are available, subject to professional availability (8:30 PM &ndash; 8:30 AM IST)</div>
         </div>
       </section>
       <aside class="hp-side">
@@ -212,7 +212,7 @@
             <li>Use a one-time password (OTP) to confirm arrival</li>
             <li>Track arrival in My Bookings</li>
             <li>Free cancellation up to 10 min before</li>
-            <li>Emergency requests: Electrician and Plumber, 8:30 PM to 8:30 AM IST (if available)</li>
+            <li>Emergency requests: Electrician, Plumber, Locksmith, Appliance Repair, Househelp and Cleaner, 8:30 PM to 8:30 AM IST (if available)</li>
           </ul>
         </div>
       </aside>
@@ -242,7 +242,7 @@
         <div class="hp-card hp-why-c">
           <div class="hp-ico" aria-hidden="true"><svg class="ic"><use href="#i-alert"/></svg></div>
           <h3>Emergency hours</h3>
-          <p>Only electricians and plumbers can receive emergency requests from 8:30 PM to 8:30 AM IST. Availability may vary.</p>
+          <p>Electrician, Plumber, Locksmith, Appliance Repair, Househelp and Cleaner professionals can receive emergency requests from 8:30 PM to 8:30 AM IST if opted in and eligible. Availability may vary.</p>
         </div>
       </div>
     </section>
@@ -460,7 +460,7 @@
         </details>
         <details name="hp-faq">
           <summary>What are Emergency Hours?</summary>
-          <p>8:30 PM to 8:30 AM IST: only electricians and plumbers can receive emergency requests. All categories can receive normal requests during daytime, if professionals are available.</p>
+          <p>8:30 PM to 8:30 AM IST: Electrician, Plumber, Locksmith, Appliance Repair, Househelp and Cleaner professionals can receive emergency requests if opted in and eligible. All categories can receive normal requests during daytime, if professionals are available.</p>
         </details>
         <details name="hp-faq">
           <summary>How can I pay?</summary>
@@ -1476,11 +1476,11 @@
 
 <script defer src="/js/common/supabase.js?v=console-perf-1"></script>
 <script defer src="/js/common/config.js"></script>
-<script defer src="/js/common/constants.js"></script>
+<script defer src="/js/common/constants.js?v=task3-emergency-1"></script>
 <script defer src="/js/common/utils.js?v=road-route-icon-4"></script>
 <script defer src="/js/common/toast.js"></script>
 <script defer src="/js/common/dialog.js"></script>
 <script defer src="/js/common/maps.js"></script>
-<script defer src="/js/customer/index.js?v=task2-commission-1"></script>
+<script defer src="/js/customer/index.js?v=task3-emergency-1"></script>
 </body>
 </html>
