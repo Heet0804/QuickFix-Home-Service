@@ -277,3 +277,106 @@ WHERE key IN (
     'fee_pct','fee_min','fee_max'
 );
 
+
+-- Task 3: read-only emergency eligibility fixtures
+
+WITH skills(skill,eligible) AS (
+    VALUES
+        ('Electrician',true), ('Plumber',true), ('Locksmith',true), ('Appliance Repair',true), ('Househelp',true), ('Cleaner',true),
+        ('Carpenter',false),
+        ('Painter',false),
+        ('Mason',false),
+        ('Pest Control',false),
+        ('Packers & Movers',false),
+        ('Massage & Wellness',false)
+),
+fixtures AS (
+    SELECT
+        skill,
+        eligible,
+        jsonb_populate_record(
+            NULL::public.workers,
+            jsonb_build_object(
+                'skill',skill,
+                'verification_status','approved',
+                'emergency_available',true,
+                'emergency_online',true,
+                'is_available',true,
+                'emergency_revoked',false,
+                'availability_shift_start',
+                public.current_availability_shift()
+            )
+        ) AS w
+    FROM skills
+)
+
+SELECT
+    skill AS check_name,
+    CASE
+        WHEN public.worker_shift_eligible(w,true)
+             IS DISTINCT FROM
+             (eligible AND public.is_emergency_hours())
+        THEN 'FAIL'
+
+        WHEN eligible
+             AND NOT public.is_emergency_hours()
+        THEN 'PASS (daytime lock; night test pending)'
+
+        ELSE 'PASS'
+    END AS result
+FROM fixtures
+
+UNION ALL
+
+SELECT
+    'Opt-out, banned and unapproved workers blocked',
+    CASE
+        WHEN NOT EXISTS (
+            SELECT 1
+            FROM fixtures f
+            CROSS JOIN (
+                VALUES
+                    ('{"emergency_available":false}'::jsonb),
+                    ('{"verification_status":"pending"}'::jsonb),
+                    (
+                        jsonb_build_object(
+                            'banned_until',
+                            now()+interval '1 hour'
+                        )
+                    )
+            ) AS flags(v)
+            WHERE public.worker_shift_eligible(
+                jsonb_populate_record(f.w,flags.v),
+                true
+            )
+        )
+        THEN 'PASS'
+        ELSE 'FAIL'
+    END
+
+UNION ALL
+
+SELECT
+    'Task 2 commission keys retained',
+    CASE
+        WHEN count(*)=2 THEN 'PASS'
+        ELSE 'FAIL'
+    END
+FROM public.app_settings
+WHERE key IN (
+    'worker_share_normal',
+    'worker_share_emergency'
+)
+
+UNION ALL
+
+SELECT
+    'Separate platform fee remains disabled',
+    CASE
+        WHEN count(*)=3 AND bool_and(value=0)
+        THEN 'PASS'
+        ELSE 'FAIL'
+    END
+FROM public.app_settings
+WHERE key IN ('fee_pct','fee_min','fee_max');
+

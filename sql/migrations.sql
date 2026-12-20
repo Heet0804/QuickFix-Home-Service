@@ -3320,7 +3320,7 @@ BEGIN
        OR NEW.emergency_available IS NOT TRUE
 
        OR COALESCE(lower(trim(NEW.skill)), '')
-          NOT IN ('electrician', 'plumber')
+          NOT IN ('electrician', 'plumber', 'locksmith', 'appliance repair', 'househelp', 'cleaner')
 
     THEN
 
@@ -4675,7 +4675,7 @@ BEGIN
         FROM public.workers w
 
         WHERE w.emergency_available IS TRUE
-          AND lower(trim(w.skill)) IN ('electrician', 'plumber')
+          AND lower(trim(w.skill)) IN ('electrician', 'plumber', 'locksmith', 'appliance repair', 'househelp', 'cleaner')
           AND w.verification_status = 'approved'
           AND (
               w.banned_until IS NULL
@@ -4854,7 +4854,7 @@ BEGIN
           AND w.emergency_online IS TRUE
           AND w.emergency_available IS TRUE
           AND w.verification_status = 'approved'
-          AND lower(trim(w.skill)) IN ('electrician', 'plumber')
+          AND lower(trim(w.skill)) IN ('electrician', 'plumber', 'locksmith', 'appliance repair', 'househelp', 'cleaner')
           AND (
               w.banned_until IS NULL
               OR w.banned_until <= v_now
@@ -4952,6 +4952,14 @@ BEGIN
         RETURN jsonb_build_object(
             'success', false,
             'error', 'Please choose a service'
+        );
+    END IF;
+
+    IF p_is_emergency IS TRUE
+       AND COALESCE(lower(trim(p_category)), '') NOT IN ('electrician', 'plumber', 'locksmith', 'appliance repair', 'househelp', 'cleaner') THEN
+        RETURN jsonb_build_object(
+            'success', false,
+            'error', 'This category is unavailable during emergency hours'
         );
     END IF;
 
@@ -6487,7 +6495,7 @@ BEGIN
     IF p_emergency AND (
         v_worker.emergency_available IS NOT TRUE
         OR COALESCE(lower(trim(v_worker.skill)), '')
-            NOT IN ('electrician', 'plumber')
+            NOT IN ('electrician', 'plumber', 'locksmith', 'appliance repair', 'househelp', 'cleaner')
     ) THEN
         RAISE EXCEPTION 'Not eligible for emergency services';
     END IF;
@@ -6965,7 +6973,7 @@ BEGIN
         emergency_online = (
             v_emergency
             AND emergency_available IS TRUE
-            AND lower(trim(skill)) IN ('electrician', 'plumber')
+            AND lower(trim(skill)) IN ('electrician', 'plumber', 'locksmith', 'appliance repair', 'househelp', 'cleaner')
             AND verification_status = 'approved'
             AND (
                 banned_until IS NULL
@@ -7545,7 +7553,7 @@ AS $function$
                 AND p_worker.emergency_available IS TRUE
 
                 AND lower(trim(p_worker.skill))
-                    IN ('electrician', 'plumber')
+                    IN ('electrician', 'plumber', 'locksmith', 'appliance repair', 'househelp', 'cleaner')
 
                 AND CASE
                     WHEN p_worker.availability_shift_start
