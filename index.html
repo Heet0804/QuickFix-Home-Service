@@ -33,7 +33,7 @@
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <script src="/js/common/theme.js?v=theme-browser-scheme-2" data-page="customer"></script>
 <link rel="stylesheet" href="/css/customer/index.css?v=mobile-qa-ui-1">
-<link rel="stylesheet" href="/css/common/theme.css?v=global-tap-highlight-1">
+<link rel="stylesheet" href="/css/common/theme.css?v=svg-icons-1">
 </head>
 <body class="qf-guest">
 <script>
@@ -190,7 +190,7 @@
           <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Packers &amp; Movers')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg></div><div class="catlbl">Packers &amp; Movers</div></div>
           <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Househelp')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></div><div class="catlbl">Househelp</div></div>
           <div class="catc" data-qf-normal-only role="button" tabindex="0" onclick="openCategory('Massage &amp; Wellness')"><div class="catic"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg></div><div class="catlbl">Massage &amp; Wellness</div></div>
-          <div class="qf-static-grid-column-text-align qf-home-emergency-note">&#128680; Emergency hours &mdash; Only Electrician &amp; Plumber available (8:30 PM &ndash; 8:30 AM IST)</div>
+          <div class="qf-static-grid-column-text-align qf-home-emergency-note"><svg class="qf-svg-icon" data-qf-icon="siren" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 17V11a7 7 0 0 1 14 0v6M3 17h18v4H3ZM12 2V0M3 5 1 3m20 2 2-2"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128680;</span> Emergency hours &mdash; Only Electrician &amp; Plumber available (8:30 PM &ndash; 8:30 AM IST)</div>
         </div>
       </section>
       <aside class="hp-side">
@@ -489,7 +489,7 @@
   <div class="wrap">
     <div class="bc"><a href="#" onclick="goPage('home');return false;">Home</a> / <span>Househelp</span></div>
     <div class="pghdr">
-      <h2>🏠 Househelp Services</h2>
+      <h2><svg class="qf-svg-icon" data-qf-icon="home" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#127968;</span> Househelp Services</h2>
       <p>Select the exact service you need — a verified helper will be assigned near you.</p>
     </div>
     <div id="hhSections"></div>
@@ -539,25 +539,25 @@
     <div class="fbar" id="catBar">
       <span class="flbl">Category:</span>
       <button class="fbtn on" data-cat="all" onclick="setFilter('cat','all',this)">All</button>
-      <button class="fbtn" data-cat="Electrician" onclick="setFilter('cat','Electrician',this)">⚡ Electrician</button>
-      <button class="fbtn" data-cat="Plumber" onclick="setFilter('cat','Plumber',this)">🔧 Plumber</button>
-      <button class="fbtn eonly" data-cat="Carpenter" onclick="setFilter('cat','Carpenter',this)">🪚 Carpenter</button>
-      <button class="fbtn eonly" data-cat="Painter" onclick="setFilter('cat','Painter',this)">🎨 Painter</button>
-      <button class="fbtn eonly" data-cat="Cleaner" onclick="setFilter('cat','Cleaner',this)">🧹 Cleaner</button>
-      <button class="fbtn eonly" data-cat="Mason" onclick="setFilter('cat','Mason',this)">🧱 Mason</button>
-      <button class="fbtn eonly" data-cat="Pest Control" onclick="setFilter('cat','Pest Control',this)">🐜 Pest Control</button>
-      <button class="fbtn eonly" data-cat="Appliance Repair" onclick="setFilter('cat','Appliance Repair',this)">🔌 Appliance Repair</button>
-      <button class="fbtn eonly" data-cat="Locksmith" onclick="setFilter('cat','Locksmith',this)">🔑 Locksmith</button>
-      <button class="fbtn eonly" data-cat="Packers &amp; Movers" onclick="setFilter('cat','Packers &amp; Movers',this)">📦 Packers &amp; Movers</button>
-      <button class="fbtn eonly" data-cat="Househelp" onclick="setFilter('cat','Househelp',this)">🏠 Househelp</button>
-      <button class="fbtn eonly" data-cat="Massage & Wellness" onclick="setFilter('cat','Massage &amp; Wellness',this)">💆 Massage</button>
+      <button class="fbtn" data-cat="Electrician" onclick="setFilter('cat','Electrician',this)"><svg class="qf-svg-icon" data-qf-icon="bolt" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#9889;</span> Electrician</button>
+      <button class="fbtn" data-cat="Plumber" onclick="setFilter('cat','Plumber',this)"><svg class="qf-svg-icon" data-qf-icon="wrench" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128295;</span> Plumber</button>
+      <button class="fbtn eonly" data-cat="Carpenter" onclick="setFilter('cat','Carpenter',this)"><svg class="qf-svg-icon" data-qf-icon="wrench" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#129690;</span> Carpenter</button>
+      <button class="fbtn eonly" data-cat="Painter" onclick="setFilter('cat','Painter',this)"><svg class="qf-svg-icon" data-qf-icon="roller" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="14" height="5" rx="1.5"/><path d="M18 6.5h2v5H12v3"/><rect x="10.5" y="14.5" width="3" height="6" rx="1"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#127912;</span> Painter</button>
+      <button class="fbtn eonly" data-cat="Cleaner" onclick="setFilter('cat','Cleaner',this)"><svg class="qf-svg-icon" data-qf-icon="broom" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m16 22-1-4"/><path d="M19 14a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v1a1 1 0 0 0 1 1"/><path d="M19 14H5l-1.973 6.767A1 1 0 0 0 4 22h16a1 1 0 0 0 .973-1.233z"/><path d="m8 22 1-4"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#129529;</span> Cleaner</button>
+      <button class="fbtn eonly" data-cat="Mason" onclick="setFilter('cat','Mason',this)"><svg class="qf-svg-icon" data-qf-icon="bricks" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M3.5 9.7h17M3.5 14.3h17M10 5v4.7M15 9.7v4.6M8 14.3V19"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#129521;</span> Mason</button>
+      <button class="fbtn eonly" data-cat="Pest Control" onclick="setFilter('cat','Pest Control',this)"><svg class="qf-svg-icon" data-qf-icon="bug" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="14" rx="4" ry="5.5"/><path d="M12 8.5v11M9.5 5l1.5 2.5M14.5 5 13 7.5M3.5 12.5 8 13M3.5 18l4.7-2M20.5 12.5 16 13M20.5 18l-4.7-2"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128028;</span> Pest Control</button>
+      <button class="fbtn eonly" data-cat="Appliance Repair" onclick="setFilter('cat','Appliance Repair',this)"><svg class="qf-svg-icon" data-qf-icon="plug" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 3.5v5M15 3.5v5"/><path d="M6.5 8.5h11V12a5.5 5.5 0 0 1-11 0V8.5Z"/><path d="M12 17.5v3"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128268;</span> Appliance Repair</button>
+      <button class="fbtn eonly" data-cat="Locksmith" onclick="setFilter('cat','Locksmith',this)"><svg class="qf-svg-icon" data-qf-icon="key" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3M14 9l2 2"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128273;</span> Locksmith</button>
+      <button class="fbtn eonly" data-cat="Packers &amp; Movers" onclick="setFilter('cat','Packers &amp; Movers',this)"><svg class="qf-svg-icon" data-qf-icon="box" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 20.5 7.5v9L12 21l-8.5-4.5v-9L12 3Z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128230;</span> Packers &amp; Movers</button>
+      <button class="fbtn eonly" data-cat="Househelp" onclick="setFilter('cat','Househelp',this)"><svg class="qf-svg-icon" data-qf-icon="home" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#127968;</span> Househelp</button>
+      <button class="fbtn eonly" data-cat="Massage & Wellness" onclick="setFilter('cat','Massage &amp; Wellness',this)"><svg class="qf-svg-icon" data-qf-icon="smile" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M8 9h.01m8 0h.01M8 15q4 4 8 0"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128134;</span> Massage</button>
     </div>
     <div class="fbar">
       <span class="flbl">Sort:</span>
       <button class="fbtn on" onclick="setFilter('sort','default',this)">Default</button>
-      <button class="fbtn" onclick="setFilter('sort','rating',this)">⭐ Top Rated</button>
-      <button class="fbtn" onclick="setFilter('sort','price-asc',this)">💰 Low→High</button>
-      <button class="fbtn" onclick="setFilter('sort','price-desc',this)">💰 High→Low</button>
+      <button class="fbtn" onclick="setFilter('sort','rating',this)"><svg class="qf-svg-icon" data-qf-icon="star" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2.8 14.8 9l6.7.7-5 4.6 1.5 6.6-6-3.4-6 3.4 1.5-6.6-5-4.6L9.2 9Z"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#11088;</span> Top Rated</button>
+      <button class="fbtn" onclick="setFilter('sort','price-asc',this)"><svg class="qf-svg-icon" data-qf-icon="wallet" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><path d="M4 7.5V17a2 2 0 0 0 2 2h12.5a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 18.5 8H6.5A2.5 2.5 0 0 1 4 7.5Z"/><circle cx="16" cy="13.5" r="1"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128176;</span> Low→High</button>
+      <button class="fbtn" onclick="setFilter('sort','price-desc',this)"><svg class="qf-svg-icon" data-qf-icon="wallet" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><path d="M4 7.5V17a2 2 0 0 0 2 2h12.5a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 18.5 8H6.5A2.5 2.5 0 0 1 4 7.5Z"/><circle cx="16" cy="13.5" r="1"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128176;</span> High→Low</button>
     </div>
     <div id="svcCount" class="qf-static-font-size-color"></div>
     <div class="wgrid" id="svcGrid"></div>
@@ -576,20 +576,20 @@
 <div class="page" id="page-account">
   <div class="wrap">
     <div class="bc"><a href="#" onclick="goPage('home');return false;">Home</a> / <span>My Account</span></div>
-    <div class="pghdr"><h2>👤 My Account</h2><p>Your details, booking history, and password.</p></div>
+    <div class="pghdr"><h2><svg class="qf-svg-icon" data-qf-icon="user" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128100;</span> My Account</h2><p>Your details, booking history, and password.</p></div>
 
     <div class="csec">
-      <div class="cst">📋 Account Details</div>
+      <div class="cst"><svg class="qf-svg-icon" data-qf-icon="req" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 3.5h10a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128203;</span> Account Details</div>
       <div id="acctDetails" class="qf-static-font-size-color-2"><div class="qf-sk-set" data-qf-skeleton role="status" aria-label="Loading account details"><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div></div></div>
     </div>
 
     <div class="csec">
-      <div class="cst">📖 Booking History</div>
+      <div class="cst"><svg class="qf-svg-icon" data-qf-icon="book" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5c4-1 7 0 9 2 2-2 5-3 9-2v14c-4-1-7 0-9 2-2-2-5-3-9-2zM12 7v14"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128214;</span> Booking History</div>
       <div id="acctBookings"><div class="qf-sk-set" data-qf-skeleton role="status" aria-label="Loading booking history"><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div></div></div>
     </div>
 
     <div class="csec">
-      <div class="cst">🔒 Change Password</div>
+      <div class="cst"><svg class="qf-svg-icon" data-qf-icon="lock" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 15v2"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128274;</span> Change Password</div>
       <div id="acctPwMsg"></div>
       <form onsubmit="return false" autocomplete="off">
         <input type="text" id="acctUsername" aria-label="Account username" autocomplete="username" style="display:none" readonly/>
@@ -609,7 +609,7 @@
     <div id="bkNotice"></div>
     <div class="bklayout">
       <div class="csec">
-        <div class="cst">📋 Booking Details</div>
+        <div class="cst"><svg class="qf-svg-icon" data-qf-icon="req" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 3.5h10a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128203;</span> Booking Details</div>
         <div id="bkWorkerInfo" class="qf-static-margin-bottom-2"></div>
         <div class="fg">
   <label for="bkCategory" class="flabel">Service Category</label>
@@ -699,7 +699,7 @@
             role="status"
           ></div>
         </div>
-        <div class="fg" id="bkRedeemGrp"><label for="bkRedeem" class="flabel">🪙 Redeem QuickCoins</label><select class="fselect" id="bkRedeem" onchange="updatePrice()"><option value="0">Don't redeem coins</option></select></div>
+        <div class="fg" id="bkRedeemGrp"><label for="bkRedeem" class="flabel"><svg class="qf-svg-icon" data-qf-icon="coin" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#129689;</span> Redeem QuickCoins</label><select class="fselect" id="bkRedeem" onchange="updatePrice()"><option value="0">Don't redeem coins</option></select></div>
 
         <div hidden>
           <span id="pSvc">—</span>
@@ -723,7 +723,7 @@
   <div class="wrap">
     <div class="pghdr qf-static-display-align-items-2">
       <div><h2>My Bookings</h2><p>All bookings shown — including cancelled ones.</p></div>
-      <button class="btn bd qf-static-font-size-padding-2" onclick="clearHistory()">🗑 Clear History</button>
+      <button class="btn bd qf-static-font-size-padding-2" onclick="clearHistory()"><svg class="qf-svg-icon" data-qf-icon="trash" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128465;</span> Clear History</button>
     </div>
 
     <div class="bktabs">
@@ -759,10 +759,10 @@
 <!-- OFFERS (Phase 2B) — reads the same campaigns table as the login popup -->
 <div class="page" id="page-offers">
   <div class="wrap">
-    <div class="pghdr"><h2>🎁 Offers</h2><p>Limited-time service passes — grab one before it's gone.</p></div>
+    <div class="pghdr"><h2><svg class="qf-svg-icon" data-qf-icon="gift" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5V20h14v-7.5M12 8.5V20"/><path d="M12 8.5C10 8.5 8 8 8 6.2 8 4.9 9 4 10.2 4 11.5 4 12 6 12 8.5Zm0 0c2 0 4-.5 4-2.3C16 4.9 15 4 13.8 4 12.5 4 12 6 12 8.5Z"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#127873;</span> Offers</h2><p>Limited-time service passes — grab one before it's gone.</p></div>
     <div class="offers-grid" id="offersGrid"><div class="qf-sk-set qf-sk-grid" data-qf-skeleton role="status" aria-label="Loading offers"><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div></div></div>
     <div class="offers-empty" id="offersEmpty">
-      <div class="offers-empty-icon">🕒</div>
+      <div class="offers-empty-icon"><svg class="qf-svg-icon" data-qf-icon="clock" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128338;</span></div>
       <p class="offers-empty-title">No offers available right now.</p>
       <p class="offers-empty-sub">Check back soon!</p>
     </div>
@@ -772,10 +772,10 @@
 <!-- MY PASSES (Phase 2C) — reads user_passes + campaigns, both existing tables -->
 <div class="page" id="page-passes">
   <div class="wrap">
-    <div class="pghdr"><h2>🎫 My Passes</h2></div>
+    <div class="pghdr"><h2><svg class="qf-svg-icon" data-qf-icon="ticket" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9a2 2 0 0 0 0 6v2.5A1.5 1.5 0 0 0 4.5 19h15a1.5 1.5 0 0 0 1.5-1.5V15a2 2 0 0 1 0-6V6.5A1.5 1.5 0 0 0 19.5 5h-15A1.5 1.5 0 0 0 3 6.5Z"/><path d="M14 5v14" stroke-dasharray="2 2.5"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#127915;</span> My Passes</h2></div>
     <div class="offers-grid" id="passesGrid"><div class="qf-sk-set qf-sk-grid" data-qf-skeleton role="status" aria-label="Loading passes"><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div></div></div>
     <div class="offers-empty" id="passesEmpty">
-      <div class="offers-empty-icon">🎫</div>
+      <div class="offers-empty-icon"><svg class="qf-svg-icon" data-qf-icon="ticket" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9a2 2 0 0 0 0 6v2.5A1.5 1.5 0 0 0 4.5 19h15a1.5 1.5 0 0 0 1.5-1.5V15a2 2 0 0 1 0-6V6.5A1.5 1.5 0 0 0 19.5 5h-15A1.5 1.5 0 0 0 3 6.5Z"/><path d="M14 5v14" stroke-dasharray="2 2.5"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#127915;</span></div>
       <p class="offers-empty-title">You haven't purchased any passes yet.</p>
       <p class="offers-empty-sub">Browse Offers to get started!</p>
     </div>
@@ -785,10 +785,10 @@
 <!-- REGISTER -->
 <div class="page" id="page-register">
   <div class="wrap">
-    <div class="pghdr"><h2>🛠 Register as a Professional</h2><p>Join QuickFix and start receiving job requests near you.</p></div>
+    <div class="pghdr"><h2><svg class="qf-svg-icon" data-qf-icon="wrench" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128736;</span> Register as a Professional</h2><p>Join QuickFix and start receiving job requests near you.</p></div>
     <div class="qf-static-max-width">
       <div class="csec">
-        <div class="cst">👤 Personal Details</div>
+        <div class="cst"><svg class="qf-svg-icon" data-qf-icon="user" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128100;</span> Personal Details</div>
         <div class="rg">
           <div class="fg"><label for="rName" class="flabel">Full Name *</label><input type="text" class="finput" id="rName" autocomplete="name" placeholder="Your full name"/></div>
           <div class="fg"><label for="rPhone" class="flabel">Phone *</label><input type="tel" class="finput" id="rPhone" autocomplete="tel" placeholder="+91 98765 43210"/></div>
@@ -797,7 +797,7 @@
         <div class="fg"><label for="rArea" class="flabel">Home Area *</label><input type="text" class="finput" id="rArea" placeholder="Your locality"/></div>
       </div>
       <div class="csec">
-        <div class="cst">🔧 Professional Details</div>
+        <div class="cst"><svg class="qf-svg-icon" data-qf-icon="wrench" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128295;</span> Professional Details</div>
         <div class="rg">
           <div class="fg"><label for="rCat" class="flabel">Category *</label>
             <select class="fselect" id="rCat"><option value="">Select…</option><option>Electrician</option><option>Plumber</option><option>Carpenter</option><option>Painter</option><option>Cleaner</option><option>Mason</option><option>Pest Control</option><option>Appliance Repair</option><option>Locksmith</option><option>Packers &amp; Movers</option><option>Househelp</option><option>Massage &amp; Wellness</option></select>
@@ -811,11 +811,11 @@
         <div class="fg"><label for="rBio" class="flabel">Short Bio *</label><textarea class="finput qf-static-resize" id="rBio" rows="3" placeholder="Describe your skills…"></textarea></div>
         <div class="fg qf-static-display-align-items">
           <input type="checkbox" id="rEmerg" class="qf-static-width-height"/>
-          <label for="rEmerg" class="qf-static-font-size-font-weight">🚨 Available for Emergency (24/7) service</label>
+          <label for="rEmerg" class="qf-static-font-size-font-weight"><svg class="qf-svg-icon" data-qf-icon="siren" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 17V11a7 7 0 0 1 14 0v6M3 17h18v4H3ZM12 2V0M3 5 1 3m20 2 2-2"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128680;</span> Available for Emergency (24/7) service</label>
         </div>
       </div>
       <div class="csec">
-        <div class="cst">🪪 Verification</div>
+        <div class="cst"><svg class="qf-svg-icon" data-qf-icon="id" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="10" r="2"/><path d="M5 15c0-3 6-3 6 0M14 9h5m-5 4h5"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#129706;</span> Verification</div>
 
         <p id="sampleIdNotice" class="qf-static-font-size-color-3">
           Use fictional sample details and images only.
@@ -829,15 +829,15 @@
           <label class="flabel" for="rAadhaarPhoto">Sample ID Photo * <span class="qf-static-font-size-color-6">(Front side · JPG/PNG · Max 5MB)</span></label>
           <div class="upzone" id="upZone">
             <input type="file" id="rAadhaarPhoto" aria-describedby="sampleIdNotice" accept="image/*" onchange="handleUpload(this)"/>
-            <div class="uzi">🪪</div>
+            <div class="uzi"><svg class="qf-svg-icon" data-qf-icon="id" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="10" r="2"/><path d="M5 15c0-3 6-3 6 0M14 9h5m-5 4h5"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#129706;</span></div>
             <div class="uzt">Click or drag to upload a sample ID image</div>
             <div class="uzs">Front side only</div>
           </div>
           <div class="upprev" id="upPrev"><img id="upPrevImg" src="" alt="Sample ID preview"/></div>
-          <div class="upok" id="upOk">✅ Sample ID image uploaded successfully</div>
+          <div class="upok" id="upOk"><svg class="qf-svg-icon qf-icon-good" data-qf-icon="check" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.5 2.5 4.5-5"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#9989;</span> Sample ID image uploaded successfully</div>
         </div>
       </div>
-      <button class="btn bp blg bfull" onclick="submitReg()">✅ Submit Registration</button>
+      <button class="btn bp blg bfull" onclick="submitReg()"><svg class="qf-svg-icon qf-icon-good" data-qf-icon="check" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.5 2.5 4.5-5"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#9989;</span> Submit Registration</button>
     </div>
   </div>
 </div>
@@ -845,15 +845,15 @@
 <!-- REG SUCCESS -->
 <div class="page" id="page-regsuccess">
   <div class="wrap qf-static-max-width-margin">
-    <div class="qf-static-font-size-margin-bottom">🎉</div>
+    <div class="qf-static-font-size-margin-bottom"><svg class="qf-svg-icon" data-qf-icon="gift" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5V20h14v-7.5M12 8.5V20"/><path d="M12 8.5C10 8.5 8 8 8 6.2 8 4.9 9 4 10.2 4 11.5 4 12 6 12 8.5Zm0 0c2 0 4-.5 4-2.3C16 4.9 15 4 13.8 4 12.5 4 12 6 12 8.5Z"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#127881;</span></div>
     <h2 class="qf-static-font-size-font-weight-2">Application Submitted!</h2>
     <p class="qf-static-font-size-color-7">Thank you for registering with QuickFix.<br/>Application phone: <strong id="successPhone"></strong>.<br/>An admin reviews your application before activation.</p>
     <div class="qf-static-background-border-radius">
       <div class="qf-static-font-size-font-weight-3">What happens next:</div>
       <div class="qf-static-display-flex-direction">
-        <div class="qf-static-display-gap"><span>📞</span><span>No phone call is required</span></div>
-        <div class="qf-static-display-gap"><span>🪪</span><span>Admin reviews the submitted sample document</span></div>
-        <div class="qf-static-display-gap"><span>✅</span><span>Once approved, your profile goes live and you start receiving jobs</span></div>
+        <div class="qf-static-display-gap"><span><svg class="qf-svg-icon" data-qf-icon="handset" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3 3 5c0 9 7 16 16 16l2-3-5-4-3 3c-3-1-5-3-6-6l3-3Z"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128222;</span></span><span>No phone call is required</span></div>
+        <div class="qf-static-display-gap"><span><svg class="qf-svg-icon" data-qf-icon="id" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="10" r="2"/><path d="M5 15c0-3 6-3 6 0M14 9h5m-5 4h5"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#129706;</span></span><span>Admin reviews the submitted sample document</span></div>
+        <div class="qf-static-display-gap"><span><svg class="qf-svg-icon qf-icon-good" data-qf-icon="check" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.5 2.5 4.5-5"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#9989;</span></span><span>Once approved, your profile goes live and you start receiving jobs</span></div>
       </div>
     </div>
     <button class="btn bp blg" onclick="goPage('home')">Back to Home</button>
@@ -868,16 +868,16 @@
     <div class="mico" style="background:#e8f4ef"><svg class="ic" aria-hidden="true"><use href="#i-coin"/></svg></div>
     <h2>Choose Payment</h2>
     <p>How would you like to pay for this service?</p>
-    <div class="demo-note"><span class="dn-ico" aria-hidden="true">🧪</span><span><strong>Simulated payment — no money charged.</strong> Nothing is charged. Payment is simulated and confirms automatically.</span></div>
+    <div class="demo-note"><span class="dn-ico" aria-hidden="true"><svg class="qf-svg-icon" data-qf-icon="tube" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 3h8M9 3v9l-5 8h16l-5-8V3M7 16h10"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#129514;</span></span><span><strong>Simulated payment — no money charged.</strong> Nothing is charged. Payment is simulated and confirms automatically.</span></div>
     <div class="payopts">
       <button type="button" class="payopt" id="pGpay" aria-pressed="false" onclick="selectPay('gpay')">
-        <span class="poi" aria-hidden="true">📱</span>
+        <span class="poi" aria-hidden="true"><svg class="qf-svg-icon" data-qf-icon="phonepay" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 2H2v6M16 2h6v6M2 16v6h6M22 16v6h-6"/><rect x="5.5" y="5.5" width="5" height="5" rx="0.5"/><rect x="13.5" y="5.5" width="5" height="5" rx="0.5"/><rect x="5.5" y="13.5" width="5" height="5" rx="0.5"/><path d="M13.5 13.5H16v2.5h2.5v2.5h-5M18.5 13.5v.5"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128241;</span></span>
         <span class="pol">Google Pay</span>
         <span class="pos">Simulate payment</span>
       </button>
 
       <button type="button" class="payopt" id="pCash" aria-pressed="false" onclick="selectPay('cash')">
-        <span class="poi" aria-hidden="true">💵</span>
+        <span class="poi" aria-hidden="true"><svg class="qf-svg-icon" data-qf-icon="cash" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="5.5" width="20" height="13" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M5 9h1m12 6h1"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128181;</span></span>
         <span class="pol">Cash</span>
         <span class="pos">Simulate cash on arrival</span>
       </button>
@@ -885,13 +885,13 @@
     <div id="gpaySection" style="display:none">
       <div class="qrwrap">
         <div id="qrCont" style="display:flex;flex-direction:column;align-items:center;min-height:200px;justify-content:center"></div>
-        <div class="qrexpiry" id="qrExpiry">⏱ QR expires in <span id="qrCountdown">5:00</span></div>
+        <div class="qrexpiry" id="qrExpiry"><svg class="qf-svg-icon" data-qf-icon="clock" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#9201;</span> QR expires in <span id="qrCountdown">5:00</span></div>
       </div>
-      <div class="gpayok" id="gpayOk"><div class="goi">✅</div><h3>Payment Confirmed!</h3><p>Finding your nearest professional now…</p></div>
+      <div class="gpayok" id="gpayOk"><div class="goi"><svg class="qf-svg-icon qf-icon-good" data-qf-icon="check" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.5 2.5 4.5-5"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#9989;</span></div><h3>Payment Confirmed!</h3><p>Finding your nearest professional now…</p></div>
     </div>
     <div id="cashSection" style="display:none">
       <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:1rem;margin-bottom:1rem;text-align:left;border:1px solid var(--border)">
-        <div style="font-size:.82rem;color:var(--text2);line-height:1.6">💵 Simulated cash amount: <strong id="cashAmt"></strong>. No money is collected.<br/>Professional only starts after you confirm arrival with OTP.</div>
+        <div style="font-size:.82rem;color:var(--text2);line-height:1.6"><svg class="qf-svg-icon" data-qf-icon="cash" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="5.5" width="20" height="13" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M5 9h1m12 6h1"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128181;</span> Simulated cash amount: <strong id="cashAmt"></strong>. No money is collected.<br/>Professional only starts after you confirm arrival with OTP.</div>
       </div>
       <button class="btn bt bfull blg" onclick="onCashConfirm()">✔ Confirm &amp; Find Professional</button>
     </div>
@@ -949,7 +949,7 @@
 <!-- CONFIRM MODAL -->
 <div class="overlay" id="confirmModal">
   <div class="modal">
-    <div class="mico" id="confIco">✅</div>
+    <div class="mico" id="confIco"><svg class="qf-svg-icon qf-icon-good" data-qf-icon="check" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.5 2.5 4.5-5"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#9989;</span></div>
     <h2 id="confTitle">Professional Assigned!</h2>
     <p id="confDesc" style="font-size:.875rem;color:var(--text2);margin-bottom:1.35rem;line-height:1.6"></p>
     <div class="mdet" id="confDet"></div>
@@ -1010,12 +1010,12 @@
 <!-- NO ACCEPT MODAL -->
 <div class="overlay" id="noAcceptModal">
   <div class="modal">
-    <div class="mico qf-static-background-3">⏱️</div>
+    <div class="mico qf-static-background-3"><svg class="qf-svg-icon" data-qf-icon="clock" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#9201;&#65039;</span></div>
     <h2>No Professionals Accepted</h2>
     <p>No nearby professional accepted in time. Please try again.</p>
     <div class="qf-static-display-gap-4">
       <button class="btn bo" onclick="closeModal('noAcceptModal')">Close</button>
-      <button class="btn bp" onclick="closeModal('noAcceptModal');initiateBooking()">🔄 Try Again</button>
+      <button class="btn bp" onclick="closeModal('noAcceptModal');initiateBooking()"><svg class="qf-svg-icon" data-qf-icon="repeat" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10V8a3 3 0 0 1 3-3h12l-3-3m3 3-3 3M21 14v2a3 3 0 0 1-3 3H6l3 3m-3-3 3-3"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128260;</span> Try Again</button>
     </div>
   </div>
 </div>
@@ -1023,13 +1023,13 @@
 <!-- ARRIVAL MODAL -->
 <div class="overlay" id="arrivalModal">
   <div class="modal">
-    <div class="mico" style="background:var(--teal-light)">🚗</div>
+    <div class="mico" style="background:var(--teal-light)"><svg class="qf-svg-icon" data-qf-icon="car" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 15V9l3-5h12l3 5v6H3ZM3 9h18M5 15v4h3v-4m8 0v4h3v-4"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128663;</span></div>
     <h2>Professional is on the Way!</h2>
     <p>Your professional should arrive within 15 minutes. Share the Arrival OTP when they arrive.</p>
     <div class="bigtmr" id="arrivalTimer">15:00</div>
     <div class="progwrap"><div class="progbar" id="arrivalBar" style="width:100%;background:var(--teal)"></div></div>
     <div class="otpbox qf-static-margin-bottom-padding">
-      <div class="qf-static-font-size-color-10">🚗 Arrival OTP — Share with professional:</div>
+      <div class="qf-static-font-size-color-10"><svg class="qf-svg-icon" data-qf-icon="car" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 15V9l3-5h12l3 5v6H3ZM3 9h18M5 15v4h3v-4m8 0v4h3v-4"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128663;</span> Arrival OTP — Share with professional:</div>
       <div class="otpcode qf-static-font-size-letter-spacing" id="arrOtpShow"></div>
     </div>
     <div class="qf-static-display-gap-3">
@@ -1046,8 +1046,8 @@
     <h2>Professional Has Not Arrived</h2>
     <p>15-minute window passed. Extend by 5 minutes or cancel?</p>
     <div class="qf-static-display-gap-3">
-      <button class="btn bt" onclick="extendTimer()">⏱ Extend 5 Min</button>
-      <button class="btn bd" onclick="autoCancel()">❌ Cancel Booking</button>
+      <button class="btn bt" onclick="extendTimer()"><svg class="qf-svg-icon" data-qf-icon="clock" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#9201;</span> Extend 5 Min</button>
+      <button class="btn bd" onclick="autoCancel()"><svg class="qf-svg-icon qf-icon-bad" data-qf-icon="x" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#10060;</span> Cancel Booking</button>
     </div>
   </div>
 </div>
@@ -1071,7 +1071,7 @@
 <!-- REVIEW MODAL -->
 <div class="overlay" id="reviewModal">
   <div class="modal">
-    <div class="mico qf-static-background-2">⭐</div>
+    <div class="mico qf-static-background-2"><svg class="qf-svg-icon" data-qf-icon="star" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2.8 14.8 9l6.7.7-5 4.6 1.5 6.6-6-3.4-6 3.4 1.5-6.6-5-4.6L9.2 9Z"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#11088;</span></div>
     <h2>Rate Your Experience</h2>
     <p id="reviewDesc" class="qf-static-font-size-color-11"></p>
     <p class="qf-static-font-size-color-12">
@@ -1193,7 +1193,7 @@
        aria-labelledby="clearHistoryTitle"
        aria-describedby="clearHistoryDescription">
 
-    <div class="mico qf-static-background-3">🗑</div>
+    <div class="mico qf-static-background-3"><svg class="qf-svg-icon" data-qf-icon="trash" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128465;</span></div>
 
     <h2 id="clearHistoryTitle">Clear Booking History?</h2>
 
@@ -1226,7 +1226,7 @@
 <!-- QUICK WALLET MODAL -->
 <div class="overlay" id="walletModal">
   <div class="modal qf-static-max-width-5">
-    <div class="mico qf-static-background-2">💰</div>
+    <div class="mico qf-static-background-2"><svg class="qf-svg-icon" data-qf-icon="wallet" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><path d="M4 7.5V17a2 2 0 0 0 2 2h12.5a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 18.5 8H6.5A2.5 2.5 0 0 1 4 7.5Z"/><circle cx="16" cy="13.5" r="1"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128176;</span></div>
     <h2>Quick Wallet</h2>
     <div class="mdet qf-static-text-align-padding-bottom">
       <div class="qf-static-padding">
@@ -1260,7 +1260,7 @@
 <!-- REWARD MODAL (Phase 1.5 - QuickCoins, separate from Quick Wallet modal) -->
 <div class="overlay" id="rewardModal">
   <div class="modal qf-static-max-width-5">
-    <div class="mico reward-badge-glow qf-static-background-5">🏆</div>
+    <div class="mico reward-badge-glow qf-static-background-5"><svg class="qf-svg-icon" data-qf-icon="trophy" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 3h10v5a5 5 0 0 1-10 0V3ZM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4M12 13v5m-4 3h8m-6-3h4"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#127942;</span></div>
     <h2>Service Completed Successfully</h2>
     <p>Thank you for choosing QuickFix.</p>
     <div class="mdet qf-static-text-align-padding-bottom">
@@ -1283,9 +1283,9 @@
 <div class="overlay campaign-overlay" id="campaignModal">
   <div class="modal campaign-modal">
     <button class="campaign-close-x" onclick="closeCampaignModal()" aria-label="Close">✕</button>
-    <div class="campaign-badge">🎉 Limited Time Offer</div>
+    <div class="campaign-badge"><svg class="qf-svg-icon" data-qf-icon="gift" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5V20h14v-7.5M12 8.5V20"/><path d="M12 8.5C10 8.5 8 8 8 6.2 8 4.9 9 4 10.2 4 11.5 4 12 6 12 8.5Zm0 0c2 0 4-.5 4-2.3C16 4.9 15 4 13.8 4 12.5 4 12 6 12 8.5Z"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#127881;</span> Limited Time Offer</div>
     <div class="campaign-hero">
-      <div class="campaign-icon">⚡</div>
+      <div class="campaign-icon"><svg class="qf-svg-icon" data-qf-icon="bolt" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#9889;</span></div>
       <h2 class="campaign-title" id="campaignTitle">Electrician Pass</h2>
       <div class="campaign-price-amt" id="campaignPrice">₹199</div>
     </div>
@@ -1295,7 +1295,7 @@
       <li>✓ Priority Booking</li>
     </ul>
     <div class="campaign-countdown">
-      <div class="campaign-countdown-lbl">⏳ Offer Ends In</div>
+      <div class="campaign-countdown-lbl"><svg class="qf-svg-icon" data-qf-icon="hourglass" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h12M6 21h12M7 3v3l5 6-5 6v3M17 3v3l-5 6 5 6v3"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#9203;</span> Offer Ends In</div>
       <div class="campaign-countdown-units">
         <div class="campaign-unit"><span id="cdDays">00</span><small>Days</small></div>
         <div class="campaign-unit"><span id="cdHrs">00</span><small>Hrs</small></div>
@@ -1304,7 +1304,7 @@
       </div>
     </div>
     <div class="campaign-actions">
-      <button class="btn bp campaign-buy" onclick="campaignBuyPass()">⚡Buy Pass</button>
+      <button class="btn bp campaign-buy" onclick="campaignBuyPass()"><svg class="qf-svg-icon" data-qf-icon="bolt" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#9889;</span>Buy Pass</button>
       <button class="btn bo campaign-later" onclick="closeCampaignModal()">Maybe Later</button>
     </div>
   </div>
@@ -1322,7 +1322,7 @@
     <div class="mico" style="background:#e8f4ef"><svg class="ic" aria-hidden="true"><use href="#i-coin"/></svg></div>
     <h2 id="payTitle">Service Pass</h2>
     <p id="payMethodNote">Passes are GPay only — prepaid digital product.</p>
-    <div class="demo-note"><span class="dn-ico" aria-hidden="true">🧪</span><span><strong>Simulated payment — no money charged.</strong> Nothing is charged. Payment is simulated and confirms automatically.</span></div>
+    <div class="demo-note"><span class="dn-ico" aria-hidden="true"><svg class="qf-svg-icon" data-qf-icon="tube" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 3h8M9 3v9l-5 8h16l-5-8V3M7 16h10"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#129514;</span></span><span><strong>Simulated payment — no money charged.</strong> Nothing is charged. Payment is simulated and confirms automatically.</span></div>
 
     <div id="payCoinsSection" style="display:none;text-align:center;padding:1rem 0">
       <p id="payCoinsInfo" style="font-size:.9rem;color:var(--text2);margin-bottom:.9rem"></p>
@@ -1332,12 +1332,12 @@
     <div id="paySection">
       <div class="qrwrap">
         <div id="payQrCont" style="display:flex;flex-direction:column;align-items:center;min-height:210px;justify-content:center"></div>
-        <div class="qrexpiry" id="payExpiry">⏱ Time Remaining <span id="payTimer">02:00</span></div>
+        <div class="qrexpiry" id="payExpiry"><svg class="qf-svg-icon" data-qf-icon="clock" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#9201;</span> Time Remaining <span id="payTimer">02:00</span></div>
       </div>
       <p class="payment-status" id="payStatus">Waiting for payment...</p>
     </div>
 
-    <div class="gpayok" id="payOk"><div class="goi">✅</div><h3>Payment Successful</h3><p>Activating Pass...</p></div>
+    <div class="gpayok" id="payOk"><div class="goi"><svg class="qf-svg-icon qf-icon-good" data-qf-icon="check" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.5 2.5 4.5-5"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#9989;</span></div><h3>Payment Successful</h3><p>Activating Pass...</p></div>
 
     <div style="margin-top:.75rem"><button class="btn bo bfull" onclick="closePaymentModal()">Close</button></div>
   </div>
@@ -1353,7 +1353,7 @@
     <!-- CHAT HEADER -->
     <div class="qf-static-display-align-items-4">
 
-      <div class="qf-static-width-height-3">🔧</div>
+      <div class="qf-static-width-height-3"><svg class="qf-svg-icon" data-qf-icon="wrench" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128295;</span></div>
 
       <div class="qf-static-flex-min-width">
         <h2 id="negotiationWorkerName"
@@ -1422,7 +1422,7 @@
 
     <!-- INFORMATION -->
     <div class="qf-static-font-size-color-20">
-      🔒 Private negotiation between you and this professional.
+      <svg class="qf-svg-icon" data-qf-icon="lock" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 15v2"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128274;</span> Private negotiation between you and this professional.
       All offers represent base service prices before applicable
       emergency charges, platform fees and benefits.
     </div>
@@ -1478,10 +1478,10 @@
 <script defer src="/js/common/supabase.js?v=console-perf-1"></script>
 <script defer src="/js/common/config.js"></script>
 <script defer src="/js/common/constants.js"></script>
-<script defer src="/js/common/utils.js?v=console-audio-map-1"></script>
+<script defer src="/js/common/utils.js?v=svg-icons-1"></script>
 <script defer src="/js/common/toast.js"></script>
 <script defer src="/js/common/dialog.js"></script>
 <script defer src="/js/common/maps.js"></script>
-<script defer src="/js/customer/index.js?v=mobile-qa-ui-1"></script>
+<script defer src="/js/customer/index.js?v=svg-icons-1"></script>
 </body>
 </html>
