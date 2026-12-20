@@ -5381,3 +5381,89 @@ body.qf-home-emergency .ebar{
     );
   }
 }
+
+
+/* QF Preferred Professional UI v2 */
+
+/* Preferred booking actions: mobile layout */
+@media (max-width: 680px) {
+  .bkitem > .bkdet > .bk-action-row.qf-preferred-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .bkitem > .bkdet > .bk-action-row.qf-preferred-actions > .bkacts {
+    display: contents;
+  }
+
+  .bkitem > .bkdet > .bk-action-row.qf-preferred-actions > .bkacts > .btn,
+  .bkitem > .bkdet > .bk-action-row.qf-preferred-actions > .tl-toggle {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 10px 8px;
+    font-size: .85rem;
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: normal;
+    box-sizing: border-box;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .bkitem > .bkdet > .bk-action-row.qf-preferred-actions > .bkacts > .btn.bp,
+  .bkitem > .bkdet > .bk-action-row.qf-preferred-actions > .tl-toggle {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Preferred professional booking information */
+body #bkWorkerInfo > .qf-preferred-info {
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  box-sizing: border-box;
+}
+
+#bkWorkerInfo > .qf-preferred-info > .qf-service-icon {
+  flex: 0 0 44px;
+  margin-top: 2px;
+}
+
+#bkWorkerInfo > .qf-preferred-info > div:last-child {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+body #bkWorkerInfo .qf-preferred-info .qf-static-font-size-color-25 {
+  margin-top: 5px;
+  font-size: .85rem;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+}
+
+/* Consistent fallback controls */
+#bkWorkerInfo > .qf-preferred-form-fallback,
+.qf-preferred-request-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  font-size: .85rem;
+  line-height: 1.4;
+  text-align: center;
+  white-space: normal;
+}
+
+.qf-preferred-request-fallback {
+  margin-top: 10px;
+  margin-bottom: 14px;
+}
+
