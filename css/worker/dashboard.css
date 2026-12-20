@@ -1873,3 +1873,8 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
     font-size: .75rem;
   }
 }
+#qfWorkloadDialog{margin:auto;border:1px solid var(--border);color:var(--text);max-width:min(420px,calc(100% - 2rem));max-height:90vh;overflow:auto}
+#qfWorkloadDialog::backdrop{background:rgba(0,0,0,.55)}
+#qfWorkloadDialog label{display:block;font-size:.85rem;font-weight:700;margin:.8rem 0 .4rem}
+#qfWorkloadDialog input,#qfWorkloadDialog textarea{width:100%;font:inherit;padding:.7rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface3);color:var(--text)}
+#qfWorkloadDialog .modal-acts{margin-top:1rem}
