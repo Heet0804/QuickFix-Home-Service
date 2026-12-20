@@ -2396,7 +2396,28 @@ function qfUtensilRequest(category,workload,people,description){
   return {ok:true,notes};
 }
 
+const QF_CLEANING_WORKLOADS=Object.freeze({light:'Light',regular:'Regular',deep:'Deep'});
+function qfCleaningRequest(category,workload,areas,description){
+  if(category!=='Cleaner') return {ok:true,notes:description};
+  if(!Object.hasOwn(QF_CLEANING_WORKLOADS,workload)) return {ok:false,field:'bkCleaningWorkload',error:'Select the cleaning workload.'};
+  const value=String(areas).trim(), n=Number(value);
+  if(!/^[0-9]+$/.test(value)||!Number.isSafeInteger(n)||n<1||n>1000) return {ok:false,field:'bkCleaningAreas',error:'Enter a whole number of rooms or areas from 1 to 1000.'};
+  const notes='Cleaning | Areas: '+n+' | Workload: '+QF_CLEANING_WORKLOADS[workload]+'\n\n'+description;
+  if(notes.length>1000) return {ok:false,field:'bkNotes',error:'Shorten your description to include the cleaning details.'};
+  return {ok:true,notes};
+}
+function qfSyncCleaningFields(category,reset){
+  const active=category==='Cleaner';
+  document.getElementById('bkCleaningFields').hidden=!active;
+  for(const id of ['bkCleaningWorkload','bkCleaningAreas']){
+    const el=document.getElementById(id);
+    el.disabled=!active; el.required=active;
+    if(reset||!active){el.value='';el.classList.remove('err');}
+  }
+}
+
 function qfSyncUtensilFields(category,reset=false){
+  qfSyncCleaningFields(category,reset);
 
   const group=document.getElementById('bkUtensilFields');
   const workload=document.getElementById('bkUtensilWorkload');
@@ -2434,6 +2455,8 @@ const BOOKING_DRAFT_TTL_MS=2*60*1000;
 const BOOKING_DRAFT_FIELDS=[
   'bkUtensilWorkload',
   'bkUtensilPeople',
+  'bkCleaningWorkload',
+  'bkCleaningAreas',
   'bkNotes',
   'bkAddr',
   'bkArea',
@@ -2511,6 +2534,8 @@ function restoreBookingDraft(category){
     for(const id of [
       'bkUtensilWorkload',
       'bkUtensilPeople',
+      'bkCleaningWorkload',
+      'bkCleaningAreas',
       'bkNotes',
       'bkAddr',
       'bkArea',
@@ -3691,11 +3716,17 @@ async function _initiateBookingInner(){
     return;
   }
 
+  const cleaningRequest=qfCleaningRequest(curW.role,
+    document.getElementById('bkCleaningWorkload').value,
+    document.getElementById('bkCleaningAreas').value,problemDescription);
+  if(!cleaningRequest.ok){
+    markErr(cleaningRequest.field);showToast(cleaningRequest.error);return;
+  }
   const utensilRequest=qfUtensilRequest(
     curW.role,
     document.getElementById('bkUtensilWorkload').value,
     document.getElementById('bkUtensilPeople').value,
-    problemDescription
+    cleaningRequest.notes
   );
 
   if(!utensilRequest.ok){
@@ -6752,22 +6783,6 @@ async function openQuotationCheckout(quoteId,btn){
       customerLng:request.customer_lng
     };
 
-    const confirmed=await showConfirm(
-      'Professional: '+checkout.workerName+
-      '\nAgreed service price: ₹'+checkout.agreedAmount+
-      (checkout.isEmergency
-        ? '\nEmergency-adjusted price: ₹'+checkout.basePrice
-        : '')+
-      (checkout.preferenceFee?'\nPreferred professional fee: ₹'+checkout.preferenceFee:'')+
-      '\nSubtotal before benefits: ₹'+checkout.subtotal,
-      {
-        title:'Review Agreed Quotation',
-        okText:'Continue'
-      }
-    );
-
-    if(!confirmed) return;
-    if(CURRENT_SESSION?.user?.id!==userId) return;
     const prepared=await prepareQuotationBenefits(
       checkout
     );
@@ -6812,7 +6827,7 @@ async function openQuotationCheckout(quoteId,btn){
       summary.join('\n'),
       {
         title:'Checkout Summary',
-        okText:'Continue'
+        okText:prepared.price===0?'Confirm Booking':'Continue to Payment'
       }
     );
 
@@ -7810,6 +7825,37 @@ function qfRestoreBookingListPosition(){
   qfBookingReturnScroll=0;
 }
 
+const qfWorkloadActions=new Set();
+function qfCustomerWorkloadPanel(b){
+  const r=b.workload_revision;
+  if(!r) return '';
+  const key=escHtml(JSON.stringify(String(b.id)));
+  const id=escHtml(JSON.stringify(r.id));
+  const pending=r.state==='pending'&&b.status==='Arrived';
+  return '<div class="cbox"><strong>Workload revision: '+escHtml(r.state)+'</strong><p>'+escHtml(r.reason)+'</p><p>Original total: ₹'+Number(r.old_price)+'</p><p>Additional payable: ₹'+(Number(r.new_price)-Number(r.old_price))+'</p><p>Revised total: ₹'+Number(r.new_price)+'</p>'+
+    (pending?'<div class="bkacts"><button class="btn bp" onclick="qfRespondWorkload('+key+','+id+',true)">Review & approve</button><button class="btn bd" onclick="qfRespondWorkload('+key+','+id+',false)">Decline</button></div>':'')+'</div>';
+}
+async function qfRespondWorkload(id,revision,approve){
+  const uid=CURRENT_SESSION?.user?.id;
+  if(!uid||qfWorkloadActions.has(id)) return;
+  qfWorkloadActions.add(id);
+  try{
+    const {data:b,error}=await sb.from('bookings').select('id,status,payment_method,workload_revision').eq('id',id).eq('user_id',uid).single();
+    if(error) throw error;
+    const r=b.workload_revision;
+    if(CURRENT_SESSION?.user?.id!==uid||b.status!=='Arrived'||r?.id!==revision||r.state!=='pending') throw Error('Revision is no longer pending.');
+    const extra=Number(r.new_price)-Number(r.old_price);
+    const method=b.payment_method==='gpay'?'Simulated GPay (no real payment)':'Cash';
+    const message=approve?'Reason: '+r.reason+'\nOriginal total: ₹'+r.old_price+'\nAdditional payable: ₹'+extra+'\nRevised total: ₹'+r.new_price+'\nPayment: '+method:'Decline the extra work and keep the original booking price?';
+    if(!await showConfirm(message,{title:approve?'Approve revised quotation':'Decline revised quotation',okText:approve?(b.payment_method==='gpay'?'Approve & simulate payment':'Approve extra cash'):'Decline'})) return;
+    if(CURRENT_SESSION?.user?.id!==uid) return;
+    const {error:rpcError}=await sb.rpc('qf_workload_revision',{p_booking_id:id,p_action:approve?'approve':'decline',p_revision_id:revision});
+    if(rpcError) throw rpcError;
+    if(CURRENT_SESSION?.user?.id===uid){showToast(approve?'Revised quotation approved.':'Revision declined. Original price retained.');await renderBookings();}
+  }catch(e){showToast(e.message||'Unable to update revision.');}
+  finally{qfWorkloadActions.delete(id);}
+}
+
 function qfCompactBookingCard(b){
   const S=CONSTANTS.BOOKING_STATUS;
 
@@ -7854,7 +7900,7 @@ function qfCompactBookingCard(b){
       '</span>'+
 
       '<span class="qf-booking-preview-status" data-state="'+state+'">'+
-        escHtml(b.status)+
+        escHtml(b.status)+(b.workload_revision?.state==='pending'?' · Revision awaiting approval':'')+
       '</span>'+
 
     '</span>'+
@@ -8008,7 +8054,7 @@ async function renderBookings(){
     const otpHtml=show?(()=>{
       /* Sequential OTP: never show both at once.
          arrival_otp is nulled after verification; completion_otp only exists after Arrived. */
-      if(b.status===CONSTANTS.BOOKING_STATUS.ARRIVED&&b.completion_otp){
+      if(b.status===CONSTANTS.BOOKING_STATUS.ARRIVED&&b.completion_otp&&b.workload_revision?.state!=='pending'){
         return `<div class="otppair qf-static-grid-template-columns">
           <div class="otpbox c2"><div class="otplbl">Completion OTP</div><div class="otpcode c2">${b.completion_otp}</div><div class="qf-static-font-size-color-32">Share this OTP with the professional after the service is completed.</div></div></div>`;
       }
@@ -8065,6 +8111,7 @@ const cancelBtn=canCancel
           </div>
         `:''}
         ${Number(b.preference_fee||0)>0?`<div class="qf-static-font-size-color-32">Preferred professional fee: ₹${Number(b.preference_fee)}</div>`: ''}
+        ${qfCustomerWorkloadPanel(b)}
         ${payHtml}${photosHtml}
         <div class="bk-action-row${preferredBtn ? ' qf-preferred-actions' : ''}">
           <div class="bkacts">${trackBtn}${compBtn}${cancelBtn}${bookAgainBtn}${preferredBtn}${rateBtn}${disputeBtn}</div>

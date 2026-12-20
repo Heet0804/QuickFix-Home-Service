@@ -779,13 +779,18 @@ function renderWorkerTranslationContent(
       ? original.match(/^Utensil washing \| People: ([1-9][0-9]{0,3}) \| Workload: (Light|Regular|Heavy)\n\n/)
       : null;
 
+    const cleaningHeader=request.category==='Cleaner'
+      ? original.match(/^Cleaning \| Areas: ([1-9][0-9]{0,3}) \| Workload: (Light|Regular|Deep)\n\n/)
+      : null;
+    const showCleaningHeader=!isOriginal&&cleaningHeader&&Number(cleaningHeader[1])<=1000;
     const showUtensilHeader=
       !isOriginal&&utensilHeader&&Number(utensilHeader[1])<=1000;
 
     const translatedBody=
       showUtensilHeader&&translated.startsWith(utensilHeader[0])
         ? translated.slice(utensilHeader[0].length)
-        : translated;
+        : showCleaningHeader&&translated.startsWith(cleaningHeader[0])
+          ? translated.slice(cleaningHeader[0].length) : translated;
 
     const language=
       getWorkerTranslationLanguage()==='hinglish'
@@ -801,6 +806,7 @@ function renderWorkerTranslationContent(
       </div>
 
       ${showUtensilHeader?'<p class="qreq-desc"><strong>Utensil washing: '+escHtml(utensilHeader[1])+' people · '+escHtml(utensilHeader[2])+' workload</strong></p>':''}
+      ${showCleaningHeader?'<p class="qreq-desc"><strong>Cleaning: '+escHtml(cleaningHeader[1])+' areas · '+escHtml(cleaningHeader[2])+' workload</strong></p>':''}
       <p class="qreq-desc">${escHtml(translatedBody)}</p>
 
       ${!isOriginal
@@ -2890,6 +2896,58 @@ function bookingEarningLabel(b){
     : '₹'+Number(b.worker_earning).toLocaleString('en-IN');
 }
 
+let qfWorkloadBooking=null,qfWorkloadBusy=false;
+function qfWorkerWorkloadPanel(b){
+  const r=b.workload_revision;
+  const key=escHtml(JSON.stringify(String(b.id)));
+  if(r){
+    const pending=r.state==='pending'&&b.status==='Arrived';
+    const cancel=pending?'<button class="jbtn jbtn-reject" onclick="qfWithdrawWorkload('+key+','+escHtml(JSON.stringify(r.id))+')">Withdraw revision</button>':'';
+    return '<div class="job-notes"><strong>Workload revision: '+escHtml(r.state)+'</strong><p>'+escHtml(r.reason)+'</p><p>Original total: ₹'+Number(r.old_price)+' · Proposed total: ₹'+Number(r.new_price)+'</p>'+cancel+'</div>';
+  }
+  if(b.status!=='Arrived'||!['Househelp','Cleaner'].includes(b.worker_role)||b.pass_used||b.pass_id!=null||!['cash','gpay'].includes(b.payment_method)||b.worker_share_snapshot==null||b.workload_multiplier_snapshot==null) return '';
+  return '<div class="job-acts"><button class="jbtn jbtn-accept" onclick="qfOpenWorkload('+key+')">Report workload mismatch</button></div>';
+}
+function qfOpenWorkload(id){
+  if(qfWorkloadBusy) return;
+  const b=bookings.find(x=>String(x.id)===String(id));
+  if(!b||b.status!=='Arrived'||b.workload_revision) return;
+  qfWorkloadBooking=String(id);
+  document.getElementById('qfWorkloadForm').reset();
+  document.getElementById('qfWorkloadError').textContent='';
+  document.getElementById('qfWorkloadDialog').showModal();
+}
+async function qfSubmitWorkload(event){
+  event.preventDefault();
+  if(qfWorkloadBusy||!qfWorkloadBooking||!W?.id) return;
+  const form=document.getElementById('qfWorkloadForm');
+  if(!form.reportValidity()) return;
+  const id=qfWorkloadBooking, uid=W.id;
+  const extra=Number(document.getElementById('qfWorkloadExtra').value);
+  const reason=document.getElementById('qfWorkloadReason').value.trim();
+  if(!Number.isSafeInteger(extra)||extra<1||extra>100000||reason.length<10||reason.length>500){document.getElementById('qfWorkloadError').textContent='Enter a valid extra amount and reason.';return;}
+  qfWorkloadBusy=true;
+  const btn=document.getElementById('qfWorkloadSend');btn.disabled=true;
+  try{
+    const {error}=await sb.rpc('qf_workload_revision',{p_booking_id:id,p_action:'propose',p_extra:extra,p_reason:reason});
+    if(error) throw error;
+    if(W?.id===uid){document.getElementById('qfWorkloadDialog').close();showToast('Revision sent for customer approval.');await loadBookings();}
+  }catch(e){document.getElementById('qfWorkloadError').textContent=e.message||'Could not submit revision.';}
+  finally{qfWorkloadBusy=false;btn.disabled=false;}
+}
+async function qfWithdrawWorkload(id,revision){
+  if(qfWorkloadBusy||!W?.id) return;
+  qfWorkloadBusy=true;const uid=W.id;
+  try{
+    if(!await showConfirm('Withdraw the proposed revision? The original price remains unchanged.',{title:'Withdraw revision',okText:'Withdraw'})) return;
+    if(W?.id!==uid) return;
+    const {error}=await sb.rpc('qf_workload_revision',{p_booking_id:id,p_action:'withdraw',p_revision_id:revision});
+    if(error) throw error;
+    if(W?.id===uid) await loadBookings();
+  }catch(e){showToast(e.message||'Unable to withdraw revision.');}
+  finally{qfWorkloadBusy=false;}
+}
+
 function renderJobCard(b){
   const cardCls = b.status===CONSTANTS.BOOKING_STATUS.ACCEPTED ? 'accepted'
                 : b.status===CONSTANTS.BOOKING_STATUS.COMPLETED ? 'completed-card'
@@ -2920,7 +2978,7 @@ function renderJobCard(b){
        Only Completion OTP remains. */
     actions=`
       <div class="job-acts">
-        <button class="jbtn jbtn-complete" onclick="openOtpModal('completion',${escHtml(JSON.stringify(b.id))})">✅ Verify Completion OTP</button>
+        ${b.workload_revision?.state==='pending'?'<span>Awaiting customer approval or withdrawal.</span>':`<button class="jbtn jbtn-complete" onclick="openOtpModal('completion',${escHtml(JSON.stringify(b.id))})">✅ Verify Completion OTP</button>`}
       </div>`;
   }
 
@@ -2962,7 +3020,7 @@ function renderJobCard(b){
         <div class="job-earn">You earn ${earning}</div>
       </div>
     </div>
-    ${actions}${trackCustomerHtml}
+    ${qfWorkerWorkloadPanel(b)}${actions}${trackCustomerHtml}
   </div>`;
 }
 
