@@ -2337,9 +2337,103 @@ async function changeAccountPassword(){
    specific worker — curW holds only role/emoji/pricing context, which
    updatePrice()/onAreaChange()/initiateBooking() already read
    generically via curW.role, not curW.id. */
+const QF_UTENSIL_WORKLOADS=Object.freeze({
+  light:'Light',
+  regular:'Regular',
+  heavy:'Heavy'
+});
+
+function qfUtensilRequest(category,workload,people,description){
+
+  if(category!=='Househelp'){
+    return {ok:true,notes:description};
+  }
+
+  if(workload==='none'){
+    return {ok:true,notes:description};
+  }
+
+  if(!Object.hasOwn(QF_UTENSIL_WORKLOADS,workload)){
+    return {
+      ok:false,
+      field:'bkUtensilWorkload',
+      error:'Select the utensil washing workload or choose No utensil washing needed.'
+    };
+  }
+
+  const value=String(people).trim();
+  const n=Number(value);
+
+  if(
+    !/^[0-9]+$/.test(value)||
+    !Number.isSafeInteger(n)||
+    n<1||
+    n>1000
+  ){
+    return {
+      ok:false,
+      field:'bkUtensilPeople',
+      error:'Enter a whole number of people from 1 to 1000.'
+    };
+  }
+
+  const prefix=
+    'Utensil washing | People: '+n+
+    ' | Workload: '+QF_UTENSIL_WORKLOADS[workload];
+
+  const notes=prefix+'\n\n'+description;
+
+  if(notes.length>1000){
+    return {
+      ok:false,
+      field:'bkNotes',
+      error:'Shorten the problem description to '+
+        (1000-prefix.length-2)+
+        ' characters to include the utensil details.'
+    };
+  }
+
+  return {ok:true,notes};
+}
+
+function qfSyncUtensilFields(category,reset=false){
+
+  const group=document.getElementById('bkUtensilFields');
+  const workload=document.getElementById('bkUtensilWorkload');
+  const peopleGroup=document.getElementById('bkUtensilPeopleGrp');
+  const people=document.getElementById('bkUtensilPeople');
+
+  const active=category==='Househelp';
+
+  if(reset||!active){
+    workload.value='';
+    people.value='';
+    workload.classList.remove('err');
+    people.classList.remove('err');
+  }
+
+  group.style.display=active?'':'none';
+  workload.disabled=!active;
+  workload.required=active;
+
+  const needsPeople=
+    active&&Object.hasOwn(QF_UTENSIL_WORKLOADS,workload.value);
+
+  peopleGroup.style.display=needsPeople?'':'none';
+  people.disabled=!needsPeople;
+  people.required=needsPeople;
+
+  if(!needsPeople){
+    people.value='';
+    people.classList.remove('err');
+  }
+}
+
 const BOOKING_DRAFT_TTL_MS=2*60*1000;
 
 const BOOKING_DRAFT_FIELDS=[
+  'bkUtensilWorkload',
+  'bkUtensilPeople',
   'bkNotes',
   'bkAddr',
   'bkArea',
@@ -2415,6 +2509,8 @@ function restoreBookingDraft(category){
     const fields=draft.fields;
 
     for(const id of [
+      'bkUtensilWorkload',
+      'bkUtensilPeople',
       'bkNotes',
       'bkAddr',
       'bkArea',
@@ -2465,6 +2561,10 @@ function handleBookingDraftChange(event){
   }
 }
 
+document.getElementById('bkUtensilWorkload').addEventListener('change',()=>{
+  qfSyncUtensilFields(curW?.role);
+});
+
 document.addEventListener('input',handleBookingDraftChange);
 document.addEventListener('change',handleBookingDraftChange);
 
@@ -2475,6 +2575,7 @@ const BOOKING_PROBLEM_PLACEHOLDERS=Object.freeze({
   'Carpenter':'Example: My wardrobe door is loose and does not close properly.',
   'Painter':'Example: The paint on my bedroom walls is peeling and needs repainting.',
   'Cleaner':'Example: My kitchen needs deep cleaning to remove grease and stains.',
+  'Househelp':'Example: Wash the utensils after dinner or help with other household chores.',
   'Mason':'Example: There are cracks in my wall that need repair.',
   'Pest Control':'Example: There are cockroaches in my kitchen, especially at night.',
   'Appliance Repair':'Example: My AC needs servicing, my refrigerator is not cooling, or my washing machine is leaking.',
@@ -2578,6 +2679,7 @@ async function openBookingForRole(catId,preference=null){
   const e=isEmerg();
   document.getElementById('bkBread').textContent=label;
   document.getElementById('bkCategory').value=label;
+  qfSyncUtensilFields(catId,true);
   document.getElementById('bkWorkerInfo').innerHTML=`
     <div class="qf-static-display-align-items-6">
       <div class="qf-static-width-height-4 qf-service-icon">${catIco(catId)}</div>
@@ -2631,6 +2733,7 @@ async function openBookingForRole(catId,preference=null){
   document.getElementById('bkRecurrence').value='';
 
   restoreBookingDraft(catId);
+  qfSyncUtensilFields(catId);
   qfSyncRecurrence();
   _bookingDraftCategory=catId;
 
@@ -2650,6 +2753,7 @@ async function openLegacyBooking(id){
   const e=isEmerg();
 
   updateBookingProblemPlaceholder(w.role);
+  qfSyncUtensilFields(w.role,true);
 
   document.getElementById('bkBread').textContent=w.role;
   document.getElementById('bkWorkerInfo').innerHTML=`
@@ -3587,6 +3691,19 @@ async function _initiateBookingInner(){
     return;
   }
 
+  const utensilRequest=qfUtensilRequest(
+    curW.role,
+    document.getElementById('bkUtensilWorkload').value,
+    document.getElementById('bkUtensilPeople').value,
+    problemDescription
+  );
+
+  if(!utensilRequest.ok){
+    markErr(utensilRequest.field);
+    showToast(utensilRequest.error);
+    return;
+  }
+
   if(!ok){showToast('⚠️ Please fill in all required fields');return;}
 
   /* Phase 4.2: clear any previous inline address/area warning before
@@ -3650,7 +3767,7 @@ async function _initiateBookingInner(){
     date,
     time,
     address:addr,
-    notes:document.getElementById('bkNotes').value.trim(),
+    notes:utensilRequest.notes,
     isEmergency:EROLES.includes(curW.role)&&(e||!inWork(time)),
     areaId,
     areaName:area.name,
@@ -3788,6 +3905,7 @@ async function _submitServiceRequest(){
     pendBk=null;
     showToast('✅ Request submitted successfully!');
     document.getElementById('bkNotes').value='';
+    qfSyncUtensilFields(request.workerRole,true);
     goPage('requests');
   }catch(err){
     window.QFSound?.feedback('error');

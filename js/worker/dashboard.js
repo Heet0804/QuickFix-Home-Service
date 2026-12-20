@@ -775,6 +775,18 @@ function renderWorkerTranslationContent(
     const translated=requestTranslations.get(request.id);
     const isOriginal=translated===original;
 
+    const utensilHeader=request.category==='Househelp'
+      ? original.match(/^Utensil washing \| People: ([1-9][0-9]{0,3}) \| Workload: (Light|Regular|Heavy)\n\n/)
+      : null;
+
+    const showUtensilHeader=
+      !isOriginal&&utensilHeader&&Number(utensilHeader[1])<=1000;
+
+    const translatedBody=
+      showUtensilHeader&&translated.startsWith(utensilHeader[0])
+        ? translated.slice(utensilHeader[0].length)
+        : translated;
+
     const language=
       getWorkerTranslationLanguage()==='hinglish'
         ? 'Hinglish'
@@ -788,7 +800,8 @@ function renderWorkerTranslationContent(
         }
       </div>
 
-      <p class="qreq-desc">${escHtml(translated)}</p>
+      ${showUtensilHeader?'<p class="qreq-desc"><strong>Utensil washing: '+escHtml(utensilHeader[1])+' people · '+escHtml(utensilHeader[2])+' workload</strong></p>':''}
+      <p class="qreq-desc">${escHtml(translatedBody)}</p>
 
       ${!isOriginal
         ? `
@@ -1029,7 +1042,7 @@ function renderQuotationRequests(){
           ${r.is_emergency ? `
             <p class="qreq-emerg">
               ${quotationPricing
-                ? `Emergency pricing: ${quotationPricing.emergency}× base price · Earnings: ${Math.round(quotationPricing.share*100)}% of adjusted price.`
+                ? `Emergency pricing: ${quotationPricing.emergency}× base price · Earnings: ${Math.round(quotationPricing.emergencyShare*100)}% of adjusted price.`
                 : 'Emergency pricing applies.'}
             </p>
           ` : ''}
