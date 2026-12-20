@@ -5,9 +5,9 @@ Synchronized from live Supabase database metadata.
 ## Coverage
 
 - 25 public tables
-- 299 columns
-- 103 application functions
-- 144 constraints
+- 302 columns
+- 107 application functions
+- 146 constraints
 - 56 indexes
 - 40 application triggers
 - 8 sequences
@@ -91,3 +91,28 @@ Production role-isolation verification:
 - Active protection triggers: 3
 - Sequential cross-role regression: 7/7 PASS
 - Concurrent runtime stress verification: pending
+
+
+## Preferred professional (Task 1)
+
+A completed booking can initiate a one-time request restricted
+to the same professional.
+
+The backend verifies ownership, availability, category, service
+radius and quotation worker.
+
+Preference fees:
+- Rs 50: Househelp, Cleaner.
+- Rs 60: Electrician, Plumber, Carpenter, Painter, Massage & Wellness.
+- Rs 70: Locksmith, Appliance Repair, Mason, Pest Control, Packers & Movers.
+
+The emergency multiplier applies to the preference fee.
+
+30% of the preference fee, rounded to whole rupees, is added
+to worker earnings. Existing service pricing remains unchanged.
+
+QuickPass is not used for preferred requests. Discounts cannot
+reduce the preference fee.
+
+Switching an existing preferred request to a normal request
+requires explicit cancellation and customer action.

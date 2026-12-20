@@ -209,3 +209,18 @@ SELECT
         'EXECUTE'
     ) AS role_guard_direct_execution_blocked;
 
+
+SELECT
+    to_regprocedure(
+        'public.get_preferred_booking_offer(text)'
+    ) IS NOT NULL AS preferred_offer_present,
+
+    NOT has_function_privilege(
+        'anon',
+        'public.get_preferred_booking_offer(text)',
+        'EXECUTE'
+    ) AS anonymous_preference_blocked,
+
+    public.qf_preference_fee(
+        'Electrician',false
+    )=60 AS fee_check;

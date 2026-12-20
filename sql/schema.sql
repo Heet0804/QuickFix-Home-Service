@@ -111,7 +111,8 @@ CREATE TABLE public.bookings (
     quantity integer DEFAULT 1 NOT NULL,
     job_size text DEFAULT 'standard'::text NOT NULL,
     quickcoins_reward_amount integer,
-    quickcoins_notified_at timestamp with time zone
+    quickcoins_notified_at timestamp with time zone,
+    preference_fee integer DEFAULT 0 NOT NULL
 );
 
 CREATE TABLE public.campaigns (
@@ -280,7 +281,9 @@ CREATE TABLE public.service_requests (
     expires_at timestamp with time zone DEFAULT (now() + '24:00:00'::interval) NOT NULL,
     payment_method text,
     recurrence text,
-    recurrence_parent_id text
+    recurrence_parent_id text,
+    preferred_worker_id uuid,
+    preference_fee integer DEFAULT 0 NOT NULL
 );
 
 CREATE TABLE public.user_passes (
@@ -822,5 +825,28 @@ ALTER TABLE public.worker_bans ADD CONSTRAINT worker_bans_worker_id_fkey FOREIGN
 ALTER TABLE public.worker_bonuses ADD CONSTRAINT worker_bonuses_worker_id_fkey FOREIGN KEY (worker_id) REFERENCES workers(id);
 
 ALTER TABLE public.workers ADD CONSTRAINT workers_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+ALTER TABLE public.service_requests
+ADD CONSTRAINT service_requests_preference_check
+CHECK (
+    (preferred_worker_id IS NULL AND preference_fee=0)
+    OR
+    (preferred_worker_id IS NOT NULL AND preference_fee>0 AND recurrence IS NULL)
+);
+
+ALTER TABLE public.bookings
+ADD CONSTRAINT bookings_preference_fee_check
+CHECK (
+    preference_fee>=0
+    AND (
+        preference_fee=0
+        OR (
+            NOT COALESCE(pass_used,false)
+            AND price IS NOT NULL
+            AND price>=preference_fee
+        )
+    )
+);
 
 COMMIT;

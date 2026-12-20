@@ -113,7 +113,8 @@ CREATE TABLE public.bookings (
     quantity integer DEFAULT 1 NOT NULL,
     job_size text DEFAULT 'standard'::text NOT NULL,
     quickcoins_reward_amount integer,
-    quickcoins_notified_at timestamp with time zone
+    quickcoins_notified_at timestamp with time zone,
+    preference_fee integer DEFAULT 0 NOT NULL
 );
 
 CREATE TABLE public.campaigns (
@@ -282,7 +283,9 @@ CREATE TABLE public.service_requests (
     expires_at timestamp with time zone DEFAULT (now() + '24:00:00'::interval) NOT NULL,
     payment_method text,
     recurrence text,
-    recurrence_parent_id text
+    recurrence_parent_id text,
+    preferred_worker_id uuid,
+    preference_fee integer DEFAULT 0 NOT NULL
 );
 
 CREATE TABLE public.user_passes (
@@ -1391,7 +1394,8 @@ AS $function$
 
             OR (
 
-                EXISTS (
+                (r.preferred_worker_id IS NULL OR r.preferred_worker_id = auth.uid())
+                AND EXISTS (
                     SELECT 1
                     FROM public.workers w
                     WHERE w.id = auth.uid()
@@ -1735,6 +1739,14 @@ BEGIN
         );
     END IF;
 
+    IF v_req.preferred_worker_id IS NOT NULL AND v_req.preferred_worker_id <> v_q.worker_id THEN
+        RETURN jsonb_build_object('success', false, 'error', 'This request is reserved for another professional');
+    END IF;
+
+    IF v_req.preference_fee > 0 AND p_pass_id IS NOT NULL THEN
+        RETURN jsonb_build_object('success', false, 'error', 'Preferred professional bookings require cash or simulated GPay');
+    END IF;
+
     -- Lock the selected worker.
     SELECT * INTO v_w
     FROM workers
@@ -1860,7 +1872,7 @@ BEGIN
     v_earning := ROUND(
         v_base *
         public.get_setting_num('worker_share', 0.80)
-    );
+    ) + ROUND(v_req.preference_fee * 0.30);
 
     v_coins := COALESCE(p_coins_redeemed, 0);
 
@@ -1873,6 +1885,10 @@ BEGIN
             'success', false,
             'error', 'Invalid QuickCoins redemption amount'
         );
+    END IF;
+
+    IF v_req.preference_fee > 0 AND v_discount > v_base + v_fee THEN
+        RETURN jsonb_build_object('success', false, 'error', 'QuickCoins cannot cover the preference fee');
     END IF;
 
     -- Serialize customer benefit usage.
@@ -1939,7 +1955,7 @@ BEGIN
 
         v_total := GREATEST(
             0,
-            v_base + v_fee - v_discount
+            v_base + v_fee - v_discount + v_req.preference_fee
         );
 
     END IF;
@@ -2040,6 +2056,7 @@ BEGIN
             price,
             base_price,
             worker_earning,
+            preference_fee,
             status,
             w_status,
             is_emergency,
@@ -2082,6 +2099,7 @@ BEGIN
             v_total,
             v_base,
             v_earning,
+            v_req.preference_fee,
             'Accepted',
             'Accepted',
             v_req.is_emergency,
@@ -2136,6 +2154,7 @@ BEGIN
         'agreed_amount', v_q.agreed_amount,
         'base_price', v_row.base_price,
         'platform_fee', v_fee,
+        'preference_fee', v_row.preference_fee,
         'worker_earning', v_row.worker_earning,
         'discount_amount', v_row.discount_amount,
         'milestone_discount', v_row.milestone_discount,
@@ -2834,6 +2853,8 @@ BEGIN
     NEW.completion_otp :=
         lpad(floor(random()*900000+100000)::text, 6, '0');
 
+    NEW.preference_fee := 0;
+
     -- Validate negotiated bookings.
     IF v_negotiated THEN
 
@@ -2846,6 +2867,7 @@ BEGIN
               AND q.status = 'accepted'
               AND q.agreed_amount IS NOT NULL
               AND q.worker_id = NEW.worker_id
+              AND (r.preferred_worker_id IS NULL OR r.preferred_worker_id = NEW.worker_id)
               AND r.user_id = NEW.user_id
               AND r.status = 'open'
               AND r.expires_at > now()
@@ -2870,10 +2892,15 @@ BEGIN
                 'Negotiated booking does not match an accepted quote';
         END IF;
 
+        SELECT r.preference_fee INTO STRICT NEW.preference_fee
+        FROM public.quotes q
+        JOIN public.service_requests r ON r.id = q.request_id
+        WHERE q.id::text = v_quote_id;
+
         NEW.worker_earning := ROUND(
             NEW.base_price *
             public.get_setting_num('worker_share', 0.80)
-        );
+        ) + ROUND(NEW.preference_fee * 0.30);
 
     ELSE
 
@@ -2947,6 +2974,10 @@ BEGIN
     FROM users
     WHERE id = NEW.user_id
     FOR UPDATE;
+
+    IF NEW.preference_fee > 0 AND COALESCE(NEW.pass_used, false) THEN
+        RAISE EXCEPTION 'Preference fee cannot be covered by QuickPass';
+    END IF;
 
     -- Existing QuickPass rules.
     IF COALESCE(NEW.pass_used, false) THEN
@@ -3031,11 +3062,15 @@ BEGIN
             END IF;
         END IF;
 
+        IF NEW.preference_fee > 0 AND v_discount > NEW.base_price + v_fee THEN
+            RAISE EXCEPTION 'QuickCoins cannot cover the preference fee';
+        END IF;
+
         NEW.discount_amount := v_discount;
 
         v_expected_price := GREATEST(
             0,
-            NEW.base_price + v_fee - v_discount
+            NEW.base_price + v_fee - v_discount + NEW.preference_fee
         );
 
         IF NEW.price IS DISTINCT FROM v_expected_price THEN
@@ -3069,6 +3104,13 @@ BEGIN
                 ELSE 150
             END;
 
+        END IF;
+
+        IF NEW.preference_fee > 0 THEN
+            v_milestone := LEAST(
+                v_milestone,
+                GREATEST(0, NEW.price - NEW.preference_fee)
+            );
         END IF;
 
         NEW.milestone_discount := v_milestone;
@@ -4306,6 +4348,7 @@ AS $function$
 
     WHERE auth.uid() IS NOT NULL
       AND r.user_id <> auth.uid()
+      AND (r.preferred_worker_id IS NULL OR r.preferred_worker_id = auth.uid())
 
       AND (
           -- Preserve access to previously submitted quotations.
@@ -5288,6 +5331,7 @@ BEGIN
        OR NEW.worker_role IS DISTINCT FROM OLD.worker_role
        OR NEW.service IS DISTINCT FROM OLD.service
        OR NEW.payment_method IS DISTINCT FROM OLD.payment_method
+       OR NEW.preference_fee IS DISTINCT FROM OLD.preference_fee
        OR NEW.base_price IS DISTINCT FROM OLD.base_price
        OR NEW.price IS DISTINCT FROM OLD.price
        OR NEW.worker_earning IS DISTINCT FROM OLD.worker_earning
@@ -6669,6 +6713,10 @@ BEGIN
             'success', false,
             'error', 'This request is no longer open'
         );
+    END IF;
+
+    IF v_req.preferred_worker_id IS NOT NULL AND v_req.preferred_worker_id <> auth.uid() THEN
+        RETURN jsonb_build_object('success', false, 'error', 'This request is reserved for another professional');
     END IF;
 
     SELECT * INTO v_worker
@@ -9177,5 +9225,286 @@ BEFORE INSERT OR UPDATE OF auth_user_id
 ON public.admins
 FOR EACH ROW
 EXECUTE FUNCTION public.enforce_exclusive_account_role();
+
+
+ALTER TABLE public.service_requests
+ADD CONSTRAINT service_requests_preference_check
+CHECK (
+    (preferred_worker_id IS NULL AND preference_fee=0)
+    OR
+    (preferred_worker_id IS NOT NULL AND preference_fee>0 AND recurrence IS NULL)
+);
+
+ALTER TABLE public.bookings
+ADD CONSTRAINT bookings_preference_fee_check
+CHECK (
+    preference_fee>=0
+    AND (
+        preference_fee=0
+        OR (
+            NOT COALESCE(pass_used,false)
+            AND price IS NOT NULL
+            AND price>=preference_fee
+        )
+    )
+);
+
+
+CREATE OR REPLACE FUNCTION public.qf_preference_fee(
+    p_category text,
+    p_emergency boolean
+)
+RETURNS integer
+LANGUAGE sql
+STABLE
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+    SELECT round(
+        (
+            CASE lower(trim(p_category))
+                WHEN 'househelp' THEN 50
+                WHEN 'cleaner' THEN 50
+                WHEN 'electrician' THEN 60
+                WHEN 'plumber' THEN 60
+                WHEN 'carpenter' THEN 60
+                WHEN 'painter' THEN 60
+                WHEN 'massage & wellness' THEN 60
+                WHEN 'locksmith' THEN 70
+                WHEN 'appliance repair' THEN 70
+                WHEN 'mason' THEN 70
+                WHEN 'pest control' THEN 70
+                WHEN 'packers & movers' THEN 70
+                ELSE NULL
+            END
+        ) *
+        CASE
+            WHEN p_emergency
+            THEN public.get_setting_num('emergency_multiplier', 1.5)
+            ELSE 1
+        END
+    )::integer;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_preferred_booking_offer(
+    p_booking_id text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+    b public.bookings%ROWTYPE;
+    w public.workers%ROWTYPE;
+    e boolean := public.is_emergency_hours();
+    f integer;
+BEGIN
+    SELECT * INTO b
+    FROM public.bookings
+    WHERE id = p_booking_id
+      AND user_id = auth.uid()
+      AND status = 'Completed';
+
+    IF NOT FOUND OR b.worker_id IS NULL OR auth.uid() IS NULL THEN
+        RETURN jsonb_build_object(
+            'success',false,
+            'error','Completed booking not found'
+        );
+    END IF;
+
+    f := public.qf_preference_fee(b.worker_role,e);
+
+    SELECT * INTO w
+    FROM public.workers
+    WHERE id = b.worker_id;
+
+    IF NOT FOUND
+       OR f IS NULL
+       OR f <= 0
+       OR lower(trim(w.skill)) IS DISTINCT FROM lower(trim(b.worker_role))
+       OR NOT public.worker_shift_eligible(w,e)
+       OR NOT public.is_worker_location_fresh(
+            w.current_lat,w.current_lng,w.location_updated_at
+       )
+       OR EXISTS (
+            SELECT 1
+            FROM public.bookings
+            WHERE worker_id=w.id
+              AND status IN ('Accepted','Worker on Way','Arrived')
+       )
+    THEN
+        RETURN jsonb_build_object(
+            'success',false,
+            'category',b.worker_role,
+            'error','Your previous professional is currently unavailable'
+        );
+    END IF;
+
+    RETURN jsonb_build_object(
+        'success',true,
+        'category',b.worker_role,
+        'worker_name',w.name,
+        'worker_id',w.id,
+        'preference_fee',f,
+        'is_emergency',e
+    );
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.post_preferred_request(
+    p_booking_id text,
+    p_expected_fee integer,
+    p_category text,
+    p_description text,
+    p_date text,
+    p_time text,
+    p_address text,
+    p_area_id bigint,
+    p_customer_lat double precision,
+    p_customer_lng double precision,
+    p_is_emergency boolean
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+    offer jsonb;
+    result jsonb;
+    w public.workers%ROWTYPE;
+    r public.service_requests%ROWTYPE;
+BEGIN
+    offer := public.get_preferred_booking_offer(p_booking_id);
+
+    IF offer->>'success' IS DISTINCT FROM 'true' THEN
+        RETURN offer;
+    END IF;
+
+    IF p_category IS DISTINCT FROM offer->>'category'
+       OR p_is_emergency IS DISTINCT FROM (offer->>'is_emergency')::boolean
+       OR p_expected_fee IS DISTINCT FROM (offer->>'preference_fee')::integer
+    THEN
+        RETURN jsonb_build_object(
+            'success',false,
+            'error','Preference or service hours changed. Reopen the completed booking to review.'
+        );
+    END IF;
+
+    SELECT * INTO w
+    FROM public.workers
+    WHERE id=(offer->>'worker_id')::uuid;
+
+    IF NOT FOUND
+       OR p_customer_lat IS NULL
+       OR p_customer_lng IS NULL
+       OR p_customer_lat NOT BETWEEN -90 AND 90
+       OR p_customer_lng NOT BETWEEN -180 AND 180
+       OR public._haversine_km(
+           w.current_lat,w.current_lng,p_customer_lat,p_customer_lng
+       ) IS NULL
+       OR public._haversine_km(
+           w.current_lat,w.current_lng,p_customer_lat,p_customer_lng
+       ) > LEAST(COALESCE(w.radius,0),10)
+    THEN
+        RETURN jsonb_build_object(
+            'success',false,
+            'error','Your previous professional is outside your service radius. Choose any professional or try again later.'
+        );
+    END IF;
+
+    result := public.post_request(
+        p_category,
+        p_description,
+        p_date,
+        p_time,
+        p_address,
+        p_area_id,
+        p_customer_lat,
+        p_customer_lng,
+        p_is_emergency,
+        NULL,
+        NULL
+    );
+
+    IF result->>'success' IS DISTINCT FROM 'true' THEN
+        RETURN result;
+    END IF;
+
+    UPDATE public.service_requests
+    SET preferred_worker_id=w.id,
+        preference_fee=(offer->>'preference_fee')::integer
+    WHERE id=(result->>'id')::uuid
+      AND user_id=auth.uid()
+      AND status='open'
+    RETURNING * INTO STRICT r;
+
+    RETURN jsonb_build_object('success',true)||to_jsonb(r);
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_worker_requests_with_preference()
+RETURNS TABLE(
+    id uuid,
+    category text,
+    description_original text,
+    description_lang text,
+    area_id bigint,
+    scheduled_date date,
+    scheduled_time time without time zone,
+    is_emergency boolean,
+    status text,
+    created_at timestamp with time zone,
+    expires_at timestamp with time zone,
+    distance_km numeric,
+    preference_fee integer
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+    SELECT v.*, r.preference_fee
+    FROM public.get_worker_requests() v
+    JOIN public.service_requests r ON r.id=v.id
+    ORDER BY v.created_at DESC;
+$function$;
+
+
+ALTER FUNCTION public.qf_preference_fee(text,boolean) OWNER TO postgres;
+
+REVOKE ALL ON FUNCTION public.qf_preference_fee(text,boolean)
+FROM PUBLIC, anon, authenticated, service_role;
+
+GRANT EXECUTE ON FUNCTION public.qf_preference_fee(text,boolean)
+TO postgres, service_role;
+
+
+ALTER FUNCTION public.get_preferred_booking_offer(text) OWNER TO postgres;
+
+REVOKE ALL ON FUNCTION public.get_preferred_booking_offer(text)
+FROM PUBLIC, anon, authenticated, service_role;
+
+GRANT EXECUTE ON FUNCTION public.get_preferred_booking_offer(text)
+TO postgres, service_role, authenticated;
+
+
+ALTER FUNCTION public.post_preferred_request(text,integer,text,text,text,text,text,bigint,double precision,double precision,boolean) OWNER TO postgres;
+
+REVOKE ALL ON FUNCTION public.post_preferred_request(text,integer,text,text,text,text,text,bigint,double precision,double precision,boolean)
+FROM PUBLIC, anon, authenticated, service_role;
+
+GRANT EXECUTE ON FUNCTION public.post_preferred_request(text,integer,text,text,text,text,text,bigint,double precision,double precision,boolean)
+TO postgres, service_role, authenticated;
+
+
+ALTER FUNCTION public.get_worker_requests_with_preference() OWNER TO postgres;
+
+REVOKE ALL ON FUNCTION public.get_worker_requests_with_preference()
+FROM PUBLIC, anon, authenticated, service_role;
+
+GRANT EXECUTE ON FUNCTION public.get_worker_requests_with_preference()
+TO postgres, service_role, authenticated;
 
 COMMIT;
