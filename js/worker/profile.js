@@ -217,9 +217,7 @@ function renderHero(){
       ? W.emergency_revoked!==true &&
         W.emergency_available===true &&
         W.emergency_online===true &&
-        ['electrician','plumber'].includes(
-          String(W.skill||'').trim().toLowerCase()
-        )
+        CONSTANTS.isEmergencyServiceCategory(W.skill)
       : W.is_available===true
   );
 

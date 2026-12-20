@@ -4,6 +4,16 @@ window.CONSTANTS = {
     'Pest Control','Appliance Repair','Locksmith','Packers & Movers',
     'Househelp','Massage & Wellness'
   ]),
+  EMERGENCY_SERVICE_CATEGORIES: Object.freeze(["Electrician","Plumber","Locksmith","Appliance Repair","Househelp","Cleaner"]),
+
+  isEmergencyServiceCategory(skill) {
+    const key=String(skill||'').trim().toLowerCase();
+
+    return this.EMERGENCY_SERVICE_CATEGORIES.some(
+      category=>category.toLowerCase()===key
+    );
+  },
+
   AUTH_REDIRECT_DELAY_MS: 800,
   WORKER_PROFILE_LOAD_FAIL_REDIRECT_MS: 1500,
   MAX_UPLOAD_FILE_SIZE_BYTES: 5 * 1024 * 1024,

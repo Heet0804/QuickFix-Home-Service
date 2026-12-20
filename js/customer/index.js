@@ -917,7 +917,7 @@ const WS_H = 8,
       WS_M = 30,
       WE_H = 20,
       WE_M = 30;
-const EROLES = ['Electrician','Plumber'];
+const EROLES = CONSTANTS.EMERGENCY_SERVICE_CATEGORIES;
 
 /* ── AREA-BASED ASSIGNMENT ────────────────────────────────────
    areas(id,name,lat,lng) + workers(area,lat,lng,radius).
@@ -2005,7 +2005,7 @@ async function doSearch(){
 
   if(isEmerg() && !EROLES.includes(category)){
     showToast(
-      'Only Electrician and Plumber services are available during emergency hours.'
+      'Choose a service marked 24/7 during emergency hours.'
     );
     return;
   }
@@ -2202,7 +2202,7 @@ async function renderServices(){
   if(filters.sort==='rating') ws.sort((a,b)=>b.rating-a.rating);
   if(filters.sort==='price-asc') ws.sort((a,b)=>a.price-b.price);
   if(filters.sort==='price-desc') ws.sort((a,b)=>b.price-a.price);
-  const note=e?`<div class="qf-static-grid-column-font-size">🚨 Emergency Hours — Only Electrician &amp; Plumber (24/7) professionals shown (8:30 PM – 8:30 AM IST)</div>`:'';
+  const note=e?`<div class="qf-static-grid-column-font-size">🚨 Emergency Hours — Eligible emergency professionals shown (8:30 PM – 8:30 AM IST)</div>`:'';
   document.getElementById('svcCount').textContent=`Showing ${ws.length} professional${ws.length!==1?'s':''}`;
   document.getElementById('svcGrid').innerHTML=note+(ws.length===0?`<div class="empty qf-static-grid-column"><div class="emptyico">🔍</div><h3>No results</h3><p>Try different filters.</p></div>`:ws.map(wCard).join(''));
 }
@@ -2555,7 +2555,7 @@ async function openBookingForRole(catId,preference=null){
 
   if(isEmerg() && !EROLES.includes(catId)){
     showToast(
-      'Only Electrician and Plumber services are available during emergency hours.'
+      'Choose a service marked 24/7 during emergency hours.'
     );
     return;
   }
@@ -3551,7 +3551,7 @@ async function initiateBooking(){
 
 async function _initiateBookingInner(){
   if(!curW?.role||(isEmerg()&&!EROLES.includes(curW.role))){
-    showToast('Only Electrician and Plumber requests are available during emergency hours.');
+    showToast('Choose a service marked 24/7 during emergency hours.');
     return;
   }
   const date=isEmerg()?istDateStr():document.getElementById('bkDate').value;
@@ -3566,7 +3566,7 @@ async function _initiateBookingInner(){
     !EROLES.includes(curW?.role)
   ){
     showToast(
-      'Only Electrician and Plumber services are available during emergency hours.'
+      'Choose a service marked 24/7 during emergency hours.'
     );
     return;
   }
@@ -9007,7 +9007,7 @@ function qfSyncBookingShift(emergency){
 
     notice.textContent=EROLES.includes(curW?.role)
       ?''
-      :'This category is unavailable during emergency hours. Choose Electrician or Plumber, or return during daytime.';
+      :'This category is unavailable during emergency hours. Choose a 24/7 service, or return during daytime.';
 
   }else{
     buildSlots();

@@ -165,7 +165,7 @@ function showSignupPanel(role){
 function toggleEmergencyField(){
   const skill=document.getElementById('swSkill').value;
   const grp=document.getElementById('swEmergGrp');
-  const show=skill==='Electrician'||skill==='Plumber';
+  const show=CONSTANTS.isEmergencyServiceCategory(skill);
   grp.style.display=show?'':'none';
   if(!show)document.getElementById('swEmerg').checked=false;
 }
@@ -525,7 +525,7 @@ async function qfDoSignupImpl(role){
     const expVal=document.getElementById('swExp').value.trim();
     const pass  =document.getElementById('swPass').value;
     const prefLang=document.getElementById('swLang').value||'en';
-    const emergencyAvailable=(skill==='Electrician'||skill==='Plumber')&&document.getElementById('swEmerg').checked;
+    const emergencyAvailable=CONSTANTS.isEmergencyServiceCategory(skill)&&document.getElementById('swEmerg').checked;
 
     if(!name)  markErr('swName');
     if(!email) markErr('swEmail');

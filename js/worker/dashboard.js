@@ -2491,9 +2491,7 @@ function renderProfile(){
 const emergencyEligible =
   W.emergency_revoked !== true &&
   W.emergency_available === true &&
-  ['electrician', 'plumber'].includes(
-    String(W.skill || '').trim().toLowerCase()
-  );
+  CONSTANTS.isEmergencyServiceCategory(W.skill);
 
 const accountEligible =
   W.verification_status === 'approved' &&
@@ -5048,9 +5046,7 @@ function isWorkerEffectivelyAvailable(){
   if(isWorkerEmergencyHours()){
     return W.emergency_available === true
       && W.emergency_online === true
-      && ['electrician', 'plumber'].includes(
-        String(W.skill || '').trim().toLowerCase()
-      );
+      && CONSTANTS.isEmergencyServiceCategory(W.skill);
   }
 
   return W.is_available === true;
