@@ -424,7 +424,7 @@ function renderPricingAdmin(){
       <td>${escHtml(({worker_share_normal:'Normal worker share',worker_share_emergency:'Emergency worker share'})[r.key]||r.key)}</td>
       <td><input class="finput set-input" type="number" min="0" ${['worker_share_normal','worker_share_emergency'].includes(r.key)?'max="1" step="0.01"':'step="any"'} id="set_${escHtml(r.key)}" value="${Number(r.value)}"/></td>
       <td class="td-wrap">${escHtml(r.description || '')}</td>
-      <td><button class="btn bo bs" onclick="saveSetting('${escHtml(r.key)}')">Save</button></td>
+      <td><button class="btn bo bs" onclick="saveSetting(${escHtml(JSON.stringify(String(r.key)))})">Save</button></td>
     </tr>`).join('');
 
   const q = (document.getElementById('svcSearch').value || '').trim().toLowerCase();
@@ -433,15 +433,15 @@ function renderPricingAdmin(){
     <tr>
       <td>${escHtml(r.skill)}</td>
       <td>${escHtml(r.service_name)}</td>
-      <td><input class="finput pr-input-price" type="number" min="0" id="sb_${r.id}" value="${r.base_price}"/></td>
-      <td><input class="finput pr-input-price" type="number" min="0" id="se_${r.id}" value="${r.extra_unit_price}"/></td>
-      <td><input class="finput pr-input-qty" type="number" min="1" id="sm_${r.id}" value="${r.max_qty}"/></td>
-      <td><input type="checkbox" id="ss_${r.id}" ${r.allow_sizes ? 'checked' : ''}/></td>
-      <td><input class="finput pr-input-desc" type="text" id="ds_${r.id}" value="${escHtml(r.small_desc || '')}"/></td>
-      <td><input class="finput pr-input-desc" type="text" id="dd_${r.id}" value="${escHtml(r.std_desc || '')}"/></td>
-      <td><input class="finput pr-input-desc" type="text" id="dl_${r.id}" value="${escHtml(r.large_desc || '')}"/></td>
-      <td><input type="checkbox" id="sa_${r.id}" ${r.active ? 'checked' : ''}/></td>
-      <td><button class="btn bo bs" onclick="saveService(${r.id})">Save</button></td>
+      <td><input class="finput pr-input-price" type="number" min="0" id="sb_${escHtml(r.id)}" value="${escHtml(r.base_price)}"/></td>
+      <td><input class="finput pr-input-price" type="number" min="0" id="se_${escHtml(r.id)}" value="${escHtml(r.extra_unit_price)}"/></td>
+      <td><input class="finput pr-input-qty" type="number" min="1" id="sm_${escHtml(r.id)}" value="${escHtml(r.max_qty)}"/></td>
+      <td><input type="checkbox" id="ss_${escHtml(r.id)}" ${r.allow_sizes ? 'checked' : ''}/></td>
+      <td><input class="finput pr-input-desc" type="text" id="ds_${escHtml(r.id)}" value="${escHtml(r.small_desc || '')}"/></td>
+      <td><input class="finput pr-input-desc" type="text" id="dd_${escHtml(r.id)}" value="${escHtml(r.std_desc || '')}"/></td>
+      <td><input class="finput pr-input-desc" type="text" id="dl_${escHtml(r.id)}" value="${escHtml(r.large_desc || '')}"/></td>
+      <td><input type="checkbox" id="sa_${escHtml(r.id)}" ${r.active ? 'checked' : ''}/></td>
+      <td><button class="btn bo bs" onclick="saveService(${escHtml(JSON.stringify(r.id))})">Save</button></td>
     </tr>`).join('');
 }
 
@@ -803,19 +803,19 @@ function renderWorkersTable(){
       <td>${escHtml(w.skill || '—')}</td>
       <td>${escHtml(w.phone || '—')}</td>
       <td>${escHtml(w.area || '—')}</td>
-      <td>${w.radius!=null ? w.radius+' km' : '—'}</td>
+      <td>${escHtml(w.radius!=null ? w.radius+' km' : '—')}</td>
       <td>${Number(w.rating||0).toFixed(1)} ${adminIcon('star')}</td>
       <td>${adminIcon('flame')} ${w.positive_streak ?? 0}</td>
       <td>₹${Number(w.bonus_balance ?? 0).toLocaleString('en-IN')}</td>
       <td>${docBtn}</td>
       <td>${photoBtn}</td>
-      <td><span class="badge ${statusBadge[status]||'badge-inactive'}">${status.toUpperCase()}</span></td>
+      <td><span class="badge ${escHtml(statusBadge[status]||'badge-inactive')}">${escHtml(status.toUpperCase())}</span></td>
       <td>
         ${status === 'approved'
           ? '—'
           : `<div class="verify-actions-row">
-               <button class="verify-pill verify-pill-approve" onclick="setWorkerVerification('${w.id}','approved')">${adminIcon('check')} Approve</button>
-               <button class="verify-pill verify-pill-reject" onclick="setWorkerVerification('${w.id}','rejected')">${adminIcon('close')} Reject</button>
+               <button class="verify-pill verify-pill-approve" onclick="setWorkerVerification(${escHtml(JSON.stringify(String(w.id)))},'approved')">${adminIcon('check')} Approve</button>
+               <button class="verify-pill verify-pill-reject" onclick="setWorkerVerification(${escHtml(JSON.stringify(String(w.id)))},'rejected')">${adminIcon('close')} Reject</button>
              </div>`}
       </td>
     </tr>`;
@@ -1066,7 +1066,7 @@ function emStatusLabel(status){
 }
 
 function emBadge(status){
-  return `<span class="em-status ${status}">
+  return `<span class="em-status ${escHtml(status)}">
     ${emStatusLabel(status)}
   </span>`;
 }
@@ -1678,11 +1678,11 @@ async function loadCampaigns(){
 
   const svcSel = document.getElementById('fService');
   const services = [...new Set(_allCampaigns.map(c=>c.service).filter(Boolean))];
-  svcSel.innerHTML = '<option value="">All Services</option>' + services.map(s=>`<option value="${s}">${s}</option>`).join('');
+  svcSel.innerHTML = '<option value="">All Services</option>' + services.map(s=>`<option value="${escHtml(s)}">${escHtml(s)}</option>`).join('');
 
   const prSel = document.getElementById('fPriority');
   const priorities = [...new Set(_allCampaigns.map(c=>c.priority))].sort((a,b)=>a-b);
-  prSel.innerHTML = '<option value="">All Priorities</option>' + priorities.map(p=>`<option value="${p}">${p}</option>`).join('');
+  prSel.innerHTML = '<option value="">All Priorities</option>' + priorities.map(p=>`<option value="${escHtml(p)}">${escHtml(p)}</option>`).join('');
 }
 
 /* _fmtDate now comes from js/common/utils.js, loaded before this file. */
@@ -1757,7 +1757,7 @@ function renderCampaignsTable(){
 
       <td data-label="Status">
         <span class="badge badge-${c.status==='active'?'active':'inactive'}">
-          ${(c.status||'').toUpperCase()}
+          ${escHtml((c.status||'').toUpperCase())}
         </span>
       </td>
 
@@ -1768,17 +1768,17 @@ function renderCampaignsTable(){
       <td data-label="Actions">
         <div class="actionrow">
           <button class="btn bo bs"
-            onclick="openCampaignForm('${c.id}')">
+            onclick="openCampaignForm(${escHtml(JSON.stringify(String(c.id)))})">
             Edit
           </button>
 
           <button class="btn ${c.status==='active'?'bd':'bt'} bs"
-            onclick="toggleCampaignStatus('${c.id}','${c.status}')">
+            onclick="toggleCampaignStatus(${escHtml(JSON.stringify(String(c.id)))},${escHtml(JSON.stringify(String(c.status)))})">
             ${c.status==='active'?'Deactivate':'Activate'}
           </button>
 
           <button class="btn bd bs"
-            onclick="deleteCampaign('${c.id}')">
+            onclick="deleteCampaign(${escHtml(JSON.stringify(String(c.id)))})">
             Delete
           </button>
         </div>
@@ -1983,11 +1983,11 @@ async function renderPassesTable(){
     <tr>
       <td>${escHtml(u.name || '—')}</td>
       <td>${escHtml(u.email || '—')}</td>
-      <td>${titleById[p.campaign_id] || '—'}</td>
+      <td>${escHtml(titleById[p.campaign_id] || '—')}</td>
       <td>${_fmtDate(p.purchase_date)}</td>
       <td>${_fmtDate(p.expiry_date)}</td>
       <td>${p.visits_remaining} / ${p.total_visits}</td>
-      <td><span class="badge badge-${statusClass}">${statusLabel}</span></td>
+      <td><span class="badge badge-${statusClass}">${escHtml(statusLabel)}</span></td>
     </tr>`;
   }).join('');
 }
@@ -2059,7 +2059,7 @@ async function renderBannedWorkersTable(){
         w.emergency_disciplinary_banned_until
       ).getTime() > now;
     const historyHtml = bans.map(b=>
-      `<div class="ban-hist-line">${b.duration_label} — banned ${_fmtDateTime(b.banned_at)}, until ${_fmtDateTime(b.banned_until)}</div>`
+      `<div class="ban-hist-line">${escHtml(b.duration_label)} — banned ${_fmtDateTime(b.banned_at)}, until ${_fmtDateTime(b.banned_until)}</div>`
     ).join('');
     return `
     <tr>
@@ -2158,7 +2158,7 @@ async function renderReviewsTable(){
   const NEGATIVE_REVIEW_TAG_IDS = ['late','rude','unprofessional','poor_quality','overcharged','untidy'];
   body.innerHTML = _allReviews.map(r=>{
     const u = userById[r.user_id] || {};
-    const tagsHtml = (r.tags||[]).map(t=>`<span class="badge badge-inactive">${REVIEW_TAG_LABELS[t]||t}</span>`).join(' ');
+    const tagsHtml = (r.tags||[]).map(t=>`<span class="badge badge-inactive">${escHtml(REVIEW_TAG_LABELS[t]||t)}</span>`).join(' ');
     const bannedUntil = workerBannedUntilById[r.worker_id];
     const isBanned = bannedUntil && new Date(bannedUntil) > now;
     const hasNegativeTag = (r.tags||[]).some(t=>NEGATIVE_REVIEW_TAG_IDS.includes(t));
@@ -2173,17 +2173,17 @@ async function renderReviewsTable(){
       : isBanned
         ? `<span class="badge badge-inactive">${adminIcon('ban')} Banned</span>`
         : (hasNegativeTag && !isHighRating)
-          ? `<button class="btn bd bs" onclick="openBanModal('${r.worker_id}')">${adminIcon('ban')} Ban</button>`
+          ? `<button class="btn bd bs" onclick="openBanModal(${escHtml(JSON.stringify(String(r.worker_id)))})">${adminIcon('ban')} Ban</button>`
           : '—';
     const banColsHtml = anyBanned
-      ? `<td>${isBanned ? (workerLastBanLabelById[r.worker_id]||'—') : '—'}</td><td>${isBanned ? _fmtDateTime(bannedUntil) : '—'}</td>`
+      ? `<td>${escHtml(isBanned ? (workerLastBanLabelById[r.worker_id]||'—') : '—')}</td><td>${isBanned ? _fmtDateTime(bannedUntil) : '—'}</td>`
       : '';
     return `
     <tr>
       <td>${escHtml(u.name || '—')}<div class="cell-sub">${escHtml(u.email || '')}</div></td>
-      <td>${workerNameById[r.worker_id] || '—'}</td>
-      <td>${workerSkillById[r.worker_id] || '—'}</td>
-      <td>${serviceByBookingId[r.booking_id] || '—'}</td>
+      <td>${escHtml(workerNameById[r.worker_id] || '—')}</td>
+      <td>${escHtml(workerSkillById[r.worker_id] || '—')}</td>
+      <td>${escHtml(serviceByBookingId[r.booking_id] || '—')}</td>
       <td>${'★'.repeat(r.rating||0)}${'☆'.repeat(5-(r.rating||0))}</td>
       <td class="td-mw-220">${tagsHtml || '—'}</td>
       <td class="td-wrap td-mw-260">${escHtml(r.comment ? r.comment : '—')}</td>

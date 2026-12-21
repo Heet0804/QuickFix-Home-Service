@@ -360,8 +360,8 @@ function renderBadges(){
     ${topBadges.map(b=>`
       <div class="badge-card earned">
         <span class="badge-ico">${achievementIcon(b.achievement_id)}</span>
-        <span class="badge-name">${b.name}</span>
-        <span class="badge-meta">${b.category}</span>
+        <span class="badge-name">${escHtml(b.name)}</span>
+        <span class="badge-meta">${escHtml(b.category)}</span>
       </div>
     `).join('')}
   </div>
@@ -378,8 +378,8 @@ function openBadgesModal(){
     <div class="badge-modal-item">
       <div class="badge-modal-ico">${achievementIcon(b.achievement_id)}</div>
       <div class="badge-modal-body">
-        <div class="badge-modal-name">${b.name}</div>
-        <div class="badge-modal-desc">${b.description}</div>
+        <div class="badge-modal-name">${escHtml(b.name)}</div>
+        <div class="badge-modal-desc">${escHtml(b.description)}</div>
         <div class="badge-modal-unlock">Unlocked on: ${fmtDate(b.unlocked_at)}</div>
       </div>
     </div>
@@ -402,7 +402,7 @@ function renderFeedbackTags(){
   }
   section.style.display='block';
   container.innerHTML=PositiveFeedbackTags.map(t=>
-    `<span class="fdbtag">${POSITIVE_TAG_LABELS[t.tag]||t.tag}<span class="fdbcount">${t.count}</span></span>`
+    `<span class="fdbtag">${escHtml(POSITIVE_TAG_LABELS[t.tag]||t.tag)}<span class="fdbcount">${escHtml(t.count)}</span></span>`
   ).join('');
 }
 

@@ -2883,7 +2883,7 @@ function statusBadge(status){
     Cancelled:['bdg-cancelled','❌ Cancelled']
   };
   const [cls,label]=map[status]||['bdg-status',status||'—'];
-  return `<span class="badge ${cls}">${label}</span>`;
+  return `<span class="badge ${cls}">${escHtml(label)}</span>`;
 }
 
 function bookingEarningLabel(b){
@@ -2956,7 +2956,7 @@ function renderJobCard(b){
   const earning = bookingEarningLabel(b);
 
   const customerCallBtn = (b.status===CONSTANTS.BOOKING_STATUS.ACCEPTED && b.customer_phone)
-    ? `<a href="tel:${b.customer_phone}" class="jbtn jbtn-call">📞 Call Customer</a>`
+    ? `<a href="tel:${escHtml(b.customer_phone)}" class="jbtn jbtn-call">📞 Call Customer</a>`
     : '';
 
   let actions='';
@@ -2990,20 +2990,20 @@ function renderJobCard(b){
      toggleTrackCustomer() the first time it's opened. */
   const trackCustomerHtml = b.status===CONSTANTS.BOOKING_STATUS.ACCEPTED ? `
 
-         <button class="trk-toggle" id="trkc-btn-${b.id}" onclick="toggleTrackCustomer(${escHtml(JSON.stringify(b.id))})">📍 Track Customer <span class="trk-arr">▼</span></button>
-        <div class="trk-wrap" id="trkc-wrap-${b.id}">
+         <button class="trk-toggle" id="trkc-btn-${escHtml(b.id)}" onclick="toggleTrackCustomer(${escHtml(JSON.stringify(b.id))})">📍 Track Customer <span class="trk-arr">▼</span></button>
+        <div class="trk-wrap" id="trkc-wrap-${escHtml(b.id)}">
           <div class="trk-body">
-            <div class="trk-map" id="trkc-slot-${b.id}"></div>
-            <div class="trk-meta" id="trkc-meta-${b.id}"><span class="trk-dot"></span><span id="trkc-eta-${b.id}">Waiting for your location...</span></div>
-            <div id="trkc-building-${b.id}" class="trk-building"></div>
-            <div class="trk-eta-panel" id="trkc-etapanel-${b.id}">
-              <span>🚗 Distance to Customer<br><b id="trkc-dist-${b.id}">--</b></span>
-              <span>⏱ ETA<br><b id="trkc-time-${b.id}">--</b></span>
+            <div class="trk-map" id="trkc-slot-${escHtml(b.id)}"></div>
+            <div class="trk-meta" id="trkc-meta-${escHtml(b.id)}"><span class="trk-dot"></span><span id="trkc-eta-${escHtml(b.id)}">Waiting for your location...</span></div>
+            <div id="trkc-building-${escHtml(b.id)}" class="trk-building"></div>
+            <div class="trk-eta-panel" id="trkc-etapanel-${escHtml(b.id)}">
+              <span>🚗 Distance to Customer<br><b id="trkc-dist-${escHtml(b.id)}">--</b></span>
+              <span>⏱ ETA<br><b id="trkc-time-${escHtml(b.id)}">--</b></span>
             </div>
           </div>
         </div>` : '';
 
-  return `<div class="job-card ${cardCls}" id="jcard-${b.id}">
+  return `<div class="job-card ${cardCls}" id="jcard-${escHtml(b.id)}">
     <div class="job-top">
       <div class="job-left">
         <div class="job-ico ${b.is_emergency?'urg':''}">${b.is_emergency?'🚨':'🔧'}</div>
@@ -3016,7 +3016,7 @@ function renderJobCard(b){
         </div>
       </div>
       <div>
-        <div class="job-price">₹${b.price??0}</div>
+        <div class="job-price">₹${escHtml(b.price??0)}</div>
         <div class="job-earn">You earn ${earning}</div>
       </div>
     </div>
@@ -3889,14 +3889,14 @@ function renderTimeline(){
   let html='';
   Object.keys(groups).sort().forEach(ds=>{
     const lbl=ds===todayStr?'📅 Today':ds===tomorrowStr?'📅 Tomorrow':`📅 ${ds}`;
-    html+=`<div class="tl-day-lbl">${lbl}</div>`;
+    html+=`<div class="tl-day-lbl">${escHtml(lbl)}</div>`;
     groups[ds].forEach(b=>{
       const name=escHtml(b.service_name||b.service||'Service');
       html+=`<div class="tl-item">
         <div class="tl-dot"></div>
         <div>
           <div class="tl-name">${name}</div>
-          <div class="tl-meta">${escHtml(b.address||'No address')} · <span class="tl-status">${b.status}</span></div>
+          <div class="tl-meta">${escHtml(b.address||'No address')} · <span class="tl-status">${escHtml(b.status)}</span></div>
         </div>
       </div>`;
     });
@@ -5077,10 +5077,10 @@ function renderCalendarBookingList(key){
     const time = b.time || '—';
     const service = b.service_name || b.service || 'Service';
     return `<div class="cal-booking-item">
-      <div>🕒 ${time}</div>
-      <div>🔧 ${service}</div>
+      <div>🕒 ${escHtml(time)}</div>
+      <div>🔧 ${escHtml(service)}</div>
       ${b.address?`<div>🏠 ${escHtml(b.address)}</div>`:''}
-      <div>📍 ${b.status||'—'}</div>
+      <div>📍 ${escHtml(b.status||'—')}</div>
     </div>`;
   }).join('<div class="cal-booking-sep"></div>');
 }

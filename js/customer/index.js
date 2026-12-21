@@ -883,13 +883,13 @@ function renderCategoryPage(catId){
   }
   document.getElementById('catSections').innerHTML=sections.map(sec=>`
     <div class="hhsec">
-      <div class="hhsec-title">${sec.title}</div>
+      <div class="hhsec-title">${escHtml(sec.title)}</div>
       <div class="hhgrid">
         ${sec.items.map(it=>`
-          <div class="hhbtn" onclick="bookCategoryService('${it.n.replace(/'/g,"\\'")}', '${catId}')">
+          <div class="hhbtn" onclick="bookCategoryService(${escHtml(JSON.stringify(it.n))}, ${escHtml(JSON.stringify(String(catId)))})">
             <div class="hhbtn-left">
-              <div class="hhbtn-name">${it.n}</div>
-              ${it.p?`<div class="hhbtn-price">₹${it.p}</div>`:''}
+              <div class="hhbtn-name">${escHtml(it.n)}</div>
+              ${it.p?`<div class="hhbtn-price">₹${escHtml(it.p)}</div>`:''}
             </div>
             <div class="hhbtn-arrow">›</div>
           </div>`).join('')}
@@ -1562,7 +1562,7 @@ async function renderOffers(){
 
   empty.style.display = 'none';
   grid.innerHTML = campaigns.map(c => `
-    <div class="offer-card" id="offer-card-${c.id}">
+    <div class="offer-card" id="offer-card-${escHtml(c.id)}">
       <div class="campaign-badge">🎉 Limited Time Offer</div>
       <div class="campaign-hero">
         <div class="campaign-icon">${c.icon}</div>
@@ -1576,14 +1576,14 @@ async function renderOffers(){
       <div class="campaign-countdown">
         <div class="campaign-countdown-lbl">⏳ Offer Ends In</div>
         <div class="campaign-countdown-units">
-          <div class="campaign-unit"><span id="offer-d-${c.id}">00</span><small>Days</small></div>
-          <div class="campaign-unit"><span id="offer-h-${c.id}">00</span><small>Hrs</small></div>
-          <div class="campaign-unit"><span id="offer-m-${c.id}">00</span><small>Min</small></div>
-          <div class="campaign-unit"><span id="offer-s-${c.id}">00</span><small>Sec</small></div>
+          <div class="campaign-unit"><span id="offer-d-${escHtml(c.id)}">00</span><small>Days</small></div>
+          <div class="campaign-unit"><span id="offer-h-${escHtml(c.id)}">00</span><small>Hrs</small></div>
+          <div class="campaign-unit"><span id="offer-m-${escHtml(c.id)}">00</span><small>Min</small></div>
+          <div class="campaign-unit"><span id="offer-s-${escHtml(c.id)}">00</span><small>Sec</small></div>
         </div>
       </div>
       <div class="campaign-actions">
-        <button class="btn bp campaign-buy" onclick="campaignBuyPass('${c.id}')">⚡ ${c.purchaseMethod==='coins' ? `Redeem ${c.coinPrice} 🪙` : 'Buy Pass'}</button>
+        <button class="btn bp campaign-buy" onclick="campaignBuyPass(${escHtml(JSON.stringify(String(c.id)))})">⚡ ${c.purchaseMethod==='coins' ? `Redeem ${c.coinPrice} 🪙` : 'Buy Pass'}</button>
       </div>
     </div>
   `).join('');
@@ -2037,13 +2037,13 @@ document.getElementById('homeCats').addEventListener('keydown',function(ev){
 function renderHousehelp(){
   document.getElementById('hhSections').innerHTML=HH_SECTIONS.map(sec=>`
     <div class="hhsec">
-      <div class="hhsec-title">${sec.title}</div>
+      <div class="hhsec-title">${escHtml(sec.title)}</div>
       <div class="hhgrid">
         ${sec.items.map(it=>`
-          <div class="hhbtn" onclick="bookHousehelp('${it.n.replace(/'/g,"\\'")}',${it.p})">
+          <div class="hhbtn" onclick="bookHousehelp(${escHtml(JSON.stringify(it.n))},${escHtml(JSON.stringify(it.p))})">
             <div class="hhbtn-left">
-              <div class="hhbtn-name">${it.n}</div>
-              <div class="hhbtn-price">₹${it.p}</div>
+              <div class="hhbtn-name">${escHtml(it.n)}</div>
+              <div class="hhbtn-price">₹${escHtml(it.p)}</div>
             </div>
             <div class="hhbtn-arrow">›</div>
           </div>`).join('')}
@@ -2069,14 +2069,14 @@ async function renderStep(step){
   if(step===1){
     document.getElementById('ss1').innerHTML=`<div class="ibox">
       <h3>${cat.em} What needs attention?</h3><p>Select the item or area that needs service</p>
-      <div class="igrid">${cat.items.map(it=>`<div class="ibtn${sst.item===it.l?' sel':''}" onclick="pickItem('${it.l}')"><span class="ii">${it.i}</span>${it.l}</div>`).join('')}</div>
+      <div class="igrid">${cat.items.map(it=>`<div class="ibtn${sst.item===it.l?' sel':''}" onclick="pickItem(${escHtml(JSON.stringify(String(it.l)))})"><span class="ii">${it.i}</span>${it.l}</div>`).join('')}</div>
       ${sst.item?`<button class="btn bp bfull qf-static-margin-top-3" onclick="renderStep(2)">Next: Describe Issue →</button>`:''}</div>`;
   }
 
   if(step===2){
     document.getElementById('ss2').innerHTML=`<div class="ibox">
-      <h3>📝 Describe the issue</h3><p>Tell us what's wrong with your <strong>${sst.item}</strong> in simple words</p>
-      <div class="fg"><textarea class="finput qf-static-resize" id="issueText" rows="4" placeholder="e.g. My fan makes a noise and spins slowly…">${sst.issue}</textarea></div>
+      <h3>📝 Describe the issue</h3><p>Tell us what's wrong with your <strong>${escHtml(sst.item)}</strong> in simple words</p>
+      <div class="fg"><textarea class="finput qf-static-resize" id="issueText" rows="4" placeholder="e.g. My fan makes a noise and spins slowly…">${escHtml(sst.issue)}</textarea></div>
       <div class="qf-static-display-gap-5">
         <button class="btn bo" onclick="renderStep(1)">← Back</button>
         <button class="btn bp qf-static-flex-justify-content" onclick="runSearch()">🔍 Find Professionals →</button>
@@ -2097,8 +2097,8 @@ async function renderStep(step){
       (noW?`<div class="hnotice emerg"><span class="hi">⚠️</span><div><strong>No professionals available right now</strong><br/>Please try again shortly or choose a different category.</div></div>`:'')+
       `<div class="ibox qf-static-margin-bottom-4">
         <div class="qf-static-font-size-color-21">Your request:</div>
-        <strong>${cat.em} ${sst.item}</strong>
-        ${sst.issue?`<div class="qf-static-font-size-color-22">"${sst.issue}"</div>`:''}
+        <strong>${cat.em} ${escHtml(sst.item)}</strong>
+        ${sst.issue?`<div class="qf-static-font-size-color-22">"${escHtml(sst.issue)}"</div>`:''}
         <button class="btn bo qf-static-margin-top-font-size" onclick="renderStep(2)">✏️ Edit</button>
       </div>
       <div class="qf-static-background-border-radius-2">
@@ -2137,18 +2137,18 @@ function drawStepBar(cur){
 /* ── WORKER CARD ──────────────────────────────────────────── */
 function wCard(w){
   const e=isEmerg()&&w.ea;
-  return `<div class="wcard${e?' ec':''}" onclick="openProfile(${w.id})">
+  return `<div class="wcard${e?' ec':''}" onclick="openProfile(${escHtml(JSON.stringify(w.id))})">
     ${w.ea?`<div class="webadge"><span class="bdg bge">🚨 24/7</span></div>`:''}
     <div class="wtop">
       <div class="wav">🔒</div>
       <div class="wmeta">
         <div class="wanon">Identity revealed after booking</div>
-        <div class="wrole${e?' er':''}">${w.emoji} ${w.role}</div>
+        <div class="wrole${e?' er':''}">${w.emoji} ${escHtml(w.role)}</div>
         <div class="wstars">
   ${stars(Number(w.rating || 0))}
   <span class="rnum">
     ${Number(w.rating || 0).toFixed(1)}
-    (${w.total_jobs || 0} jobs)
+    (${escHtml(w.total_jobs || 0)} jobs)
   </span>
 </div>
       </div>
@@ -2159,15 +2159,15 @@ function wCard(w){
     <div class="wfoot">
       <div>
   <div class="wprice">
-    ₹${w.basePrice || w.base_price || 149}
+    ₹${escHtml(w.basePrice || w.base_price || 149)}
     <span>/ visit</span>
   </div>
 
   <div class="wmeta2">
-    📍 ${w.dist ?? 5} km away · ${escHtml(w.experience || w.exp || 0)} yrs
+    📍 ${escHtml(w.dist ?? 5)} km away · ${escHtml(w.experience || w.exp || 0)} yrs
   </div>
 </div>
-      <button class="btn${e?' be':' bp'}" onclick="event.stopPropagation();openBooking(${w.id})">Book</button>
+      <button class="btn${e?' be':' bp'}" onclick="event.stopPropagation();openBooking(${escHtml(JSON.stringify(w.id))})">Book</button>
     </div>
   </div>`;
 }
@@ -2217,21 +2217,21 @@ async function openProfile(id){
       <div class="pav">🔒</div>
       <div class="pinf">
         <div class="pnm">Identity revealed after booking</div>
-        <div class="prl">${w.emoji} ${w.role}${w.ea?' &nbsp;<span class="bdg bge">🚨 24/7</span>':''}</div>
-        <div class="qf-static-display-align-items-5">${stars(w.rating)}<span class="qf-static-font-size-color-5">${w.rating} · ${w.reviews} reviews</span></div>
+        <div class="prl">${w.emoji} ${escHtml(w.role)}${w.ea?' &nbsp;<span class="bdg bge">🚨 24/7</span>':''}</div>
+        <div class="qf-static-display-align-items-5">${stars(w.rating)}<span class="qf-static-font-size-color-5">${escHtml(w.rating)} · ${escHtml(w.reviews)} reviews</span></div>
         <span class="bdg bgn">✔ Verified</span>&nbsp;<span class="bdg bgg">📞 Name &amp; contact after booking</span>
-        <div class="qf-static-margin-top-font-size-2">📍 ${w.dist} km away</div>
+        <div class="qf-static-margin-top-font-size-2">📍 ${escHtml(w.dist)} km away</div>
         <div class="pstats">
           <div class="pstat"><strong>${escHtml(w.exp)}</strong><span>Experience</span></div>
-          <div class="pstat"><strong>${w.reviews}</strong><span>Reviews</span></div>
+          <div class="pstat"><strong>${escHtml(w.reviews)}</strong><span>Reviews</span></div>
           <div class="pstat"><strong>See services</strong><span>Pricing</span></div>
-          <div class="pstat"><strong>${w.rating}★</strong><span>Rating</span></div>
+          <div class="pstat"><strong>${escHtml(w.rating)}★</strong><span>Rating</span></div>
         </div>
       </div>
-      <div class="qf-static-align-self"><button class="btn bp blg" onclick="openBooking(${w.id})">📅 Book Service</button></div>
+      <div class="qf-static-align-self"><button class="btn bp blg" onclick="openBooking(${escHtml(JSON.stringify(w.id))})">📅 Book Service</button></div>
     </div>
     <div class="csec"><div class="cst">📖 About</div><p class="qf-static-font-size-color-24">${escHtml(w.desc)} With ${escHtml(w.exp)} of experience, has served 200+ satisfied customers.</p></div>
-    <div class="csec"><div class="cst">🛠 Services &amp; Pricing</div><ul class="svlist">${w.svcs.map(s=>`<li class="svitem"><span class="svnm">${s.n}</span><span class="svpr">₹${s.p}</span></li>`).join('')}</ul></div>
+    <div class="csec"><div class="cst">🛠 Services &amp; Pricing</div><ul class="svlist">${w.svcs.map(s=>`<li class="svitem"><span class="svnm">${escHtml(s.n)}</span><span class="svpr">₹${escHtml(s.p)}</span></li>`).join('')}</ul></div>
     <div class="csec"><div class="cst">💬 Reviews (${w.revs.length})</div><div class="revlist">${w.revs.map(r=>`<div class="revcard"><div class="revhdr"><span class="revauth">${escHtml(r.a)}</span><span>${stars(Number(r.s)||0)}</span></div><p class="revtxt">${escHtml(r.t)}</p></div>`).join('')}</div></div>`;
   goPage('profile');
 }
@@ -2709,7 +2709,7 @@ async function openBookingForRole(catId,preference=null){
     <div class="qf-static-display-align-items-6">
       <div class="qf-static-width-height-4 qf-service-icon">${catIco(catId)}</div>
       <div>
-        <div class="qf-static-font-weight-font-size">${label} Service</div>
+        <div class="qf-static-font-weight-font-size">${escHtml(label)} Service</div>
         <div class="qf-static-font-size-color-25">Your request will be sent to nearby eligible professionals. Compare their quotations and choose the professional that suits you best.</div>
       </div>
     </div>`;
@@ -2785,8 +2785,8 @@ async function openLegacyBooking(id){
     <div class="qf-static-display-align-items-6">
       <div class="qf-static-width-height-4">${w.emoji}</div>
       <div>
-        <div class="qf-static-font-weight-font-size">${w.role} Service</div>
-        <div class="qf-static-font-size-color-25">Nearest professional · ${w.dist} km radius</div>
+        <div class="qf-static-font-weight-font-size">${escHtml(w.role)} Service</div>
+        <div class="qf-static-font-size-color-25">Nearest professional · ${escHtml(w.dist)} km radius</div>
         ${w.ea?'<span class="bdg bge qf-static-margin-top-display">🚨 Emergency Available</span>':''}
       </div>
       <div class="qf-static-margin-left-text-align">
@@ -2800,7 +2800,7 @@ async function openLegacyBooking(id){
     </div>`;
 
   const sel=document.getElementById('bkSvc');
-  sel.innerHTML=w.svcs.map(s=>`<option value="${s.p}" data-sname="${s.n}" data-extra="${s.x||0}" data-max="${s.m||1}" data-sizes="${s.z||0}">${s.n} — ₹${s.p}</option>`).join('');
+  sel.innerHTML=w.svcs.map(s=>`<option value="${escHtml(s.p)}" data-sname="${escHtml(s.n)}" data-extra="${escHtml(s.x||0)}" data-max="${escHtml(s.m||1)}" data-sizes="${escHtml(s.z||0)}">${escHtml(s.n)} — ₹${escHtml(s.p)}</option>`).join('');
   if(sst.item){
     const kw=sst.item.toLowerCase();
     let best=-1, bscore=-1;
@@ -4297,7 +4297,7 @@ async function onAccepted(){
     document.getElementById('confDet').innerHTML = `
       ${Number(bk.milestone_discount||0) > 0 ? `
         <div class="qf-static-background-border-2">
-          🎉 Surprise! You got a loyalty discount of ₹${bk.milestone_discount} on this booking.
+          🎉 Surprise! You got a loyalty discount of ₹${escHtml(bk.milestone_discount)} on this booking.
         </div>` : ''}
       <div class="mrow">
         <span class="ml">Service</span>
@@ -4368,7 +4368,7 @@ async function onAccepted(){
       <div class="mrow">
         <span class="ml">Total</span>
         <span class="mv" style="color:var(--brand)">
-          ₹${bk.price}
+          ₹${escHtml(bk.price)}
         </span>
       </div>
     `;
@@ -4396,7 +4396,7 @@ async function onAccepted(){
             </div>
 
             <div class="cotpcode">
-              ${arrivalOtp}
+              ${escHtml(arrivalOtp)}
             </div>
           </div>
         </div>
@@ -8056,11 +8056,11 @@ async function renderBookings(){
          arrival_otp is nulled after verification; completion_otp only exists after Arrived. */
       if(b.status===CONSTANTS.BOOKING_STATUS.ARRIVED&&b.completion_otp&&b.workload_revision?.state!=='pending'){
         return `<div class="otppair qf-static-grid-template-columns">
-          <div class="otpbox c2"><div class="otplbl">Completion OTP</div><div class="otpcode c2">${b.completion_otp}</div><div class="qf-static-font-size-color-32">Share this OTP with the professional after the service is completed.</div></div></div>`;
+          <div class="otpbox c2"><div class="otplbl">Completion OTP</div><div class="otpcode c2">${escHtml(b.completion_otp)}</div><div class="qf-static-font-size-color-32">Share this OTP with the professional after the service is completed.</div></div></div>`;
       }
             if([CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.CONFIRMED,CONSTANTS.BOOKING_STATUS.WORKER_ON_WAY].includes(b.status)&&b.arrival_otp){
         return `<div class="otppair qf-static-grid-template-columns">
-          <div class="otpbox"><div class="otplbl">🚗 Arrival OTP</div><div class="otpcode">${b.arrival_otp}</div><div class="otp-note">Share with professional on arrival</div></div></div>`;
+          <div class="otpbox"><div class="otplbl">🚗 Arrival OTP</div><div class="otpcode">${escHtml(b.arrival_otp)}</div><div class="otp-note">Share with professional on arrival</div></div></div>`;
       }
       return '';
    })():'';
@@ -8070,15 +8070,15 @@ async function renderBookings(){
     const compBtn='';
     const canCancel=[CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.CONFIRMED,CONSTANTS.BOOKING_STATUS.SCHEDULED].includes(b.status)&&!rev;
 const cancelBtn=canCancel
-  ?`<div><button class="btn bd qf-static-font-size-padding-4" onclick="cancelBk(${b.id})">❌ Cancel</button><div class="qf-static-font-size-color-34">Free cancellation up to 10 min before</div></div>`
+  ?`<div><button class="btn bd qf-static-font-size-padding-4" onclick="cancelBk(${escHtml(JSON.stringify(b.id))})">❌ Cancel</button><div class="qf-static-font-size-color-34">Free cancellation up to 10 min before</div></div>`
   :([CONSTANTS.BOOKING_STATUS.CONFIRMED,CONSTANTS.BOOKING_STATUS.SCHEDULED].includes(b.status)&&rev)?`<div class="qf-static-font-size-color-35">🔒 Cancellation locked — professional is on the way</div>`:'' ;
     const preferredBtn=b.status===CONSTANTS.BOOKING_STATUS.COMPLETED && b.worker_id
       ? `<button type="button" class="btn bp qf-static-font-size-padding-4" onclick="qfRebookProfessional(${escHtml(JSON.stringify(String(b.id)))})">Book Same Professional</button>`
       : '';
 
     const bookAgainBtn=b.status===CONSTANTS.BOOKING_STATUS.CANCELLED?`<button class="btn bp qf-static-font-size-padding-4" onclick="goPage('services')">🔄 Book Again</button>`:'';
-    const rateBtn=b.status===CONSTANTS.BOOKING_STATUS.COMPLETED&&!b.rated?`<button class="btn qf-static-font-size-padding-5" onclick="openReview('${b.id}')">⭐ Rate</button>`:'';
-    const disputeBtn=b.status===CONSTANTS.BOOKING_STATUS.COMPLETED?`<button class="btn bo qf-static-font-size-padding-4" onclick="openDisputeModal('${b.id}')">⚠️ Report Issue</button>`:'';
+    const rateBtn=b.status===CONSTANTS.BOOKING_STATUS.COMPLETED&&!b.rated?`<button class="btn qf-static-font-size-padding-5" onclick="openReview(${escHtml(JSON.stringify(String(b.id)))})">⭐ Rate</button>`:'';
+    const disputeBtn=b.status===CONSTANTS.BOOKING_STATUS.COMPLETED?`<button class="btn bo qf-static-font-size-padding-4" onclick="openDisputeModal(${escHtml(JSON.stringify(String(b.id)))})">⚠️ Report Issue</button>`:'';
     const photosHtml = (b.arrival_photo_url || b.completion_photo_url) ? `
       <div class="qf-static-display-gap-6">
         ${b.arrival_photo_url?`<div><div class="qf-static-font-size-color-36">Before</div><img src="${escHtml(b.arrival_photo_url)}" onclick="openPhotoLightbox(${escHtml(JSON.stringify(b.arrival_photo_url))})" class="qf-static-width-height-6"></div>`:''}
@@ -8102,7 +8102,7 @@ const cancelBtn=canCancel
             ? `<span>${escHtml(b.workerRole)}</span>`
             : ''}
           <span>${fmtDate(b.date)} · ${fmt12(b.time)}</span>
-          <span class="bk-price">₹${b.price}</span>
+          <span class="bk-price">₹${escHtml(b.price)}</span>
         </div>
         ${schedNote}
         ${contactHtml||otpHtml?`
@@ -8116,24 +8116,24 @@ const cancelBtn=canCancel
         <div class="bk-action-row${preferredBtn ? ' qf-preferred-actions' : ''}">
           <div class="bkacts">${trackBtn}${compBtn}${cancelBtn}${bookAgainBtn}${preferredBtn}${rateBtn}${disputeBtn}</div>
 
-          <button class="tl-toggle" id="tl-btn-${b.id}" onclick="toggleTimeline('${b.id}')">View Timeline <span class="tl-arr">▼</span></button>
+          <button class="tl-toggle" id="tl-btn-${escHtml(b.id)}" onclick="toggleTimeline(${escHtml(JSON.stringify(String(b.id)))})">View Timeline <span class="tl-arr">▼</span></button>
 
           ${[CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.WORKER_ON_WAY].includes(b.status)?`
-            <button class="trk-toggle" id="trk-btn-${b.id}" onclick="toggleTracking('${b.id}')">📍 Track Professional <span class="trk-arr">▼</span></button>
+            <button class="trk-toggle" id="trk-btn-${escHtml(b.id)}" onclick="toggleTracking(${escHtml(JSON.stringify(String(b.id)))})">📍 Track Professional <span class="trk-arr">▼</span></button>
           `:''}
         </div>
 
-        <div class="tl-wrap" id="tl-wrap-${b.id}">${buildTimeline(b)}</div>
+        <div class="tl-wrap" id="tl-wrap-${escHtml(b.id)}">${buildTimeline(b)}</div>
 
         ${[CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.WORKER_ON_WAY].includes(b.status)?`
-        <div class="trk-wrap" id="trk-wrap-${b.id}">
+        <div class="trk-wrap" id="trk-wrap-${escHtml(b.id)}">
           <div class="trk-body">
-            <div class="trk-map" id="trk-slot-${b.id}"></div>
-            <div class="trk-meta" id="trk-meta-${b.id}"><span class="trk-dot"></span><span id="trk-eta-${b.id}">Waiting for professional location...</span></div>
-            <div id="trk-building-${b.id}" class="qf-static-font-size-font-weight-11"></div>
-            <div class="trk-eta-panel qf-static-display-gap-7" id="trk-etapanel-${b.id}">
-              <span>🚗 Distance Remaining<br><b id="trk-dist-${b.id}">--</b></span>
-              <span>⏱ ETA<br><b id="trk-time-${b.id}">--</b></span>
+            <div class="trk-map" id="trk-slot-${escHtml(b.id)}"></div>
+            <div class="trk-meta" id="trk-meta-${escHtml(b.id)}"><span class="trk-dot"></span><span id="trk-eta-${escHtml(b.id)}">Waiting for professional location...</span></div>
+            <div id="trk-building-${escHtml(b.id)}" class="qf-static-font-size-font-weight-11"></div>
+            <div class="trk-eta-panel qf-static-display-gap-7" id="trk-etapanel-${escHtml(b.id)}">
+              <span>🚗 Distance Remaining<br><b id="trk-dist-${escHtml(b.id)}">--</b></span>
+              <span>⏱ ETA<br><b id="trk-time-${escHtml(b.id)}">--</b></span>
             </div>
           </div>
         </div>`:''}
