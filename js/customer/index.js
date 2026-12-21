@@ -776,9 +776,11 @@ function getCategorySections(catId){
    Built-in CAT_SECTIONS prices are only a fallback. loadPricing()
    overlays the live values from service_catalog / app_settings. */
 let PRICING = { emerg:1.5, small:0.6, large:1.5 };
+let qfQuoteWorkerShares={normal:null,emergency:null};
 let SIZE_DESC = {};   /* 'skill|service' (lower case) -> [small text, standard text, large text] */
 
 async function loadPricing(){
+  qfQuoteWorkerShares={normal:null,emergency:null};
   try{
     const [cat,set] = await Promise.all([
       sb.from('service_catalog').select('skill,service_name,base_price,extra_unit_price,max_qty,active,allow_sizes,std_desc,small_desc,large_desc'),
@@ -786,6 +788,7 @@ async function loadPricing(){
     ]);
     if(set.data && set.data.length){
       const m={}; set.data.forEach(r=>{ m[r.key]=Number(r.value); });
+      qfQuoteWorkerShares={normal:m.worker_share_normal??0.60,emergency:m.worker_share_emergency??0.60};
       PRICING = {
         emerg:  m.emergency_multiplier ?? PRICING.emerg,
         small:  m.size_small_mult ?? PRICING.small,
@@ -5950,6 +5953,21 @@ async function loadCustomerQuotationRoute(quoteId,btn){
   }
 }
 
+// Quote display allocation only: 2% of adjusted service price,
+// capped at the current gross QuickFix share after worker rounding.
+// Not an additional charge or a separate stored booking fee.
+function qfQuoteIncludedFee(base,isEmergency){
+  const share=isEmergency?qfQuoteWorkerShares.emergency:qfQuoteWorkerShares.normal;
+  if(!Number.isFinite(base)||base<0||!Number.isFinite(share)||share<0||share>1) return null;
+  const available=Math.max(0,Math.round((base-_rnd(base*share))*100));
+  return Math.min(Math.round(base*2),available)/100;
+}
+function qfQuotePriceMoney(value){
+  return Number.isFinite(value)&&value>=0
+    ? '\u20B9'+value.toLocaleString('en-IN',{minimumFractionDigits:Number.isInteger(value)?0:2,maximumFractionDigits:2})
+    : '\u2014';
+}
+
 function renderCustomerQuote(
   request,
   quote,
@@ -6060,42 +6078,46 @@ function renderCustomerQuote(
         </div>
 
       <details
-        class="quotation-cost-breakdown"
+        class="quotation-cost-breakdown qf-quote-price-card"
         ${breakdownExpanded?'open':''}>
-
         <summary class="quotation-breakdown-toggle">
-          Price breakdown
-        </summary>
-
-        <div class="quotation-cost-content">
-
-        <div class="quotation-cost-row">
-          <span>
-            ${quote.status==='agreed'
-              ? 'Agreed service price'
-              : 'Quoted service price'}
+          <span class="qf-quote-price-head">
+            <span class="qf-quote-price-label">
+              <strong>${quote.status==='agreed'?'Booking price':'Estimated price'}</strong>
+              <small>${request.is_emergency?'Emergency pricing included':'Inclusive of applicable charges'}</small>
+            </span>
+            <strong class="qf-quote-price-value">${qfQuotePriceMoney(total)}</strong>
           </span>
-          <strong>₹${quotedAmount}</strong>
-        </div>
-
-        ${request.is_emergency?`
+          <span class="qf-quote-price-toggle">Price details</span>
+        </summary>
+        <div class="quotation-cost-content">
           <div class="quotation-cost-row">
-            <span>Emergency multiplier</span>
-            <strong>${PRICING.emerg}×</strong>
+            <span>${quote.status==='agreed'?'Agreed service price':'Quoted service price'}</span>
+            <strong>${qfQuotePriceMoney(quotedAmount)}</strong>
           </div>
-
-          <div class="quotation-cost-row">
-            <span>Adjusted service price</span>
-            <strong>₹${base}</strong>
+          ${request.is_emergency?`
+            <div class="quotation-cost-row">
+              <span>Emergency pricing</span>
+              <strong>${Number(PRICING.emerg)}&times;</strong>
+            </div>
+          `:''}
+          ${qfQuoteIncludedFee(base,request.is_emergency)>0?`
+            <div class="quotation-cost-row">
+              <span class="qf-quote-fee-label">Platform fee<small>Included in service price</small></span>
+              <strong>${qfQuotePriceMoney(qfQuoteIncludedFee(base,request.is_emergency))}</strong>
+            </div>
+          `:''}
+          ${preferenceFee?`
+            <div class="quotation-cost-row">
+              <span>Preferred professional fee</span>
+              <strong>${qfQuotePriceMoney(preferenceFee)}</strong>
+            </div>
+          `:''}
+          <div class="quotation-cost-row quotation-cost-total">
+            <strong>Total before benefits</strong>
+            <strong>${qfQuotePriceMoney(total)}</strong>
           </div>
-        `:''}
-
-        ${preferenceFee?`<div class="quotation-cost-row"><span>Preferred professional fee</span><strong>₹${preferenceFee}</strong></div>`: ''}
-        <div class="quotation-cost-row quotation-cost-total">
-          <strong>Estimated total</strong>
-          <strong>₹${total}</strong>
-        </div>
-
+          <small class="qf-quote-price-note">Eligible benefits are applied at checkout.</small>
         </div>
       </details>
 
@@ -6119,8 +6141,13 @@ function renderCustomerQuote(
               ${escHtml(JSON.stringify(quote.id))},
               this
             )">
-            Proceed to Checkout
+            <span>Proceed to Checkout</span>
+            <svg class="qf-quote-checkout-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
           </button>
+          <div class="qf-quote-checkout-note">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/></svg>
+            <span>Review final amount at checkout</span>
+          </div>
           
           <button
             type="button"
