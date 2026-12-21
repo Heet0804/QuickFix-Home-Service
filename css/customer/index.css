@@ -5468,3 +5468,157 @@ body #bkWorkerInfo .qf-preferred-info .qf-static-font-size-color-25 {
   margin-bottom: 14px;
 }
 
+
+
+/* QF QUOTATION PRICE CARD V1 */
+
+.quotation-expanded-content .qf-quote-price-card {
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    min-width: 0;
+}
+
+.qf-quote-price-card > .quotation-breakdown-toggle {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .6rem .7rem;
+    padding: .8rem .9rem;
+    min-height: 44px;
+}
+
+.qf-quote-price-head {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: .6rem;
+    min-width: 0;
+}
+
+.qf-quote-price-label {
+    display: grid;
+    gap: .15rem;
+    min-width: 0;
+    color: var(--text);
+}
+
+.qf-quote-price-label > strong {
+    font-size: .88rem;
+    font-weight: 700;
+}
+
+.qf-quote-price-label > small {
+    color: var(--text2);
+    font-size: .7rem;
+    font-weight: 400;
+    line-height: 1.35;
+}
+
+.qf-quote-price-value {
+    color: var(--brand);
+    font-size: clamp(1.25rem, 1.8cqi, 1.6rem);
+    font-weight: 800;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.qf-quote-price-toggle {
+    color: var(--brand);
+    border-top: 1px solid var(--border);
+    padding-top: .55rem;
+    grid-column: 1;
+    min-width: 0;
+    font-size: .8rem;
+}
+
+.qf-quote-price-card > .quotation-breakdown-toggle::after {
+    color: var(--text2);
+    grid-column: 2;
+    grid-row: 2;
+    align-self: end;
+    padding-bottom: .03rem;
+}
+
+.qf-quote-price-card > .quotation-cost-content {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin: 0 .65rem .65rem;
+    padding: .75rem;
+    gap: .6rem;
+}
+
+.qf-quote-price-card .quotation-cost-row {
+    color: var(--text2);
+    align-items: start;
+}
+
+.qf-quote-price-card .quotation-cost-row > strong {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.qf-quote-price-card .quotation-cost-row > span {
+    min-width: 0;
+}
+
+.qf-quote-fee-label {
+    display: grid;
+    gap: .1rem;
+}
+
+.qf-quote-fee-label > small,
+.qf-quote-price-note {
+    font-size: .69rem;
+    line-height: 1.4;
+    color: var(--text2);
+}
+
+.qf-quote-price-card .quotation-cost-total > strong:last-child {
+    color: var(--brand);
+    font-weight: 800;
+}
+
+.quotation-expanded-content .quotation-checkout-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+}
+
+.qf-quote-checkout-arrow {
+    flex: none;
+}
+
+.qf-quote-checkout-note {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    justify-content: center;
+    color: var(--text2);
+    font-size: .7rem;
+    text-align: center;
+    line-height: 1.35;
+}
+
+.qf-quote-checkout-note > svg {
+    flex: none;
+    color: var(--teal);
+}
+
+@media (max-width: 375px) {
+    .qf-quote-price-card > .quotation-breakdown-toggle {
+        padding: .65rem;
+    }
+
+    .qf-quote-price-card > .quotation-cost-content {
+        margin: 0 .45rem .45rem;
+        padding: .6rem;
+    }
+
+    .qf-quote-price-value {
+        font-size: 1.2rem;
+    }
+}
