@@ -59,7 +59,7 @@ export default async function RootLayout({
                     dangerouslySetInnerHTML={{ __html: bootstrap }}
                 />
             </head>
-            <body>
+            <body className={page === "customer" ? "qf-guest" : undefined}>
                 <ThemeProvider page={page}>
                     {children}
                 </ThemeProvider>
