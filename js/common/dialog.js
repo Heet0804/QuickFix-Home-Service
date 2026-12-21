@@ -50,6 +50,7 @@
     cancel.textContent=o.cancelText||'Cancel';
     cancel.style.display=job.confirm?'':'none';
     ok.className='qfd-btn qfd-ok'+(o.danger?' qfd-danger':'');
+    root.classList.toggle('qfd-checkout-payment', !!(job.confirm && o.title==='Checkout Summary' && o.okText==='Continue to Payment'));
     lastFocus=document.activeElement;
     root.style.display='flex';
     (job.confirm && o.danger ? cancel : ok).focus();
