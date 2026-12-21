@@ -481,3 +481,31 @@ svg.qf-svg-icon{
   height:1em;
   vertical-align:baseline;
 }
+
+
+/* QuickFix: mobile checkout payment button spacing */
+@media (max-width: 480px) {
+  .qfd-bg.qfd-checkout-payment .qfd-acts {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);
+    gap:.65rem;
+    align-items:stretch;
+  }
+
+  .qfd-bg.qfd-checkout-payment .qfd-btn {
+    box-sizing:border-box;
+    min-width:0;
+    min-height:48px;
+    padding:.65rem .75rem;
+    line-height:1.35;
+    text-align:center;
+    white-space:normal;
+    overflow-wrap:normal;
+  }
+}
+
+@media (max-width: 380px) {
+  .qfd-bg.qfd-checkout-payment .qfd-acts {
+    grid-template-columns:minmax(0,1fr);
+  }
+}
