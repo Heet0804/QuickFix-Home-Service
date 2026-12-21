@@ -6,13 +6,29 @@ const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
 const SUPABASE_SERVICE_ROLE_KEY =
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-};
+function qfCors(req: Request): Record<string, string> | null {
+  const origin = req.headers.get('Origin');
+  const extra = (Deno.env.get('QUICKFIX_ALLOWED_ORIGINS') || '').split(',').map(s => s.trim()).filter(Boolean);
+  const origins = new Set([
+    'https://quickfix-phi-bice.vercel.app',
+    'http://localhost:5500', 'http://127.0.0.1:5500',
+    'http://localhost:3000', 'http://127.0.0.1:3000',
+    ...extra.filter(s => {
+      try { const u = new URL(s); return ['http:', 'https:'].includes(u.protocol) && u.origin === s; } catch { return false; }
+    }),
+  ]);
+  if (origin !== null && !origins.has(origin)) return null;
+  return {
+    'Vary': 'Origin',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-retry-count, traceparent, tracestate, baggage',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    ...(origin !== null ? { 'Access-Control-Allow-Origin': origin } : {}),
+  };
+}
 
 Deno.serve(async (req) => {
+  const corsHeaders = qfCors(req);
+  if (!corsHeaders) return new Response(null, { status: 403, headers: { Vary: "Origin" } });
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
