@@ -159,9 +159,6 @@ REVOKE ALL PRIVILEGES ON SEQUENCE public.admins_id_seq FROM PUBLIC, anon, authen
 GRANT SELECT ON SEQUENCE public.admins_id_seq TO postgres;
 GRANT UPDATE ON SEQUENCE public.admins_id_seq TO postgres;
 GRANT USAGE ON SEQUENCE public.admins_id_seq TO postgres;
-GRANT SELECT ON SEQUENCE public.admins_id_seq TO anon;
-GRANT UPDATE ON SEQUENCE public.admins_id_seq TO anon;
-GRANT USAGE ON SEQUENCE public.admins_id_seq TO anon;
 GRANT SELECT ON SEQUENCE public.admins_id_seq TO authenticated;
 GRANT UPDATE ON SEQUENCE public.admins_id_seq TO authenticated;
 GRANT USAGE ON SEQUENCE public.admins_id_seq TO authenticated;
@@ -219,9 +216,6 @@ REVOKE ALL PRIVILEGES ON SEQUENCE public.areas_id_seq FROM PUBLIC, anon, authent
 GRANT SELECT ON SEQUENCE public.areas_id_seq TO postgres;
 GRANT UPDATE ON SEQUENCE public.areas_id_seq TO postgres;
 GRANT USAGE ON SEQUENCE public.areas_id_seq TO postgres;
-GRANT SELECT ON SEQUENCE public.areas_id_seq TO anon;
-GRANT UPDATE ON SEQUENCE public.areas_id_seq TO anon;
-GRANT USAGE ON SEQUENCE public.areas_id_seq TO anon;
 GRANT SELECT ON SEQUENCE public.areas_id_seq TO authenticated;
 GRANT UPDATE ON SEQUENCE public.areas_id_seq TO authenticated;
 GRANT USAGE ON SEQUENCE public.areas_id_seq TO authenticated;
@@ -316,9 +310,6 @@ REVOKE ALL PRIVILEGES ON SEQUENCE public.campaigns_id_seq FROM PUBLIC, anon, aut
 GRANT SELECT ON SEQUENCE public.campaigns_id_seq TO postgres;
 GRANT UPDATE ON SEQUENCE public.campaigns_id_seq TO postgres;
 GRANT USAGE ON SEQUENCE public.campaigns_id_seq TO postgres;
-GRANT SELECT ON SEQUENCE public.campaigns_id_seq TO anon;
-GRANT UPDATE ON SEQUENCE public.campaigns_id_seq TO anon;
-GRANT USAGE ON SEQUENCE public.campaigns_id_seq TO anon;
 GRANT SELECT ON SEQUENCE public.campaigns_id_seq TO authenticated;
 GRANT UPDATE ON SEQUENCE public.campaigns_id_seq TO authenticated;
 GRANT USAGE ON SEQUENCE public.campaigns_id_seq TO authenticated;
@@ -372,9 +363,6 @@ REVOKE ALL PRIVILEGES ON SEQUENCE public.emergency_activity_logs_id_seq FROM PUB
 GRANT SELECT ON SEQUENCE public.emergency_activity_logs_id_seq TO postgres;
 GRANT UPDATE ON SEQUENCE public.emergency_activity_logs_id_seq TO postgres;
 GRANT USAGE ON SEQUENCE public.emergency_activity_logs_id_seq TO postgres;
-GRANT SELECT ON SEQUENCE public.emergency_activity_logs_id_seq TO anon;
-GRANT UPDATE ON SEQUENCE public.emergency_activity_logs_id_seq TO anon;
-GRANT USAGE ON SEQUENCE public.emergency_activity_logs_id_seq TO anon;
 GRANT SELECT ON SEQUENCE public.emergency_activity_logs_id_seq TO authenticated;
 GRANT UPDATE ON SEQUENCE public.emergency_activity_logs_id_seq TO authenticated;
 GRANT USAGE ON SEQUENCE public.emergency_activity_logs_id_seq TO authenticated;
@@ -462,9 +450,6 @@ REVOKE ALL PRIVILEGES ON SEQUENCE public.quote_negotiation_history_id_seq FROM P
 GRANT SELECT ON SEQUENCE public.quote_negotiation_history_id_seq TO postgres;
 GRANT UPDATE ON SEQUENCE public.quote_negotiation_history_id_seq TO postgres;
 GRANT USAGE ON SEQUENCE public.quote_negotiation_history_id_seq TO postgres;
-GRANT SELECT ON SEQUENCE public.quote_negotiation_history_id_seq TO anon;
-GRANT UPDATE ON SEQUENCE public.quote_negotiation_history_id_seq TO anon;
-GRANT USAGE ON SEQUENCE public.quote_negotiation_history_id_seq TO anon;
 GRANT SELECT ON SEQUENCE public.quote_negotiation_history_id_seq TO authenticated;
 GRANT UPDATE ON SEQUENCE public.quote_negotiation_history_id_seq TO authenticated;
 GRANT USAGE ON SEQUENCE public.quote_negotiation_history_id_seq TO authenticated;
@@ -563,9 +548,6 @@ REVOKE ALL PRIVILEGES ON SEQUENCE public.service_catalog_id_seq FROM PUBLIC, ano
 GRANT SELECT ON SEQUENCE public.service_catalog_id_seq TO postgres;
 GRANT UPDATE ON SEQUENCE public.service_catalog_id_seq TO postgres;
 GRANT USAGE ON SEQUENCE public.service_catalog_id_seq TO postgres;
-GRANT SELECT ON SEQUENCE public.service_catalog_id_seq TO anon;
-GRANT UPDATE ON SEQUENCE public.service_catalog_id_seq TO anon;
-GRANT USAGE ON SEQUENCE public.service_catalog_id_seq TO anon;
 GRANT SELECT ON SEQUENCE public.service_catalog_id_seq TO authenticated;
 GRANT UPDATE ON SEQUENCE public.service_catalog_id_seq TO authenticated;
 GRANT USAGE ON SEQUENCE public.service_catalog_id_seq TO authenticated;
@@ -640,9 +622,6 @@ REVOKE ALL PRIVILEGES ON SEQUENCE public.user_passes_id_seq FROM PUBLIC, anon, a
 GRANT SELECT ON SEQUENCE public.user_passes_id_seq TO postgres;
 GRANT UPDATE ON SEQUENCE public.user_passes_id_seq TO postgres;
 GRANT USAGE ON SEQUENCE public.user_passes_id_seq TO postgres;
-GRANT SELECT ON SEQUENCE public.user_passes_id_seq TO anon;
-GRANT UPDATE ON SEQUENCE public.user_passes_id_seq TO anon;
-GRANT USAGE ON SEQUENCE public.user_passes_id_seq TO anon;
 GRANT SELECT ON SEQUENCE public.user_passes_id_seq TO authenticated;
 GRANT UPDATE ON SEQUENCE public.user_passes_id_seq TO authenticated;
 GRANT USAGE ON SEQUENCE public.user_passes_id_seq TO authenticated;
@@ -702,9 +681,6 @@ REVOKE ALL PRIVILEGES ON SEQUENCE public.worker_achievements_id_seq FROM PUBLIC,
 GRANT SELECT ON SEQUENCE public.worker_achievements_id_seq TO postgres;
 GRANT UPDATE ON SEQUENCE public.worker_achievements_id_seq TO postgres;
 GRANT USAGE ON SEQUENCE public.worker_achievements_id_seq TO postgres;
-GRANT SELECT ON SEQUENCE public.worker_achievements_id_seq TO anon;
-GRANT UPDATE ON SEQUENCE public.worker_achievements_id_seq TO anon;
-GRANT USAGE ON SEQUENCE public.worker_achievements_id_seq TO anon;
 GRANT SELECT ON SEQUENCE public.worker_achievements_id_seq TO authenticated;
 GRANT UPDATE ON SEQUENCE public.worker_achievements_id_seq TO authenticated;
 GRANT USAGE ON SEQUENCE public.worker_achievements_id_seq TO authenticated;
