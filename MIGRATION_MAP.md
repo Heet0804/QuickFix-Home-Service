@@ -14,7 +14,7 @@ Runtime and visual parity require separate testing.
 - Legacy markup: landing.html
 - Legacy controller: js/landing/landing.js
 - Purpose: Landing, session restoration, navigation and animations
-- React migration: PENDING
+- React migration: IMPLEMENTED (browser verification pending)
 - Scripts: /js/common/constants.js?v=task3-emergency-1, /js/common/supabase.js?v=console-perf-1, /js/common/theme.js?v=theme-browser-scheme-2, /js/common/utils.js?v=road-route-icon-4, /js/landing/landing.js?v=session-logout-1, https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js
 - Styles: /css/common/theme.css?v=svg-icons-1, /css/landing/landing.css?v=logo-contrast-1
 - Detected tables: 
@@ -26,7 +26,7 @@ Runtime and visual parity require separate testing.
 - Legacy markup: auth.html
 - Legacy controller: js/auth/auth.js
 - Purpose: Login, registration, recovery and admin MFA
-- React migration: PENDING
+- React migration: IMPLEMENTED (authenticated and visual browser verification pending)
 - Scripts: /js/auth/auth.js?v=task3-emergency-1, /js/common/constants.js?v=task3-emergency-1, /js/common/dialog.js, /js/common/supabase.js?v=console-perf-1, /js/common/theme.js?v=theme-browser-scheme-2, /js/common/toast.js, /js/common/utils.js?v=road-route-icon-4, https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js
 - Styles: /css/auth/auth.css?v=auth-tap-fix-1, /css/common/theme.css?v=svg-icons-1
 - Detected tables: admins, areas, users, worker-documents, worker-photos, workers
@@ -38,7 +38,7 @@ Runtime and visual parity require separate testing.
 - Legacy markup: index.html
 - Legacy controller: js/customer/index.js
 - Purpose: Guest browsing, quotation, negotiation, booking, payment, rewards
-- React migration: PENDING
+- React migration: PARTIAL - homepage, navigation, session management, booking form, workload validation, location selection, request submission and quotation read model implemented. Quotation actions, checkout, tracking, booking management, account, wallet, offers, passes and payment workflows pending.
 - Scripts: /js/common/config.js, /js/common/constants.js?v=task3-emergency-1, /js/common/dialog.js?v=checkout-spacing-1, /js/common/maps.js, /js/common/supabase.js?v=console-perf-1, /js/common/theme.js?v=theme-browser-scheme-2, /js/common/toast.js, /js/common/utils.js?v=road-route-icon-4, /js/customer/index.js?v=quote-price-card-v1, https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js
 - Styles: /css/common/theme.css?v=checkout-spacing-1, /css/customer/index.css?v=quote-price-card-v1
 - Detected tables: app_settings, areas, booking-photos, bookings, campaigns, disputes, profiles, quote_negotiation_history, quotes, service_catalog, user_passes, users
@@ -199,3 +199,32 @@ Runtime and visual parity require separate testing.
 - vercel.json
 - worker-dashboard.html
 - worker-profile.html
+
+## Customer quotation and checkout checkpoint
+- Quote accept, decline, history and counteroffer components implemented.
+- Checkout preparation, QuickPass and QuickCoins eligibility implemented.
+- Simulated cash and GPay confirmation use the existing confirm_quote_booking RPC.
+- Original financial calculations remain backend-authoritative.
+- My Bookings, OTP, tracking, account, offers, passes and authenticated browser verification remain pending.
+
+## Booking lifecycle checkpoint
+- Booking list, details, secure OTP display and identity reveal implemented.
+- Cancellation, reviews, disputes and workload revision actions connected.
+- Live GPS, authenticated road routing, signed photos and preferred rebooking implemented.
+- Reward popup, account, wallet, offers, pass management and browser parity verification remain pending.
+
+
+### Step 7B - Final customer integration
+
+- Account details, history and password update implemented.
+- Quick Wallet and server-credited reward acknowledgement implemented.
+- Campaign popup, countdown, Offers and My Passes implemented.
+- Pass activation uses existing server RPC; no client wallet writes.
+- GPay pass purchase remains simulated; never sends real funds.
+- Missing customer profile repair uses verified identity and insert-only recovery.
+- Preferred request fallback and authenticated quotation road routing restored.
+- Live GPS speed smoothing and marker interpolation restored.
+- Authenticated customer notification sound handling implemented.
+- Zero-total QuickCoins checkout uses existing permitted cash RPC value with zero payable; customer display remains QuickCoins.
+- SQL, policies, Edge Functions, existing pricing and commission formulas unchanged.
+- Desktop/mobile browser parity, live audio and authenticated end-to-end workflows require runtime verification.

@@ -9,3 +9,6 @@
 
 # Preserve official Leaflet bytes for Subresource Integrity
 assets/vendor/leaflet-1.9.4/** -text !eol
+
+# Preserve public Leaflet integrity bytes
+public/assets/vendor/leaflet-1.9.4/** -text !eol
