@@ -1,0 +1,1403 @@
+
+'use client';
+
+import {
+    useEffect,
+    useRef,
+    useState,
+    type ReactNode
+} from 'react';
+
+import {getBrowserClient} from '../../lib/supabase';
+import config from '../../lib/supabase-public.json';
+
+import {formatTime,type Preference} from './booking-logic';
+import {money} from './quotation-logic';
+
+import BookingTracking from './booking-tracking';
+
+import {
+    canCancel,
+    revealBooking,
+    showProfessional,
+    matchesTab,
+    otpFor,
+    photoPath,
+    reviewTags,
+    type Booking,
+    type BookingTab,
+    type WorkerProfile,
+    type BookingOtp
+} from './booking-lifecycle-logic';
+
+type Props={
+    userId:string;
+    notify:(message:string)=>void;
+    onHome:()=>void;
+    onRebook:(category:string,preference?:Preference|null)=>void;
+};
+
+type Snapshot={
+    rows:Booking[];
+    profiles:Record<string,WorkerProfile>;
+    otps:Record<string,BookingOtp>;
+};
+
+type Action=
+    'cancel'|'clear'|'approve'|'decline'|
+    'review'|'dispute'|'rebook-fallback';
+
+type Pending={
+    action:Action;
+    booking?:Booking;
+    category?:string;
+};
+
+const bookingColumns=[
+    'id','user_id','worker_id','worker_role','worker_emoji',
+    'service','date','time','address','notes','price',
+    'payment_method','coins_redeemed','status','w_status','is_emergency',
+    'is_advance','rated','created_at','accepted_at',
+    'on_way_at','arrived_at','started_at','completed_at',
+    'reviewed_at','worker_live_lat','worker_live_lng',
+    'worker_last_seen','customer_lat','customer_lng',
+    'area_id','arrival_photo_url','completion_photo_url',
+    'preference_fee','pass_used','workload_revision'
+].join(',');
+
+async function verifyUser(userId:string){
+    const response=await getBrowserClient().auth.getUser();
+
+    if(response.error||response.data.user?.id!==userId){
+        throw new Error('Please sign in again.');
+    }
+}
+
+function message(error:unknown){
+    return error instanceof Error
+        ?error.message
+        :error&&typeof error==='object'&&'message'in error
+            ?String(error.message)
+            :'Please try again.';
+}
+
+function formatDate(date:string){
+    const value=new Date(date);
+
+    return Number.isNaN(value.getTime())
+        ?'—'
+        :value.toLocaleDateString('en-IN',{
+            day:'2-digit',month:'short',year:'numeric',
+            timeZone:'UTC'
+        });
+}
+
+function safePhoto(value:string|null|undefined){
+    if(!value)return '';
+
+    try{
+        const url=new URL(value);
+
+        return url.origin===new URL(config.url).origin&&
+            url.pathname.startsWith('/storage/v1/object/public/worker-photos/')
+            ?url.href:'';
+    }catch{
+        return '';
+    }
+}
+
+function safePhone(value:string|null|undefined){
+    const cleaned=String(value||'').replace(/[\s()-]/g,'');
+
+    return /^\+?[0-9]{7,15}$/.test(cleaned)?cleaned:'';
+}
+
+function Timeline({booking}:{booking:Booking}){
+    const indexes:Record<string,number>={
+        Pending:0,Scheduled:1,Confirmed:1,
+        Accepted:2,'Worker on Way':3,
+        Arrived:4,Completed:6
+    };
+
+    const cancelled=booking.status==='Cancelled';
+
+    const index=booking.rated?7:
+        indexes[cancelled?booking.w_status||'Pending':booking.status]??0;
+
+    const steps:Array<[string,string,string|null]>=[
+        ['🟢','Booking Created',booking.created_at],
+        ['👷','Professional Assigned',booking.created_at],
+        ['👍','Professional Accepted',booking.accepted_at],
+        ['🚗','Professional On The Way',booking.on_way_at],
+        ['📍','Professional Arrived',booking.arrived_at],
+        ['🛠','Service Started',booking.started_at],
+        ['✅','Service Completed',booking.completed_at],
+        ['⭐','Review Submitted',booking.reviewed_at??booking.completed_at]
+    ];
+
+    const time=(value:string|null)=>{
+        if(!value)return '';
+
+        return new Date(value).toLocaleTimeString('en-IN',{
+            hour:'numeric',minute:'2-digit',hour12:true,
+            timeZone:'Asia/Kolkata'
+        });
+    };
+
+    return <div className="tl-body">
+        {steps.map(([icon,label,timestamp],i)=>{
+            if(cancelled&&i>index)return null;
+
+            const stopped=cancelled&&i===index;
+            const done=!cancelled&&i<index;
+            const active=!cancelled&&i===index;
+
+            return <div className="tl-step" key={label}>
+                <div className={'tl-dot'+(
+                    stopped?' cancelled':done?' done':active?' active':''
+                )}>
+                    {(stopped||done||active)&&
+                        <span className="tl-ico">
+                            {stopped?'❌':done?'✓':icon}
+                        </span>
+                    }
+                </div>
+
+                <div className="tl-right">
+                    <div className={'tl-label'+(
+                        stopped?' cancelled':!done&&!active?' pending':''
+                    )}>
+                        {stopped?'Cancelled':label}
+                    </div>
+
+                    <div className="tl-ts">
+                        {time(timestamp)||'—'}
+                    </div>
+                </div>
+            </div>;
+        })}
+    </div>;
+}
+
+function Modal({
+    id,children,busy,close
+}:{
+    id:string;
+    children:ReactNode;
+    busy:boolean;
+    close:()=>void;
+}){
+    const ref=useRef<HTMLDivElement>(null);
+
+    useEffect(()=>{
+        const before=document.activeElement;
+
+        ref.current?.querySelector<HTMLElement>(
+            'button:not(:disabled),input,select,textarea'
+        )?.focus();
+
+        return ()=>{
+            if(before instanceof HTMLElement&&before.isConnected){
+                before.focus();
+            }
+        };
+    },[]);
+
+    return <div
+        id={id}
+        ref={ref}
+        className="overlay on"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="bookingActionTitle"
+        onKeyDown={event=>{
+            if(event.key==='Escape'&&!busy){
+                event.preventDefault();
+                close();
+            }
+
+            if(event.key==='Tab'){
+                const controls=Array.from(
+                    event.currentTarget.querySelectorAll<HTMLElement>(
+                        'button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)'
+                    )
+                ).filter(item=>item.getClientRects().length>0);
+
+                if(!controls.length)return;
+
+                const i=controls.findIndex(
+                    item=>item===document.activeElement
+                );
+
+                if(
+                    i===-1||
+                    (!event.shiftKey&&i===controls.length-1)||
+                    (event.shiftKey&&i===0)
+                ){
+                    event.preventDefault();
+                    controls[event.shiftKey?controls.length-1:0]?.focus();
+                }
+            }
+        }}
+    >
+        <div className="modal">{children}</div>
+    </div>;
+}
+
+function BookingPhotos({
+    booking,userId
+}:{
+    booking:Booking;
+    userId:string;
+}){
+    const [photos,setPhotos]=useState<{
+        arrival:string;
+        completion:string;
+    }>({arrival:'',completion:''});
+
+    const [lightbox,setLightbox]=useState('');
+
+    useEffect(()=>{
+        let active=true;
+
+        const sb=getBrowserClient();
+
+        async function sign(
+            raw:string|null,
+            kind:'arrival'|'completion'
+        ){
+            const objectPath=photoPath(
+                raw,booking.id,kind,config.url
+            );
+
+            if(!objectPath)return '';
+
+            const result=await sb.storage
+                .from('booking-photos')
+                .createSignedUrl(objectPath,300);
+
+            return result.error?'':result.data?.signedUrl||'';
+        }
+
+        async function load(){
+            try{
+                await verifyUser(userId);
+
+                const [arrival,completion]=await Promise.all([
+                    sign(booking.arrival_photo_url,'arrival'),
+                    sign(booking.completion_photo_url,'completion')
+                ]);
+
+                await verifyUser(userId);
+
+                if(active)setPhotos({arrival,completion});
+            }catch{
+                if(active)setPhotos({arrival:'',completion:''});
+            }
+        }
+
+        void load();
+
+        const timer=setInterval(()=>void load(),240000);
+
+        return ()=>{
+            active=false;
+            clearInterval(timer);
+        };
+    },[
+        userId,booking.id,
+        booking.arrival_photo_url,
+        booking.completion_photo_url
+    ]);
+
+    return <>
+        {(photos.arrival||photos.completion)&&
+            <div className="qf-static-display-gap-6">
+                {([
+                    ['Before',photos.arrival],
+                    ['After',photos.completion]
+                ] as const).map(([label,url])=>
+                    url?<div key={label}>
+                        <div className="qf-static-font-size-color-36">
+                            {label}
+                        </div>
+
+                        <button type="button"
+                            className="btn bo"
+                            aria-label={'View '+label.toLowerCase()+' photo'}
+                            onClick={()=>setLightbox(url)}>
+                            <img src={url}
+                                alt={label+' service photo'}
+                                className="qf-static-width-height-6"/>
+                        </button>
+                    </div>:null
+                )}
+            </div>}
+
+        {lightbox&&
+            <Modal id="photoLightbox"
+                busy={false}
+                close={()=>setLightbox('')}>
+                <h2 id="bookingActionTitle">Service Photo</h2>
+
+                <img src={lightbox} alt="Service photo"
+                    style={{width:'100%',objectFit:'contain'}}/>
+
+                <button type="button" className="btn bo bfull"
+                    onClick={()=>setLightbox('')}>
+                    Close
+                </button>
+            </Modal>}
+    </>;
+}
+
+function BookingDetail({
+    booking,profile,otp,userId,onAction,onHome,onRebook
+}:{
+    booking:Booking;
+    profile:WorkerProfile|undefined;
+    otp:BookingOtp|undefined;
+    userId:string;
+    onAction:(action:Action,booking:Booking)=>void;
+    onHome:()=>void;
+    onRebook:(booking:Booking)=>void;
+}){
+    const [timeline,setTimeline]=useState(false);
+    const [tracking,setTracking]=useState(false);
+
+    const show=showProfessional(booking);
+    const reveal=revealBooking(booking);
+
+    const code=otpFor(booking,otp);
+    const revision=booking.workload_revision;
+
+    const phone=show?safePhone(profile?.phone):'';
+    const photo=show?safePhoto(profile?.profile_photo_url):'';
+
+    const canCall=phone&&
+        !['Arrived','Completed'].includes(booking.status);
+
+    const canTrack=['Accepted','Worker on Way']
+        .includes(booking.status);
+
+    const states:Record<string,string>={
+        Scheduled:'bgb',Confirmed:'bgbr',
+        'Worker on Way':'bga',Arrived:'bgt',
+        Completed:'bgn',Cancelled:'bgr',Pending:'bgg'
+    };
+
+    return <div className="bklist">
+        <div className={'bkitem'+(
+            booking.status==='Completed'?' bkitem-completed':''
+        )}>
+            <div className="bkico">{booking.worker_emoji||'🔧'}</div>
+
+            <div className="bkdet">
+                <div className="bktit">
+                    {booking.service||booking.worker_role||'Service'}
+
+                    {booking.is_emergency&&
+                        <span className="bdg bge">🚨 Emergency</span>}
+
+                    {booking.is_advance&&booking.status==='Scheduled'&&
+                        <span className="bdg bgb">📅 Advance</span>}
+                </div>
+
+                <div className="bkmeta">
+                    <span>{formatDate(booking.date)} · {formatTime(booking.time)}</span>
+                    <span className="bk-price">{money(Number(booking.price))}</span>
+                </div>
+
+                {booking.status==='Scheduled'&&!reveal&&
+                    <div className="qf-static-font-size-color-33">
+                        📅 Scheduled for {formatTime(booking.time)} · Professional assigned
+                    </div>}
+
+                <div className="bk-info-grid">
+                    {show?
+                        <div className="cbox qf-static-display-align-items-7">
+                            {photo&&
+                                <img src={photo}
+                                    alt="Professional profile photo"
+                                    className="qf-static-width-height-5"/>}
+
+                            <span className="qf-static-flex">
+                                <strong>👤 {profile?.name||'Professional'}</strong>
+                            </span>
+
+                            {canCall&&
+                                <a href={'tel:'+phone}
+                                    className="btn bt qf-static-font-size-padding-3">
+                                    📞 Call Professional
+                                </a>}
+                        </div>:
+                        booking.is_advance&&
+                        <div className="qf-static-background-border-4">
+                            🔒 Professional details revealed 10 minutes before your booking.
+                        </div>}
+
+                    {code&&
+                        <div className="otppair qf-static-grid-template-columns">
+                            <div className={'otpbox'+(
+                                code.kind==='completion'?' c2':''
+                            )}>
+                                <div className="otplbl">
+                                    {code.kind==='completion'
+                                        ?'Completion OTP':'🚗 Arrival OTP'}
+                                </div>
+
+                                <div className={'otpcode'+(
+                                    code.kind==='completion'?' c2':''
+                                )}>
+                                    {code.code}
+                                </div>
+
+                                <div className="otp-note">
+                                    {code.kind==='completion'
+                                        ?'Share this OTP with the professional after the service is completed.'
+                                        :'Share with professional on arrival'}
+                                </div>
+                            </div>
+                        </div>}
+                </div>
+
+                {Number(booking.preference_fee)>0&&
+                    <div className="qf-static-font-size-color-32">
+                        Preferred professional fee: {money(Number(booking.preference_fee))}
+                    </div>}
+
+                {revision&&
+                    <div className="cbox">
+                        <strong>Workload revision: {revision.state}</strong>
+                        <p>{revision.reason}</p>
+                        <p>Original total: {money(Number(revision.old_price))}</p>
+                        <p>Additional payable: {money(Number(revision.new_price)-Number(revision.old_price))}</p>
+                        <p>Revised total: {money(Number(revision.new_price))}</p>
+
+                        {revision.state==='pending'&&
+                            booking.status==='Arrived'&&
+                            <div className="bkacts">
+                                <button type="button" className="btn bp"
+                                    onClick={()=>onAction('approve',booking)}>
+                                    Review &amp; approve
+                                </button>
+
+                                <button type="button" className="btn bd"
+                                    onClick={()=>onAction('decline',booking)}>
+                                    Decline
+                                </button>
+                            </div>}
+                    </div>}
+
+                {(show||booking.status==='Scheduled')&&
+                    <div style={{
+                        fontSize:'.72rem',
+                        color:'var(--text2)',
+                        marginTop:'.3rem'
+                    }}>
+                        {booking.pass_used?'QuickPass':
+                            booking.payment_method==='gpay'?'📱 GPay (Paid)':
+                            (booking.payment_method==='QuickCoins'||
+                                (booking.price===0&&Number(booking.coins_redeemed)>0))?'QuickCoins':
+                            '💵 Cash on Arrival'}
+                    </div>}
+
+                <BookingPhotos booking={booking} userId={userId}/>
+
+                <div className={'bk-action-row'+(
+                    booking.status==='Completed'&&booking.worker_id
+                        ?' qf-preferred-actions':''
+                )}>
+                    <div className="bkacts">
+                        {canCancel(booking)?
+                            <div>
+                                <button type="button"
+                                    className="btn bd qf-static-font-size-padding-4"
+                                    onClick={()=>onAction('cancel',booking)}>
+                                    ❌ Cancel
+                                </button>
+
+                                <div className="qf-static-font-size-color-34">
+                                    Free cancellation up to 10 min before
+                                </div>
+                            </div>:
+                            ['Confirmed','Scheduled'].includes(booking.status)&&reveal&&
+                            <div className="qf-static-font-size-color-35">
+                                🔒 Cancellation locked — professional is on the way
+                            </div>
+                        }
+
+                        {booking.status==='Cancelled'&&
+                            <button type="button"
+                                className="btn bp qf-static-font-size-padding-4"
+                                onClick={onHome}>
+                                🔄 Book Again
+                            </button>}
+
+                        {booking.status==='Completed'&&booking.worker_id&&
+                            <button type="button"
+                                className="btn bp qf-static-font-size-padding-4"
+                                onClick={()=>onRebook(booking)}>
+                                Book Same Professional
+                            </button>}
+
+                        {booking.status==='Completed'&&!booking.rated&&
+                            <button type="button"
+                                className="btn qf-static-font-size-padding-5"
+                                onClick={()=>onAction('review',booking)}>
+                                ⭐ Rate
+                            </button>}
+
+                        {booking.status==='Completed'&&
+                            <button type="button"
+                                className="btn bo qf-static-font-size-padding-4"
+                                onClick={()=>onAction('dispute',booking)}>
+                                ⚠️ Report Issue
+                            </button>}
+                    </div>
+
+                    <button type="button"
+                        className={'tl-toggle'+(timeline?' open':'')}
+                        aria-expanded={timeline}
+                        onClick={()=>setTimeline(value=>!value)}>
+                        {timeline?'Hide Timeline':'View Timeline'}
+                        <span className="tl-arr">{timeline?'▲':'▼'}</span>
+                    </button>
+
+                    {canTrack&&
+                        <button type="button"
+                            className={'trk-toggle'+(tracking?' open':'')}
+                            aria-expanded={tracking}
+                            onClick={()=>setTracking(value=>!value)}>
+                            📍 Track Professional
+                            <span className="trk-arr">{tracking?'▲':'▼'}</span>
+                        </button>}
+                </div>
+
+                <div className={'tl-wrap'+(timeline?' open':'')}>
+                    <Timeline booking={booking}/>
+                </div>
+
+                {canTrack&&
+                    <div className={'trk-wrap'+(tracking?' open':'')}>
+                        {tracking&&
+                            <div className="trk-body">
+                                <BookingTracking
+                                    booking={booking}
+                                    userId={userId}
+                                />
+                            </div>}
+                    </div>}
+            </div>
+
+            <div className="bkst">
+                <span className={'bdg '+(states[booking.status]||'bgg')}>
+                    {booking.status}
+                </span>
+            </div>
+        </div>
+    </div>;
+}
+
+export default function BookingsPage({
+    userId,notify,onHome,onRebook
+}:Props){
+    const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
+    const [error,setError]=useState('');
+    const [tab,setTab]=useState<BookingTab>('all');
+    const [detail,setDetail]=useState<string|null>(null);
+    const [retry,setRetry]=useState(0);
+    const [pending,setPending]=useState<Pending|null>(null);
+
+    const [rating,setRating]=useState(0);
+    const [tags,setTags]=useState<string[]>([]);
+    const [comment,setComment]=useState('');
+    const [reason,setReason]=useState('poor_quality');
+    const [description,setDescription]=useState('');
+    const [busy,setBusy]=useState(false);
+
+    const [thanks,setThanks]=useState<'good'|'bad'|'dispute'|null>(null);
+
+    const mounted=useRef(false);
+    const actionLock=useRef(false);
+    const scrollPosition=useRef(0);
+    const selectedButton=useRef<string|null>(null);
+
+    useEffect(()=>{
+        mounted.current=true;
+
+        return ()=>{mounted.current=false;};
+    },[]);
+
+    useEffect(()=>{
+        const sb=getBrowserClient();
+
+        let active=true;
+        let loading=false;
+
+        async function load(){
+            if(!active||loading||!navigator.onLine)return;
+
+            loading=true;
+
+            try{
+                await verifyUser(userId);
+
+                const response=await sb.from('bookings')
+                    .select(bookingColumns)
+                    .eq('user_id',userId)
+                    .eq('hidden_by_user',false)
+                    .order('created_at',{ascending:false});
+
+                if(response.error)throw response.error;
+
+                const rows=(
+                    (response.data||[]) as unknown as Booking[]
+                ).filter(row=>row.user_id===userId);
+
+                const workerIds=[...new Set(
+                    rows.filter(row=>
+                        !!row.worker_id&&showProfessional(row)
+                    ).map(row=>row.worker_id as string)
+                )];
+
+                let profiles:Record<string,WorkerProfile>={};
+
+                if(workerIds.length){
+                    const result=await sb.rpc(
+                        'get_customer_worker_profiles',{
+                            p_worker_ids:workerIds,
+                            p_available_only:false
+                        }
+                    );
+
+                    if(!result.error){
+                        profiles=Object.fromEntries(
+                            ((result.data||[]) as WorkerProfile[])
+                                .map(row=>[row.id,row])
+                        );
+                    }
+                }
+
+                const otpResponse=await sb.rpc('get_my_booking_otps');
+
+                const ownerRows=new Map(
+                    rows.map(row=>[String(row.id),row])
+                );
+
+                const otps:Record<string,BookingOtp>={};
+
+                if(!otpResponse.error){
+                    for(const row of (
+                        (otpResponse.data||[]) as BookingOtp[]
+                    )){
+                        const booking=ownerRows.get(
+                            String(row.booking_id)
+                        );
+
+                        if(booking&&otpFor(booking,row)){
+                            otps[String(row.booking_id)]=row;
+                        }
+                    }
+                }
+
+                await verifyUser(userId);
+
+                if(active){
+                    setSnapshot({rows,profiles,otps});
+                    setError('');
+                }
+            }catch(exception){
+                if(active){
+                    setSnapshot(null);
+                    setError(message(exception));
+                }
+            }finally{
+                loading=false;
+            }
+        }
+
+        void load();
+
+        const channel=sb.channel(
+            'customer-bookings-ui-'+userId+'-'+Date.now()
+        ).on('postgres_changes',{
+            event:'*',
+            schema:'public',
+            table:'bookings',
+            filter:'user_id=eq.'+userId
+        },()=>void load()).subscribe();
+
+        const timer=setInterval(()=>{
+            if(!document.hidden)void load();
+        },2000);
+
+        window.addEventListener('focus',load);
+        window.addEventListener('online',load);
+
+        return ()=>{
+            active=false;
+            clearInterval(timer);
+            window.removeEventListener('focus',load);
+            window.removeEventListener('online',load);
+            void sb.removeChannel(channel);
+        };
+    },[userId,retry]);
+
+    useEffect(()=>{
+        function handleBack(){
+            const value=history.state?.qfBookingDetail;
+
+            setDetail(typeof value==='string'?value:null);
+
+            if(!value){
+                requestAnimationFrame(()=>{
+                    window.scrollTo({top:scrollPosition.current});
+
+                    if(selectedButton.current){
+                        Array.from(
+                            document.querySelectorAll<HTMLElement>(
+                                '[data-qf-booking-id]'
+                            )
+                        ).find(item=>
+                            item.dataset.qfBookingId===selectedButton.current
+                        )?.focus({preventScroll:true});
+                    }
+                });
+            }
+        }
+
+        window.addEventListener('popstate',handleBack);
+
+        return ()=>window.removeEventListener(
+            'popstate',handleBack
+        );
+    },[]);
+
+    function refresh(){
+        setRetry(value=>value+1);
+    }
+
+    function openDetail(id:string){
+        scrollPosition.current=window.scrollY;
+        selectedButton.current=id;
+
+        history.pushState({
+            ...history.state,
+            qfBookingDetail:id
+        },'');
+
+        setDetail(id);
+
+        window.scrollTo({top:0,behavior:'auto'});
+    }
+
+    function back(){
+        if(history.state?.qfBookingDetail===detail){
+            history.back();
+        }else{
+            setDetail(null);
+            window.scrollTo({top:scrollPosition.current});
+        }
+    }
+
+    function openAction(action:Action,booking?:Booking){
+        if(actionLock.current)return;
+
+        setRating(0);
+        setTags([]);
+        setComment('');
+        setReason('poor_quality');
+        setDescription('');
+        setPending({action,booking});
+    }
+
+    function close(){
+        if(!actionLock.current)setPending(null);
+    }
+
+    async function liveBooking(id:string){
+        await verifyUser(userId);
+
+        const response=await getBrowserClient()
+            .from('bookings')
+            .select(bookingColumns)
+            .eq('id',id)
+            .eq('user_id',userId)
+            .single();
+
+        if(response.error)throw response.error;
+
+        return response.data as unknown as Booking;
+    }
+
+    async function preferred(booking:Booking){
+        if(actionLock.current)return;
+
+        actionLock.current=true;
+
+        try{
+            await verifyUser(userId);
+
+            const response=await getBrowserClient()
+                .rpc('get_preferred_booking_offer',{
+                    p_booking_id:booking.id
+                });
+
+            if(response.error)throw response.error;
+
+            await verifyUser(userId);
+
+            if(!mounted.current)return;
+
+            const offer=response.data;
+
+            if(offer?.success===true&&
+                typeof offer.category==='string'&&
+                Number.isSafeInteger(Number(offer.preference_fee))&&
+                Number(offer.preference_fee)>0
+            ){
+                onRebook(offer.category,{
+                    bookingId:booking.id,
+                    userId,
+                    worker_name:String(offer.worker_name||'Professional'),
+                    preference_fee:Number(offer.preference_fee),
+                    is_emergency:Boolean(offer.is_emergency)
+                });
+            }else if(typeof offer?.category==='string'){
+                setPending({
+                    action:'rebook-fallback',
+                    category:offer.category
+                });
+            }else notify(offer?.error||'Booking unavailable.');
+        }catch(exception){
+            if(mounted.current)notify(message(exception));
+        }finally{
+            actionLock.current=false;
+        }
+    }
+
+    async function submit(){
+        if(!pending||actionLock.current)return;
+
+        if(pending.action==='rebook-fallback'){
+            if(pending.category)onRebook(pending.category,null);
+            setPending(null);
+            return;
+        }
+
+        actionLock.current=true;
+        setBusy(true);
+
+        try{
+            await verifyUser(userId);
+
+            const sb=getBrowserClient();
+            const action=pending.action;
+
+            if(action==='clear'){
+                const result=await sb.from('bookings')
+                    .update({hidden_by_user:true})
+                    .eq('user_id',userId)
+                    .eq('hidden_by_user',false)
+                    .or('status.in.(Cancelled,Rejected),and(status.eq.Completed,rated.eq.true)')
+                    .select('id');
+
+                if(result.error)throw result.error;
+
+                notify(result.data?.length
+                    ?'Booking history cleared'
+                    :'No eligible booking history to clear');
+
+                setTab('all');
+            }else{
+                if(!pending.booking)throw new Error('Booking unavailable.');
+
+                const booking=await liveBooking(pending.booking.id);
+
+                if(action==='cancel'){
+                    if(!canCancel(booking)){
+                        throw new Error('Cancellation is no longer available.');
+                    }
+
+                    const result=await sb.rpc(
+                        'cancel_booking_by_customer',{
+                            p_booking_id:booking.id
+                        }
+                    );
+
+                    if(result.error||result.data?.success!==true){
+                        throw result.error||
+                            new Error(result.data?.error||'Could not cancel booking.');
+                    }
+
+                    notify('🗑 Booking cancelled');
+                }
+
+                if(action==='approve'||action==='decline'){
+                    const revision=booking.workload_revision;
+
+                    if(
+                        booking.status!=='Arrived'||
+                        !revision||
+                        revision.state!=='pending'||
+                        revision.id!==pending.booking.workload_revision?.id
+                    )throw new Error('Revision is no longer pending.');
+
+                    if(
+                        Number(revision.old_price)!==
+                        Number(pending.booking.workload_revision?.old_price)||
+                        Number(revision.new_price)!==
+                        Number(pending.booking.workload_revision?.new_price)
+                    )throw new Error('The revision price changed. Review it again.');
+
+                    const result=await sb.rpc(
+                        'qf_workload_revision',{
+                            p_booking_id:booking.id,
+                            p_action:action,
+                            p_revision_id:revision.id
+                        }
+                    );
+
+                    if(result.error)throw result.error;
+
+                    notify(action==='approve'
+                        ?'Revised quotation approved.'
+                        :'Revision declined. Original price retained.');
+                }
+
+                if(action==='review'){
+                    if(
+                        booking.status!=='Completed'||
+                        booking.rated||
+                        !Number.isInteger(rating)||
+                        rating<1||rating>5||
+                        comment.length>2000
+                    )throw new Error('Select a valid rating for an unrated completed booking.');
+
+                    const result=await sb.rpc('submit_booking_review',{
+                        p_booking_id:booking.id,
+                        p_rating:rating,
+                        p_comment:comment.trim(),
+                        p_tags:tags
+                    });
+
+                    if(result.error||result.data?.success!==true){
+                        throw result.error||
+                            new Error(result.data?.error||'Could not save review.');
+                    }
+
+                    setThanks(
+                        rating<4||reviewTags.some(tag=>
+                            tag.type==='negative'&&tags.includes(tag.id)
+                        )?'bad':'good'
+                    );
+                }
+
+                if(action==='dispute'){
+                    if(booking.status!=='Completed'){
+                        throw new Error('Report an issue for a completed booking.');
+                    }
+
+                    if(![
+                        'poor_quality','incomplete','damage',
+                        'overcharge','behavior','other'
+                    ].includes(reason)){
+                        throw new Error('Select a valid reason.');
+                    }
+
+                    const result=await sb.from('disputes').insert({
+                        booking_id:booking.id,
+                        user_id:userId,
+                        worker_id:booking.worker_id,
+                        reason,
+                        description:description.trim()
+                    });
+
+                    if(result.error)throw result.error;
+
+                    setThanks('dispute');
+                }
+            }
+
+            if(mounted.current){
+                setPending(null);
+                refresh();
+            }
+        }catch(exception){
+            if(mounted.current){
+                notify('⚠️ '+message(exception));
+                refresh();
+            }
+        }finally{
+            actionLock.current=false;
+
+            if(mounted.current)setBusy(false);
+        }
+    }
+
+    const current=snapshot?.rows.find(
+        row=>String(row.id)===detail
+    );
+
+    const rows=snapshot?.rows.filter(
+        row=>matchesTab(row.status,tab)
+    )||[];
+
+    const needsComment=reviewTags.some(
+        tag=>tags.includes(tag.id)&&tag.type!=='positive'
+    );
+
+    return <div id="page-bookings"
+        className="page on"
+        data-qf-booking-detail={detail!==null?'':undefined}>
+
+        <div className="wrap">
+            <div className="pghdr qf-static-display-align-items-2">
+                <div>
+                    <h2>My Bookings</h2>
+                    <p>All bookings shown — including cancelled ones.</p>
+                </div>
+
+                <button type="button"
+                    className="btn bd qf-static-font-size-padding-2"
+                    onClick={()=>openAction('clear')}>
+                    <svg className="qf-svg-icon" viewBox="0 0 24 24"
+                        width="1em" height="1em"
+                        fill="none" stroke="currentColor"
+                        strokeWidth="1.8" strokeLinecap="round"
+                        strokeLinejoin="round" aria-hidden="true">
+                        <path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>
+                    </svg>
+                    {' Clear History'}
+                </button>
+            </div>
+
+            <div className="bktabs">
+                {(['all','upcoming','completed','cancelled'] as const)
+                    .map(value=>
+                        <button type="button" key={value}
+                            className={'tab'+(value===tab?' on':'')}
+                            onClick={()=>setTab(value)}>
+                            {value[0].toUpperCase()+value.slice(1)}
+                        </button>
+                    )}
+            </div>
+
+            <div id="qfBookingDetailHeader"
+                className="qf-booking-detail-header"
+                hidden={detail===null}>
+                <button type="button" className="qf-booking-back"
+                    onClick={back}>
+                    ← Back to bookings
+                </button>
+
+                <h2>Booking Details</h2>
+            </div>
+
+            <div id="bkList">
+                {error?
+                    <div className="empty">
+                        <h3>Unable to load bookings</h3>
+                        <p>{error}</p>
+                        <button type="button" className="btn bo"
+                            onClick={refresh}>Retry</button>
+                    </div>:
+                    !snapshot?
+                        <div role="status">Loading bookings…</div>:
+                    detail!==null?
+                        current?<BookingDetail
+                            key={current.id}
+                            booking={current}
+                            userId={userId}
+                            profile={current.worker_id
+                                ?snapshot.profiles[current.worker_id]
+                                :undefined}
+                            otp={snapshot.otps[current.id]}
+                            onAction={openAction}
+                            onHome={onHome}
+                            onRebook={booking=>void preferred(booking)}
+                        />:<div className="empty">
+                            This booking is no longer available.
+                        </div>:
+                    !rows.length?
+                        <div className="empty">
+                            <div className="emptyico qf-service-icon">
+                                <svg className="ic" aria-hidden="true">
+                                    <use href="#i-cal"/>
+                                </svg>
+                            </div>
+
+                            <h3>No bookings here</h3>
+                            <p>Your bookings will appear here.</p>
+
+                            {tab==='all'&&
+                                <button type="button"
+                                    className="btn bp qf-static-margin-top-4"
+                                    onClick={onHome}>
+                                    Browse Services
+                                </button>}
+                        </div>:
+                        <div className="qf-booking-preview-list">
+                            {rows.map(booking=>{
+                                const show=showProfessional(booking);
+
+                                const profile=show&&booking.worker_id
+                                    ?snapshot.profiles[booking.worker_id]
+                                    :undefined;
+
+                                const service=booking.service||
+                                    booking.worker_role||'Service';
+
+                                const photo=safePhoto(profile?.profile_photo_url);
+
+                                const state=booking.status==='Completed'
+                                    ?'done':
+                                    ['Cancelled','Rejected'].includes(booking.status)
+                                        ?'cancelled':
+                                    ['Accepted','Confirmed','Worker on Way','Arrived']
+                                        .includes(booking.status)?'active':'pending';
+
+                                return <button type="button"
+                                    key={booking.id}
+                                    className="qf-booking-preview"
+                                    data-qf-booking-id={booking.id}
+                                    onClick={()=>openDetail(booking.id)}>
+
+                                    <span className="qf-booking-preview-avatar"
+                                        aria-hidden="true">
+                                        {photo?<img src={photo} alt="" loading="lazy"/>:
+                                            booking.worker_emoji||'🔧'}
+                                    </span>
+
+                                    <span className="qf-booking-preview-main">
+                                        <span className="qf-booking-preview-name">
+                                            {show?profile?.name||'Professional':service}
+                                        </span>
+
+                                        {show&&
+                                            <span className="qf-booking-preview-service">
+                                                {service}
+                                            </span>}
+
+                                        <span className="qf-booking-preview-date">
+                                            {formatDate(booking.date)}
+                                            {' | '+formatTime(booking.time)}
+                                        </span>
+
+                                        <span className="qf-booking-preview-status"
+                                            data-state={state}>
+                                            {booking.status}
+                                            {booking.workload_revision?.state==='pending'
+                                                ?' · Revision awaiting approval':''}
+                                        </span>
+                                    </span>
+
+                                    <span className="qf-booking-preview-chevron"
+                                        aria-hidden="true">›</span>
+                                </button>;
+                            })}
+                        </div>}
+            </div>
+        </div>
+
+        {pending&&
+            <Modal
+                id={pending.action==='review'?'reviewModal':
+                    pending.action==='dispute'?'disputeModal':
+                    pending.action==='clear'?'clrModal':
+                    'bookingActionModal'}
+                busy={busy}
+                close={close}
+            >
+                {pending.action==='review'?<>
+                    <div className="mico qf-static-background-2">⭐</div>
+                    <h2 id="bookingActionTitle">Rate Your Experience</h2>
+                    <p>Choose a star rating to submit your review. You can also rate later.</p>
+
+                    <div className="starinput" role="group" aria-label="Star rating">
+                        {[1,2,3,4,5].map(value=>
+                            <button type="button" key={value}
+                                className={value<=rating?'lit':''}
+                                aria-label={'Rate '+value+' stars'}
+                                aria-pressed={rating===value}
+                                disabled={busy}
+                                onClick={()=>setRating(value)}>★</button>
+                        )}
+                    </div>
+
+                    <div className="revtags">
+                        {reviewTags.map(tag=>
+                            <button type="button"
+                                key={tag.id}
+                                className={
+                                    'revtag '+tag.type+
+                                    (tags.includes(tag.id)?' sel':'')
+                                }
+                                aria-pressed={tags.includes(tag.id)}
+                                disabled={busy}
+                                onClick={()=>{
+                                    const next=tags.includes(tag.id)
+                                        ?tags.filter(value=>value!==tag.id)
+                                        :[...tags,tag.id];
+
+                                    setTags(next);
+
+                                    if(!reviewTags.some(item=>
+                                        item.type!=='positive'&&next.includes(item.id)
+                                    ))setComment('');
+                                }}>
+                                {tag.label}
+                            </button>
+                        )}
+                    </div>
+
+                    {needsComment&&
+                        <div className="fg" style={{marginBottom:'.95rem'}}>
+                            <textarea
+                                className="finput qf-static-resize"
+                                aria-label="Optional review comment"
+                                rows={3}
+                                maxLength={2000}
+                                placeholder="Tell us more…"
+                                value={comment}
+                                disabled={busy}
+                                onChange={event=>setComment(event.currentTarget.value)}
+                            />
+                        </div>}
+                </>:pending.action==='dispute'?<>
+                    <h2 id="bookingActionTitle">Report an Issue</h2>
+                    <p>Tell us what went wrong with this booking. Our team will review and get back to you.</p>
+
+                    <div className="fg">
+                        <label htmlFor="disputeReason" className="flabel">Reason</label>
+
+                        <select id="disputeReason"
+                            className="fselect"
+                            value={reason}
+                            disabled={busy}
+                            onChange={event=>setReason(event.currentTarget.value)}>
+                            <option value="poor_quality">Poor quality of work</option>
+                            <option value="incomplete">Job left incomplete</option>
+                            <option value="damage">Property damage</option>
+                            <option value="overcharge">Overcharged</option>
+                            <option value="behavior">Professional behavior</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <div className="fg">
+                        <label htmlFor="disputeDescription" className="flabel">Details</label>
+
+                        <textarea id="disputeDescription"
+                            className="finput qf-static-resize"
+                            rows={4}
+                            placeholder="Please describe what happened…"
+                            value={description}
+                            disabled={busy}
+                            onChange={event=>setDescription(event.currentTarget.value)}/>
+                    </div>
+                </>:<>
+                    <h2 id="bookingActionTitle">
+                        {pending.action==='clear'?'Clear Booking History?':
+                            pending.action==='cancel'?'Cancel Booking?':
+                            pending.action==='approve'?'Approve revised quotation':
+                            pending.action==='decline'?'Decline revised quotation':
+                            'Professional unavailable'}
+                    </h2>
+
+                    {pending.action==='clear'?
+                        <p>Rated completed, cancelled and rejected bookings will be hidden
+                            from your booking history. Active bookings and bookings awaiting
+                            a rating will remain visible. No records will be deleted.</p>:
+                        pending.action==='cancel'?
+                            <p>Cancel this booking?</p>:
+                        pending.action==='decline'?
+                            <p>Decline the extra work and keep the original booking price?</p>:
+                        pending.action==='rebook-fallback'?
+                            <p>Your previous professional is currently unavailable.
+                                Start a normal request instead?</p>:
+                            <div className="cbox">
+                                <p>Reason: {pending.booking?.workload_revision?.reason}</p>
+                                <p>Original total: {money(Number(pending.booking?.workload_revision?.old_price))}</p>
+                                <p>Additional payable: {money(
+                                    Number(pending.booking?.workload_revision?.new_price)-
+                                    Number(pending.booking?.workload_revision?.old_price)
+                                )}</p>
+                                <p>Revised total: {money(Number(pending.booking?.workload_revision?.new_price))}</p>
+                                <p>Payment: {pending.booking?.payment_method==='gpay'
+                                    ?'Simulated GPay (no real payment)':'Cash'}</p>
+                            </div>}
+                </>}
+
+                <div className="qf-static-display-gap-4">
+                    <button type="button"
+                        className="btn bo"
+                        disabled={busy}
+                        onClick={close}>
+                        {pending.action==='review'?'Rate Later':'Cancel'}
+                    </button>
+
+                    <button type="button"
+                        className={'btn '+(
+                            ['clear','cancel','decline','dispute']
+                                .includes(pending.action)?'bd':'bp'
+                        )}
+                        disabled={busy||(pending.action==='review'&&rating===0)}
+                        onClick={()=>void submit()}>
+                        {busy?'Please wait…':
+                            pending.action==='review'?'Submit Rating':
+                            pending.action==='dispute'?'Submit Report':
+                            pending.action==='clear'?'Clear History':
+                            pending.action==='cancel'?'Cancel Booking':
+                            pending.action==='decline'?'Decline':
+                            pending.action==='rebook-fallback'?'Normal request':
+                            pending.booking?.payment_method==='gpay'
+                                ?'Approve & simulate payment':'Approve extra cash'}
+                    </button>
+                </div>
+            </Modal>}
+
+        {thanks&&
+            <Modal
+                id={thanks==='dispute'?'disputeSubmittedModal':
+                    thanks==='good'?'reviewThanksGoodModal':
+                    'reviewThanksBadModal'}
+                busy={false}
+                close={()=>setThanks(null)}>
+                {thanks==='dispute'?
+                    <div className="action-success-wrap" aria-hidden="true">
+                        <svg className="action-success-svg" viewBox="0 0 52 52">
+                            <circle className="action-success-circle" cx="26" cy="26" r="24" fill="none"/>
+                            <path className="action-success-check" fill="none" d="M14 27l7 7 16-16"/>
+                        </svg>
+                    </div>:
+                    <div className="review-face-wrap" aria-hidden="true">
+                        <svg className={'review-face-svg '+(
+                            thanks==='good'?'review-face-happy':'review-face-sad'
+                        )} viewBox="0 0 52 52">
+                            <circle className="review-face-circle" cx="26" cy="26" r="24" fill="none"/>
+                            <circle className="review-face-eye" cx="18" cy="22" r="2.2"/>
+                            <circle className="review-face-eye" cx="34" cy="22" r="2.2"/>
+                            <path className="review-face-mouth" fill="none"
+                                d={thanks==='good'?'M15 30q11 10 22 0':'M15 36q11 -10 22 0'}/>
+                        </svg>
+                    </div>}
+
+                <h2 id="bookingActionTitle">
+                    {thanks==='dispute'?'Report Submitted':'Thank You!'}
+                </h2>
+
+                <p>{thanks==='dispute'
+                    ?'Our team will review your report.'
+                    :thanks==='good'
+                        ?'Thanks for choosing QuickFix — we’re glad you had a great experience!'
+                        :'Thank you for your feedback. We will work to improve your experience.'}</p>
+
+                <button type="button" className="btn bp"
+                    onClick={()=>setThanks(null)}>
+                    Continue
+                </button>
+            </Modal>}
+    </div>;
+}
