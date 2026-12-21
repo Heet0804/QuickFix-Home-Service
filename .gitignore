@@ -27,3 +27,11 @@ coverage/
 # Security T2.1 - local secrets and deployment metadata
 .env.*
 .vercel/
+
+# Next.js migration
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+!.env.example
+!.env.template
