@@ -103,6 +103,7 @@
       <button class="nl" onclick="window.location.href='/worker-profile.html'"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>My Profile</button>
       <button class="nl" onclick="openAchievements()"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Achievements</button>
       <button class="nl" onclick="openCalendar()"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Calendar</button>
+      <button class="nl" type="button" onclick="qfOpenLeaveManagement()"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Leave Management</button>
       <button class="nl nl-signout" onclick="logout()"><svg class="ic" aria-hidden="true"><use href="#i-out"/></svg>Logout</button>
     </div>
     <div class="nav-tools">
@@ -372,6 +373,30 @@
   </div>
 </div>
 
+<!-- LEAVE MANAGEMENT -->
+<dialog id="qfLeaveDialog" class="emergency-standing-dialog" aria-labelledby="qfLeaveTitle">
+  <div class="es-dialog-header">
+    <h3 id="qfLeaveTitle">Leave Management</h3>
+    <button type="button" class="es-close" aria-label="Close leave management" onclick="document.getElementById('qfLeaveDialog').close()">×</button>
+  </div>
+  <form id="qfLeaveForm" onsubmit="qfSubmitLeave(event)">
+    <p class="es-dialog-note">Both dates are inclusive. Approved leave covers the full selected dates.</p>
+    <label for="qfLeaveFrom">From Date</label>
+    <input class="qreq-input" id="qfLeaveFrom" type="date" required>
+    <label for="qfLeaveTo">To Date</label>
+    <input class="qreq-input" id="qfLeaveTo" type="date" required>
+    <label for="qfLeaveReason">Reason</label>
+    <textarea class="qreq-input" id="qfLeaveReason" rows="3" maxlength="1000" required></textarea>
+    <div class="modal-acts">
+      <button type="submit" class="mbtn-primary" id="qfLeaveSend">Submit Request</button>
+    </div>
+  </form>
+  <p id="qfLeaveMessage" role="status" class="es-dialog-note"></p>
+  <div class="es-detail-row"><span>Emergency observation</span><strong id="qfLeaveObservation">—</strong></div>
+  <div class="es-dialog-header"><h3>Leave History</h3><button type="button" class="cal-nav-btn" aria-label="Refresh leave history" onclick="qfLoadLeaves()">↻</button></div>
+  <div id="qfLeaveHistory" aria-live="polite"></div>
+</dialog>
+
 <!-- BOOKING CALENDAR MODAL -->
 <div class="modal-bg" id="calendarModal">
   <div class="modal cal-modal-box">
@@ -499,6 +524,6 @@
 <script defer src="/js/common/dialog.js"></script>
 <script defer src="/js/common/maps.js"></script>
 <script defer src="/js/common/nav.js"></script>
-<script defer src="/js/worker/dashboard.js?v=xss-context-1"></script>
+<script defer src="/js/worker/dashboard.js?v=leave-fallback-1"></script>
 </body>
 </html>

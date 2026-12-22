@@ -5672,6 +5672,9 @@ function renderCustomerRequests(){
           </span>
         </div>
 
+        ${r.preference_fallback_at && !r.preferred_worker_id ? `
+          <p class="qf-static-font-size-color-5" role="status"><strong>Request forwarded to eligible professionals.</strong> No preference fee applies.</p>
+        `:''}
         ${r.preferred_worker_id?`
           <p class="qf-static-font-size-color-5">
             <strong>Preferred professional only</strong>

@@ -866,6 +866,7 @@ function switchAdminTab(name){
     workers:'Professionals',
     banned:'Banned Professionals',
     emergency:'Emergency Monitoring',
+    leaves:'Leave Requests',
     reviews:'Reviews',
     disputes:'Disputes',
     pricing:'Services & Prices'
@@ -914,6 +915,8 @@ function switchAdminTab(name){
   if(window.matchMedia('(max-width:900px)').matches){
     closeAdminNav();
   }
+
+  if(name==='leaves') void qfLoadAdminLeaves();
 
   if(name==='emergency'){
     closeEmergencyReport();
@@ -1152,13 +1155,20 @@ async function loadEmergencyMonitoring(){
       disciplinaryRecords.map(r=>[r.shift_id,r])
     );
 
+    let observationRows=[];
+    try{
+      observationRows=await emFetchAll(()=>sb.rpc('qf_admin_emergency_review_queue').eq('shift_start',date+'T20:30:00+05:30'));
+    }catch(error){ /* Keep existing report usable; confirmation remains fail-closed. */ }
+    if(revision!==_emLoadRevision) return;
+    const observationMap=new Map(observationRows.map(r=>[r.shift_id,r]));
     const workerMap = new Map(
       workers.map(w=>[w.id,w])
     );
 
     _emRows = shifts.map(h=>({
       ...h,
-      worker:workerMap.get(h.worker_id) || {}
+      worker:workerMap.get(h.worker_id) || {},
+      qfObservation:observationMap.get(h.id)||null
     }));
 
     document.getElementById('emShiftLabel').textContent =
@@ -1194,7 +1204,7 @@ function renderEmergencyOverview(){
   );
 
   const flagged = completed.filter(r=>
-    r.potential_violation===true
+    r.qfObservation?.review_eligible===true
   );
 
   const totalOn = completed.reduce(
@@ -1275,7 +1285,7 @@ function renderEmergencyOverview(){
             ? `<button type="button"
                        class="em-status review em-review-link"
                        data-em-row="${i}">
-                 Pending Review
+                 ${escHtml(qfAdminObservationLabel(r.qfObservation))}
                </button>`
             : emBadge(state)}
         </td>
@@ -1444,7 +1454,7 @@ async function renderEmergencyReport(row){
     valid
       ? status==='clear'
         ? 'No'
-        : emStatusLabel(status)
+        : status==='review' ? qfAdminObservationLabel(row.qfObservation) : emStatusLabel(status)
       : '—';
 
   document.getElementById('emReportShiftLabel').textContent =
@@ -2735,8 +2745,14 @@ async function openDisciplinaryDetails(){
 
     const pending = Number(state.pending_reviews || 0);
 
+    let observation=null;
+    if(status==='review' && !record){
+      try{observation=await qfEmergencyObservationForShift(row.id);}catch(error){ /* Confirmation remains blocked. */ }
+      if(_emSelectedDisciplinaryShift?.id!==row.id) return;
+    }
     const canReview =
       status==='review' && !record;
+    const canConfirm=canReview && observation?.review_eligible===true && !state.emergency_revoked;
 
     const canReinstate =
       state.emergency_revoked === true &&
@@ -2813,6 +2829,7 @@ async function openDisciplinaryDetails(){
       ` : ''}
 
       ${canReview ? `
+        <div class="em-disc-row"><span>Observation</span><strong>${escHtml(qfAdminObservationLabel(observation))}</strong></div>
         <section class="em-disc-review">
           <h4>Review selected shift</h4>
 
@@ -2825,8 +2842,7 @@ async function openDisciplinaryDetails(){
           </p>
 
           <p>
-            Review the oldest pending shift first.
-            The database determines the final punishment.
+            Confirmation is available only after the required observation period and leave checks. The database determines the final action.
           </p>
 
           <label for="emDiscReason">
@@ -2846,7 +2862,7 @@ async function openDisciplinaryDetails(){
               Dismiss
             </button>
 
-            ${!state.emergency_revoked ? `
+            ${canConfirm ? `
               <button type="button"
                       class="btn bo"
                       data-disc-action="confirmed">
@@ -3023,6 +3039,10 @@ async function submitEmergencyDisciplinaryAction(
   let completed = false;
 
   try{
+    if(action==='confirmed'){
+      const observation=await qfEmergencyObservationForShift(row.id);
+      if(observation?.review_eligible!==true) throw new Error('Observation incomplete or leave review pending. Refresh the report.');
+    }
     const result = action==='reinstate'
       ? await sb.rpc(
           'reinstate_emergency_eligibility',
@@ -3427,3 +3447,101 @@ function qfPaintStatus(mode, title, description) {
     });
 
 })();
+
+/* Leave Requests — data is returned only by authenticated admin RPCs. */
+let qfAdminLeaveRows=[], qfAdminLeaveNames=new Map(), qfAdminLeaveRevision=0, qfAdminLeaveBusy=false;
+async function qfLoadAdminLeaves(){
+  if(!adminAppStarted || document.getElementById('app').style.display!=='block') return;
+  const rev=++qfAdminLeaveRevision;
+  const message=document.getElementById('qfAdminLeaveMessage');
+  qfAdminLeaveRows=[]; qfAdminLeaveNames=new Map();
+  document.getElementById('qfAdminLeaveBody').replaceChildren();
+  message.textContent='Loading leave requests...';
+  try{
+    const rows=await emFetchAll(()=>sb.rpc('qf_list_worker_leaves'));
+    const ids=[...new Set(rows.map(r=>r.worker_id))];
+    const names=new Map();
+    for(let offset=0;offset<ids.length;offset+=100){
+      const {data,error}=await sb.from('workers').select('id,name,skill').in('id',ids.slice(offset,offset+100));
+      if(error) throw error;
+      for(const worker of data||[]) names.set(worker.id,[worker.name,worker.skill].filter(Boolean).join(' · '));
+    }
+    if(rev!==qfAdminLeaveRevision || document.getElementById('app').style.display!=='block') return;
+    qfAdminLeaveRows=rows; qfAdminLeaveNames=names;
+    message.textContent='';
+    qfRenderAdminLeaves();
+  }catch(error){
+    if(rev===qfAdminLeaveRevision) message.textContent='Unable to load leave requests. Please refresh.';
+  }
+}
+function qfRenderAdminLeaves(){
+  const body=document.getElementById('qfAdminLeaveBody');
+  const filter=document.getElementById('qfLeaveFilter').value;
+  body.replaceChildren();
+  for(const row of qfAdminLeaveRows.filter(r=>!filter||r.status===filter)){
+    const tr=document.createElement('tr');
+    for(const value of [qfAdminLeaveNames.get(row.worker_id)||'Professional',row.from_date,row.to_date,row.reason,row.status,row.admin_remarks||'—']){
+      const td=document.createElement('td');
+      td.textContent=value??'—'; tr.append(td);
+    }
+    const actions=document.createElement('td');
+    if(row.status==='pending'){
+      for(const decision of ['approved','rejected']){
+        const b=document.createElement('button');
+        b.type='button'; b.className='btn bo bs'; b.textContent=decision==='approved'?'Approve':'Reject';
+        b.addEventListener('click',()=>qfOpenLeaveReview(row,decision));
+        actions.append(b,document.createTextNode(' '));
+      }
+    }else actions.textContent='Reviewed';
+    tr.append(actions);body.append(tr);
+  }
+  if(!body.childElementCount){
+    const tr=document.createElement('tr'), td=document.createElement('td');
+    td.colSpan=7;td.textContent='No matching leave requests.';tr.append(td);body.append(tr);
+  }
+}
+function qfOpenLeaveReview(row,decision){
+  if(qfAdminLeaveBusy || !qfAdminLeaveRows.some(r=>r.id===row.id&&r.status==='pending')) return;
+  if(document.getElementById('qfAdminLeaveReviewDialog')) return;
+  const dialog=document.createElement('dialog');
+  dialog.id='qfAdminLeaveReviewDialog';dialog.className='em-disciplinary-dialog';
+  dialog.setAttribute('aria-labelledby','qfAdminLeaveReviewTitle');
+  dialog.innerHTML=`<div class="em-disc-header"><h3 id="qfAdminLeaveReviewTitle"></h3><button type="button" class="em-disc-close" aria-label="Close">×</button></div>
+    <form class="em-disc-review"><label for="qfAdminLeaveRemarks">Admin remarks</label>
+    <textarea id="qfAdminLeaveRemarks" maxlength="1000" rows="3" required></textarea>
+    <p class="em-disc-message" role="status"></p><button type="submit" class="btn bo"></button></form>`;
+  dialog.querySelector('h3').textContent=decision==='approved'?'Approve leave request':'Reject leave request';
+  const submit=dialog.querySelector('[type=submit]');
+  submit.textContent=decision==='approved'?'Approve':'Reject';
+  const close=dialog.querySelector('.em-disc-close');
+  close.addEventListener('click',()=>{if(!qfAdminLeaveBusy) dialog.close();});
+  dialog.addEventListener('cancel',event=>{if(qfAdminLeaveBusy) event.preventDefault();});
+  dialog.addEventListener('close',()=>dialog.remove());
+  dialog.querySelector('form').addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(qfAdminLeaveBusy) return;
+    const remarks=dialog.querySelector('textarea').value.trim();
+    const message=dialog.querySelector('[role=status]');
+    if(!remarks){message.textContent='Enter review remarks.';return;}
+    qfAdminLeaveBusy=true;submit.disabled=true;close.disabled=true;
+    message.textContent='Saving decision...';
+    try{
+      const {data,error}=await sb.rpc('qf_review_worker_leave',{p_leave_id:row.id,p_decision:decision,p_remarks:remarks});
+      if(error||data?.success!==true) throw error||new Error('Decision not saved.');
+      dialog.close();await qfLoadAdminLeaves();
+    }catch(error){message.textContent=error.message||'Unable to save decision.';}
+    finally{qfAdminLeaveBusy=false;submit.disabled=false;close.disabled=false;}
+  });
+  document.body.append(dialog);dialog.showModal();
+}
+function qfAdminObservationLabel(row){
+  if(!row) return 'Observation unavailable';
+  const days=(Number(row.observation_days)||0)+' / 3 days';
+  const labels={approved_leave:'Approved leave',leave_review_pending:'Leave review pending',review_required:'Review required',observing:'Observing'};
+  return days+' · '+(labels[row.observation_status]||'Observation unavailable');
+}
+async function qfEmergencyObservationForShift(id){
+  const {data,error}=await sb.rpc('qf_admin_emergency_review_queue').eq('shift_id',id);
+  if(error) throw error;
+  return (data||[]).find(r=>r.shift_id===id)||null;
+}

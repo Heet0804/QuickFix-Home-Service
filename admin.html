@@ -200,6 +200,10 @@
           </svg>
           <span>Emergency Monitoring</span>
         </button>
+        <button class="tab" data-tab="leaves" onclick="switchAdminTab('leaves')">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg>
+          <span>Leave Requests</span>
+        </button>
       </div>
 
       <div class="admin-sidebar-group">
@@ -401,6 +405,25 @@
           <div class="empty-ic"><svg class="qf-svg-icon" data-qf-icon="wrench" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128295;</span></div>
           <div class="empty-title">No professionals yet</div>
         </div>
+      </div>
+    </div>
+
+    <!-- LEAVE REQUESTS TAB -->
+    <div class="tabpane" id="tab-leaves">
+      <div class="em-heading"><h2>Leave Requests</h2><p>Review professional leave requests and their history.</p></div>
+      <div class="em-panel">
+        <label for="qfLeaveFilter">Status</label>
+        <select id="qfLeaveFilter" class="finput" onchange="qfRenderAdminLeaves()">
+          <option value="">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option>
+        </select>
+        <button type="button" class="btn bo bs" onclick="qfLoadAdminLeaves()">Refresh</button>
+        <p id="qfAdminLeaveMessage" role="status"></p>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Professional</th><th>From Date</th><th>To Date</th><th>Reason</th><th>Status</th><th>Admin remarks</th><th>Actions</th></tr></thead>
+          <tbody id="qfAdminLeaveBody"></tbody>
+        </table>
       </div>
     </div>
 
@@ -799,7 +822,7 @@
 <script defer src="/js/common/constants.js?v=task3-emergency-1"></script>
 <script defer src="/js/common/utils.js?v=road-route-icon-4"></script>
 <script defer src="/js/common/dialog.js"></script>
-<script defer src="/js/admin/admin.js?v=xss-context-1"></script>
+<script defer src="/js/admin/admin.js?v=leave-observation-1"></script>
 
 
 <!-- QUICKFIX_LOGIN_STATUS_MODAL_V1 -->

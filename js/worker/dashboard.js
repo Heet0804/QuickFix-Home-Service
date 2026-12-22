@@ -1015,6 +1015,9 @@ function renderQuotationRequests(){
           </div>
 
           ${Number(r.preference_fee||0)>0?`<p class="qreq-emerg"><strong>Returning customer · Requested you</strong> · Extra earnings ₹${Math.round(Number(r.preference_fee)*0.30)}</p>`: ''}
+          ${Number(r.preference_fee||0)>0 && !quote ? `
+            <button type="button" class="jbtn negotiation-withdraw-btn" onclick="qfDeclinePreferred(${escHtml(JSON.stringify(r.id))},this)">Decline preferred request</button>
+          `:''}
           <div class="qreq-meta">
 
             <div class="quotation-distance">
@@ -5242,6 +5245,13 @@ async function openEmergencyStanding(){
     return;
   }
 
+  const observationWorkerId=W?.id;
+  let observation=null;
+  try{
+    const result=await sb.rpc('qf_get_emergency_observation',{p_worker_id:observationWorkerId});
+    if(!result.error) observation=result.data;
+  }catch(error){ /* Unavailable is displayed, never treated as clear. */ }
+  if(!observationWorkerId || W?.id!==observationWorkerId) return;
   const count = Number(state.active_violations || 0);
   const clean = Number(state.clean_shifts || 0);
   const target = Number(state.reset_target || 30);
@@ -5264,6 +5274,10 @@ async function openEmergencyStanding(){
               aria-label="Close">×</button>
     </div>
 
+    <div class="es-detail-row">
+      <span>Emergency observation</span>
+      <strong>${escHtml(qfObservationLabel(observation))}</strong>
+    </div>
     <div class="es-detail-row">
       <span>Active violations</span>
       <strong>${count} / 4</strong>
@@ -5317,4 +5331,132 @@ async function openEmergencyStanding(){
   dialog.addEventListener('close',()=>dialog.remove());
 
   dialog.showModal();
+}
+
+/* Leave Management and preferred request fallback. Authorization stays in RPCs. */
+let qfLeaveRevision=0, qfLeaveBusy=false;
+function qfLeaveToday(){
+  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const part=t=>parts.find(p=>p.type===t).value;
+  return part('year')+'-'+part('month')+'-'+part('day');
+}
+function qfObservationLabel(data){
+  if(!data) return 'Unavailable';
+  const count=Number(data.observation_days)||0;
+  const target=Number(data.required_days)||3;
+  const label=count+' / '+target+' days';
+  return data.pending_leave_review ? label+' · Leave review pending'
+    : data.eligible_for_review ? label+' · Review required' : label;
+}
+function qfOpenLeaveManagement(){
+  if(!W?.id) return;
+  const d=document.getElementById('qfLeaveDialog');
+  const today=qfLeaveToday();
+  const from=document.getElementById('qfLeaveFrom');
+  const to=document.getElementById('qfLeaveTo');
+  from.min=today; to.min=today;
+  if(!from.value || from.value<today) from.value=today;
+  if(!to.value || to.value<from.value) to.value=from.value;
+  to.min=from.value;
+  if(!d.open) d.showModal();
+  void qfLoadLeaves();
+}
+document.getElementById('qfLeaveFrom').addEventListener('change',event=>{
+  const to=document.getElementById('qfLeaveTo');
+  to.min=event.target.value||qfLeaveToday();
+  if(to.value<to.min) to.value=to.min;
+});
+document.getElementById('qfLeaveDialog').addEventListener('close',()=>{ qfLeaveRevision++; });
+async function qfLoadLeaves(){
+  const uid=W?.id;
+  if(!uid) return;
+  const rev=++qfLeaveRevision;
+  const history=document.getElementById('qfLeaveHistory');
+  const observation=document.getElementById('qfLeaveObservation');
+  history.textContent='Loading leave history...';
+  observation.textContent='Loading...';
+  try{
+    const rows=[];
+    for(let offset=0;;offset+=100){
+      const {data,error}=await sb.rpc('qf_list_worker_leaves').range(offset,offset+99);
+      if(error) throw error;
+      rows.push(...(data||[]));
+      if((data||[]).length<100) break;
+      if(rev!==qfLeaveRevision || W?.id!==uid) return;
+    }
+    if(rev!==qfLeaveRevision || W?.id!==uid) return;
+    history.replaceChildren();
+    for(const row of rows.filter(r=>r.worker_id===uid)){
+      const card=document.createElement('div');
+      card.className='cal-booking-list';
+      const heading=document.createElement('strong');
+      heading.textContent=row.from_date+' – '+row.to_date+' · '+row.status;
+      const reason=document.createElement('p');
+      reason.className='es-dialog-note'; reason.textContent=row.reason||'';
+      card.append(heading,reason);
+      if(row.admin_remarks){
+        const remarks=document.createElement('p');
+        remarks.className='es-dialog-note'; remarks.textContent='Admin remarks: '+row.admin_remarks;
+        card.append(remarks);
+      }
+      history.append(card);
+    }
+    if(!history.childElementCount) history.textContent='No leave requests yet.';
+  }catch(error){
+    if(rev===qfLeaveRevision && W?.id===uid) history.textContent='Unable to load leave history. Please refresh.';
+  }
+  try{
+    const {data,error}=await sb.rpc('qf_get_emergency_observation',{p_worker_id:uid});
+    if(error) throw error;
+    if(rev===qfLeaveRevision && W?.id===uid) observation.textContent=qfObservationLabel(data);
+  }catch(error){
+    if(rev===qfLeaveRevision && W?.id===uid) observation.textContent='Unavailable';
+  }
+}
+async function qfSubmitLeave(event){
+  event.preventDefault();
+  const uid=W?.id;
+  if(!uid || qfLeaveBusy) return;
+  const form=event.currentTarget;
+  const from=document.getElementById('qfLeaveFrom').value;
+  const to=document.getElementById('qfLeaveTo').value;
+  const reason=document.getElementById('qfLeaveReason');
+  const msg=document.getElementById('qfLeaveMessage');
+  const send=document.getElementById('qfLeaveSend');
+  if(!from || !to || from<qfLeaveToday() || to<from || !reason.value.trim()){
+    msg.textContent='Enter valid dates and a reason.'; return;
+  }
+  qfLeaveBusy=true; send.disabled=true; msg.textContent='Submitting...';
+  try{
+    const {data,error}=await sb.rpc('qf_submit_worker_leave',{p_from_date:from,p_to_date:to,p_reason:reason.value.trim()});
+    if(error || data?.success!==true) throw error||new Error('Request not saved.');
+    if(W?.id!==uid) return;
+    reason.value='';
+    msg.textContent='Leave request submitted for admin review.';
+    await qfLoadLeaves();
+  }catch(error){
+    if(W?.id===uid) msg.textContent=error.message||'Unable to submit request.';
+  }finally{qfLeaveBusy=false;send.disabled=false;}
+}
+async function qfDeclinePreferred(requestId,btn){
+  const uid=W?.id;
+  if(!uid || _quotationSubmitting || _workerNegotiationSubmitting) return;
+  const eligible=()=>quotationRequests.some(r=>r.id===requestId && Number(r.preference_fee)>0)
+    && !workerQuotes.some(q=>q.request_id===requestId);
+  if(!eligible()) return;
+  _quotationSubmitting=true; btn.disabled=true;
+  try{
+    if(!await showConfirm('Decline this preferred request? It will be offered to other eligible professionals.',{title:'Decline preferred request',okText:'Decline',cancelText:'Keep request'})) return;
+    if(W?.id!==uid || !eligible()) return;
+    const {data,error}=await sb.rpc('qf_decline_preferred_request',{p_request_id:requestId});
+    if(error || data?.success!==true) throw error||new Error(data?.error||'Unable to decline request.');
+    if(W?.id!==uid) return;
+    quotationRequests=quotationRequests.filter(r=>r.id!==requestId);
+    document.getElementById('cntQuotationRequests').textContent=String(quotationRequests.length);
+    renderQuotationRequests();
+    showToast('Preferred request released to eligible professionals.');
+    await loadQuotationRequests();
+  }catch(error){
+    if(W?.id===uid) showToast(error.message||'Unable to decline request.');
+  }finally{_quotationSubmitting=false;btn.disabled=false;}
 }
