@@ -1959,3 +1959,55 @@ tbody tr:hover td{
         animation: none;
     }
 }
+
+/* QuickFix: targeted spacing fixes */
+
+.em-panel:has(> #qfLeaveFilter) {
+    display: grid;
+    grid-template-columns: minmax(0, 320px) auto;
+    column-gap: 12px;
+    row-gap: 8px;
+    align-items: end;
+    justify-content: start;
+}
+
+.em-panel > label[for="qfLeaveFilter"] {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+.em-panel > #qfLeaveFilter {
+    grid-column: 1;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+}
+
+.em-panel:has(> #qfLeaveFilter) > button {
+    grid-column: 2;
+    min-height: 44px;
+    margin: 0;
+    white-space: nowrap;
+}
+
+.em-panel:has(> #qfLeaveFilter) > p[role="status"] {
+    grid-column: 1 / -1;
+    margin: 4px 0 0;
+}
+
+.em-panel:has(> #qfLeaveFilter) > p[role="status"]:empty {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    .em-panel:has(> #qfLeaveFilter) {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 12px;
+        justify-content: stretch;
+    }
+
+    .em-panel:has(> #qfLeaveFilter) > button {
+        grid-column: 1;
+        justify-self: start;
+    }
+}
