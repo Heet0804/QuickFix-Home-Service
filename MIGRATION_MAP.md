@@ -228,3 +228,44 @@ Runtime and visual parity require separate testing.
 - Zero-total QuickCoins checkout uses existing permitted cash RPC value with zero payable; customer display remains QuickCoins.
 - SQL, policies, Edge Functions, existing pricing and commission formulas unchanged.
 - Desktop/mobile browser parity, live audio and authenticated end-to-end workflows require runtime verification.
+
+
+## Step 8 - Worker profile checkpoint
+- React and strict TypeScript professional profile.
+- Original worker profile markup and stylesheet retained.
+- Authenticated worker access and banned-worker redirect.
+- Existing worker stats, achievements and positive tags RPCs.
+- Existing profile updates, validated areas and recent earnings.
+- Logout activity RPC maintained.
+- Worker dashboard migration remains pending.
+- Authenticated runtime and browser visual parity remain pending.
+
+
+## Step 8 - Worker dashboard core checkpoint
+- Dashboard route, original JSX, role gate and protected reads.
+- Server statistics, earnings, professional rank and emergency standing.
+- Booking tabs, calendar and upcoming booking timeline.
+- Incoming service requests, quote summaries and earnings previews.
+- Realtime booking/worker/quote subscriptions and polling.
+- Existing earned achievements displayed.
+- Availability/GPS, booking mutations, OTP/photos, negotiation,
+  translation, workload revision actions and achievement unlocking pending.
+- Production deployment and browser parity pending.
+
+
+## Step 8 - Worker operational actions checkpoint
+- Normal and emergency availability RPC integration.
+- Fresh GPS checks before Online status and active booking tracking.
+- Booking acceptance, local rejection and accepted booking cancellation.
+- Server verified arrival/completion OTP and optional compressed photos.
+- Secure assigned customer contact RPC.
+- Customer-approved workload revisions and withdrawal.
+- Negotiation, translation, tracking map, achievement unlocking and sounds pending.
+- Live authenticated workflows and visual parity pending.
+
+## Step 8 - Final worker implementation
+- Quotation submission, withdrawal and three-round negotiation connected to original RPCs.
+- Language/version scoped translation caching and sequential retries.
+- Accepted-job customer map, reverse geocoding and existing authenticated road routing.
+- Original 19 achievements and persisted unlocks; worker notification sounds.
+- Live authenticated workflows and desktop/mobile parity require browser verification.
