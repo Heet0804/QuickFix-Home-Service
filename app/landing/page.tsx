@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   "title": "QuickFix – Home Service Booking Platform",
   "description": "Explore a home services marketplace. Compare quotes, book local services, track professionals and try simulated payments.",
   "alternates": {
-    "canonical": "https://quickfix-phi-bice.vercel.app/landing"
+    "canonical": "https://quickfix-next.vercel.app/landing"
   },
   "icons": {
     "icon": [
@@ -25,10 +25,10 @@ export const metadata: Metadata = {
     "siteName": "QuickFix",
     "title": "QuickFix – Home Service Booking Platform",
     "description": "Explore a home services marketplace. Compare quotes, book local services, track professionals and try simulated payments.",
-    "url": "https://quickfix-phi-bice.vercel.app/landing",
+    "url": "https://quickfix-next.vercel.app/landing",
     "images": [
       {
-        "url": "https://quickfix-phi-bice.vercel.app/assets/images/og-cover.png",
+        "url": "https://quickfix-next.vercel.app/assets/images/og-cover.png",
         "width": 1200,
         "height": 630,
         "alt": "QuickFix home services platform"
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     "description": "Explore a home services marketplace. Compare quotes, book local services, track professionals and try simulated payments.",
     "images": [
       {
-        "url": "https://quickfix-phi-bice.vercel.app/assets/images/og-cover.png",
+        "url": "https://quickfix-next.vercel.app/assets/images/og-cover.png",
         "alt": "QuickFix home services platform"
       }
     ]
@@ -52,16 +52,16 @@ const structuredData = {
   "@graph": [
     {
       "@type": "WebSite",
-      "@id": "https://quickfix-phi-bice.vercel.app/#website",
-      "url": "https://quickfix-phi-bice.vercel.app/",
+      "@id": "https://quickfix-next.vercel.app/#website",
+      "url": "https://quickfix-next.vercel.app/",
       "name": "QuickFix",
       "inLanguage": "en"
     },
     {
       "@type": "WebApplication",
-      "@id": "https://quickfix-phi-bice.vercel.app/#app",
+      "@id": "https://quickfix-next.vercel.app/#app",
       "name": "QuickFix",
-      "url": "https://quickfix-phi-bice.vercel.app/index",
+      "url": "https://quickfix-next.vercel.app/index",
       "applicationCategory": "LifestyleApplication",
       "operatingSystem": "Web browser",
       "description": "A home service booking platform with quotation comparison, booking, OTP-confirmed job start, live tracking and simulated payments."

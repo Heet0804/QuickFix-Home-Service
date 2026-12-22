@@ -5,16 +5,16 @@ export const metadata:Metadata={
     title:'QuickFix – Browse Home Services',
     description:'Explore 12 home service categories, compare quotations, negotiate prices and track bookings. Payments are simulated.',
     alternates:{
-        canonical:'https://quickfix-phi-bice.vercel.app/customer'
+        canonical:'https://quickfix-next.vercel.app/customer'
     },
     openGraph:{
         type:'website',
         siteName:'QuickFix',
         title:'QuickFix – Browse Home Services',
         description:'Explore 12 home service categories, compare quotations, negotiate prices and track bookings. Payments are simulated.',
-        url:'https://quickfix-phi-bice.vercel.app/customer',
+        url:'https://quickfix-next.vercel.app/customer',
         images:[{
-            url:'https://quickfix-phi-bice.vercel.app/assets/images/og-cover.png',
+            url:'https://quickfix-next.vercel.app/assets/images/og-cover.png',
             width:1200,
             height:630,
             alt:'QuickFix home services platform'
@@ -24,7 +24,7 @@ export const metadata:Metadata={
         card:'summary_large_image',
         title:'QuickFix – Browse Home Services',
         description:'Explore 12 home service categories, compare quotations, negotiate prices and track bookings. Payments are simulated.',
-        images:['https://quickfix-phi-bice.vercel.app/assets/images/og-cover.png']
+        images:['https://quickfix-next.vercel.app/assets/images/og-cover.png']
     }
 };
 
