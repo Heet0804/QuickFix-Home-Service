@@ -96,6 +96,8 @@ function qfResumeServiceIntent(){
 sb.auth.onAuthStateChange((event, session)=>{
   if(CURRENT_SESSION?.user?.id!==session?.user?.id){
     closeQuotationResult();
+    const favouriteList=document.getElementById('qfFavouriteList');
+    if(favouriteList)favouriteList.textContent='';
     if(CURRENT_SESSION?.user?.id) qfResetBookingAccount();
   }
   CURRENT_SESSION = session;
@@ -1758,6 +1760,7 @@ function goPage(id,fromHistory=false){
   }else{
     stopCustomerQuotationRealtime();
   }
+  if(id==='favourites') void qfRenderFavourites();
   if(id==='account') renderAccount();
   if(id==='househelp') renderHousehelp();
   if(id==='offers') renderOffers();
@@ -8045,6 +8048,11 @@ async function renderBookings(){
     curTab !== photoTab
   ) return;
 
+  let favouriteRows=null;
+  if(list.some(b=>b.status===CONSTANTS.BOOKING_STATUS.COMPLETED&&b.worker_id)){
+    try{favouriteRows=await qfFetchFavourites(bookingUser);}catch{}
+  }
+  if(!stillCurrent()||curTab!==photoTab) return;
   const sMap={Scheduled:'bgb',Confirmed:'bgbr','Worker on Way':'bga',Arrived:'bgt',Completed:'bgn',Cancelled:'bgr',Pending:'bgg'};
   c.innerHTML=`<div class="bklist">${list.map(b=>{
     const cls=sMap[b.status]||'bgg';
@@ -8099,8 +8107,8 @@ async function renderBookings(){
 const cancelBtn=canCancel
   ?`<div><button class="btn bd qf-static-font-size-padding-4" onclick="cancelBk(${escHtml(JSON.stringify(b.id))})">❌ Cancel</button><div class="qf-static-font-size-color-34">Free cancellation up to 10 min before</div></div>`
   :([CONSTANTS.BOOKING_STATUS.CONFIRMED,CONSTANTS.BOOKING_STATUS.SCHEDULED].includes(b.status)&&rev)?`<div class="qf-static-font-size-color-35">🔒 Cancellation locked — professional is on the way</div>`:'' ;
-    const preferredBtn=b.status===CONSTANTS.BOOKING_STATUS.COMPLETED && b.worker_id
-      ? `<button type="button" class="btn bp qf-static-font-size-padding-4" onclick="qfRebookProfessional(${escHtml(JSON.stringify(String(b.id)))})">Book Same Professional</button>`
+    const favouriteBtn=b.status===CONSTANTS.BOOKING_STATUS.COMPLETED && b.worker_id
+      ? qfFavouriteHeart(b.id,favouriteRows?.some(f=>f.worker_id===b.worker_id)===true,favouriteRows===null)
       : '';
 
     const bookAgainBtn=b.status===CONSTANTS.BOOKING_STATUS.CANCELLED?`<button class="btn bp qf-static-font-size-padding-4" onclick="goPage('services')">🔄 Book Again</button>`:'';
@@ -8140,10 +8148,11 @@ const cancelBtn=canCancel
         ${Number(b.preference_fee||0)>0?`<div class="qf-static-font-size-color-32">Preferred professional fee: ₹${Number(b.preference_fee)}</div>`: ''}
         ${qfCustomerWorkloadPanel(b)}
         ${payHtml}${photosHtml}
-        <div class="bk-action-row${preferredBtn ? ' qf-preferred-actions' : ''}">
-          <div class="bkacts">${trackBtn}${compBtn}${cancelBtn}${bookAgainBtn}${preferredBtn}${rateBtn}${disputeBtn}</div>
+        <div class="bk-action-row${favouriteBtn ? ' qf-favourite-actions' : ''}">
+          <div class="bkacts">${trackBtn}${compBtn}${cancelBtn}${bookAgainBtn}${rateBtn}${disputeBtn}</div>
 
           <button class="tl-toggle" id="tl-btn-${escHtml(b.id)}" onclick="toggleTimeline(${escHtml(JSON.stringify(String(b.id)))})">View Timeline <span class="tl-arr">▼</span></button>
+          ${favouriteBtn}
 
           ${[CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.WORKER_ON_WAY].includes(b.status)?`
             <button class="trk-toggle" id="trk-btn-${escHtml(b.id)}" onclick="toggleTracking(${escHtml(JSON.stringify(String(b.id)))})">📍 Track Professional <span class="trk-arr">▼</span></button>
@@ -9137,7 +9146,7 @@ function qfLoadError(container,label,retry){
 
 ;(()=>{
   const stable=new Set([
-    'home','bookings','requests','offers','passes','account'
+    'home','bookings','requests','favourites','offers','passes','account'
   ]);
 
   history.replaceState({...history.state,qfCustomerPage:'home'},'');
@@ -9286,3 +9295,54 @@ function qfDemoQR(id,amount,purpose,size=150){
     }
   });
 }
+
+// Shared Supabase favourites; no localStorage or client-supplied owner/worker identity.
+let qfFavouriteRun=0, qfFavouriteBusy=false;
+async function qfFetchFavourites(uid){
+  const result=await sb.rpc('qf_list_favourites');
+  if(result.error)throw result.error;
+  if(CURRENT_SESSION?.user?.id!==uid)throw Error('Session changed.');
+  return Array.isArray(result.data)?result.data:[];
+}
+function qfFavouriteHeart(id,saved,disabled=false){
+  const label=saved?'Remove from favourites':'Add to favourites';
+  return `<button type="button" class="qf-favourite-heart" aria-label="${label}" title="${label}" aria-pressed="${saved}" ${disabled?'disabled':''} onclick="qfSetFavourite(${escHtml(JSON.stringify(String(id)))},${!saved})"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></button>`;
+}
+async function qfRenderFavourites(){
+  if(!customerReady||!CURRENT_SESSION?.user||!isActivePage('favourites'))return;
+  const uid=CURRENT_SESSION.user.id, run=++qfFavouriteRun;
+  const target=document.getElementById('qfFavouriteList');
+  target.textContent='Loading favourites...';
+  try{
+    const rows=await qfFetchFavourites(uid);
+    if(run!==qfFavouriteRun||CURRENT_SESSION?.user?.id!==uid||!isActivePage('favourites'))return;
+    target.innerHTML=rows.length?rows.map(row=>`<article class="qf-favourite-card"><div><h3>${escHtml(row.worker_name||'Professional')}</h3><p>${escHtml(row.category||'Service')}${Number(row.rating)>0?' · Rating '+escHtml(Number(row.rating).toFixed(1))+' / 5':''}${Number(row.jobs_completed)>0?' · '+escHtml(String(row.jobs_completed))+' completed jobs':''}</p></div><div class="qf-favourite-card-actions"><button type="button" class="btn bp" onclick="qfRebookProfessional(${escHtml(JSON.stringify(String(row.booking_id)))})">Book Professional</button>${qfFavouriteHeart(row.booking_id,true)}</div></article>`).join(''):`<div class="empty"><h3>No favourites yet</h3><p>Tap the heart in a completed booking to save your professional.</p><button type="button" class="btn bp" onclick="goPage('bookings')">My Bookings</button></div>`;
+  }catch(error){
+    if(run===qfFavouriteRun&&CURRENT_SESSION?.user?.id===uid&&isActivePage('favourites')){
+      target.innerHTML='<div class="empty"><p>Unable to load favourites.</p><button type="button" class="btn bo" onclick="qfRenderFavourites()">Retry</button></div>';
+    }
+  }
+}
+async function qfSetFavourite(bookingId,saved){
+  if(qfFavouriteBusy||!requireCustomer())return;
+  const uid=CURRENT_SESSION.user.id; qfFavouriteBusy=true;
+  const buttons=[...document.querySelectorAll('.qf-favourite-heart:not(:disabled)')];
+  buttons.forEach(b=>b.disabled=true);
+  try{
+    const result=await sb.rpc('qf_set_favourite',{p_booking_id:String(bookingId),p_saved:saved});
+    if(result.error)throw result.error;
+    if(CURRENT_SESSION?.user?.id!==uid)return;
+    if(isActivePage('favourites'))await qfRenderFavourites();
+    if(isActivePage('bookings'))await renderBookings();
+    showToast(saved?'Added to favourites.':'Removed from favourites.');
+  }catch(error){
+    if(CURRENT_SESSION?.user?.id===uid)showToast('Unable to update favourites. Please try again.');
+  }finally{
+    qfFavouriteBusy=false;
+    buttons.forEach(b=>{if(b.isConnected)b.disabled=false;});
+  }
+}
+window.addEventListener('focus',()=>{
+  if(isActivePage('favourites'))void qfRenderFavourites();
+  if(isActivePage('bookings')&&qfBookingDetailId!==null)void renderBookings();
+});
