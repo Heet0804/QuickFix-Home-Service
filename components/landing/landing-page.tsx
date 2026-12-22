@@ -50,7 +50,10 @@ function Navigation() {
 
   if(count.current===3){
    count.current=0;
-   window.location.href='/admin.html';
+   try{
+    sessionStorage.setItem('qf_admin_entry_v1',String(Date.now()));
+}catch{return;}
+window.location.href='/admin';
    return;
   }
 
