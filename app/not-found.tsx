@@ -1,3 +1,4 @@
+import NotFoundStyles from '../components/not-found-styles';
 import { ThemeToggle } from '../components/theme-provider';
 
 export default function NotFound() {
@@ -6,18 +7,7 @@ export default function NotFound() {
             <title>Page Not Found &mdash; QuickFix</title>
             <meta name="robots" content="noindex, nofollow" />
 
-            <link
-                rel="stylesheet"
-                href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=DM+Sans:wght@400;500&display=swap"
-            />
-            <link
-                rel="stylesheet"
-                href="/css/common/theme.css?v=svg-icons-1"
-            />
-            <link
-                rel="stylesheet"
-                href="/css/404.css"
-            />
+            <NotFoundStyles />
 
             <ThemeToggle
                 className="qf-theme-btn qf-theme-btn--fix"
