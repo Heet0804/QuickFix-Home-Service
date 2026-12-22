@@ -5715,3 +5715,29 @@ body #page-bookings .bktabs > button.tab:focus-visible {outline:2px solid var(--
     animation:none;
   }
 }
+
+/* QuickFix: final UI spacing cleanup */
+
+.qf-favourites-list .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+}
+
+.qf-favourites-list .empty > h3,
+.qf-favourites-list .empty > p {
+    margin: 0;
+}
+
+.qf-favourites-list .empty > button,
+.qf-favourites-list .empty > a {
+    margin: 6px 0 0;
+}
+
+@media (max-width: 600px) {
+    .qf-favourites-list .empty {
+        padding-inline: 16px;
+    }
+}

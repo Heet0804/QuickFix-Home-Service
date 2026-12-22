@@ -2011,3 +2011,13 @@ tbody tr:hover td{
         justify-self: start;
     }
 }
+
+/* QuickFix: final UI spacing cleanup */
+
+.em-heading:has(+ .em-panel > #qfLeaveFilter) > h2 {
+    display: none;
+}
+
+.em-heading:has(+ .em-panel > #qfLeaveFilter) > p {
+    margin-top: 0;
+}
