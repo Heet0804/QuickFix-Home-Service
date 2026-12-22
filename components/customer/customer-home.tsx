@@ -64,6 +64,7 @@ export default function CustomerHome({initialTime}:{initialTime:string}){
       <button className={a.cls("nl",a.view==="home","on")} data-pg="home" onClick={()=>a.goPage('home')}><svg className="ic" aria-hidden="true"><use href="#i-home"/></svg>Home</button>
       <button className={a.cls("nl",a.view==="bookings","on")} onClick={()=>a.goPage('bookings')} data-pg="bookings"><svg className="ic" aria-hidden="true"><use href="#i-cal"/></svg>My Bookings</button>
       <button className={a.cls("nl",a.view==="requests","on")} data-pg="requests" onClick={()=>a.goPage('requests')}><svg className="ic" aria-hidden="true"><use href="#i-req"/></svg>My Service Requests</button>
+      <button type="button" className={a.cls("nl",a.view==="favourites","on")} data-pg="favourites" onClick={()=>a.goPage('favourites')}><svg className="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg>My Favourites</button>
       <button className={a.cls("nl",a.view==="offers","on")} onClick={()=>a.goPage('offers')} data-pg="offers"><svg className="ic" aria-hidden="true"><use href="#i-gift"/></svg>Offers</button>
       <button className={a.cls("nl",a.view==="passes","on")} onClick={()=>a.goPage('passes')} data-pg="passes"><svg className="ic" aria-hidden="true"><use href="#i-ticket"/></svg>My Passes</button>
       <div id="navAcct" className={a.cls("nav-acct",a.account,"open")}>
@@ -530,6 +531,11 @@ export default function CustomerHome({initialTime}:{initialTime:string}){
             />))
         }
 
+        {a.mode==='customer'&&a.customerId&&a.view==='favourites'&&
+            <BookingsPage key={'favourites:'+a.customerId} favouritesOnly
+                userId={a.customerId} notify={a.notify}
+                onHome={()=>a.goPage('bookings')}
+                onRebook={(category,preference)=>a.choose(category,preference??null)}/>}
         {qfSvgText((a.mode==='customer'&&a.customerId&&
             <CustomerExtras
                 key={'extras:'+a.customerId}
