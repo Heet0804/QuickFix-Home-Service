@@ -1878,3 +1878,13 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 #qfWorkloadDialog label{display:block;font-size:.85rem;font-weight:700;margin:.8rem 0 .4rem}
 #qfWorkloadDialog input,#qfWorkloadDialog textarea{width:100%;font:inherit;padding:.7rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface3);color:var(--text)}
 #qfWorkloadDialog .modal-acts{margin-top:1rem}
+
+/* QuickFix: keep the sliding underline; never fill its tab buttons. */
+body .tabs > button.tab,
+body .tabs > button.tab.on,
+body .tabs > button.tab:active {
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-offset:-2px;}
