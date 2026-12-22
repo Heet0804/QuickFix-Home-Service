@@ -6,7 +6,7 @@ export type ThemePage =
 export const ROUTES = {
     landing: '/landing',
     auth: '/auth',
-    customer: '/index',
+    customer: '/customer',
     worker: '/professional/dashboard',
     workerProfile: '/professional/profile',
     admin: '/admin'

@@ -1,68 +1,73 @@
 {
-  "csp": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js 'unsafe-inline'; script-src-elem 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js 'sha256-6SNQvYJ35UBkenxyo+xHGkfsoRfs+xWslcWvh45lTQY=' 'sha256-oqoMPt5FgIQcn6lDvnKNXY3Uo+FhSOjoDX2Qw5LQUME='; script-src-attr 'unsafe-inline'; worker-src 'self' blob:; frame-src 'none'; manifest-src 'self'; connect-src 'self' https://oycurbgzzgfzilpflwks.supabase.co wss://oycurbgzzgfzilpflwks.supabase.co https://nominatim.openstreetmap.org",
-  "headers": [
-    {
-      "key": "X-Content-Type-Options",
-      "value": "nosniff"
-    },
-    {
-      "key": "X-Frame-Options",
-      "value": "DENY"
-    },
-    {
-      "key": "Referrer-Policy",
-      "value": "strict-origin-when-cross-origin"
-    },
-    {
-      "key": "Permissions-Policy",
-      "value": "geolocation=(self), camera=(self), microphone=(), payment=(), usb=()"
-    }
-  ],
-  "redirects": [
-    {
-      "source": "/",
-      "destination": "/landing",
-      "permanent": false
-    },
-    {
-      "source": "/landing.html",
-      "destination": "/landing",
-      "permanent": false
-    },
-    {
-      "source": "/index.html",
-      "destination": "/index",
-      "permanent": false
-    },
-    {
-      "source": "/services.html",
-      "destination": "/index",
-      "permanent": false
-    },
-    {
-      "source": "/services",
-      "destination": "/index",
-      "permanent": false
-    },
-    {
-      "source": "/auth.html",
-      "destination": "/auth",
-      "permanent": false
-    },
-    {
-      "source": "/worker-dashboard.html",
-      "destination": "/professional/dashboard",
-      "permanent": false
-    },
-    {
-      "source": "/worker-profile.html",
-      "destination": "/professional/profile",
-      "permanent": false
-    },
-    {
-      "source": "/admin.html",
-      "destination": "/admin",
-      "permanent": false
-    }
-  ]
+    "csp":  "frame-ancestors \u0027none\u0027; object-src \u0027none\u0027; base-uri \u0027self\u0027; form-action \u0027self\u0027; script-src \u0027self\u0027 https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js \u0027unsafe-inline\u0027; script-src-elem \u0027self\u0027 https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js \u0027sha256-6SNQvYJ35UBkenxyo+xHGkfsoRfs+xWslcWvh45lTQY=\u0027 \u0027sha256-oqoMPt5FgIQcn6lDvnKNXY3Uo+FhSOjoDX2Qw5LQUME=\u0027; script-src-attr \u0027unsafe-inline\u0027; worker-src \u0027self\u0027 blob:; frame-src \u0027none\u0027; manifest-src \u0027self\u0027; connect-src \u0027self\u0027 https://oycurbgzzgfzilpflwks.supabase.co wss://oycurbgzzgfzilpflwks.supabase.co https://nominatim.openstreetmap.org",
+    "headers":  [
+                    {
+                        "key":  "X-Content-Type-Options",
+                        "value":  "nosniff"
+                    },
+                    {
+                        "key":  "X-Frame-Options",
+                        "value":  "DENY"
+                    },
+                    {
+                        "key":  "Referrer-Policy",
+                        "value":  "strict-origin-when-cross-origin"
+                    },
+                    {
+                        "key":  "Permissions-Policy",
+                        "value":  "geolocation=(self), camera=(self), microphone=(), payment=(), usb=()"
+                    }
+                ],
+    "redirects":  [
+                      {
+                          "source":  "/",
+                          "destination":  "/landing",
+                          "permanent":  false
+                      },
+                      {
+                          "source":  "/landing.html",
+                          "destination":  "/landing",
+                          "permanent":  false
+                      },
+                      {
+                          "source":  "/index.html",
+                          "destination":  "/customer",
+                          "permanent":  false
+                      },
+                      {
+                          "source":  "/services.html",
+                          "destination":  "/customer",
+                          "permanent":  false
+                      },
+                      {
+                          "source":  "/services",
+                          "destination":  "/customer",
+                          "permanent":  false
+                      },
+                      {
+                          "source":  "/auth.html",
+                          "destination":  "/auth",
+                          "permanent":  false
+                      },
+                      {
+                          "source":  "/worker-dashboard.html",
+                          "destination":  "/professional/dashboard",
+                          "permanent":  false
+                      },
+                      {
+                          "source":  "/worker-profile.html",
+                          "destination":  "/professional/profile",
+                          "permanent":  false
+                      },
+                      {
+                          "source":  "/admin.html",
+                          "destination":  "/admin",
+                          "permanent":  false
+                      },
+                      {
+                          "source":  "/index",
+                          "destination":  "/customer",
+                          "permanent":  false
+                      }
+                  ]
 }

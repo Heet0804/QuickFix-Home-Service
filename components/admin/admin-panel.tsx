@@ -122,6 +122,7 @@ export default function AdminPanel(){
  const render:RenderNode=(tag,p,children)=>{const id=String(p.id??''),cls=String(p.className??''),actionToken=String(p.qf_onclick??'');const props={...p};for(const k of Object.keys(props))if(k.startsWith('qf_on'))delete props[k];
  if('data-theme-toggle'in p)return <ThemeToggle key={String(p.key)} className={cls}/>;
  if(id==='gate'&&gate==='authorized'||id==='app'&&gate!=='authorized'||cls.split(' ').includes('overlay')&&gate!=='authorized')return null;
+ if(id==='gate')props.style={...(props.style as Record<string,unknown>),display:'grid'};
  if(id==='app')props.style={display:'block'};
  if(id==='gateLoginForm')props.style={display:gate==='login'?'block':'none'};
  if(id==='gateMfaForm')props.style={display:['mfa-required','mfa-unavailable','denied'].includes(gate)?'block':'none'};

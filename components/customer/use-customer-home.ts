@@ -178,7 +178,7 @@ export function useCustomerHome(initialTime:string){
                     closeMenus();
 
                     if(wasCustomer){
-                        location.replace('/index');
+                        location.replace('/customer');
                         return;
                     }
 
@@ -682,7 +682,7 @@ export function useCustomerHome(initialTime:string){
             clearCustomerCache();
             updateMode('guest');
 
-            location.replace('/index');
+            location.replace('/customer');
         }finally{
             logoutBusy.current=false;
         }
