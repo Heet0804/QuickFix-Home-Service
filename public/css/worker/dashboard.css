@@ -1888,3 +1888,170 @@ body .tabs > button.tab:active {
   -webkit-tap-highlight-color: transparent;
 }
 body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-offset:-2px;}
+
+/* QF LEAVE FULL PAGE V1 */
+#main.qf-leave-active > :not(#qfLeavePage){
+  display:none !important;
+}
+#qfLeavePage[hidden]{
+  display:none !important;
+}
+#qfLeavePage{
+  display:grid;
+  grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
+  gap:1.25rem;
+  align-items:start;
+  width:100%;
+  max-width:1000px;
+  margin:0 auto;
+  min-width:0;
+}
+#qfLeavePage .qf-leave-header{
+  grid-column:1/-1;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:1rem;
+}
+#qfLeavePage h1{
+  font-family:'Sora',sans-serif;
+  font-size:clamp(1.25rem,3vw,1.65rem);
+  font-weight:800;
+  margin:0;
+}
+#qfLeavePage h2{
+  font-family:'Sora',sans-serif;
+  font-size:1.05rem;
+  font-weight:700;
+  margin:0;
+}
+#qfLeavePage .qf-leave-card{
+  background:var(--surface);
+  color:var(--text);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  box-shadow:var(--sh0);
+  padding:1.25rem;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+#qfLeavePage .qf-leave-form{
+  grid-column:1;
+  grid-row:2/span 2;
+}
+#qfLeavePage .qf-leave-observation{
+  grid-column:2;
+}
+#qfLeavePage .qf-leave-history{
+  grid-column:2;
+}
+#qfLeavePage .qf-leave-back{
+  font:inherit;
+  font-size:.85rem;
+  font-weight:600;
+  color:var(--text);
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:.65rem .9rem;
+  min-height:44px;
+  cursor:pointer;
+}
+#qfLeavePage .qf-leave-back:hover{
+  background:var(--hover-surface);
+}
+#qfLeavePage .qf-leave-dates{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:1rem;
+  margin-top:1.15rem;
+}
+#qfLeavePage label{
+  display:block;
+  font-size:.9rem;
+  font-weight:600;
+  margin-top:.8rem;
+}
+#qfLeavePage .qreq-input{
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:46px;
+  font:inherit;
+  color:var(--text);
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+}
+#qfLeavePage textarea{
+  resize:vertical;
+}
+#qfLeavePage .modal-acts{
+  display:flex;
+  margin-top:1rem;
+}
+#qfLeavePage .modal-acts button{
+  min-height:48px;
+}
+#qfLeavePage .es-dialog-note{
+  font-size:.85rem;
+  line-height:1.6;
+}
+#qfLeavePage .es-detail-row{
+  border-bottom:0;
+  padding-bottom:0;
+}
+#qfLeavePage .qf-leave-card-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.75rem;
+  margin-bottom:1rem;
+}
+#qfLeavePage .cal-nav-btn{
+  width:auto;
+  min-height:40px;
+  padding:.4rem .7rem;
+  font-size:.8rem;
+}
+#qfLeavePage .cal-booking-list{
+  max-height:none;
+  overflow:visible;
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:.9rem;
+  margin:.75rem 0 0;
+}
+#qfLeavePage button:focus-visible,
+#qfLeavePage input:focus-visible,
+#qfLeavePage textarea:focus-visible{
+  outline:2px solid var(--brand);
+  outline-offset:3px;
+}
+#qfLeaveNav[aria-current="page"]{
+  color:var(--brand);
+  background:transparent;
+  font-weight:700;
+}
+@media(max-width:760px){
+  #qfLeavePage{
+    grid-template-columns:minmax(0,1fr);
+    gap:1rem;
+  }
+  #qfLeavePage .qf-leave-form,
+  #qfLeavePage .qf-leave-observation,
+  #qfLeavePage .qf-leave-history{
+    grid-column:auto;
+    grid-row:auto;
+  }
+  #qfLeavePage .qf-leave-card{
+    padding:1rem;
+  }
+}
+@media(max-width:480px){
+  #qfLeavePage .qf-leave-dates{
+    grid-template-columns:minmax(0,1fr);
+    gap:0;
+  }
+}

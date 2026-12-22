@@ -1,6 +1,6 @@
 
 'use client';
-import {WorkerLeaveDialog,WorkerObservation} from '../phase5-leave';
+import {WorkerLeavePage,WorkerObservation} from '../phase5-leave';
 import { qfSvgText } from "@/lib/original-svg-icons";
 
 
@@ -113,6 +113,7 @@ export default function WorkerDashboard(){
     const [menu,setMenu]=useState(false);
     const [mobile,setMobile]=useState(false);
     const [modal,setModal]=useState('');
+    const [leaveOpen,setLeaveOpen]=useState(false);
 
     const [month,setMonth]=useState(new Date());
     const [selected,setSelected]=useState('');
@@ -475,7 +476,7 @@ export default function WorkerDashboard(){
     const currentEmergency=emergencyHours(new Date(now||Date.now()));
     const currentEffective=!!snapshot&&effectiveAvailability(snapshot.worker,currentEmergency);
     const flow=useWorkerQuotations(snapshot,currentEffective,currentEmergency,actions.busy||!!actions.dialog||leaving.current,()=>leaving.current,()=>refreshRef.current(),actions.notify);
-    const awards=useWorkerAchievements(snapshot,actions.busy||!!actions.dialog||flow.busy||!!flow.selected||!!modal||leaving.current,()=>refreshRef.current());
+    const awards=useWorkerAchievements(snapshot,actions.busy||!!actions.dialog||flow.busy||!!flow.selected||!!modal||leaveOpen||leaving.current,()=>refreshRef.current());
     useWorkerSounds(snapshot,actions.toast,leaving.current);
 
     if(!snapshot)return <div role="status"
@@ -636,7 +637,7 @@ export default function WorkerDashboard(){
       <button className="nl" onClick={()=>window.location.assign("/professional/profile")}><svg className="ic" aria-hidden="true"><use href="#i-user"/></svg>My Profile</button>
       <button className="nl" onClick={()=>{setMenu(false);setModal("achievements")}}><svg className="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Achievements</button>
       <button className="nl" onClick={()=>{setMenu(false);setMonth(new Date());setSelected(dateKey(new Date()));setModal("calendar")}}><svg className="ic" aria-hidden="true"><use href="#i-cal"/></svg>Calendar</button>
-      <button type="button" className="nl" onClick={()=>{setMenu(false);setModal("leave")}}><svg className="ic" aria-hidden="true"><use href="#i-cal"/></svg>Leave Management</button>
+      <button type="button" className="nl" id="qfLeaveNav" aria-current={leaveOpen?"page":undefined} onClick={()=>{setMenu(false);setModal("");setLeaveOpen(true)}}><svg className="ic" aria-hidden="true"><use href="#i-cal"/></svg>Leave Management</button>
       <button className="nl nl-signout" onClick={()=>{setMenu(false);setModal("logout")}}><svg className="ic" aria-hidden="true"><use href="#i-out"/></svg>Logout</button>
     </div>
     <div className="nav-tools">
@@ -646,7 +647,23 @@ export default function WorkerDashboard(){
   </div>
 </nav>
 
-<main className="wrap" id="main" tabIndex={-1}>
+<main className={'wrap'+(leaveOpen?' qf-leave-active':'')}
+      id="main" tabIndex={-1}>
+  {leaveOpen&&
+    <WorkerLeavePage
+      key={w.id}
+      uid={w.id}
+      close={()=>{
+        setLeaveOpen(false);
+        requestAnimationFrame(()=>{
+          window.scrollTo(0,0);
+          document.getElementById('main')?.focus({
+            preventScroll:true
+          });
+        });
+      }}
+    />
+  }
 
   
   <div className="profile-card">
@@ -783,13 +800,13 @@ export default function WorkerDashboard(){
 
     <WorkerActionDialogs actions={actions}/>
     <NegotiationDialog flow={flow} requests={requests} skill={w.skill}/>
-    {qfSvgText((awards.unlocked&&<UnlockDialog row={awards.unlocked} close={awards.dismiss}/>))}
+    {qfSvgText((!leaveOpen&&awards.unlocked&&<UnlockDialog row={awards.unlocked} close={awards.dismiss}/>))}
 
     {qfSvgText((error&&<div role="alert" className="job-notes">
         {qfSvgText((error))}
     </div>))}
 
-    {modal==='leave'&&<WorkerLeaveDialog key={w.id} uid={w.id} close={()=>setModal('')}/>}
+
     {qfSvgText((modal==='calendar'&&
         <Calendar
             jobs={jobs}

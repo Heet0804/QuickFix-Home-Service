@@ -141,7 +141,7 @@ function useLeaves(uid:string,admin:boolean){
  return {rows,loading,message,load};
 }
 
-export function WorkerLeaveDialog({
+export function WorkerLeavePage({
  uid,close
 }:{
  uid:string;
@@ -210,115 +210,136 @@ export function WorkerLeaveDialog({
   }
  }
 
- return <dialog
-  className="emergency-standing-dialog"
-  aria-label="Leave Management"
-  ref={el=>{if(el&&!el.open)el.showModal()}}
-  onClose={close}
-  onCancel={e=>{if(busy)e.preventDefault()}}
- >
-  <div className="es-dialog-header">
-   <h3>Leave Management</h3>
-   <button
-    type="button"
-    className="es-close"
-    aria-label="Close leave management"
-    disabled={busy}
-    onClick={close}
-   >×</button>
-  </div>
+  useEffect(()=>{
+   window.scrollTo(0,0);
+   document.getElementById('qfLeaveTitle')?.focus({
+      preventScroll:true
+   });
+ },[]);
 
-  <form onSubmit={submit}>
-   <p className="es-dialog-note">
-    Both dates are inclusive. Approved leave covers
-    the full selected dates.
-   </p>
+ return <section id="qfLeavePage"
+                 className="qf-leave-page"
+                 aria-labelledby="qfLeaveTitle">
 
-   <label htmlFor="qfLeaveFrom">From Date</label>
-   <input
-    className="qreq-input"
-    id="qfLeaveFrom"
-    type="date"
-    required
-    min={today()}
-    value={from}
-    disabled={busy}
-    onChange={e=>{
-     const v=e.target.value;
-     setFrom(v);
-     if(to<v)setTo(v);
-    }}
-   />
+   <header className="qf-leave-header">
+     <h1 id="qfLeaveTitle" tabIndex={-1}>Leave Management</h1>
+     <button type="button" className="qf-leave-back"
+             disabled={busy} onClick={close}>
+       Back to Dashboard
+     </button>
+   </header>
 
-   <label htmlFor="qfLeaveTo">To Date</label>
-   <input
-    className="qreq-input"
-    id="qfLeaveTo"
-    type="date"
-    required
-    min={from||today()}
-    value={to}
-    disabled={busy}
-    onChange={e=>setTo(e.target.value)}
-   />
+   <section className="qf-leave-card qf-leave-form"
+            aria-labelledby="qfLeaveFormTitle">
+     <h2 id="qfLeaveFormTitle">Request Leave</h2>
 
-   <label htmlFor="qfLeaveReason">Reason</label>
-   <textarea
-    className="qreq-input"
-    id="qfLeaveReason"
-    rows={3}
-    maxLength={1000}
-    required
-    value={reason}
-    disabled={busy}
-    onChange={e=>setReason(e.target.value)}
-   />
+     <form onSubmit={submit}>
+       <p className="es-dialog-note">
+         Both dates are inclusive. Approved leave covers
+         the full selected dates.
+       </p>
 
-   <div className="modal-acts">
-    <button
-     className="mbtn-primary"
-     disabled={busy}
-     type="submit"
-    >Submit Request</button>
-   </div>
-  </form>
+       <div className="qf-leave-dates">
+         <div>
+           <label htmlFor="qfLeaveFrom">From Date</label>
+           <input className="qreq-input"
+                  id="qfLeaveFrom"
+                  type="date"
+                  required
+                  min={today()}
+                  value={from}
+                  disabled={busy}
+                  onChange={e=>{
+                    const v=e.target.value;
+                    setFrom(v);
+                    if(to<v)setTo(v);
+                  }}/>
+         </div>
 
-  <p className="es-dialog-note" role="status">
-   {message}
-  </p>
+         <div>
+           <label htmlFor="qfLeaveTo">To Date</label>
+           <input className="qreq-input"
+                  id="qfLeaveTo"
+                  type="date"
+                  required
+                  min={from||today()}
+                  value={to}
+                  disabled={busy}
+                  onChange={e=>setTo(e.target.value)}/>
+         </div>
+       </div>
 
-  <WorkerObservation uid={uid}/>
+       <label htmlFor="qfLeaveReason">Reason</label>
+       <textarea className="qreq-input"
+                 id="qfLeaveReason"
+                 rows={4}
+                 maxLength={1000}
+                 required
+                 value={reason}
+                 disabled={busy}
+                 onChange={e=>setReason(e.target.value)}/>
 
-  <div className="es-dialog-header">
-   <h3>Leave History</h3>
-   <button
-    type="button"
-    className="cal-nav-btn"
-    onClick={()=>void leaves.load()}
-    disabled={leaves.loading||busy}
-   >Refresh</button>
-  </div>
+       <div className="modal-acts">
+         <button className="mbtn-primary"
+                 disabled={busy}
+                 type="submit">
+           Submit Request
+         </button>
+       </div>
+     </form>
 
-  <div aria-live="polite">
-   {leaves.loading?'Loading leave history...':
-    leaves.message||(!leaves.rows.length
-     ?'No leave requests yet.'
-     :leaves.rows.map(r=>
-      <div className="cal-booking-list" key={txt(r.id)}>
-       <strong>
-        {txt(r.from_date)} - {txt(r.to_date)}
-        {' | '}{txt(r.status)}
-       </strong>
-       <p className="es-dialog-note">{txt(r.reason)}</p>
+     <p className="es-dialog-note" role="status">
+       {message}
+     </p>
+   </section>
 
-       {!!r.admin_remarks&&
-        <p className="es-dialog-note">
-         Admin remarks: {txt(r.admin_remarks)}
-        </p>}
-      </div>
-     ))}
-  </div>
- </dialog>;
+   <section className="qf-leave-card qf-leave-observation"
+            aria-label="Emergency observation">
+     <h2>Emergency Observation</h2>
+     <WorkerObservation uid={uid}/>
+   </section>
+
+   <section className="qf-leave-card qf-leave-history"
+            aria-labelledby="qfLeaveHistoryTitle">
+
+     <div className="qf-leave-card-header">
+       <h2 id="qfLeaveHistoryTitle">Leave History</h2>
+       <button type="button"
+               className="cal-nav-btn"
+               onClick={()=>void leaves.load()}
+               disabled={leaves.loading||busy}>
+         Refresh
+       </button>
+     </div>
+
+     <div aria-live="polite">
+       {leaves.loading
+         ? 'Loading leave history...'
+         : leaves.message
+           || (!leaves.rows.length
+             ? 'No leave requests yet.'
+             : leaves.rows.map(r=>
+                 <div className="cal-booking-list"
+                      key={txt(r.id)}>
+                   <strong>
+                     {txt(r.from_date)} - {txt(r.to_date)}
+                     {' | '}{txt(r.status)}
+                   </strong>
+                   <p className="es-dialog-note">
+                     {txt(r.reason)}
+                   </p>
+                   {!!r.admin_remarks&&
+                     <p className="es-dialog-note">
+                       Admin remarks: {txt(r.admin_remarks)}
+                     </p>
+                   }
+                 </div>
+               )
+             )
+       }
+     </div>
+   </section>
+ </section>;
 }
 
 export function AdminLeaveRequests({
