@@ -1,5 +1,7 @@
 
 'use client';
+import { qfSvgText } from "@/lib/original-svg-icons";
+
 
 import {useEffect,useRef,useState} from 'react';
 
@@ -190,7 +192,7 @@ function TrackingMap({
 
             const workerIcon=L.divIcon({
                 className:'worker-marker',
-                html:'<div style="width:22px;height:22px;border-radius:50%;background:#ff6b35;border:3px solid white;box-shadow:0 0 8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff">🔧</div>',
+                html:"<div style=\"width:22px;height:22px;border-radius:50%;background:#ff6b35;border:3px solid white;box-shadow:0 0 8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff\"><svg class=\"qf-svg-icon\" data-qf-icon=\"wrench\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z\"/></svg></div>",
                 iconSize:[28,28],
                 iconAnchor:[14,14]
             });
@@ -277,7 +279,7 @@ function TrackingMap({
         if(!customerRef.current){
             const icon=L.divIcon({
                 className:'customer-marker',
-                html:'<div style="width:20px;height:20px;border-radius:50%;background:#2f9e5c;border:3px solid white;box-shadow:0 0 8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff">🏠</div>',
+                html:"<div style=\"width:20px;height:20px;border-radius:50%;background:#2f9e5c;border:3px solid white;box-shadow:0 0 8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff\"><svg class=\"qf-svg-icon\" data-qf-icon=\"home\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M3 10.5 12 3l9 7.5\"/><path d=\"M5 9.5V20h14V9.5\"/><path d=\"M10 20v-6h4v6\"/></svg></div>",
                 iconSize:[28,28],
                 iconAnchor:[14,14]
             });
@@ -384,7 +386,7 @@ function TrackingMap({
         <div style={{position:'relative'}}>
         <div className="trk-map" ref={element}/>
 
-        {!follow&&
+        {qfSvgText((!follow&&
             <button type="button"
                 className="trk-recenter-btn" style={{display:'block'}}
                 onClick={()=>{
@@ -397,25 +399,23 @@ function TrackingMap({
                     );
                 }}>
                 ⦿ Re-center
-            </button>
+            </button>))
         }
 
         </div>
         <div className="trk-meta">
             <span className="trk-dot"/>
-            <span>{error||'📍 Live tracking'}</span>
+            <span>{qfSvgText((error||'📍 Live tracking'))}</span>
         </div>
 
-        <div className="trk-building">{building?'🏠 '+building:''}</div>
+        <div className="trk-building">{qfSvgText((building?'🏠 '+building:''))}</div>
         <div className="trk-eta-panel" style={{display:'flex',gap:'1rem'}}>
-            <span>
-                🚗 Distance to Customer<br/>
-                <b>{formatDistance(route?.distance??null)}</b>
+            <span>{qfSvgText("🚗 Distance to Customer")}<br/>
+                <b>{qfSvgText((formatDistance(route?.distance??null)))}</b>
             </span>
 
-            <span>
-                ⏱ ETA<br/>
-                <b>{formatDuration(route?.duration??null)}</b>
+            <span>{qfSvgText("⏱ ETA")}<br/>
+                <b>{qfSvgText((formatDuration(route?.duration??null)))}</b>
             </span>
         </div>
     </>;
@@ -518,28 +518,27 @@ export function CustomerTrack({
  return <>
   <button className={'trk-toggle'+(open?' open':'')}
    id={'trkc-btn-'+booking.id}
-   aria-expanded={open} onClick={()=>setOpen(x=>!x)}>
-   📍 Track Customer <span className="trk-arr">{open?'▲':'▼'}</span>
+   aria-expanded={open} onClick={()=>setOpen(x=>!x)}>{qfSvgText("📍 Track Customer ")}<span className="trk-arr">{qfSvgText((open?'▲':'▼'))}</span>
   </button>
 
   <div className={'trk-wrap'+(open?' open':'')}
    id={'trkc-wrap-'+booking.id}>
    <div className="trk-body">
 
-    {open&&(worker&&target?
+    {qfSvgText((open&&(worker&&target?
      <TrackingMap worker={worker} destination={target}
       userId={userId} building={building}/>:
      <>
       <div className="trk-map"/>
       <div className="trk-meta">
        <span className="trk-dot"/>
-       {!worker?'Waiting for your location...':'Customer location unavailable'}
+       {qfSvgText((!worker?'Waiting for your location...':'Customer location unavailable'))}
       </div>
       <div className="trk-eta-panel">
-       <span>🚗 Distance to Customer<br/><b>--</b></span>
-       <span>⏱ ETA<br/><b>--</b></span>
+       <span>{qfSvgText("🚗 Distance to Customer")}<br/><b>--</b></span>
+       <span>{qfSvgText("⏱ ETA")}<br/><b>--</b></span>
       </div>
-     </>)}
+     </>)))}
 
    </div>
   </div>

@@ -1,4 +1,6 @@
 'use client';
+import { qfSvgText } from "@/lib/original-svg-icons";
+
 
 import { ThemeToggle } from '../theme-provider';
 import { useAuth } from './use-auth';
@@ -23,26 +25,26 @@ function LeftPanel({role}:{role:SignupRole}) {
 
     return <>
         <div className="left-tag">
-            {worker?'For Professionals':'For Homeowners'}
+            {qfSvgText((worker?'For Professionals':'For Homeowners'))}
         </div>
 
         <p className="left-heading">
-            {worker?'Get jobs that':'Find local'}<br/>
-            <span>{worker?'match your skill':'home services'}</span>
+            {qfSvgText((worker?'Get jobs that':'Find local'))}<br/>
+            <span>{qfSvgText((worker?'match your skill':'home services'))}</span>
         </p>
 
         <p className="left-desc">
-            {worker
+            {qfSvgText((worker
                 ? 'Receive job requests filtered by your skill and radius. Manage your availability.'
-                : 'Explore home services, compare quotations and try the booking process.'}
+                : 'Explore home services, compare quotations and try the booking process.'))}
         </p>
 
         <ul className="left-perks">
-            {perks.map(perk=>
+            {qfSvgText((perks.map(perk=>
                 <li key={perk}>
-                    <div className="perk-ico">✓</div>{perk}
+                    <div className="perk-ico">✓</div>{qfSvgText((perk))}
                 </li>
-            )}
+            )))}
         </ul>
     </>;
 }
@@ -72,14 +74,14 @@ export default function AuthPage() {
     <button id="tabWorker" onClick={()=>a.switchRole('worker')} className={a.tab("rtab",a.role==="worker")}><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18a2.1 2.1 0 0 0 3 3l5.3-5.3a5 5 0 0 0 6.4-6.4L14 13l-3-3Z"/></svg><span>I'm a Professional</span></button>
   </div>
   <div className="auth-box">
-    <h1 id="authTitle">{a.title}</h1>
-    <p className="sub" id="authSub">{a.subtitle}</p>
+    <h1 id="authTitle">{qfSvgText((a.title))}</h1>
+    <p className="sub" id="authSub">{qfSvgText((a.subtitle))}</p>
     <div className="form-tabs" style={{display:a.recovery?"none":undefined}}>
       <button id="ftLogin" onClick={()=>a.switchForm('login')} className={a.tab("ftab",a.form==="login")}>Sign In</button>
       <span className="ftab-sep">/</span>
       <button id="ftSignup" onClick={()=>a.switchForm('signup')} className={a.tab("ftab",a.form==="signup")}>Create Account</button>
     </div>
-    <div className="err-banner" id="errBanner" style={{display:a.error?"flex":"none"}}>{a.error?"⚠️ "+a.error:""}</div>
+    <div className="err-banner" id="errBanner" style={{display:a.error?"flex":"none"}}>{qfSvgText((a.error?"⚠️ "+a.error:""))}</div>
 
     <form id="fRecovery" onSubmit={e=>{e.preventDefault();void a.reset()}} className={a.tab("form-panel",a.recovery)}>
 
@@ -87,18 +89,18 @@ export default function AuthPage() {
         <label className="flabel" htmlFor="resetPass">
           New Password
         </label>
-        <div className="qf-password-field"><input id="resetPass" minLength={6} autoComplete="new-password" required={true} className={a.tab("finput",a.invalid.includes("resetPass"),"err")} onInput={()=>a.clearInvalid("resetPass")} type={a.visible.includes("resetPass")?"text":"password"}/><button type="button" className="qf-password-toggle" aria-controls="resetPass" hidden={false} onClick={()=>a.togglePassword("resetPass")} aria-label={a.visible.includes("resetPass")?"Hide password":"Show password"}>{a.visible.includes("resetPass")?<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11 11 0 0 1 12 5c6.5 0 10 7 10 7a16 16 0 0 1-3 3.8"/><path d="M6.5 6.5C3.6 8.4 2 12 2 12s3.5 7 10 7a10 10 0 0 0 4.1-.8"/></svg>:<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>}</button></div>
+        <div className="qf-password-field"><input id="resetPass" minLength={6} autoComplete="new-password" required={true} className={a.tab("finput",a.invalid.includes("resetPass"),"err")} onInput={()=>a.clearInvalid("resetPass")} type={a.visible.includes("resetPass")?"text":"password"}/><button type="button" className="qf-password-toggle" aria-controls="resetPass" hidden={false} onClick={()=>a.togglePassword("resetPass")} aria-label={a.visible.includes("resetPass")?"Hide password":"Show password"}>{qfSvgText((a.visible.includes("resetPass")?<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11 11 0 0 1 12 5c6.5 0 10 7 10 7a16 16 0 0 1-3 3.8"/><path d="M6.5 6.5C3.6 8.4 2 12 2 12s3.5 7 10 7a10 10 0 0 0 4.1-.8"/></svg>:<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>))}</button></div>
       </div>
 
       <div className="fg">
         <label className="flabel" htmlFor="resetPassConfirm">
           Confirm New Password
         </label>
-        <div className="qf-password-field"><input id="resetPassConfirm" minLength={6} autoComplete="new-password" required={true} className={a.tab("finput",a.invalid.includes("resetPassConfirm"),"err")} onInput={()=>a.clearInvalid("resetPassConfirm")} type={a.visible.includes("resetPassConfirm")?"text":"password"}/><button type="button" className="qf-password-toggle" aria-controls="resetPassConfirm" hidden={false} onClick={()=>a.togglePassword("resetPassConfirm")} aria-label={a.visible.includes("resetPassConfirm")?"Hide password":"Show password"}>{a.visible.includes("resetPassConfirm")?<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11 11 0 0 1 12 5c6.5 0 10 7 10 7a16 16 0 0 1-3 3.8"/><path d="M6.5 6.5C3.6 8.4 2 12 2 12s3.5 7 10 7a10 10 0 0 0 4.1-.8"/></svg>:<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>}</button></div>
+        <div className="qf-password-field"><input id="resetPassConfirm" minLength={6} autoComplete="new-password" required={true} className={a.tab("finput",a.invalid.includes("resetPassConfirm"),"err")} onInput={()=>a.clearInvalid("resetPassConfirm")} type={a.visible.includes("resetPassConfirm")?"text":"password"}/><button type="button" className="qf-password-toggle" aria-controls="resetPassConfirm" hidden={false} onClick={()=>a.togglePassword("resetPassConfirm")} aria-label={a.visible.includes("resetPassConfirm")?"Hide password":"Show password"}>{qfSvgText((a.visible.includes("resetPassConfirm")?<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11 11 0 0 1 12 5c6.5 0 10 7 10 7a16 16 0 0 1-3 3.8"/><path d="M6.5 6.5C3.6 8.4 2 12 2 12s3.5 7 10 7a10 10 0 0 0 4.1-.8"/></svg>:<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>))}</button></div>
       </div>
 
       <button type="submit" id="resetPasswordBtn" className={a.tab("submit-btn",a.loading==="resetPasswordBtn","loading")} disabled={a.busy||!a.recoveryReady}>
-        <span id="resetPasswordTxt">{a.loading==="resetPasswordBtn" ? <><span className="spin"></span> {a.loadingText}</> : "Update Password"}</span>
+        <span id="resetPasswordTxt">{qfSvgText((a.loading==="resetPasswordBtn" ? <><span className="spin"></span> {qfSvgText((a.loadingText))}</> : "Update Password"))}</span>
       </button>
 
       <button type="button" className="sbtn" onClick={()=>void a.exitRecovery()}>
@@ -110,9 +112,9 @@ export default function AuthPage() {
     
     <div id="fLogin" className={a.tab("form-panel",!a.recovery&&a.form==="login")}>
       <div className="fg"><label htmlFor="lEmail" className="flabel">Email Address</label><input type="email" id="lEmail" autoComplete="username" required={true} placeholder="you@email.com" onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();void a.login()}}} className={a.tab("finput",a.invalid.includes("lEmail"),"err")} onInput={()=>a.clearInvalid("lEmail")}/></div>
-      <div className="fg"><label htmlFor="lPass" className="flabel">Password</label><div className="qf-password-field"><input id="lPass" autoComplete="current-password" required={true} placeholder="Your password" onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();void a.login()}}} className={a.tab("finput",a.invalid.includes("lPass"),"err")} onInput={()=>a.clearInvalid("lPass")} type={a.visible.includes("lPass")?"text":"password"}/><button type="button" className="qf-password-toggle" aria-controls="lPass" hidden={false} onClick={()=>a.togglePassword("lPass")} aria-label={a.visible.includes("lPass")?"Hide password":"Show password"}>{a.visible.includes("lPass")?<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11 11 0 0 1 12 5c6.5 0 10 7 10 7a16 16 0 0 1-3 3.8"/><path d="M6.5 6.5C3.6 8.4 2 12 2 12s3.5 7 10 7a10 10 0 0 0 4.1-.8"/></svg>:<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>}</button></div></div>
+      <div className="fg"><label htmlFor="lPass" className="flabel">Password</label><div className="qf-password-field"><input id="lPass" autoComplete="current-password" required={true} placeholder="Your password" onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();void a.login()}}} className={a.tab("finput",a.invalid.includes("lPass"),"err")} onInput={()=>a.clearInvalid("lPass")} type={a.visible.includes("lPass")?"text":"password"}/><button type="button" className="qf-password-toggle" aria-controls="lPass" hidden={false} onClick={()=>a.togglePassword("lPass")} aria-label={a.visible.includes("lPass")?"Hide password":"Show password"}>{qfSvgText((a.visible.includes("lPass")?<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11 11 0 0 1 12 5c6.5 0 10 7 10 7a16 16 0 0 1-3 3.8"/><path d="M6.5 6.5C3.6 8.4 2 12 2 12s3.5 7 10 7a10 10 0 0 0 4.1-.8"/></svg>:<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>))}</button></div></div>
       <div className="forgot-row"><a href="#" onClick={e=>{e.preventDefault();void a.forgot()}} className="forgot-link">Forgot password?</a></div>
-      <button id="loginBtn" onClick={()=>void a.login()} className={a.tab("submit-btn",a.loading==="loginBtn","loading")} disabled={a.busy}><span id="loginBtnTxt">{a.loading==="loginBtn" ? <><span className="spin"></span> {a.loadingText}</> : "Sign In →"}</span></button>
+      <button id="loginBtn" onClick={()=>void a.login()} className={a.tab("submit-btn",a.loading==="loginBtn","loading")} disabled={a.busy}><span id="loginBtnTxt">{qfSvgText((a.loading==="loginBtn" ? <><span className="spin"></span> {qfSvgText((a.loadingText))}</> : "Sign In →"))}</span></button>
     </div>
 
     
@@ -129,8 +131,8 @@ export default function AuthPage() {
   <option value="hinglish">Hinglish (Hindi + English)</option>
 </select>
       </div>
-      <div className="fg"><label htmlFor="suPass" className="flabel">Password * <span className="flabel-hint">(min 6 characters)</span></label><div className="qf-password-field"><input id="suPass" autoComplete="new-password" required={true} placeholder="Create a password" className={a.tab("finput",a.invalid.includes("suPass"),"err")} onInput={()=>a.clearInvalid("suPass")} type={a.visible.includes("suPass")?"text":"password"}/><button type="button" className="qf-password-toggle" aria-controls="suPass" hidden={false} onClick={()=>a.togglePassword("suPass")} aria-label={a.visible.includes("suPass")?"Hide password":"Show password"}>{a.visible.includes("suPass")?<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11 11 0 0 1 12 5c6.5 0 10 7 10 7a16 16 0 0 1-3 3.8"/><path d="M6.5 6.5C3.6 8.4 2 12 2 12s3.5 7 10 7a10 10 0 0 0 4.1-.8"/></svg>:<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>}</button></div></div>
-      <button id="signupUserBtn" onClick={()=>void a.signup('user')} className={a.tab("submit-btn",a.loading==="signupUserBtn","loading")} disabled={a.busy}><span id="suBtnTxt">{a.loading==="signupUserBtn" ? <><span className="spin"></span> {a.loadingText}</> : "Create Account →"}</span></button>
+      <div className="fg"><label htmlFor="suPass" className="flabel">Password * <span className="flabel-hint">(min 6 characters)</span></label><div className="qf-password-field"><input id="suPass" autoComplete="new-password" required={true} placeholder="Create a password" className={a.tab("finput",a.invalid.includes("suPass"),"err")} onInput={()=>a.clearInvalid("suPass")} type={a.visible.includes("suPass")?"text":"password"}/><button type="button" className="qf-password-toggle" aria-controls="suPass" hidden={false} onClick={()=>a.togglePassword("suPass")} aria-label={a.visible.includes("suPass")?"Hide password":"Show password"}>{qfSvgText((a.visible.includes("suPass")?<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11 11 0 0 1 12 5c6.5 0 10 7 10 7a16 16 0 0 1-3 3.8"/><path d="M6.5 6.5C3.6 8.4 2 12 2 12s3.5 7 10 7a10 10 0 0 0 4.1-.8"/></svg>:<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>))}</button></div></div>
+      <button id="signupUserBtn" onClick={()=>void a.signup('user')} className={a.tab("submit-btn",a.loading==="signupUserBtn","loading")} disabled={a.busy}><span id="suBtnTxt">{qfSvgText((a.loading==="signupUserBtn" ? <><span className="spin"></span> {qfSvgText((a.loadingText))}</> : "Create Account →"))}</span></button>
     </div>
 
     
@@ -158,7 +160,7 @@ export default function AuthPage() {
       <div className="fg"><label htmlFor="swArea" className="flabel">Area *</label>
         <select id="swArea" required={true} aria-describedby="swAreaStatus" disabled={a.areaState!=="ready"} className={a.tab("fselect",a.invalid.includes("swArea"),"err")} onInput={()=>a.clearInvalid("swArea")}><option value="">{a.areaPlaceholder}</option>{a.areas.map(x=><option key={x.id} value={String(x.id)}>{x.name}</option>)}</select>
 
-<div id="swAreaStatus" role="status" style={{"fontSize":".75rem","color":"var(--text2)","marginTop":".35rem"}}>{a.areaNote}</div>
+<div id="swAreaStatus" role="status" style={{"fontSize":".75rem","color":"var(--text2)","marginTop":".35rem"}}>{qfSvgText((a.areaNote))}</div>
 
 <button type="button" className="sbtn" id="swAreaRetry" onClick={()=>void a.loadAreas()} style={{display:a.areaState==="error"||a.areaState==="empty"?"inline-flex":"none",marginTop:".5rem"}}>
   Retry
@@ -187,9 +189,9 @@ export default function AuthPage() {
         </p>
         <label id="swDocLabel" htmlFor="swDocFile" className={a.tab("file-upload-label",!!a.doc,"has-file")}>
           <span className="file-upload-icon"><svg className="qf-svg-icon" data-qf-icon="req" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M7 3.5h10a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg><span data-qf-raw-icon="" hidden={true} aria-hidden="true">&#128196;</span></span>
-          <span className="file-upload-main">{a.doc?"File selected":"Click to upload or drag & drop"}</span>
+          <span className="file-upload-main">{qfSvgText((a.doc?"File selected":"Click to upload or drag & drop"))}</span>
           <span className="file-upload-sub">Accepted: JPG, JPEG, PNG · Max 5MB</span>
-<span className="file-upload-name" id="swDocName" style={{display:a.doc?"block":"none"}}>{a.doc?"✅ "+a.doc:""}</span>
+<span className="file-upload-name" id="swDocName" style={{display:a.doc?"block":"none"}}>{qfSvgText((a.doc?"✅ "+a.doc:""))}</span>
 <input type="file" id="swDocFile" aria-labelledby="swDocTitle" aria-describedby="swDocNotice" required={true} accept=".jpg,.jpeg,.png,image/jpeg,image/png" onChange={e=>a.upload(e.currentTarget,'doc')}/>
         </label>
       </div>
@@ -202,21 +204,21 @@ export default function AuthPage() {
         </p>
         <label id="swPhotoLabel" htmlFor="swPhotoFile" className={a.tab("file-upload-label",!!a.photo,"has-file")}>
           <span className="file-upload-icon"><svg className="qf-svg-icon" data-qf-icon="smile" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M8 9h.01m8 0h.01M8 15q4 4 8 0"/></svg><span data-qf-raw-icon="" hidden={true} aria-hidden="true">&#128578;</span></span>
-          <span className="file-upload-main">{a.photo?"Photo selected":"Click to upload or take a photo"}</span>
+          <span className="file-upload-main">{qfSvgText((a.photo?"Photo selected":"Click to upload or take a photo"))}</span>
           <span className="file-upload-sub">Accepted: JPG, JPEG, PNG · Max 5MB</span>
-          <span className="file-upload-name" id="swPhotoName" style={{display:a.photo?"block":"none"}}>{a.photo?"✅ "+a.photo:""}</span>
+          <span className="file-upload-name" id="swPhotoName" style={{display:a.photo?"block":"none"}}>{qfSvgText((a.photo?"✅ "+a.photo:""))}</span>
           <input type="file" id="swPhotoFile" aria-labelledby="swPhotoTitle" aria-describedby="swPhotoNotice" required={true} accept=".jpg,.jpeg,.png,image/jpeg,image/png" capture="user" onChange={e=>a.upload(e.currentTarget,'photo')}/>
         </label>
       </div>
-      <div className="fg"><label htmlFor="swPass" className="flabel">Password * <span className="flabel-hint">(min 6 characters)</span></label><div className="qf-password-field"><input id="swPass" autoComplete="new-password" required={true} placeholder="Create a password" className={a.tab("finput",a.invalid.includes("swPass"),"err")} onInput={()=>a.clearInvalid("swPass")} type={a.visible.includes("swPass")?"text":"password"}/><button type="button" className="qf-password-toggle" aria-controls="swPass" hidden={false} onClick={()=>a.togglePassword("swPass")} aria-label={a.visible.includes("swPass")?"Hide password":"Show password"}>{a.visible.includes("swPass")?<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11 11 0 0 1 12 5c6.5 0 10 7 10 7a16 16 0 0 1-3 3.8"/><path d="M6.5 6.5C3.6 8.4 2 12 2 12s3.5 7 10 7a10 10 0 0 0 4.1-.8"/></svg>:<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>}</button></div></div>
-      <button id="signupWorkerBtn" onClick={()=>void a.signup('worker')} className={a.tab("submit-btn",a.loading==="signupWorkerBtn","loading")} disabled={a.busy}><span id="swBtnTxt">{a.loading==="signupWorkerBtn" ? <><span className="spin"></span> {a.loadingText}</> : "Register as Professional →"}</span></button>
+      <div className="fg"><label htmlFor="swPass" className="flabel">Password * <span className="flabel-hint">(min 6 characters)</span></label><div className="qf-password-field"><input id="swPass" autoComplete="new-password" required={true} placeholder="Create a password" className={a.tab("finput",a.invalid.includes("swPass"),"err")} onInput={()=>a.clearInvalid("swPass")} type={a.visible.includes("swPass")?"text":"password"}/><button type="button" className="qf-password-toggle" aria-controls="swPass" hidden={false} onClick={()=>a.togglePassword("swPass")} aria-label={a.visible.includes("swPass")?"Hide password":"Show password"}>{qfSvgText((a.visible.includes("swPass")?<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11 11 0 0 1 12 5c6.5 0 10 7 10 7a16 16 0 0 1-3 3.8"/><path d="M6.5 6.5C3.6 8.4 2 12 2 12s3.5 7 10 7a10 10 0 0 0 4.1-.8"/></svg>:<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>))}</button></div></div>
+      <button id="signupWorkerBtn" onClick={()=>void a.signup('worker')} className={a.tab("submit-btn",a.loading==="signupWorkerBtn","loading")} disabled={a.busy}><span id="swBtnTxt">{qfSvgText((a.loading==="signupWorkerBtn" ? <><span className="spin"></span> {qfSvgText((a.loadingText))}</> : "Register as Professional →"))}</span></button>
     </div>
 
     
   </div>
 </main>
 
-<div id="toast" aria-hidden="true" className={a.tab("toast",a.toastOpen)}>{a.toast}</div>
+<div id="toast" aria-hidden="true" className={a.tab("toast",a.toastOpen)}>{qfSvgText((a.toast))}</div>
 
 <div className="qf-sr-only" id="qfToastStatus" role="status" aria-atomic="true">{a.toast}</div>
 
@@ -251,9 +253,9 @@ export default function AuthPage() {
 
         <div role="status" aria-live="polite" aria-atomic="true">
 
-            <h2 id="qfLoginStatusTitle" tabIndex={-1} autoFocus={true}>{a.status?.title||"Signing in..."}</h2>
+            <h2 id="qfLoginStatusTitle" tabIndex={-1} autoFocus={true}>{qfSvgText((a.status?.title||"Signing in..."))}</h2>
 
-            <p id="qfLoginStatusText">{a.status?.text||"Please wait while we verify your account."}</p>
+            <p id="qfLoginStatusText">{qfSvgText((a.status?.text||"Please wait while we verify your account."))}</p>
 
         </div>
 

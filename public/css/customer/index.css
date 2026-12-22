@@ -3515,11 +3515,11 @@ body.qf-home-emergency .ebar{
     border: 1px solid var(--border);
 }
 
-#quoteResultModal:not([open]) {
+#quoteResultModal:not([open]):not([data-qf-react-open="true"]) {
     display: none !important;
 }
 
-#quoteResultModal[open] {
+#quoteResultModal:is([open],[data-qf-react-open="true"]) {
     display: flex !important;
     flex-direction: column;
     gap: 7px;
@@ -4108,7 +4108,7 @@ body.qf-home-emergency .ebar{
     overflow-x: hidden !important;
 }
 
-#quoteResultModal[open] {
+#quoteResultModal:is([open],[data-qf-react-open="true"]) {
     gap: 12px;
 }
 
@@ -4319,7 +4319,7 @@ body.qf-home-emergency .ebar{
         border-radius:17px;
     }
 
-    #quoteResultModal[open] {
+    #quoteResultModal:is([open],[data-qf-react-open="true"]) {
         gap:9px;
     }
 
@@ -4361,7 +4361,7 @@ body.qf-home-emergency .ebar{
         padding:12px;
     }
 
-    #quoteResultModal[open] {
+    #quoteResultModal:is([open],[data-qf-react-open="true"]) {
         gap:6px;
     }
 
@@ -4427,7 +4427,7 @@ body.qf-home-emergency .ebar{
         padding:8px;
     }
 
-    #quoteResultModal[open] {
+    #quoteResultModal:is([open],[data-qf-react-open="true"]) {
         gap:4px;
     }
 
@@ -4481,7 +4481,7 @@ body.qf-home-emergency .ebar{
         padding:8px 12px;
     }
 
-    #quoteResultModal[open] {
+    #quoteResultModal:is([open],[data-qf-react-open="true"]) {
         gap:4px;
     }
 
@@ -4534,7 +4534,7 @@ body.qf-home-emergency .ebar{
         padding:16px 22px;
     }
 
-    #quoteResultModal[open]:has(#quoteResultDetails .mrow:nth-child(14)) {
+    #quoteResultModal:is([open],[data-qf-react-open="true"]):has(#quoteResultDetails .mrow:nth-child(14)) {
         gap:7px;
     }
 
@@ -5622,3 +5622,6 @@ body #bkWorkerInfo .qf-preferred-info .qf-static-font-size-color-25 {
         font-size: 1.2rem;
     }
 }
+
+/* React booking summary: preserve original viewport dimensions. */
+#quoteResultOverlay { padding: 0; }

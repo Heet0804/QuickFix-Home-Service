@@ -1,5 +1,7 @@
 
 'use client';
+import { qfSvgText } from "@/lib/original-svg-icons";
+
 
 import {useEffect,useRef,useState} from 'react';
 
@@ -487,13 +489,13 @@ export default function WorkerDashboard(){
             background:'var(--bg)',
             color:'var(--text2)'
         }}>
-        <p>{error||'Checking access…'}</p>
+        <p>{qfSvgText((error||'Checking access…'))}</p>
 
-        {error&&
+        {qfSvgText((error&&
             <button id="qfAccessRetry"
                 onClick={()=>window.location.reload()}>
                 Retry
-            </button>}
+            </button>))}
     </div>;
 
     const w=snapshot.worker;
@@ -625,7 +627,7 @@ export default function WorkerDashboard(){
       <div className="nav-profile">
         <div className="nav-av"><svg className="ic" aria-hidden="true"><use href="#i-wrench"/></svg></div>
         <div className="nav-who">
-          <div className="nav-name" id="navName">{w.name||"—"}</div>
+          <div className="nav-name" id="navName">{qfSvgText((w.name||"—"))}</div>
           <div className="nav-role">Professional</div>
         </div>
         <button className="nav-close" onClick={()=>setMenu(v=>!v)} aria-label="Close menu"><svg className="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
@@ -637,7 +639,7 @@ export default function WorkerDashboard(){
     </div>
     <div className="nav-tools">
       <ThemeToggle className="qf-theme-btn theme-toggle"/>
-      <div className="clock" id="istClock"><div className="cdot"></div><span className="ctm" id="istTime">{clock}</span><span className="ctz">IST</span></div>
+      <div className="clock" id="istClock"><div className="cdot"></div><span className="ctm" id="istTime">{qfSvgText((clock))}</span><span className="ctz">IST</span></div>
     </div>
   </div>
 </nav>
@@ -648,12 +650,12 @@ export default function WorkerDashboard(){
   <div className="profile-card">
     <div className="pc-av"><svg className="ic" aria-hidden="true"><use href="#i-wrench"/></svg></div>
     <div className="pc-info">
-      <div className="pc-name" id="pcName">{w.name||"—"}</div>
+      <div className="pc-name" id="pcName">{qfSvgText((w.name||"—"))}</div>
       <div className="pc-meta">
-        <span className="pc-skill" id="pcSkill">{w.skill||"—"}</span>
-        <span className="pc-radius" id="pcPhone">{<><svg className="ic" aria-hidden="true"><use href="#i-call"/></svg>{w.phone||"N/A"}</>}</span>
-        <span className="pc-radius" id="pcRadius">{w.radius!=null?<><svg className="ic" aria-hidden="true"><use href="#i-pin"/></svg>{w.radius} km radius</>:null}</span>
-        <span className="pc-radius" id="pcArea">{w.area?<><svg className="ic" aria-hidden="true"><use href="#i-building"/></svg>{w.area}</>:null}</span>
+        <span className="pc-skill" id="pcSkill">{qfSvgText((w.skill||"—"))}</span>
+        <span className="pc-radius" id="pcPhone">{<><svg className="ic" aria-hidden="true"><use href="#i-call"/></svg>{qfSvgText((w.phone||"N/A"))}</>}</span>
+        <span className="pc-radius" id="pcRadius">{qfSvgText((w.radius!=null?<><svg className="ic" aria-hidden="true"><use href="#i-pin"/></svg>{qfSvgText((w.radius))} km radius</>:null))}</span>
+        <span className="pc-radius" id="pcArea">{qfSvgText((w.area?<><svg className="ic" aria-hidden="true"><use href="#i-building"/></svg>{qfSvgText((w.area))}</>:null))}</span>
       </div>
     </div>
 
@@ -664,7 +666,7 @@ export default function WorkerDashboard(){
       <span className="emergency-standing-label">
         Emergency Standing
       </span>
-      <strong id="emergencyStandingText">{standingLabel+" ›"}</strong>
+      <strong id="emergencyStandingText">{qfSvgText((standingLabel+" ›"))}</strong>
     </button>
 
     <div className="pc-toggles">
@@ -681,53 +683,53 @@ export default function WorkerDashboard(){
           <input type="checkbox" id="availToggle" checked={normalOnline} disabled={actions.busy||emergency||!actions.accountEligible} onChange={e=>void actions.toggle(false,e.currentTarget.checked)}/>
           <div className="avail-track"><div className="avail-knob"></div></div>
         </label>
-        <span className={"avail-status "+(normalOnline?"on":"off")} id="availStatusTxt">{normalOnline?"Online":"Offline"}</span>
+        <span className={"avail-status "+(normalOnline?"on":"off")} id="availStatusTxt">{qfSvgText((normalOnline?"Online":"Offline"))}</span>
       </div>
     </div>
     <div className="pc-stats">
-      <div className="pc-stat"><strong id="statRating">{s.rating==null?"0.0":Number(s.rating).toFixed(1)}</strong><span><svg className="ic" aria-hidden="true"><use href="#i-star"/></svg>Rating</span></div>
-      <div className="pc-stat"><strong id="statTotalJobs">{jobs.filter(b=>["Accepted","Arrived","Completed","Cancelled"].includes(b.status)).length}</strong><span>Total Jobs</span></div>
-      <div className="pc-stat"><strong id="statEarnings">{money(s.total_earnings)}</strong><span>Earnings</span></div>
-      <div className="pc-stat"><strong id="statStreak">{w.positive_streak??0}</strong><span><svg className="ic" aria-hidden="true"><use href="#i-flame"/></svg>Positive Streak</span></div>
-      <div className="pc-stat"><strong id="statBonus">{money(w.bonus_balance)}</strong><span><svg className="ic" aria-hidden="true"><use href="#i-gift"/></svg>Bonus Earned</span></div>
+      <div className="pc-stat"><strong id="statRating">{qfSvgText((s.rating==null?"0.0":Number(s.rating).toFixed(1)))}</strong><span><svg className="ic" aria-hidden="true"><use href="#i-star"/></svg>Rating</span></div>
+      <div className="pc-stat"><strong id="statTotalJobs">{qfSvgText((jobs.filter(b=>["Accepted","Arrived","Completed","Cancelled"].includes(b.status)).length))}</strong><span>Total Jobs</span></div>
+      <div className="pc-stat"><strong id="statEarnings">{qfSvgText((money(s.total_earnings)))}</strong><span>Earnings</span></div>
+      <div className="pc-stat"><strong id="statStreak">{qfSvgText((w.positive_streak??0))}</strong><span><svg className="ic" aria-hidden="true"><use href="#i-flame"/></svg>Positive Streak</span></div>
+      <div className="pc-stat"><strong id="statBonus">{qfSvgText((money(w.bonus_balance)))}</strong><span><svg className="ic" aria-hidden="true"><use href="#i-gift"/></svg>Bonus Earned</span></div>
     </div>
   </div>
 
   
   <div className="perf-grid">
-    <div className="perf-card"><strong id="pAccepted">{s.accepted_jobs??0}</strong><span>Accepted Jobs</span></div>
-    <div className="perf-card good"><strong id="pCompleted">{s.completed_jobs??0}</strong><span>Completed Jobs</span></div>
-    <div className="perf-card bad"><strong id="pCancelled">{s.cancelled_jobs??0}</strong><span>Cancelled Jobs</span></div>
-    <div className="perf-card bad"><strong id="pNoShow">{s.no_show_count??0}</strong><span>No-Show Count</span></div>
-    <div className={"perf-card"+grade(rel)} id="pReliabilityCard"><strong id="pReliability">{rel===null?"—":rel.toFixed(0)}</strong><span>Reliability Score</span></div>
-    <div className={"perf-card"+grade(comp)} id="pCompletionCard"><strong id="pCompletion">{comp+"%"}</strong><span>Completion Rate</span></div>
-    <div className={"perf-card"+grade(activity)} id="pActivityCard"><strong id="pActivity">{activity}</strong><span>Activity Score</span></div>
-    <div className={"perf-card"+grade(score)} id="pWorkerScoreCard"><strong id="pWorkerScore">{score}</strong><span>Professional Score</span></div>
+    <div className="perf-card"><strong id="pAccepted">{qfSvgText((s.accepted_jobs??0))}</strong><span>Accepted Jobs</span></div>
+    <div className="perf-card good"><strong id="pCompleted">{qfSvgText((s.completed_jobs??0))}</strong><span>Completed Jobs</span></div>
+    <div className="perf-card bad"><strong id="pCancelled">{qfSvgText((s.cancelled_jobs??0))}</strong><span>Cancelled Jobs</span></div>
+    <div className="perf-card bad"><strong id="pNoShow">{qfSvgText((s.no_show_count??0))}</strong><span>No-Show Count</span></div>
+    <div className={"perf-card"+grade(rel)} id="pReliabilityCard"><strong id="pReliability">{qfSvgText((rel===null?"—":rel.toFixed(0)))}</strong><span>Reliability Score</span></div>
+    <div className={"perf-card"+grade(comp)} id="pCompletionCard"><strong id="pCompletion">{qfSvgText((comp+"%"))}</strong><span>Completion Rate</span></div>
+    <div className={"perf-card"+grade(activity)} id="pActivityCard"><strong id="pActivity">{qfSvgText((activity))}</strong><span>Activity Score</span></div>
+    <div className={"perf-card"+grade(score)} id="pWorkerScoreCard"><strong id="pWorkerScore">{qfSvgText((score))}</strong><span>Professional Score</span></div>
   </div>
 
   
   <div className="worker-status-row">
-    <span id="workerRankBadge" className={"rank-badge "+rankClass}>{rankLabel}</span>
-    <span id="reliabilityPill" className={"rel-pill "+reliabilityClass}>{reliabilityLabel}</span>
+    <span id="workerRankBadge" className={"rank-badge "+rankClass}>{qfSvgText((rankLabel))}</span>
+    <span id="reliabilityPill" className={"rel-pill "+reliabilityClass}>{qfSvgText((reliabilityLabel))}</span>
   </div>
 
   
-  <div id="cancelWarnBanner" className={"cancel-warn-banner "+(cancelled>3?"cancel-warn-severe":"cancel-warn-mild")} style={{display:cancelled?"flex":"none"}}>{cancelled>3?"🚫 Too many cancellations may affect future bookings.":"⚠ Frequent cancellations reduce your reliability score."}</div>
+  <div id="cancelWarnBanner" className={"cancel-warn-banner "+(cancelled>3?"cancel-warn-severe":"cancel-warn-mild")} style={{display:cancelled?"flex":"none"}}>{qfSvgText((cancelled>3?"🚫 Too many cancellations may affect future bookings.":"⚠ Frequent cancellations reduce your reliability score."))}</div>
 
   
   <div className="section-hdr"><svg className="ic" aria-hidden="true"><use href="#i-wallet"/></svg>Earnings</div>
   <div className="earn-grid">
-    <div className="earn-card"><strong id="earnToday">{money(earnings.today)}</strong><span>Today</span></div>
-    <div className="earn-card"><strong id="earnWeek">{money(earnings.week)}</strong><span>This Week</span></div>
-    <div className="earn-card"><strong id="earnMonth">{money(earnings.month)}</strong><span>This Month</span></div>
+    <div className="earn-card"><strong id="earnToday">{qfSvgText((money(earnings.today)))}</strong><span>Today</span></div>
+    <div className="earn-card"><strong id="earnWeek">{qfSvgText((money(earnings.week)))}</strong><span>This Week</span></div>
+    <div className="earn-card"><strong id="earnMonth">{qfSvgText((money(earnings.month)))}</strong><span>This Month</span></div>
   </div>
 
   
   <div className="section-hdr"><svg className="ic" aria-hidden="true"><use href="#i-chart"/></svg>Acceptance Rate</div>
   <div className="accept-row">
-    <div className="accept-card"><strong id="arAccepted">{accepted}</strong><span>Accepted Jobs</span></div>
-    <div className="accept-card"><strong id="arRejected">{rejected}</strong><span>Rejected Jobs</span></div>
-    <div className="accept-card"><strong id="arRate" className="accept-rate-val">{accepted+rejected?Math.round(100*accepted/(accepted+rejected))+"%":"N/A"}</strong><span>Acceptance Rate</span></div>
+    <div className="accept-card"><strong id="arAccepted">{qfSvgText((accepted))}</strong><span>Accepted Jobs</span></div>
+    <div className="accept-card"><strong id="arRejected">{qfSvgText((rejected))}</strong><span>Rejected Jobs</span></div>
+    <div className="accept-card"><strong id="arRate" className="accept-rate-val">{qfSvgText((accepted+rejected?Math.round(100*accepted/(accepted+rejected))+"%":"N/A"))}</strong><span>Acceptance Rate</span></div>
   </div>
 
   
@@ -749,7 +751,7 @@ export default function WorkerDashboard(){
       <div>
         <div className="sec-title">
           <svg className="ic" aria-hidden="true"><use href="#i-inbox"/></svg>Incoming Service Requests
-          <span className="tab-count" id="cntQuotationRequests">{requests.length}</span>
+          <span className="tab-count" id="cntQuotationRequests">{qfSvgText((requests.length))}</span>
         </div>
         <div className="sec-sub">
           Review customer problems and submit your quotations.
@@ -761,17 +763,17 @@ export default function WorkerDashboard(){
 
   
   <div className="tabs">
-    <button className={"tab"+(tab==="pending"?" on":"")} data-tab="pending" onClick={()=>setTab("pending")}><svg className="ic" aria-hidden="true"><use href="#i-bell"/></svg><span className="tab-lbl">Pending</span> <span className="tab-count" id="cntPending">{byTab("pending").length}</span></button>
-    <button className={"tab"+(tab==="accepted"?" on":"")} data-tab="accepted" onClick={()=>setTab("accepted")}><svg className="ic" aria-hidden="true"><use href="#i-car"/></svg><span className="tab-lbl">Accepted</span> <span className="tab-count" id="cntAccepted">{byTab("accepted").length}</span></button>
-    <button className={"tab"+(tab==="arrived"?" on":"")} data-tab="arrived" onClick={()=>setTab("arrived")}><svg className="ic" aria-hidden="true"><use href="#i-pin"/></svg><span className="tab-lbl">Arrived</span> <span className="tab-count" id="cntArrived">{byTab("arrived").length}</span></button>
-    <button className={"tab"+(tab==="completed"?" on":"")} data-tab="completed" onClick={()=>setTab("completed")}><svg className="ic" aria-hidden="true"><use href="#i-check-c"/></svg><span className="tab-lbl">Completed</span> <span className="tab-count" id="cntCompleted">{byTab("completed").length}</span></button>
-    <button className={"tab"+(tab==="cancelled"?" on":"")} data-tab="cancelled" onClick={()=>setTab("cancelled")}><svg className="ic" aria-hidden="true"><use href="#i-x-c"/></svg><span className="tab-lbl">Cancelled</span> <span className="tab-count" id="cntCancelled">{byTab("cancelled").length}</span></button>
+    <button className={"tab"+(tab==="pending"?" on":"")} data-tab="pending" onClick={()=>setTab("pending")}><svg className="ic" aria-hidden="true"><use href="#i-bell"/></svg><span className="tab-lbl">Pending</span> <span className="tab-count" id="cntPending">{qfSvgText((byTab("pending").length))}</span></button>
+    <button className={"tab"+(tab==="accepted"?" on":"")} data-tab="accepted" onClick={()=>setTab("accepted")}><svg className="ic" aria-hidden="true"><use href="#i-car"/></svg><span className="tab-lbl">Accepted</span> <span className="tab-count" id="cntAccepted">{qfSvgText((byTab("accepted").length))}</span></button>
+    <button className={"tab"+(tab==="arrived"?" on":"")} data-tab="arrived" onClick={()=>setTab("arrived")}><svg className="ic" aria-hidden="true"><use href="#i-pin"/></svg><span className="tab-lbl">Arrived</span> <span className="tab-count" id="cntArrived">{qfSvgText((byTab("arrived").length))}</span></button>
+    <button className={"tab"+(tab==="completed"?" on":"")} data-tab="completed" onClick={()=>setTab("completed")}><svg className="ic" aria-hidden="true"><use href="#i-check-c"/></svg><span className="tab-lbl">Completed</span> <span className="tab-count" id="cntCompleted">{qfSvgText((byTab("completed").length))}</span></button>
+    <button className={"tab"+(tab==="cancelled"?" on":"")} data-tab="cancelled" onClick={()=>setTab("cancelled")}><svg className="ic" aria-hidden="true"><use href="#i-x-c"/></svg><span className="tab-lbl">Cancelled</span> <span className="tab-count" id="cntCancelled">{qfSvgText((byTab("cancelled").length))}</span></button>
   </div>
 
   <div className="sec-hdr">
     <div>
-      <div className="sec-title" id="secTitle">{tabMeta[tab][0]}</div>
-      <div className="sec-sub" id="secSub">{tabMeta[tab][1]}</div>
+      <div className="sec-title" id="secTitle">{qfSvgText((tabMeta[tab][0]))}</div>
+      <div className="sec-sub" id="secSub">{qfSvgText((tabMeta[tab][1]))}</div>
     </div>
   </div>
 
@@ -779,13 +781,13 @@ export default function WorkerDashboard(){
 
     <WorkerActionDialogs actions={actions}/>
     <NegotiationDialog flow={flow} requests={requests} skill={w.skill}/>
-    {awards.unlocked&&<UnlockDialog row={awards.unlocked} close={awards.dismiss}/>}
+    {qfSvgText((awards.unlocked&&<UnlockDialog row={awards.unlocked} close={awards.dismiss}/>))}
 
-    {error&&<div role="alert" className="job-notes">
-        {error}
-    </div>}
+    {qfSvgText((error&&<div role="alert" className="job-notes">
+        {qfSvgText((error))}
+    </div>))}
 
-    {modal==='calendar'&&
+    {qfSvgText((modal==='calendar'&&
         <Calendar
             jobs={jobs}
             month={month}
@@ -793,11 +795,11 @@ export default function WorkerDashboard(){
             setMonth={setMonth}
             setSelected={setSelected}
             close={()=>setModal('')}
-        />}
+        />))}
 
-    {modal==='achievements'&&<AchievementsDialog stats={awards.stats} earned={awards.earned} close={()=>setModal('')}/>}
+    {qfSvgText((modal==='achievements'&&<AchievementsDialog stats={awards.stats} earned={awards.earned} close={()=>setModal('')}/>))}
 
-    {modal==='standing'&&standing&&
+    {qfSvgText((modal==='standing'&&standing&&
         <div className="modal-bg on"
             onClick={e=>{
                 if(e.currentTarget===e.target)setModal('')
@@ -813,43 +815,43 @@ export default function WorkerDashboard(){
 
                 <div className="es-detail-row">
                     <span>Active violations</span>
-                    <strong>{violations} / 4</strong>
+                    <strong>{qfSvgText((violations))} / 4</strong>
                 </div>
 
                 <div className="es-detail-row">
                     <span>Clean shifts</span>
                     <strong>
-                        {standing.clean_shifts??0} / {standing.reset_target??30}
+                        {qfSvgText((standing.clean_shifts??0))} / {qfSvgText((standing.reset_target??30))}
                     </strong>
                 </div>
 
                 <div className="es-detail-row">
                     <span>Action on next violation</span>
                     <strong>{
-                        ({
+                        qfSvgText((({
                             none:'Not applicable',
                             warning:'Warning',
                             ban_12h:'12-hour suspension',
                             ban_72h_final_warning:'72-hour suspension and final warning',
                             emergency_revoked:'Emergency eligibility revoked'
-                        } as Record<string,string>)[standing.next_action||'']||'—'
+                        } as Record<string,string>)[standing.next_action||'']||'—'))
                     }</strong>
                 </div>
 
-                {standing.currently_banned&&standing.banned_until&&
+                {qfSvgText((standing.currently_banned&&standing.banned_until&&
                     <div className="es-detail-row">
                         <span>Account suspension ends</span>
                         <strong>{
-                            new Date(standing.banned_until)
+                            qfSvgText((new Date(standing.banned_until)
                                 .toLocaleString('en-IN',{
                                     timeZone:'Asia/Kolkata'
-                                })
+                                })))
                         } IST</strong>
-                    </div>}
+                    </div>))}
             </div>
-        </div>}
+        </div>))}
 
-    {modal==='logout'&&
+    {qfSvgText((modal==='logout'&&
         <div className="qfd-bg" style={{display:'flex'}}
             onClick={e=>{
                 if(e.currentTarget===e.target)setModal('')
@@ -874,6 +876,6 @@ export default function WorkerDashboard(){
                         onClick={()=>void logout()}>Logout</button>
                 </div>
             </div>
-        </div>}
+        </div>))}
     </>;
 }

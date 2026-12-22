@@ -1,4 +1,6 @@
 'use client';
+import { qfSvgText } from "@/lib/original-svg-icons";
+
 
 import {ThemeToggle} from '../theme-provider';
 import {useCustomerHome} from './use-customer-home';
@@ -84,7 +86,7 @@ export default function CustomerHome({initialTime}:{initialTime:string}){
         <a className="nl guest-login" href="/auth.html?role=user&form=login">Login</a>
         <a className="nl ncta guest-signup" href="/auth.html?role=user&form=signup">Sign Up</a>
       </div>
-      <div id="istClock" className={a.cls("clock",a.emergency,"em")}><div className="cdot"></div><span className="ctm" id="istTime">{a.clock}</span><span className="qf-static-color-font-size">IST</span></div>
+      <div id="istClock" className={a.cls("clock",a.emergency,"em")}><div className="cdot"></div><span className="ctm" id="istTime">{qfSvgText((a.clock))}</span><span className="qf-static-color-font-size">IST</span></div>
     </div>
   </div>
 </nav>
@@ -98,7 +100,7 @@ export default function CustomerHome({initialTime}:{initialTime:string}){
     </div>
     <span className="ebar-sub">6 emergency service categories</span>
   </div>
-  <span className="elt" id="emergTime">{a.clock}</span>
+  <span className="elt" id="emergTime">{qfSvgText((a.clock))}</span>
 </div>
 
 <main id="main" tabIndex={-1}>
@@ -495,7 +497,7 @@ export default function CustomerHome({initialTime}:{initialTime:string}){
 </div>
 
 
-        {a.mode==='customer'&&a.customerId&&a.view==='booking'&&a.service&&
+        {qfSvgText((a.mode==='customer'&&a.customerId&&a.view==='booking'&&a.service&&
             <BookingPage
                 key={'booking:'+a.customerId+':'+a.service+':'+(a.preference?.bookingId??'normal')}
                 category={a.service}
@@ -505,19 +507,19 @@ export default function CustomerHome({initialTime}:{initialTime:string}){
                 onSuccess={()=>a.goPage('requests')}
                 onBack={()=>a.goPage('home')}
                 onNormal={()=>a.service&&a.choose(a.service,null)}
-            />
+            />))
         }
 
-        {a.mode==='customer'&&a.customerId&&a.view==='requests'&&
+        {qfSvgText((a.mode==='customer'&&a.customerId&&a.view==='requests'&&
             <RequestsPage
                 key={'requests:'+a.customerId}
                 userId={a.customerId}
                 notify={a.notify}
                 onNormal={category=>a.choose(category,null)}
                 onBookings={()=>a.goPage('bookings')}
-            />
+            />))
         }
-        {a.mode==='customer'&&a.customerId&&a.view==='bookings'&&
+        {qfSvgText((a.mode==='customer'&&a.customerId&&a.view==='bookings'&&
             <BookingsPage
                 key={'bookings:'+a.customerId}
                 userId={a.customerId}
@@ -525,10 +527,10 @@ export default function CustomerHome({initialTime}:{initialTime:string}){
                 onHome={()=>a.goPage('home')}
                 onRebook={(category,preference)=>
                     a.choose(category,preference??null)}
-            />
+            />))
         }
 
-        {a.mode==='customer'&&a.customerId&&
+        {qfSvgText((a.mode==='customer'&&a.customerId&&
             <CustomerExtras
                 key={'extras:'+a.customerId}
                 userId={a.customerId}
@@ -537,7 +539,7 @@ export default function CustomerHome({initialTime}:{initialTime:string}){
                 onWalletClose={()=>a.setWalletOpen(false)}
                 onHome={()=>a.goPage('home')}
                 notify={a.notify}
-            />}
+            />))}
 </main><dialog id="guestAuthDialog" className="guest-auth-dialog" aria-labelledby="guestAuthTitle" ref={a.guestRef}>
   <div className="guest-dialog-icon" aria-hidden="true">
   <svg className="ic"><use href="#i-lock"/></svg>
@@ -599,15 +601,15 @@ export default function CustomerHome({initialTime}:{initialTime:string}){
                 </div>
 
                 <h3 id="qfdTitle">
-                    {a.logout==='others'
+                    {qfSvgText((a.logout==='others'
                         ? 'Sign out other devices'
-                        : 'Confirm Logout'}
+                        : 'Confirm Logout'))}
                 </h3>
 
                 <p id="qfdMsg">
-                    {a.logout==='others'
+                    {qfSvgText((a.logout==='others'
                         ? 'Sign out of all your other devices? This device will stay signed in.'
-                        : 'Are you sure you want to log out?'}
+                        : 'Are you sure you want to log out?'))}
                 </p>
 
                 <div className="qfd-acts">
@@ -625,7 +627,7 @@ export default function CustomerHome({initialTime}:{initialTime:string}){
                         autoFocus
                         onClick={()=>void a.confirmLogout()}
                     >
-                        {a.logout==='others'?'Sign out others':'Logout'}
+                        {qfSvgText((a.logout==='others'?'Sign out others':'Logout'))}
                     </button>
                 </div>
             </div>
@@ -635,7 +637,7 @@ export default function CustomerHome({initialTime}:{initialTime:string}){
             className={a.cls('toast',a.toastOpen,'on')}
             id="toast"
         >
-            <span id="qfToastStatus" role="status" aria-live="polite" aria-atomic="true">{a.toast}</span>
+            <span id="qfToastStatus" role="status" aria-live="polite" aria-atomic="true">{qfSvgText((a.toast))}</span>
         </div>
 
         <div className="qf-sr-only" id="qfToastAlert" role="alert" aria-atomic="true"/>

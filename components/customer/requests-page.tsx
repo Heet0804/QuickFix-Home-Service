@@ -1,4 +1,6 @@
 'use client';
+import { qfSvgText } from "@/lib/original-svg-icons";
+
 
 import {useEffect,useRef,useState} from 'react';
 import QuotationRoadDetails from './quotation-road-details';
@@ -116,45 +118,42 @@ function QuoteCard({
         <summary className="quotation-card-header">
             <div className="quotation-summary-top">
                 <span className="quotation-card-label">
-                    Quotation {index+1}
+                    Quotation {qfSvgText((index+1))}
                 </span>
 
                 <span className="quotation-summary-total">
                     <small>Estimated total</small>
                     <strong className="quotation-card-price">
-                        {money(total)}
+                        {qfSvgText((money(total)))}
                     </strong>
                 </span>
             </div>
 
             <div className="quotation-summary-info">
-                <div>
-                    ⭐ {Number(worker?.rating)>0
+                <div>{qfSvgText("⭐ ")}{qfSvgText((Number(worker?.rating)>0
                         ?String(worker.rating)+' / 5'
-                        :'Not rated'}
+                        :'Not rated'))}
                 </div>
 
-                <div>
-                    🛠️ {worker?.exp
+                <div>{qfSvgText("🛠️ ")}{qfSvgText((worker?.exp
                         ?(
                             /^\d+(\.\d+)?$/.test(String(worker.exp).trim())
                                 ?String(worker.exp).trim()+' years'
                                 :String(worker.exp).trim()
                         )+' experience'
-                        :'Experience unavailable'}
+                        :'Experience unavailable'))}
                 </div>
 
-                <div className="quotation-distance">
-                    📍 {distance!=null&&Number.isFinite(Number(distance))
+                <div className="quotation-distance">{qfSvgText("📍 ")}{qfSvgText((distance!=null&&Number.isFinite(Number(distance))
                         ?Number(distance).toFixed(1)+' km away (approx.)'
-                        :'Distance unavailable'}
+                        :'Distance unavailable'))}
                 </div>
             </div>
 
             <div className="quotation-summary-bottom">
                 <span className={'quotation-summary-status'+
                     (quote.status==='agreed'?' is-agreed':'')}>
-                    {status}
+                    {qfSvgText((status))}
                 </span>
 
                 <span className="quotation-expand-label">Details</span>
@@ -168,20 +167,20 @@ function QuoteCard({
                     <span className="qf-quote-price-head">
                         <span className="qf-quote-price-label">
                             <strong>
-                                {quote.status==='agreed'
+                                {qfSvgText((quote.status==='agreed'
                                     ?'Booking price'
-                                    :'Estimated price'}
+                                    :'Estimated price'))}
                             </strong>
 
                             <small>
-                                {request.is_emergency
+                                {qfSvgText((request.is_emergency
                                     ?'Emergency pricing included'
-                                    :'Inclusive of applicable charges'}
+                                    :'Inclusive of applicable charges'))}
                             </small>
                         </span>
 
                         <strong className="qf-quote-price-value">
-                            {money(total)}
+                            {qfSvgText((money(total)))}
                         </strong>
                     </span>
 
@@ -191,34 +190,34 @@ function QuoteCard({
                 <div className="quotation-cost-content">
                     <div className="quotation-cost-row">
                         <span>
-                            {quote.status==='agreed'
+                            {qfSvgText((quote.status==='agreed'
                                 ?'Agreed service price'
-                                :'Quoted service price'}
+                                :'Quoted service price'))}
                         </span>
-                        <strong>{money(amount)}</strong>
+                        <strong>{qfSvgText((money(amount)))}</strong>
                     </div>
 
-                    {request.is_emergency&&<div className="quotation-cost-row">
+                    {qfSvgText((request.is_emergency&&<div className="quotation-cost-row">
                         <span>Emergency pricing</span>
-                        <strong>{snapshot.multiplier}×</strong>
-                    </div>}
+                        <strong>{qfSvgText((snapshot.multiplier))}×</strong>
+                    </div>))}
 
-                    {fee>0&&<div className="quotation-cost-row">
+                    {qfSvgText((fee>0&&<div className="quotation-cost-row">
                         <span className="qf-quote-fee-label">
                             Platform fee
                             <small>Included in service price</small>
                         </span>
-                        <strong>{money(fee)}</strong>
-                    </div>}
+                        <strong>{qfSvgText((money(fee)))}</strong>
+                    </div>))}
 
-                    {preference>0&&<div className="quotation-cost-row">
+                    {qfSvgText((preference>0&&<div className="quotation-cost-row">
                         <span>Preferred professional fee</span>
-                        <strong>{money(preference)}</strong>
-                    </div>}
+                        <strong>{qfSvgText((money(preference)))}</strong>
+                    </div>))}
 
                     <div className="quotation-cost-row quotation-cost-total">
                         <strong>Total before benefits</strong>
-                        <strong>{money(total)}</strong>
+                        <strong>{qfSvgText((money(total)))}</strong>
                     </div>
 
                     <small className="qf-quote-price-note">
@@ -228,16 +227,16 @@ function QuoteCard({
             </details>
 
 
-            {quote.status==='agreed'&&
+            {qfSvgText((quote.status==='agreed'&&
                 <div className="negotiation-agreed">
                     <div className="quotation-agreed-heading">
                         <strong>✓ Price Agreed</strong>
-                        <span>{money(total)}</span>
+                        <span>{qfSvgText((money(total)))}</span>
                     </div>
 
                     <p className="quotation-agreed-note">
-                        Agreed base price: {money(Number(quote.agreed_amount))}
-                        {' · Checkout pending'}
+                        Agreed base price: {qfSvgText((money(Number(quote.agreed_amount))))}
+                        {qfSvgText((' · Checkout pending'))}
                     </p>
 
                     <button type="button"
@@ -266,33 +265,29 @@ function QuoteCard({
 
                     <button type="button"
                         className="btn bo negotiation-view-btn"
-                        onClick={()=>onAction('negotiate')}>
-                        💬 View Negotiation
-                    </button>
+                        onClick={()=>onAction('negotiate')}>{qfSvgText("💬 View Negotiation")}</button>
 
                     <button type="button"
                         className="btn bo negotiation-decline-btn"
                         onClick={()=>onAction('decline')}>
                         ✕ Decline
                     </button>
-                </div>}
+                </div>))}
 
-            {quote.status==='countered'&&
+            {qfSvgText((quote.status==='countered'&&
                 <div className="negotiation-waiting">
                     <p>Your counter offer:
-                        <strong>{' '+money(Number(quote.customer_offer))}</strong>
+                        <strong>{qfSvgText((' '+money(Number(quote.customer_offer))))}</strong>
                     </p>
 
-                    <p>⏳ Awaiting professional's response</p>
+                    <p>{qfSvgText("⏳ Awaiting professional's response")}</p>
 
                     <button type="button"
                         className="btn bp negotiation-view-btn"
-                        onClick={()=>onAction('negotiate')}>
-                        💬 View Negotiation
-                    </button>
-                </div>}
+                        onClick={()=>onAction('negotiate')}>{qfSvgText("💬 View Negotiation")}</button>
+                </div>))}
 
-            {quote.status==='quoted'&&
+            {qfSvgText((quote.status==='quoted'&&
                 <div className="quotation-card-actions">
                     <button type="button"
                         className="btn bp quotation-accept-btn"
@@ -300,19 +295,17 @@ function QuoteCard({
                         ✓ Accept Quote
                     </button>
 
-                    {Number(quote.round)<3&&Number(quote.amount)>1&&
+                    {qfSvgText((Number(quote.round)<3&&Number(quote.amount)>1&&
                         <button type="button"
                             className="btn bo quotation-negotiate-btn"
-                            onClick={()=>onAction('negotiate')}>
-                            💬 Negotiate
-                        </button>}
+                            onClick={()=>onAction('negotiate')}>{qfSvgText("💬 Negotiate")}</button>))}
 
                     <button type="button"
                         className="btn bo quotation-decline-btn"
                         onClick={()=>onAction('decline')}>
                         ✕ Decline
                     </button>
-                </div>}
+                </div>))}
 
         </div>
     </details>;
@@ -588,9 +581,9 @@ export default function RequestsPage({
                 className="qf-static-margin-bottom-3"
             >
                 <div id="customerRequestList">
-                    {error?<div className="empty">
+                    {qfSvgText((error?<div className="empty">
                         <h3>Unable to load service requests</h3>
-                        <p>{error}</p>
+                        <p>{qfSvgText((error))}</p>
                         <button
                             className="btn bo"
                             onClick={()=>setRetry(old=>old+1)}
@@ -600,7 +593,7 @@ export default function RequestsPage({
                     </div>:!snapshot?<div role="status">
                         Loading service requests…
                     </div>:<>
-                        {!snapshot.requests.length&&<div className="empty">
+                        {qfSvgText((!snapshot.requests.length&&<div className="empty">
                             <div className="emptyico qf-service-icon">
                                 <svg className="ic" aria-hidden="true">
                                     <use href="#i-req"/>
@@ -609,9 +602,9 @@ export default function RequestsPage({
 
                             <h3>No active service requests</h3>
                             <p>Your open requests will appear here.</p>
-                        </div>}
+                        </div>))}
 
-                        {snapshot.requests.map(request=>{
+                        {qfSvgText((snapshot.requests.map(request=>{
                             const quotes=snapshot.quotes.filter(
                                 quote=>quote.request_id===request.id
                             );
@@ -621,48 +614,47 @@ export default function RequestsPage({
                                 className="csec qf-static-margin-bottom-4"
                             >
                                 <div className="qf-static-display-justify-content-4">
-                                    <strong>{request.category}</strong>
+                                    <strong>{qfSvgText((request.category))}</strong>
                                     <span className="qf-static-color-font-size-5">
-                                        {request.is_emergency
+                                        {qfSvgText((request.is_emergency
                                             ?'🚨 Emergency'
-                                            :'🟢 Open Request'}
+                                            :'🟢 Open Request'))}
                                     </span>
                                 </div>
 
-                                {request.preferred_worker_id&&<p
+                                {qfSvgText((request.preferred_worker_id&&<p
                                     className="qf-static-font-size-color-5"
                                 >
                                     <strong>Preferred professional only</strong>
-                                    {' · '+money(Number(request.preference_fee))+
-                                        ' preference fee'}
-                                </p>}
+                                    {qfSvgText((' · '+money(Number(request.preference_fee))+
+                                        ' preference fee'))}
+                                </p>))}
 
                                 
-                                {request.preferred_worker_id&&
+                                {qfSvgText((request.preferred_worker_id&&
                                     <button type="button"
                                         className="btn bo qf-preferred-request-fallback"
                                         disabled={cancelBusy}
                                         onClick={()=>setFallback(request)}>
                                         Cancel and use any professional
-                                    </button>}
+                                    </button>))}
 
                                 <p className="qf-static-white-space-overflow-wrap">
-                                    {request.description_original||''}
+                                    {qfSvgText((request.description_original||''))}
                                 </p>
 
-                                <p className="qf-static-font-size-color-5">
-                                    📅 {formatDate(request.scheduled_date)}
-                                    {' · 🕒 '+formatTime(request.scheduled_time)}
+                                <p className="qf-static-font-size-color-5">{qfSvgText("📅 ")}{qfSvgText((formatDate(request.scheduled_date)))}
+                                    {qfSvgText((' · 🕒 '+formatTime(request.scheduled_time)))}
                                 </p>
 
                                 <div className="qf-static-border-top-margin-top">
                                     <strong>
-                                        Received Quotations ({quotes.length})
+                                        Received Quotations ({qfSvgText((quotes.length))})
                                     </strong>
 
-                                    {quotes.length
+                                    {qfSvgText((quotes.length
                                         ?<div className="quotation-grid">
-                                            {quotes.map((quote,index)=>
+                                            {qfSvgText((quotes.map((quote,index)=>
                                                 <QuoteCard
                                                     key={quote.id}
                                                     userId={userId}
@@ -672,41 +664,39 @@ export default function RequestsPage({
                                                     snapshot={snapshot}
                                                     onAction={kind=>setAction({quote,action:kind})}
                                                 />
-                                            )}
+                                            )))}
                                         </div>
-                                        :<div className="qf-static-padding-text-align-2">
-                                            ⏳ Waiting for professionals to submit quotations…
-                                        </div>}
+                                        :<div className="qf-static-padding-text-align-2">{qfSvgText("⏳ Waiting for professionals to submit quotations…")}</div>))}
                                 </div>
                             </div>;
-                        })}
+                        })))}
 
-                        {snapshot.expired.length>0&&<details
+                        {qfSvgText((snapshot.expired.length>0&&<details
                             className="qf-expired-requests"
                         >
                             <summary>
-                                Expired requests ({snapshot.expired.length})
+                                Expired requests ({qfSvgText((snapshot.expired.length))})
                             </summary>
 
-                            {snapshot.expired.map(request=>
+                            {qfSvgText((snapshot.expired.map(request=>
                                 <article
                                     className="qf-expired-card"
                                     key={request.id}
                                 >
-                                    <strong>{request.category||'Service'}</strong>
+                                    <strong>{qfSvgText((request.category||'Service'))}</strong>
                                     <span>Expired</span>
-                                    <p>{request.description_original||''}</p>
+                                    <p>{qfSvgText((request.description_original||''))}</p>
                                     <small>
-                                        {[
+                                        {qfSvgText(([
                                             formatDate(request.scheduled_date),
                                             formatTime(request.scheduled_time)
-                                        ].filter(Boolean).join(' | ')}
-                                        {' - Start a new request from Home.'}
+                                        ].filter(Boolean).join(' | ')))}
+                                        {qfSvgText((' - Start a new request from Home.'))}
                                     </small>
                                 </article>
-                            )}
-                        </details>}
-                    </>}
+                            )))}
+                        </details>))}
+                    </>))}
                 </div>
             </section>
         </div>
@@ -741,13 +731,13 @@ export default function RequestsPage({
                         className="qfd-btn qfd-ok"
                         disabled={cancelBusy}
                         onClick={()=>void cancelPreferred()}>
-                        {cancelBusy?'Please wait…':'Cancel and continue'}
+                        {qfSvgText((cancelBusy?'Please wait…':'Cancel and continue'))}
                     </button>
                 </div>
             </div>
         </dialog>
 
-        {action&&<QuotationFlow
+        {qfSvgText((action&&<QuotationFlow
             key={action.quote.id+':'+action.action}
             initialQuote={action.quote}
             initialAction={action.action}
@@ -756,6 +746,6 @@ export default function RequestsPage({
             onClose={()=>setAction(null)}
             onRefresh={()=>setRetry(value=>value+1)}
             onBookings={onBookings}
-        />}
+        />))}
     </div>;
 }

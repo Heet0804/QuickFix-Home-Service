@@ -1,5 +1,7 @@
 
 'use client';
+import { qfSvgText } from "@/lib/original-svg-icons";
+
 
 import {useEffect,useRef,useState} from 'react';
 import {ThemeToggle} from '../theme-provider';
@@ -559,12 +561,12 @@ export default function WorkerProfile(){
                 fontSize:'.9rem'
             }}
         >
-            <p>{accessError||'Checking access…'}</p>
-            {accessError&&
+            <p>{qfSvgText((accessError||'Checking access…'))}</p>
+            {qfSvgText((accessError&&
                 <button
                     id="qfAccessRetry"
                     onClick={()=>window.location.reload()}
-                >Retry</button>
+                >Retry</button>))
             }
         </div>
     );
@@ -598,7 +600,7 @@ export default function WorkerProfile(){
       <div className="nav-profile">
         <div className="nav-av"><svg className="ic" aria-hidden="true"><use href="#i-wrench"/></svg></div>
         <div className="nav-who">
-          <div className="nav-name" id="navName">{(w.name)??"—"}</div>
+          <div className="nav-name" id="navName">{qfSvgText(((w.name)??"—"))}</div>
           <div className="nav-role">Professional</div>
         </div>
         <button className="nav-close" onClick={()=>setMenu(v=>!v)} aria-label="Close menu"><svg className="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
@@ -621,46 +623,46 @@ export default function WorkerProfile(){
     <div className="profile-card">
       <div className="pc-top">
         <div className="pc-av">
-          <span className="pc-av-initials" id="pcInitials">{(initials)}</span>
+          <span className="pc-av-initials" id="pcInitials">{(qfSvgText((initials)))}</span>
         </div>
         <div className="pc-info">
-          <div className="pc-name" id="pcName">{(w.name)??"—"}</div>
-          <div><span className="pc-skill-tag" id="pcSkill">{(w.skill)??"—"}</span></div>
+          <div className="pc-name" id="pcName">{qfSvgText(((w.name)??"—"))}</div>
+          <div><span className="pc-skill-tag" id="pcSkill">{qfSvgText(((w.skill)??"—"))}</span></div>
           <div className="pc-meta-row">
-            <span className="pc-meta-item" id="pcPhone" style={{display:w.phone?"inline-flex":"none"}}><svg className="qf-svg-icon" data-qf-icon="handset" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 3 3 5c0 9 7 16 16 16l2-3-5-4-3 3c-3-1-5-3-6-6l3-3Z"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128222;</span> <span id="pcPhoneVal">{(w.phone)??"—"}</span></span>
-            <span className="pc-meta-item" id="pcAreaWrap" style={{display:w.area?"inline-flex":"none"}}><svg className="qf-svg-icon" data-qf-icon="building" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h1m6 0h1M8 11h1m6 0h1M8 15h1m6 0h1M10 21v-3h4v3"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#127961;&#65039;</span> <span id="pcArea">{(w.area)??"—"}</span></span>
-            <span className="pc-meta-item" id="pcRadiusWrap" style={{display:w.radius!=null?"inline-flex":"none"}}><svg className="qf-svg-icon" data-qf-icon="pin" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128205;</span> <span id="pcRadius">{(w.radius)??"—"}</span> km radius</span>
-            <span className={"pc-status "+(online?"online":"offline")} id="pcStatus">{(online?(emergency?"🟢 Emergency Online":"🟢 Online"):"⚪ Offline")}</span>
+            <span className="pc-meta-item" id="pcPhone" style={{display:w.phone?"inline-flex":"none"}}><svg className="qf-svg-icon" data-qf-icon="handset" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 3 3 5c0 9 7 16 16 16l2-3-5-4-3 3c-3-1-5-3-6-6l3-3Z"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128222;</span> <span id="pcPhoneVal">{qfSvgText(((w.phone)??"—"))}</span></span>
+            <span className="pc-meta-item" id="pcAreaWrap" style={{display:w.area?"inline-flex":"none"}}><svg className="qf-svg-icon" data-qf-icon="building" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h1m6 0h1M8 11h1m6 0h1M8 15h1m6 0h1M10 21v-3h4v3"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#127961;&#65039;</span> <span id="pcArea">{qfSvgText(((w.area)??"—"))}</span></span>
+            <span className="pc-meta-item" id="pcRadiusWrap" style={{display:w.radius!=null?"inline-flex":"none"}}><svg className="qf-svg-icon" data-qf-icon="pin" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128205;</span> <span id="pcRadius">{qfSvgText(((w.radius)??"—"))}</span> km radius</span>
+            <span className={"pc-status "+(online?"online":"offline")} id="pcStatus">{(qfSvgText((online?(emergency?"🟢 Emergency Online":"🟢 Online"):"⚪ Offline")))}</span>
           </div>
         </div>
       </div>
 
       
       <div className="pc-stats">
-        <div className="pc-stat"><strong id="statRating">{(stats.rating==null?"—":Number(stats.rating).toFixed(1))}</strong><span><svg className="qf-svg-icon" data-qf-icon="star" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2.8 14.8 9l6.7.7-5 4.6 1.5 6.6-6-3.4-6 3.4 1.5-6.6-5-4.6L9.2 9Z"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#11088;</span> Rating</span></div>
-        <div className="pc-stat"><strong id="statTotalJobs">{(stats.accepted_jobs??0)}</strong><span>Total Jobs</span></div>
-        <div className="pc-stat"><strong id="statCompleted">{(stats.completed_jobs??0)}</strong><span>Completed</span></div>
-        <div className="pc-stat"><strong id="statEarnings">{(money(stats.total_earnings))}</strong><span>Earnings</span></div>
+        <div className="pc-stat"><strong id="statRating">{(qfSvgText((stats.rating==null?"—":Number(stats.rating).toFixed(1))))}</strong><span><svg className="qf-svg-icon" data-qf-icon="star" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2.8 14.8 9l6.7.7-5 4.6 1.5 6.6-6-3.4-6 3.4 1.5-6.6-5-4.6L9.2 9Z"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#11088;</span> Rating</span></div>
+        <div className="pc-stat"><strong id="statTotalJobs">{(qfSvgText((stats.accepted_jobs??0)))}</strong><span>Total Jobs</span></div>
+        <div className="pc-stat"><strong id="statCompleted">{(qfSvgText((stats.completed_jobs??0)))}</strong><span>Completed</span></div>
+        <div className="pc-stat"><strong id="statEarnings">{(qfSvgText((money(stats.total_earnings))))}</strong><span>Earnings</span></div>
       </div>
 
       
       <div className="pc-actions">
         <button className="btn-cancel" id="cancelBtn" style={{display:editing?"inline-flex":"none"}} disabled={busy} onClick={()=>setEditing(false)}>✕ Cancel</button>
-        <button className="btn-edit save" id="saveBtn" style={{display:editing?"inline-flex":"none"}} disabled={busy||areaBusy||!areas.length} onClick={()=>void save()}>{busy?"Saving…":"✓ Save Changes"}</button>
+        <button className="btn-edit save" id="saveBtn" style={{display:editing?"inline-flex":"none"}} disabled={busy||areaBusy||!areas.length} onClick={()=>void save()}>{qfSvgText((busy?"Saving…":"✓ Save Changes"))}</button>
         <button className="btn-edit" id="editBtn" style={{display:editing?"none":"inline-flex"}} onClick={start}><svg className="qf-svg-icon" data-qf-icon="edit" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h4L20 8l-4-4L4 16zM14 6l4 4"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#9999;&#65039;</span> Edit Profile</button>
       </div>
     </div>
 
     
     <div className="perf-grid">
-      <div className="perf-card"><strong id="pAccepted">{(stats.accepted_jobs??0)}</strong><span>Accepted Jobs</span></div>
-      <div className="perf-card good"><strong id="pCompleted">{(stats.completed_jobs??0)}</strong><span>Completed Jobs</span></div>
-      <div className="perf-card bad"><strong id="pCancelled">{(stats.cancelled_jobs??0)}</strong><span>Cancelled Jobs</span></div>
-      <div className="perf-card bad"><strong id="pNoShow">{(stats.no_show_count??0)}</strong><span>No-Show Count</span></div>
-      <div className={"perf-card"+grade(rel)} id="pReliabilityCard"><strong id="pReliability">{(pct(rel))}</strong><span>Reliability Score</span></div>
-      <div className={"perf-card"+grade(comp)} id="pCompletionCard"><strong id="pCompletion">{(pct(comp))}</strong><span>Completion Rate</span></div>
-      <div className={"perf-card"+grade(act)} id="pActivityCard"><strong id="pActivity">{(num(act))}</strong><span>Activity Score</span></div>
-      <div className={"perf-card"+grade(score)} id="pWorkerScoreCard"><strong id="pWorkerScore">{(num(score))}</strong><span>Professional Score</span></div>
+      <div className="perf-card"><strong id="pAccepted">{(qfSvgText((stats.accepted_jobs??0)))}</strong><span>Accepted Jobs</span></div>
+      <div className="perf-card good"><strong id="pCompleted">{(qfSvgText((stats.completed_jobs??0)))}</strong><span>Completed Jobs</span></div>
+      <div className="perf-card bad"><strong id="pCancelled">{(qfSvgText((stats.cancelled_jobs??0)))}</strong><span>Cancelled Jobs</span></div>
+      <div className="perf-card bad"><strong id="pNoShow">{(qfSvgText((stats.no_show_count??0)))}</strong><span>No-Show Count</span></div>
+      <div className={"perf-card"+grade(rel)} id="pReliabilityCard"><strong id="pReliability">{(qfSvgText((pct(rel))))}</strong><span>Reliability Score</span></div>
+      <div className={"perf-card"+grade(comp)} id="pCompletionCard"><strong id="pCompletion">{(qfSvgText((pct(comp))))}</strong><span>Completion Rate</span></div>
+      <div className={"perf-card"+grade(act)} id="pActivityCard"><strong id="pActivity">{(qfSvgText((num(act))))}</strong><span>Activity Score</span></div>
+      <div className={"perf-card"+grade(score)} id="pWorkerScoreCard"><strong id="pWorkerScore">{(qfSvgText((num(score))))}</strong><span>Professional Score</span></div>
     </div>
 
     
@@ -669,21 +671,21 @@ export default function WorkerProfile(){
       
 <div id="badgesContainer">
     <div className="badges-grid">
-        {top.map(b=>
+        {qfSvgText((top.map(b=>
             <div className="badge-card earned" key={b.achievement_id}>
-                <span className="badge-ico">{icon(b.achievement_id)}</span>
-                <span className="badge-name">{b.name}</span>
-                <span className="badge-meta">{b.category}</span>
+                <span className="badge-ico">{qfSvgText((icon(b.achievement_id)))}</span>
+                <span className="badge-name">{qfSvgText((b.name))}</span>
+                <span className="badge-meta">{qfSvgText((b.category))}</span>
             </div>
-        )}
+        )))}
     </div>
-    {badges.length>top.length&&
+    {qfSvgText((badges.length>top.length&&
         <div className="badges-footer">
             <button className="badges-more-btn"
                 onClick={()=>setBadgeOpen(true)}>
-                +{badges.length-top.length} More
+                +{qfSvgText((badges.length-top.length))} More
             </button>
-        </div>
+        </div>))
     }
 </div>
     </div>
@@ -692,12 +694,12 @@ export default function WorkerProfile(){
     <div className="badges-section" id="feedbackSection" style={{display:tags.length?"block":"none"}}>
       <div className="badges-hdr"><svg className="qf-svg-icon" data-qf-icon="star" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2.8 14.8 9l6.7.7-5 4.6 1.5 6.6-6-3.4-6 3.4 1.5-6.6-5-4.6L9.2 9Z"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#127775;</span> What Customers Say</div>
       <div id="feedbackTagsContainer" className="fdbtags">
-            {tags.map(t=>
+            {qfSvgText((tags.map(t=>
                 <span className="fdbtag" key={t.tag}>
-                    {labels[t.tag]??t.tag}
-                    <span className="fdbcount">{t.count}</span>
+                    {qfSvgText((labels[t.tag]??t.tag))}
+                    <span className="fdbcount">{qfSvgText((t.count))}</span>
                 </span>
-            )}
+            )))}
         </div>
     </div>
 
@@ -712,27 +714,27 @@ export default function WorkerProfile(){
         <div className="info-grid">
           <div className="irow">
             <div className="ilbl">Full Name</div>
-            <div className="ival" id="vName">{(w.name)??"—"}</div>
+            <div className="ival" id="vName">{qfSvgText(((w.name)??"—"))}</div>
           </div>
           <div className="irow">
             <div className="ilbl">Phone Number</div>
-            <div className="ival" id="vPhone">{(w.phone)??"—"}</div>
+            <div className="ival" id="vPhone">{qfSvgText(((w.phone)??"—"))}</div>
           </div>
           <div className="irow">
             <div className="ilbl">Skill / Trade</div>
-            <div className="ival" id="vSkill">{(w.skill)??"—"}</div>
+            <div className="ival" id="vSkill">{qfSvgText(((w.skill)??"—"))}</div>
           </div>
           <div className="irow">
             <div className="ilbl">Experience</div>
-            <div className="ival" id="vExperience">{(w.exp)??"—"}</div>
+            <div className="ival" id="vExperience">{qfSvgText(((w.exp)??"—"))}</div>
           </div>
           <div className="irow">
             <div className="ilbl">Service Area</div>
-            <div className="ival" id="vArea">{(w.area)??"—"}</div>
+            <div className="ival" id="vArea">{qfSvgText(((w.area)??"—"))}</div>
           </div>
           <div className="irow">
             <div className="ilbl">Service Radius</div>
-            <div className="ival" id="vRadius">{(w.radius==null?"—":w.radius+" km")}</div>
+            <div className="ival" id="vRadius">{(qfSvgText((w.radius==null?"—":w.radius+" km")))}</div>
           </div>
         </div>
       </div>
@@ -795,7 +797,7 @@ export default function WorkerProfile(){
     )}
 </select>
 
-<div className="fhint" id="eAreaNote" role="status">{areaNote}</div>
+<div className="fhint" id="eAreaNote" role="status">{qfSvgText((areaNote))}</div>
 
 <button
   type="button"
@@ -818,35 +820,35 @@ export default function WorkerProfile(){
     <div className="section-card">
       <div className="sec-hdr">
         <span className="sec-title"><svg className="qf-svg-icon" data-qf-icon="wallet" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><path d="M4 7.5V17a2 2 0 0 0 2 2h12.5a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 18.5 8H6.5A2.5 2.5 0 0 1 4 7.5Z"/><circle cx="16" cy="13.5" r="1"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128176;</span> Recent Earnings</span>
-        <span className="earn-total" id="earnTotalLabel">{jobs.length?"Total: "+money(stats.total_earnings):""}</span>
+        <span className="earn-total" id="earnTotalLabel">{qfSvgText((jobs.length?"Total: "+money(stats.total_earnings):""))}</span>
       </div>
       <div id="earnList">
         
-{jobs.length?
+{qfSvgText((jobs.length?
     <>
         <div className="earn-list">
-            {jobs.slice(0,10).map(b=>
+            {qfSvgText((jobs.slice(0,10).map(b=>
                 <div className="earn-item" key={b.id}>
                     <div className="ei-left">
-                        <span className="ei-ico">🔧</span>
+                        <span className="ei-ico">{qfSvgText("🔧")}</span>
                         <div>
-                            <div className="ei-svc">{b.service||"Job"}</div>
+                            <div className="ei-svc">{qfSvgText((b.service||"Job"))}</div>
                             <div className="ei-date">
-                                {date(b.scheduled_date||b.created_at?.slice(0,10))}
+                                {qfSvgText((date(b.scheduled_date||b.created_at?.slice(0,10))))}
                             </div>
                         </div>
                     </div>
-                    <div className="ei-amt">{money(b.worker_earning)}</div>
+                    <div className="ei-amt">{qfSvgText((money(b.worker_earning)))}</div>
                 </div>
-            )}
+            )))}
         </div>
-        {jobs.length>10&&
-            <div className="mt-empty">Showing last 10 completed jobs</div>
+        {qfSvgText((jobs.length>10&&
+            <div className="mt-empty">Showing last 10 completed jobs</div>))
         }
     </>:
     <div className="mt-empty">
         No completed jobs yet. Earnings will appear here once you complete jobs.
-    </div>
+    </div>))
 }
       </div>
     </div>
@@ -863,25 +865,25 @@ export default function WorkerProfile(){
     </div>
     
 <div id="badgesModalBody">
-    {[...badges].sort(
+    {qfSvgText(([...badges].sort(
         (a,b)=>Date.parse(b.unlocked_at)-Date.parse(a.unlocked_at)
     ).map(b=>
         <div className="badge-modal-item" key={b.achievement_id}>
-            <div className="badge-modal-ico">{icon(b.achievement_id)}</div>
+            <div className="badge-modal-ico">{qfSvgText((icon(b.achievement_id)))}</div>
             <div className="badge-modal-body">
-                <div className="badge-modal-name">{b.name}</div>
-                <div className="badge-modal-desc">{b.description}</div>
+                <div className="badge-modal-name">{qfSvgText((b.name))}</div>
+                <div className="badge-modal-desc">{qfSvgText((b.description))}</div>
                 <div className="badge-modal-unlock">
-                    Unlocked on: {date(b.unlocked_at)}
+                    Unlocked on: {qfSvgText((date(b.unlocked_at)))}
                 </div>
             </div>
         </div>
-    )}
+    )))}
 </div>
   </div>
 </div>
 
-<div className={"toast"+(toast?" on":"")} id="toast" aria-hidden="true">{toast}</div>
+<div className={"toast"+(toast?" on":"")} id="toast" aria-hidden="true">{qfSvgText((toast))}</div>
 
 <div
   className="qf-sr-only"
@@ -894,7 +896,7 @@ export default function WorkerProfile(){
   aria-atomic="true"
 ></div>
 
-        {confirm&&
+        {qfSvgText((confirm&&
             <div className="qfd-bg" style={{display:'flex'}}
                 onClick={e=>{
                     if(e.target===e.currentTarget)setConfirm(false)
@@ -920,7 +922,7 @@ export default function WorkerProfile(){
                         </button>
                     </div>
                 </div>
-            </div>
+            </div>))
         }
     </>;
 }

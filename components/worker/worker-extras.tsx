@@ -1,4 +1,6 @@
 'use client';
+import { qfSvgText } from "@/lib/original-svg-icons";
+
 
 import {useEffect,useRef,useState} from 'react';
 import {getBrowserClient} from '../../lib/supabase';
@@ -464,9 +466,9 @@ export function RequestTranslation({
 
  if(translated===undefined)return <div className="qreq-translation-content">
   <div className={'qreq-trans-note'+(pending?'':' is-unavailable')}>
-   {pending?'Translating… · Showing original':'Translation unavailable · Showing original'}
+   {qfSvgText((pending?'Translating… · Showing original':'Translation unavailable · Showing original'))}
   </div>
-  <p className="qreq-desc">{original}</p>
+  <p className="qreq-desc">{qfSvgText((original))}</p>
  </div>;
 
  const same=translated===original;
@@ -474,15 +476,15 @@ export function RequestTranslation({
 
  return <div className="qreq-translation-content">
   <div className="qreq-trans-note">
-   {same?'✓ Original description':
-   '✓ Translated to '+(flow.lang==='hinglish'?'Hinglish':'English')}
+   {qfSvgText((same?'✓ Original description':
+   '✓ Translated to '+(flow.lang==='hinglish'?'Hinglish':'English')))}
   </div>
-  {header&&<p className="qreq-desc"><strong>{header}</strong></p>}
-  <p className="qreq-desc">{body}</p>
-  {!same&&<details className="qreq-orig">
+  {qfSvgText((header&&<p className="qreq-desc"><strong>{qfSvgText((header))}</strong></p>))}
+  <p className="qreq-desc">{qfSvgText((body))}</p>
+  {qfSvgText((!same&&<details className="qreq-orig">
    <summary>View Original</summary>
-   <p className="qreq-desc qreq-desc-muted">{original}</p>
-  </details>}
+   <p className="qreq-desc qreq-desc-muted">{qfSvgText((original))}</p>
+  </details>))}
  </div>;
 }
 
@@ -548,8 +550,8 @@ export function NegotiationDialog({
       Price Negotiation
      </h3>
      <p id="workerNegotiationCategory">
-      {request?.category||skill||'Service Request'}
-      {request?.is_emergency?' · Emergency request':''}
+      {qfSvgText((request?.category||skill||'Service Request'))}
+      {qfSvgText((request?.is_emergency?' · Emergency request':''))}
      </p>
     </div>
 
@@ -559,8 +561,8 @@ export function NegotiationDialog({
    </div>
 
    <div className="negotiation-chat-status">
-    <span>Round {q?.round||0} / 3</span>
-    <span>{q?statuses[q.status]||q.status:'Loading...'}</span>
+    <span>Round {qfSvgText((q?.round||0))} / 3</span>
+    <span>{qfSvgText((q?statuses[q.status]||q.status:'Loading...'))}</span>
    </div>
 
    <div className="negotiation-history"
@@ -570,12 +572,12 @@ export function NegotiationDialog({
      nearBottom.current=x.scrollHeight-x.scrollTop-x.clientHeight<60;
     }}>
 
-    {flow.error?<p className="negotiation-error">{flow.error}</p>:
+    {qfSvgText((flow.error?<p className="negotiation-error">{qfSvgText((flow.error))}</p>:
      !events?<p className="negotiation-loading">Loading negotiation history...</p>:
      !events.length?<p className="negotiation-empty">No negotiation history available.</p>:
      <>
       <div className="negotiation-start">Negotiation started</div>
-      {events.map((e,i)=>{
+      {qfSvgText((events.map((e,i)=>{
        const role=e.sender_role==='worker'?'worker':
         e.sender_role==='customer'?'customer':'system';
 
@@ -588,51 +590,51 @@ export function NegotiationDialog({
 
          <div className="negotiation-message-heading">
           <strong className="negotiation-sender">
-           {role==='worker'?'You':role==='customer'?'Customer':'QuickFix'}
+           {qfSvgText((role==='worker'?'You':role==='customer'?'Customer':'QuickFix'))}
           </strong>
           <span className="negotiation-message-action">
-           {' · '+(labels[e.action]||e.action)}
+           {qfSvgText((' · '+(labels[e.action]||e.action)))}
           </span>
          </div>
 
          <div className="negotiation-message-detail">
-          {e.amount!=null&&<strong className="negotiation-message-amount">
-           {money(e.amount)}
-          </strong>}
+          {qfSvgText((e.amount!=null&&<strong className="negotiation-message-amount">
+           {qfSvgText((money(e.amount)))}
+          </strong>))}
           <span className="negotiation-message-time">
-           {new Date(e.created_at).toLocaleString('en-IN',{
+           {qfSvgText((new Date(e.created_at).toLocaleString('en-IN',{
             timeZone:'Asia/Kolkata'
-           })}
+           })))}
           </span>
          </div>
         </div>
        </div>;
-      })}
-     </>}
+      })))}
+     </>))}
    </div>
 
-   {q&&!flow.error&&<div className="negotiation-actions"
+   {qfSvgText((q&&!flow.error&&<div className="negotiation-actions"
     id="workerNegotiationActions">
 
-    {q.status==='quoted'&&<div className="negotiation-waiting">
-     <strong>⏳ Waiting for customer's response</strong>
-     <p>Your current quotation: {money(q.amount)}</p>
-    </div>}
+    {qfSvgText((q.status==='quoted'&&<div className="negotiation-waiting">
+     <strong>{qfSvgText("⏳ Waiting for customer's response")}</strong>
+     <p>Your current quotation: {qfSvgText((money(q.amount)))}</p>
+    </div>))}
 
-    {q.status==='agreed'&&<div className="negotiation-agreed">
+    {qfSvgText((q.status==='agreed'&&<div className="negotiation-agreed">
      <strong>✓ Price Agreed</strong>
-     <p>Agreed base price: {money(q.agreed_amount)}</p>
+     <p>Agreed base price: {qfSvgText((money(q.agreed_amount)))}</p>
      <p>Waiting for customer checkout.</p>
-    </div>}
+    </div>))}
 
-    {q.status==='countered'&&<div className="worker-negotiation-response">
+    {qfSvgText((q.status==='countered'&&<div className="worker-negotiation-response">
 
-     {Number(q.round)>=3&&<div className="negotiation-limit">
+     {qfSvgText((Number(q.round)>=3&&<div className="negotiation-limit">
       <strong>Final Round — Decision Required</strong>
       <p>All three negotiation rounds are complete. Accept or decline the customer's final offer.</p>
-     </div>}
+     </div>))}
 
-     {Number(q.round)<3&&whole(offer)&&min<=max&&
+     {qfSvgText((Number(q.round)<3&&whole(offer)&&min<=max&&
       <form className="negotiation-counter-form" onSubmit={e=>{
        e.preventDefault();
        void flow.respond('requote',offer,draft);
@@ -640,7 +642,7 @@ export function NegotiationDialog({
        <div className="negotiation-input-heading">
         <label htmlFor="workerRevisedAmount">Your revised quotation</label>
         <span id="workerRevisedRange" className="negotiation-amount-hint">
-         ₹{min}–₹{max}
+         ₹{qfSvgText((min))}–₹{qfSvgText((max))}
         </span>
        </div>
 
@@ -656,13 +658,13 @@ export function NegotiationDialog({
         disabled={flow.busy||!validResponse(q,'requote',offer,draft)}
         className="mbtn-primary negotiation-send-btn"
         aria-label="Send revised quotation">➤</button>
-      </form>}
+      </form>))}
 
      <div className="negotiation-decision-row">
       <button type="button" disabled={flow.busy||!whole(offer)}
        className="mbtn-primary negotiation-accept-btn"
        onClick={()=>void flow.respond('accept',offer,null)}>
-       ✓ Accept {money(offer)}
+       ✓ Accept {qfSvgText((money(offer)))}
       </button>
       <button type="button" disabled={flow.busy||!whole(offer)}
        className="mbtn-secondary negotiation-decline-btn"
@@ -670,9 +672,9 @@ export function NegotiationDialog({
        ✕ Decline Offer
       </button>
      </div>
-    </div>}
+    </div>))}
 
-    {canWithdraw(q)?
+    {qfSvgText((canWithdraw(q)?
      flow.confirm?<div className="negotiation-waiting">
       <strong>Withdraw Quotation?</strong>
       <p>The customer will no longer be able to confirm a booking using this quotation.</p>
@@ -688,9 +690,9 @@ export function NegotiationDialog({
       ✕ Withdraw Quotation
      </button>:
      !['quoted','countered','agreed'].includes(q.status)&&
-      <p className="negotiation-closed">This negotiation is no longer active.</p>}
+      <p className="negotiation-closed">This negotiation is no longer active.</p>))}
 
-   </div>}
+   </div>))}
   </div>
  </div>;
 }
@@ -845,11 +847,11 @@ export function AchievementsDialog({
    </div>
 
    <div id="achievementsBody">
-    {Object.entries(categories).map(([key,label])=>
+    {qfSvgText((Object.entries(categories).map(([key,label])=>
      <div className="ach-section" key={key}>
-      <div className="ach-section-title">{label}</div>
+      <div className="ach-section-title">{qfSvgText((label))}</div>
 
-      {ACHIEVEMENTS.filter(a=>a.category===key).map(a=>{
+      {qfSvgText((ACHIEVEMENTS.filter(a=>a.category===key).map(a=>{
        const [value,target]=a.progress(stats);
        const unlocked=ids.has(a.id);
        const fill=unlocked?100:
@@ -857,16 +859,16 @@ export function AchievementsDialog({
 
        return <div className={'ach-card'+(unlocked?' unlocked':'')}
         key={a.id}>
-        <div className="ach-ico">{a.icon}</div>
+        <div className="ach-ico">{qfSvgText((a.icon))}</div>
 
         <div className="ach-body">
-         <div className="ach-title">{a.name}</div>
-         <div className="ach-desc">{a.desc}</div>
+         <div className="ach-title">{qfSvgText((a.name))}</div>
+         <div className="ach-desc">{qfSvgText((a.desc))}</div>
 
          <div className="ach-prog-row">
           <span className="ach-prog-label">Progress</span>
           <span className="ach-prog-val">
-           {Math.min(value,target)} / {target}
+           {qfSvgText((Math.min(value,target)))} / {qfSvgText((target))}
           </span>
          </div>
 
@@ -875,20 +877,18 @@ export function AchievementsDialog({
          </div>
 
          <div className="ach-badge">
-          {unlocked?'✅ Unlocked':
+          {qfSvgText((unlocked?'✅ Unlocked':
            stats.completed_jobs>=a.gate?'🔒 Locked':
-           '🔒 Needs '+a.gate+'+ completed jobs'}
+           '🔒 Needs '+a.gate+'+ completed jobs'))}
          </div>
         </div>
        </div>;
-      })}
-     </div>)}
+      })))}
+     </div>)))}
 
     <div className="ach-section">
-     <div className="ach-section-title">🚨 Emergency</div>
-     <div className="ach-coming">
-      🚧 Emergency achievements — Coming Soon
-     </div>
+     <div className="ach-section-title">{qfSvgText("🚨 Emergency")}</div>
+     <div className="ach-coming">{qfSvgText("🚧 Emergency achievements — Coming Soon")}</div>
     </div>
    </div>
 
@@ -906,12 +906,12 @@ export function UnlockDialog({
   <div className="modal" role="dialog" aria-modal="true"
    aria-label="Achievement unlocked">
    <div id="unlockIco" className="unlock-ico">
-    {ACHIEVEMENTS.find(a=>a.id===row.achievement_id)?.icon||'🏆'}
+    {qfSvgText((ACHIEVEMENTS.find(a=>a.id===row.achievement_id)?.icon||'🏆'))}
    </div>
-   <h3 className="unlock-title">{row.name}</h3>
-   <p className="unlock-desc">{row.description}</p>
+   <h3 className="unlock-title">{qfSvgText((row.name))}</h3>
+   <p className="unlock-desc">{qfSvgText((row.description))}</p>
    <p className="unlock-date">
-    Unlocked {new Date(row.unlocked_at).toLocaleString()}
+    Unlocked {qfSvgText((new Date(row.unlocked_at).toLocaleString()))}
    </p>
    <button className="modal-solo-btn modal-solo-btn-teal"
     onClick={close}>Dismiss</button>

@@ -1,4 +1,6 @@
 'use client';
+import { qfSvgText } from "@/lib/original-svg-icons";
+
 
 import {useBooking} from './use-booking';
 import LocationPicker from './location-picker';
@@ -26,7 +28,7 @@ function BookingNotice({
     time:string;
 }){
     if(emergency)return <div className="hnotice emerg">
-        <span className="hi">🚨</span>
+        <span className="hi">{qfSvgText("🚨")}</span>
         <div>
             <strong>Emergency Hours Active (8:30 PM – 8:30 AM IST)</strong>
             <br/>
@@ -37,7 +39,7 @@ function BookingNotice({
     if(!time)return null;
 
     return <div className="hnotice normal">
-        <span className="hi">🕙</span>
+        <span className="hi">{qfSvgText("🕙")}</span>
         <div>
             Working hours: <strong>8:30 AM – 8:30 PM</strong>.
             Slot is within working hours.
@@ -63,26 +65,26 @@ function ServiceInfo({
 
             <div>
                 <div className="qf-static-font-weight-font-size">
-                    {category} Service
+                    {qfSvgText((category))} Service
                 </div>
 
                 <div className="qf-static-font-size-color-25">
-                    {preference
+                    {qfSvgText((preference
                         ? 'Request only '+preference.worker_name+
                             '. Preference fee: ₹'+preference.preference_fee+
                             '. Pay only after agreeing to the quotation. QuickPass is not available for this request.'
-                        : 'Your request will be sent to nearby eligible professionals. Compare their quotations and choose the professional that suits you best.'}
+                        : 'Your request will be sent to nearby eligible professionals. Compare their quotations and choose the professional that suits you best.'))}
                 </div>
             </div>
         </div>
 
-        {preference&&<button
+        {qfSvgText((preference&&<button
             type="button"
             className="btn bo qf-preferred-form-fallback"
             onClick={onNormal}
         >
             Use any professional instead
-        </button>}
+        </button>))}
     </>;
 }
 
@@ -106,7 +108,7 @@ export default function BookingPage({
 
 <div id="page-booking" className={"page on"}>
   <div className="wrap">
-    <div className="bc"><a href="#" onClick={e=>{e.preventDefault();onBack()}}>Services</a> / <a href="#" onClick={e=>{e.preventDefault();onBack()}} id="bkBread">{category}</a> / <span>Book</span></div>
+    <div className="bc"><a href="#" onClick={e=>{e.preventDefault();onBack()}}>Services</a> / <a href="#" onClick={e=>{e.preventDefault();onBack()}} id="bkBread">{qfSvgText((category))}</a> / <span>Book</span></div>
     <div className="pghdr"><h2>Request a Service</h2></div>
     <div id="bkNotice"><BookingNotice emergency={a.emergency} time={a.fields.bkTime}/></div>
     <div className="bklayout">
@@ -127,13 +129,13 @@ export default function BookingPage({
           <div className="fg"><label htmlFor="bkDate" className="flabel">Date <span id="bkDateAuto" style={{display:a.emergency?"":"none",fontWeight:500,color:"var(--text3)"}}>(auto — emergency)</span></label><input type="date" id="bkDate" value={a.emergency?a.today:a.fields.bkDate} min={a.today} max={a.emergency?a.today:a.maxDate} disabled={a.emergency||a.busy} onChange={e=>a.change("bkDate",e.currentTarget.value)} className={"finput"+(a.invalid.includes("bkDate")?" err":"")}/></div>
           <div className="fg" id="bkTimeGrp" style={{display:a.emergency?"none":undefined}}><label htmlFor="bkTime" className="flabel">Time (8:30 AM – 8:30 PM)</label><select id="bkTime" value={a.fields.bkTime} onChange={e=>a.change("bkTime",e.currentTarget.value)} className={"fselect"+(a.invalid.includes("bkTime")?" err":"")}><option value="">{a.slotPlaceholder}</option>{a.slots.map(slot=><option key={slot} value={slot}>{formatTime(slot)}</option>)}</select></div>
         </div>
-        <div className="fg"><label htmlFor="bkAddr" className="flabel">Your Address</label><input type="text" id="bkAddr" autoComplete="street-address" placeholder="Enter your full address…" value={a.fields.bkAddr} onChange={e=>a.change("bkAddr",e.currentTarget.value)} className={"finput"+(a.invalid.includes("bkAddr")?" err":"")}/><div id="bkAddrAreaWarn" className="qf-static-font-size-color-4">{a.addressWarning}</div></div>
+        <div className="fg"><label htmlFor="bkAddr" className="flabel">Your Address</label><input type="text" id="bkAddr" autoComplete="street-address" placeholder="Enter your full address…" value={a.fields.bkAddr} onChange={e=>a.change("bkAddr",e.currentTarget.value)} className={"finput"+(a.invalid.includes("bkAddr")?" err":"")}/><div id="bkAddrAreaWarn" className="qf-static-font-size-color-4">{qfSvgText((a.addressWarning))}</div></div>
         <div className="fg">
   <label className="flabel" htmlFor="bkArea">Service Area</label>
 
   <select id="bkArea" aria-describedby="bkAreaLoadStatus" disabled={a.areaState!=="ready"||a.busy} value={a.fields.bkArea} onChange={e=>a.change("bkArea",e.currentTarget.value)} className={"fselect"+(a.invalid.includes("bkArea")?" err":"")}><option value="">{a.areaPlaceholder}</option>{a.areas.map(area=><option key={area.id} value={String(area.id)}>{area.name}</option>)}</select>
 
-  <div id="bkAreaLoadStatus" role="status" className="qf-static-font-size-color-3">{a.areaNote}</div>
+  <div id="bkAreaLoadStatus" role="status" className="qf-static-font-size-color-3">{qfSvgText((a.areaNote))}</div>
 
   <button type="button" className="btn bo" id="bkAreaRetry" onClick={()=>void a.loadAreas()} style={{display:a.areaState==="error"||a.areaState==="empty"?"inline-flex":"none",marginTop:".5rem"}}>
     Retry
@@ -189,7 +191,7 @@ export default function BookingPage({
             <option value="weekly">Every week</option>
             <option value="monthly">Every month</option>
           </select>
-          <div id="bkRecurrenceHint" className="qf-static-font-size-color-3" role="status">{preference?"Preferred professional requests are one-time only.":a.emergency?"Repeat bookings are unavailable during emergency hours.":""}</div>
+          <div id="bkRecurrenceHint" className="qf-static-font-size-color-3" role="status">{qfSvgText((preference?"Preferred professional requests are one-time only.":a.emergency?"Repeat bookings are unavailable during emergency hours.":""))}</div>
         </div>
         <div className="fg" id="bkRedeemGrp" style={{display:"none"}}><label htmlFor="bkRedeem" className="flabel"><svg className="qf-svg-icon" data-qf-icon="coin" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/></svg><span data-qf-raw-icon="" hidden={true} aria-hidden="true">&#129689;</span> Redeem QuickCoins</label><select className="fselect" id="bkRedeem"><option value="0">Don't redeem coins</option></select></div>
 
@@ -202,7 +204,7 @@ export default function BookingPage({
         </div>
 
         <div style={{"marginTop":"1rem"}}>
-          <button id="bkBtn" onClick={()=>void a.begin()} className={"btn "+(a.emergency?"be":"bp")+" bfull blg"} disabled={a.busy}><svg className="ic" aria-hidden="true"><use href={a.emergency?"#i-alert":"#i-req"}/></svg> {a.busy?"Submitting request...":a.emergency?"Request Emergency Quotations":"Request Quotations"}</button>
+          <button id="bkBtn" onClick={()=>void a.begin()} className={"btn "+(a.emergency?"be":"bp")+" bfull blg"} disabled={a.busy}><svg className="ic" aria-hidden="true"><use href={a.emergency?"#i-alert":"#i-req"}/></svg> {qfSvgText((a.busy?"Submitting request...":a.emergency?"Request Emergency Quotations":"Request Quotations"))}</button>
         </div>
       </div>
     </div>
@@ -211,7 +213,7 @@ export default function BookingPage({
 
 
 
-        {a.pin?.mode==='reuse'&&<div
+        {qfSvgText((a.pin?.mode==='reuse'&&<div
             className="overlay on"
             id="reusePinModal"
             role="dialog"
@@ -267,13 +269,13 @@ export default function BookingPage({
                     </button>
                 </div>
             </div>
-        </div>}
+        </div>))}
 
-        {a.pin?.mode==='map'&&<LocationPicker
+        {qfSvgText((a.pin?.mode==='map'&&<LocationPicker
             start={a.pin.start}
             busy={a.busy}
             onConfirm={point=>void a.submit(point,true)}
             onCancel={a.cancelPin}
-        />}
+        />))}
     </>;
 }

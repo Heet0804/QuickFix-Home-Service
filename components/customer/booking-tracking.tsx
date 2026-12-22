@@ -1,5 +1,7 @@
 
 'use client';
+import { qfSvgText } from "@/lib/original-svg-icons";
+
 
 import {useEffect,useRef,useState} from 'react';
 
@@ -213,7 +215,7 @@ function TrackingMap({
 
             const workerIcon=L.divIcon({
                 className:'worker-marker',
-                html:'<div style="width:22px;height:22px;border-radius:50%;background:#ff6b35;border:3px solid white;display:flex;align-items:center;justify-content:center">🔧</div>',
+                html:"<div style=\"width:22px;height:22px;border-radius:50%;background:#ff6b35;border:3px solid white;display:flex;align-items:center;justify-content:center\"><svg class=\"qf-svg-icon\" data-qf-icon=\"wrench\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z\"/></svg></div>",
                 iconSize:[28,28],
                 iconAnchor:[14,14]
             });
@@ -300,7 +302,7 @@ function TrackingMap({
         if(!customerRef.current){
             const icon=L.divIcon({
                 className:'customer-marker',
-                html:'<div style="width:22px;height:22px;border-radius:50%;background:#198754;border:3px solid white;display:flex;align-items:center;justify-content:center">🏠</div>',
+                html:"<div style=\"width:22px;height:22px;border-radius:50%;background:#198754;border:3px solid white;display:flex;align-items:center;justify-content:center\"><svg class=\"qf-svg-icon\" data-qf-icon=\"home\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M3 10.5 12 3l9 7.5\"/><path d=\"M5 9.5V20h14V9.5\"/><path d=\"M10 20v-6h4v6\"/></svg></div>",
                 iconSize:[28,28],
                 iconAnchor:[14,14]
             });
@@ -406,7 +408,7 @@ function TrackingMap({
     return <>
         <div className="trk-map" ref={element}/>
 
-        {!follow&&
+        {qfSvgText((!follow&&
             <button type="button"
                 className="trk-recenter-btn"
                 onClick={()=>{
@@ -419,23 +421,21 @@ function TrackingMap({
                     );
                 }}>
                 ⦿ Re-center
-            </button>
+            </button>))
         }
 
         <div className="trk-meta">
             <span className="trk-dot"/>
-            <span>{error||'📍 Live professional location'}</span>
+            <span>{qfSvgText((error||'📍 Live professional location'))}</span>
         </div>
 
         <div className="trk-eta-panel qf-static-display-gap-7">
-            <span>
-                🚗 Distance Remaining<br/>
-                <b>{formatDistance(remaining)}</b>
+            <span>{qfSvgText("🚗 Distance Remaining")}<br/>
+                <b>{qfSvgText((formatDistance(remaining)))}</b>
             </span>
 
-            <span>
-                ⏱ ETA<br/>
-                <b>{formatDuration(eta.seconds)}{eta.live&&eta.speed!==null?" · "+Math.round(eta.speed*3.6)+" km/h":""}</b>
+            <span>{qfSvgText("⏱ ETA")}<br/>
+                <b>{qfSvgText((formatDuration(eta.seconds)))}{qfSvgText((eta.live&&eta.speed!==null?" · "+Math.round(eta.speed*3.6)+" km/h":""))}</b>
             </span>
         </div>
     </>;
@@ -479,7 +479,7 @@ export default function BookingTracking({
 
     if(!revealed)return <div className="trk-map">
         <div className="trk-lock qf-static-height-width">
-            <div className="qf-static-font-size">🔒</div>
+            <div className="qf-static-font-size">{qfSvgText("🔒")}</div>
             <div className="qf-static-font-size-font-weight-9">
                 Tracking unlocks<br/>
                 10 minutes before your booking.
@@ -491,7 +491,7 @@ export default function BookingTracking({
         <div className="trk-map"/>
         <div className="trk-meta">
             <span className="trk-dot"/>
-            Waiting for {booking.worker_last_seen?'updated ':''}
+            Waiting for {qfSvgText((booking.worker_last_seen?'updated ':''))}
             professional location...
         </div>
     </>;

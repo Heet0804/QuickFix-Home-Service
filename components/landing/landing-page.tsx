@@ -1,4 +1,6 @@
 'use client';
+import { qfSvgText } from "@/lib/original-svg-icons";
+
 
 import {
  useEffect,
@@ -123,7 +125,7 @@ function Reveal({
     (visible?' on':'')
    }
   >
-   {children}
+   {qfSvgText((children))}
   </div>
  );
 }

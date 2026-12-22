@@ -1,5 +1,7 @@
 
 'use client';
+import { qfSvgText } from "@/lib/original-svg-icons";
+
 
 import {useState} from 'react';
 import {RequestTranslation,type WorkerQuotationFlow} from './worker-extras';
@@ -110,8 +112,8 @@ function Empty({icon,title,description}:{
                 <use href={'#i-'+icon}/>
             </svg>
         </div>
-        <h3>{title}</h3>
-        <p>{description}</p>
+        <h3>{qfSvgText((title))}</h3>
+        <p>{qfSvgText((description))}</p>
     </div>;
 }
 
@@ -130,7 +132,7 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
     }
 
     return <>
-        {jobs.map(b=>{
+        {qfSvgText((jobs.map(b=>{
             const cls=b.status==='Accepted'?'accepted':
                 b.status==='Completed'?'completed-card':
                 ['Rejected','Cancelled'].includes(b.status)?
@@ -148,61 +150,59 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
                         <div className={
                             'job-ico '+(b.is_emergency?'urg':'')
                         }>
-                            {b.is_emergency?'🚨':'🔧'}
+                            {qfSvgText((b.is_emergency?'🚨':'🔧'))}
                         </div>
 
                         <div className="job-info">
                             <div className="job-name">
-                                {b.service||'Service'}
-                                {Number(b.quantity??1)>1?
-                                    ' × '+Number(b.quantity):''}
+                                {qfSvgText((b.service||'Service'))}
+                                {qfSvgText((Number(b.quantity??1)>1?
+                                    ' × '+Number(b.quantity):''))}
 
-                                {b.job_size==='small'&&
-                                    <span className="badge bdg-size">Small job</span>}
+                                {qfSvgText((b.job_size==='small'&&
+                                    <span className="badge bdg-size">Small job</span>))}
 
-                                {b.job_size==='large'&&
-                                    <span className="badge bdg-size">Large job</span>}
+                                {qfSvgText((b.job_size==='large'&&
+                                    <span className="badge bdg-size">Large job</span>))}
 
-                                {b.is_emergency&&
-                                    <span className="badge bdg-emerg">
-                                        🚨 Emergency
-                                    </span>}
+                                {qfSvgText((b.is_emergency&&
+                                    <span className="badge bdg-emerg">{qfSvgText("🚨 Emergency")}</span>))}
                             </div>
 
                             <div className="job-meta">
                                 <span className={'badge '+badge}>
-                                    {label}
+                                    {qfSvgText((label))}
                                 </span>
                             </div>
 
-                            {b.address&&
-                                <div className="job-addr">📍 {b.address}</div>}
+                            {qfSvgText((b.address&&
+                                <div className="job-addr">{qfSvgText("📍 ")}{qfSvgText((b.address))}</div>))}
 
-                            {b.notes&&
-                                <div className="job-notes">{b.notes}</div>}
+                            {qfSvgText((b.notes&&
+                                <div className="job-notes">{qfSvgText((b.notes))}</div>))}
                         </div>
                     </div>
 
                     <div>
-                        <div className="job-price">{money(b.price)}</div>
+                        <div className="job-price">{qfSvgText((money(b.price)))}</div>
                         <div className="job-earn">
-                            You earn {earningLabel(b,pricing)}
+                            You earn {qfSvgText((earningLabel(b,pricing)))}
                         </div>
                     </div>
                 </div>
 
-                {b.workload_revision&&
+                {qfSvgText((b.workload_revision&&
                     <div className="job-notes">
-                        <strong>Workload revision: {b.workload_revision.state}</strong>
-                        <p>{b.workload_revision.reason}</p>
+                        <strong>Workload revision: {qfSvgText((b.workload_revision.state))}</strong>
+                        <p>{qfSvgText((b.workload_revision.reason))}</p>
                         <p>
-                            Original total: {money(b.workload_revision.old_price)}
-                            {' · Proposed total: '}
-                            {money(b.workload_revision.new_price)}
+                            Original total: {qfSvgText((money(b.workload_revision.old_price)))}
+                            {qfSvgText((' · Proposed total: '))}
+                            {qfSvgText((money(b.workload_revision.new_price)))}
                         </p>
-                    </div>}
+                    </div>))}
 
-                {canReportWorkload(b)&&
+                {qfSvgText((canReportWorkload(b)&&
                     <div className="job-acts">
                         <button
                             disabled={actions.busy}
@@ -211,9 +211,9 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
                         >
                             Report workload mismatch
                         </button>
-                    </div>}
+                    </div>))}
 
-                {b.status==='Arrived'&&b.workload_revision?.state==='pending'&&
+                {qfSvgText((b.status==='Arrived'&&b.workload_revision?.state==='pending'&&
                     <div className="job-acts">
                         <button
                             disabled={actions.busy}
@@ -222,36 +222,32 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
                         >
                             Withdraw revision
                         </button>
-                    </div>}
+                    </div>))}
 
-                {b.status==='Pending'&&
+                {qfSvgText((b.status==='Pending'&&
                     <div className="job-acts">
-                        <button disabled={actions.busy} onClick={()=>actions.open("accept",b)} className="jbtn jbtn-accept">
-                            ✅ Accept
-                        </button>
+                        <button disabled={actions.busy} onClick={()=>actions.open("accept",b)} className="jbtn jbtn-accept">{qfSvgText("✅ Accept")}</button>
                         <button disabled={actions.busy} onClick={()=>actions.open("reject",b)} className="jbtn jbtn-reject">
                             ✖ Reject
                         </button>
-                    </div>}
+                    </div>))}
 
-                {b.status==='Accepted'&&
+                {qfSvgText((b.status==='Accepted'&&
                     <div className="job-acts">
-                        <button disabled={actions.busy} onClick={()=>actions.open("arrival",b)} className="jbtn jbtn-arrive">
-                            📍 Mark Arrived
-                        </button>
-                        {actions.contacts[b.user_id||""]&&<a className="jbtn jbtn-call" href={"tel:"+actions.contacts[b.user_id||""]}>📞 Call Customer</a>}
+                        <button disabled={actions.busy} onClick={()=>actions.open("arrival",b)} className="jbtn jbtn-arrive">{qfSvgText("📍 Mark Arrived")}</button>
+                        {qfSvgText((actions.contacts[b.user_id||""]&&<a className="jbtn jbtn-call" href={"tel:"+actions.contacts[b.user_id||""]}>{qfSvgText("📞 Call Customer")}</a>))}
                         <button disabled={actions.busy} onClick={()=>actions.open("cancel",b)} className="jbtn jbtn-reject">
                             ✖ Cancel Booking
                         </button>
-                    </div>}
+                    </div>))}
 
-                {b.status==='Arrived'&&
+                {qfSvgText((b.status==='Arrived'&&
                     <div className="job-acts">
-                        {canComplete(b)?<button disabled={actions.busy} onClick={()=>actions.open("completion",b)} className="jbtn jbtn-complete">✅ Verify Completion OTP</button>:<span>Awaiting customer approval or withdrawal.</span>}
-                    </div>}
-                {b.status==='Accepted'&&<CustomerTrack booking={b} userId={workerId}/>}
+                        {qfSvgText((canComplete(b)?<button disabled={actions.busy} onClick={()=>actions.open("completion",b)} className="jbtn jbtn-complete">{qfSvgText("✅ Verify Completion OTP")}</button>:<span>Awaiting customer approval or withdrawal.</span>))}
+                    </div>))}
+                {qfSvgText((b.status==='Accepted'&&<CustomerTrack booking={b} userId={workerId}/>))}
             </div>;
-        })}
+        })))}
     </>;
 }
 
@@ -287,22 +283,21 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
 
     const content=<div className="qreq-body">
         <div className="job-name">
-            {r.category}
-            {r.is_emergency&&
-                <span className="badge bdg-emerg">🚨 Emergency</span>}
+            {qfSvgText((r.category))}
+            {qfSvgText((r.is_emergency&&
+                <span className="badge bdg-emerg">{qfSvgText("🚨 Emergency")}</span>))}
         </div>
 
-        {Number(r.preference_fee||0)>0&&
+        {qfSvgText((Number(r.preference_fee||0)>0&&
             <p className="qreq-emerg">
                 <strong>Returning customer · Requested you</strong>
-                {' · Extra earnings '}
-                {money(Math.round(Number(r.preference_fee)*0.30))}
-            </p>}
+                {qfSvgText((' · Extra earnings '))}
+                {qfSvgText((money(Math.round(Number(r.preference_fee)*0.30))))}
+            </p>))}
 
         <div className="qreq-meta">
-            <div className="quotation-distance">📍 {distance}</div>
-            <div className="qreq-sched">
-                📅 {r.scheduled_date||'—'} · 🕒 {r.scheduled_time||'—'}
+            <div className="quotation-distance">{qfSvgText("📍 ")}{qfSvgText((distance))}</div>
+            <div className="qreq-sched">{qfSvgText("📅 ")}{qfSvgText((r.scheduled_date||'—'))}{qfSvgText(" · 🕒 ")}{qfSvgText((r.scheduled_time||'—'))}
             </div>
         </div>
 
@@ -312,46 +307,42 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
             <RequestTranslation request={r} flow={flow}/>
         </div>
 
-        {r.is_emergency&&
+        {qfSvgText((r.is_emergency&&
             <p className="qreq-emerg">
-                {pricing?
+                {qfSvgText((pricing?
                     'Emergency pricing: '+pricing.emergency+
                     '× base price · Earnings: '+
                     Math.round(pricing.emergencyShare*100)+
                     '% of adjusted price.':
-                    'Emergency pricing applies.'}
-            </p>}
+                    'Emergency pricing applies.'))}
+            </p>))}
 
-        {quote&&
+        {qfSvgText((quote&&
             <div className="worker-quotation-summary">
                 <strong className="worker-quote-heading">
-                    {quote.status==='agreed'?
-                        'Original quotation':'Your quotation'}:
-                    {' '+money(quote.amount)}
+                    {qfSvgText((quote.status==='agreed'?
+                        'Original quotation':'Your quotation'))}:
+                    {qfSvgText((' '+money(quote.amount)))}
                 </strong>
 
-                {quote.status==='countered'&&
+                {qfSvgText((quote.status==='countered'&&
                     <div className="negotiation-counter-received">
-                        <strong>
-                            💬 Customer's counter offer:
-                            {' '+money(quote.customer_offer)}
+                        <strong>{qfSvgText("💬 Customer's counter offer:")}{qfSvgText((' '+money(quote.customer_offer)))}
                         </strong>
-                        <p>Round {Number(quote.round)} / 3</p>
-                    </div>}
+                        <p>Round {qfSvgText((Number(quote.round)))} / 3</p>
+                    </div>))}
 
-                {quote.status==='agreed'&&
+                {qfSvgText((quote.status==='agreed'&&
                     <div className="negotiation-agreed">
-                        <strong>✓ Agreed price: {money(quote.agreed_amount)}</strong>
+                        <strong>✓ Agreed price: {qfSvgText((money(quote.agreed_amount)))}</strong>
                         <p>Awaiting customer checkout.</p>
-                    </div>}
+                    </div>))}
 
                 <button disabled={flow.busy} onClick={()=>flow.open(quote.id)}
-                    className="jbtn jbtn-accept negotiation-view-btn">
-                    💬 View Negotiation
-                </button>
-            </div>}
+                    className="jbtn jbtn-accept negotiation-view-btn">{qfSvgText("💬 View Negotiation")}</button>
+            </div>))}
 
-        {canQuote?
+        {qfSvgText((canQuote?
             <div className="qreq-quote-form">
                 <div className="qreq-price-field">
                     <label htmlFor={'quote-'+r.id}>
@@ -378,45 +369,44 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
 
                     <div className="qreq-earnings">
                         <strong aria-live="polite">
-                            {earning===null?'—':money(earning)}
+                            {qfSvgText((earning===null?'—':money(earning)))}
                         </strong>
                     </div>
                 </div>
 
                 <button disabled={flow.busy||!validQuote(amount,quote)} className="jbtn jbtn-accept" onClick={()=>void flow.submit(r.id,amount)}>
-                    {quote?.status==='quoted'?
-                        'Update Quotation':'Submit Quotation'}
+                    {qfSvgText((quote?.status==='quoted'?
+                        'Update Quotation':'Submit Quotation'))}
                 </button>
             </div>:
             <div className="qreq-earnings">
                 <span>Estimated earnings</span>
-                <strong>{earning===null?'—':money(earning)}</strong>
-            </div>}
+                <strong>{qfSvgText((earning===null?'—':money(earning)))}</strong>
+            </div>))}
     </div>;
 
     return <div className="job-card qreq-card"
         data-request-id={r.id}>
-        {multiple?
+        {qfSvgText((multiple?
             <details className="qreq-collapse">
                 <summary className="qreq-summary">
-                    <span className="qreq-sum-main">{r.category}</span>
+                    <span className="qreq-sum-main">{qfSvgText((r.category))}</span>
 
                     <span className="qreq-sum-meta">
-                        <span>📍 {distance}</span>
-                        <span>
-                            📅 {r.scheduled_date||'—'} · 🕒 {r.scheduled_time||'—'}
+                        <span>{qfSvgText("📍 ")}{qfSvgText((distance))}</span>
+                        <span>{qfSvgText("📅 ")}{qfSvgText((r.scheduled_date||'—'))}{qfSvgText(" · 🕒 ")}{qfSvgText((r.scheduled_time||'—'))}
                         </span>
                     </span>
 
                     <span className="qreq-sum-status">
-                        {!quote?'Needs quote':
+                        {qfSvgText((!quote?'Needs quote':
                         quote.status==='agreed'?'✓ Price agreed':
                         quote.status==='countered'?'💬 Counter offer':
-                        'Quoted · '+money(quote.amount)}
+                        'Quoted · '+money(quote.amount)))}
                     </span>
                 </summary>
-                {content}
-            </details>:content}
+                {qfSvgText((content))}
+            </details>:content))}
     </div>;
 }
 
@@ -441,7 +431,7 @@ export function RequestList({
         description="Eligible customer requests will appear here."/>;
 
     return <>
-        {requests.map(r=>
+        {qfSvgText((requests.map(r=>
             <RequestCard key={r.id}
                 r={r}
                 quote={quotes.find(q=>q.request_id===r.id)}
@@ -449,7 +439,7 @@ export function RequestList({
                 multiple={requests.length>1}
                 flow={flow}
             />
-        )}
+        )))}
     </>;
 }
 
@@ -478,32 +468,31 @@ export function Timeline({jobs}:{jobs:Booking[]}){
     tomorrow.setDate(tomorrow.getDate()+1);
 
     return <>
-        {[...groups.keys()].sort().map(key=>
+        {qfSvgText(([...groups.keys()].sort().map(key=>
             <div key={key}>
-                <div className="tl-day-lbl">
-                    📅 {key===today?'Today':
+                <div className="tl-day-lbl">{qfSvgText("📅 ")}{qfSvgText((key===today?'Today':
                         key===tomorrow.toISOString().split('T')[0]?
-                            'Tomorrow':key}
+                            'Tomorrow':key))}
                 </div>
 
-                {groups.get(key)?.map(b=>
+                {qfSvgText((groups.get(key)?.map(b=>
                     <div className="tl-item" key={b.id}>
                         <div className="tl-dot"/>
                         <div>
                             <div className="tl-name">
-                                {b.service_name||b.service||'Service'}
+                                {qfSvgText((b.service_name||b.service||'Service'))}
                             </div>
                             <div className="tl-meta">
-                                {b.address||'No address'} ·
+                                {qfSvgText((b.address||'No address'))} ·
                                 <span className="tl-status">
-                                    {b.status}
+                                    {qfSvgText((b.status))}
                                 </span>
                             </div>
                         </div>
                     </div>
-                )}
+                )))}
             </div>
-        )}
+        )))}
     </>;
 }
 
@@ -552,7 +541,7 @@ export function Calendar({
                     ‹
                 </button>
 
-                <span className="cal-month-lbl">{monthLabel}</span>
+                <span className="cal-month-lbl">{qfSvgText((monthLabel))}</span>
 
                 <button aria-label="Next month"
                     className="cal-nav-btn"
@@ -562,17 +551,17 @@ export function Calendar({
             </div>
 
             <div className="cal-weekdays">
-                {['Su','Mo','Tu','We','Th','Fr','Sa'].map(day=>
-                    <span key={day}>{day}</span>
-                )}
+                {qfSvgText((['Su','Mo','Tu','We','Th','Fr','Sa'].map(day=>
+                    <span key={day}>{qfSvgText((day))}</span>
+                )))}
             </div>
 
             <div className="cal-grid">
-                {Array.from({length:offset},(_,i)=>
+                {qfSvgText((Array.from({length:offset},(_,i)=>
                     <div className="cal-cell cal-empty" key={'empty-'+i}/>
-                )}
+                )))}
 
-                {Array.from({length:count},(_,i)=>{
+                {qfSvgText((Array.from({length:count},(_,i)=>{
                     const key=dateKey(new Date(y,m,i+1));
                     const total=jobs.filter(b=>
                         String(b.date||'').split('T')[0]===key
@@ -589,31 +578,31 @@ export function Calendar({
                                 (key===today?' cal-today':'')+
                                 (key===selected?' cal-selected':'')
                             }>
-                            <span className="cal-daynum">{i+1}</span>
-                            {total>0&&
-                                <span className="cal-badge">{total}</span>}
+                            <span className="cal-daynum">{qfSvgText((i+1))}</span>
+                            {qfSvgText((total>0&&
+                                <span className="cal-badge">{qfSvgText((total))}</span>))}
                         </button>
                     </div>;
-                })}
+                })))}
             </div>
 
             <div className="cal-list-title">
-                Bookings for {selected}
+                Bookings for {qfSvgText((selected))}
             </div>
 
             <div className="cal-booking-list">
-                {!selectedJobs.length?
+                {qfSvgText((!selectedJobs.length?
                     <div className="cal-empty-list">
                         No bookings for this date.
                     </div>:
                     selectedJobs.map(b=>
                         <div key={b.id} className="cal-booking-item">
-                            <div>🕒 {b.time||'—'}</div>
-                            <div>🔧 {b.service_name||b.service||'Service'}</div>
-                            {b.address&&<div>🏠 {b.address}</div>}
-                            <div>📍 {b.status}</div>
+                            <div>{qfSvgText("🕒 ")}{qfSvgText((b.time||'—'))}</div>
+                            <div>{qfSvgText("🔧 ")}{qfSvgText((b.service_name||b.service||'Service'))}</div>
+                            {qfSvgText((b.address&&<div>{qfSvgText("🏠 ")}{qfSvgText((b.address))}</div>))}
+                            <div>{qfSvgText("📍 ")}{qfSvgText((b.status))}</div>
                         </div>
-                    )}
+                    )))}
             </div>
         </div>
     </div>;

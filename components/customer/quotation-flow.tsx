@@ -1,5 +1,7 @@
 
 'use client';
+import { qfSvgText } from "@/lib/original-svg-icons";
+
 
 import {
     useEffect,
@@ -434,8 +436,8 @@ function Popup({
                 </svg>
             </div>
 
-            <h3 id="qfdTitle">{title}</h3>
-            <p id="qfdMsg">{message}</p>
+            <h3 id="qfdTitle">{qfSvgText((title))}</h3>
+            <p id="qfdMsg">{qfSvgText((message))}</p>
 
             <div className="qfd-acts">
                 <button
@@ -443,14 +445,14 @@ function Popup({
                     className="qfd-btn qfd-cancel"
                     disabled={busy}
                     onClick={onCancel}
-                >{cancelText}</button>
+                >{qfSvgText((cancelText))}</button>
 
                 <button
                     type="button"
                     className="qfd-btn qfd-ok"
                     disabled={busy}
                     onClick={onAccept}
-                >{busy?'Please wait…':acceptText}</button>
+                >{qfSvgText((busy?'Please wait…':acceptText))}</button>
             </div>
         </div>
     </div>;
@@ -524,7 +526,7 @@ function Overlay({
             }
         }}
     >
-        {children}
+        {qfSvgText((children))}
     </div>;
 }
 
@@ -627,7 +629,7 @@ export function DemoQR({amount,pass=false}:{amount:number;pass?:boolean}){
         }}
     >
         <div ref={ref}>SIMULATED PAYMENT</div>
-        <div className="qramt">{pass?"₹":"INR "}{amount}</div>
+        <div className="qramt">{qfSvgText((pass?"₹":"INR "))}{qfSvgText((amount))}</div>
         <div className="qrnote">
             Simulation only - do not scan or send money.
         </div>
@@ -1117,21 +1119,21 @@ export default function QuotationFlow({
 
                         <strong id="negotiationCurrentAmount"
                             className="qf-static-font-size-color-19">
-                            {money(Number(
+                            {qfSvgText((money(Number(
                                 quote.agreed_amount ?? quote.amount
-                            ))}
+                            ))))}
                         </strong>
                     </div>
 
                     <div className="qf-static-text-align">
                         <div id="negotiationRound"
                             className="qf-static-font-size-font-weight-7">
-                            Round {quote.round} / 3
+                            Round {qfSvgText((quote.round))} / 3
                         </div>
 
                         <div id="negotiationStatus"
                             className="qf-static-font-size-color-18">
-                            {statuses[quote.status] ?? quote.status}
+                            {qfSvgText((statuses[quote.status] ?? quote.status))}
                         </div>
                     </div>
                 </div>
@@ -1140,10 +1142,8 @@ export default function QuotationFlow({
                     className="qf-static-display-flex-direction-2"
                     role="log" aria-live="polite" ref={historyRef}>
 
-                    {error?<p role="alert">{error}</p>:
-                        !loaded?<div className="negotiation-loading">
-                            ⏳ Loading negotiation history...
-                        </div>:!events.length?
+                    {qfSvgText((error?<p role="alert">{qfSvgText((error))}</p>:
+                        !loaded?<div className="negotiation-loading">{qfSvgText("⏳ Loading negotiation history...")}</div>:!events.length?
                         <div className="negotiation-empty">
                             No negotiation history yet.
                         </div>:<>
@@ -1151,7 +1151,7 @@ export default function QuotationFlow({
                                 Negotiation started
                             </div>
 
-                            {events.map((event,index)=>{
+                            {qfSvgText((events.map((event,index)=>{
                                 const isCustomer=
                                     event.sender_role==='customer';
 
@@ -1178,38 +1178,38 @@ export default function QuotationFlow({
                                     }>
                                         <div className="negotiation-message-heading">
                                             <strong className="negotiation-sender">
-                                                {isCustomer?'You':
-                                                    isSystem?'QuickFix':'Professional'}
+                                                {qfSvgText((isCustomer?'You':
+                                                    isSystem?'QuickFix':'Professional'))}
                                             </strong>
 
                                             <span className="negotiation-message-action">
-                                                {' · '+(accepted?'✓ ':'')+
-                                                    (labels[event.action]??event.action)}
+                                                {qfSvgText((' · '+(accepted?'✓ ':'')+
+                                                    (labels[event.action]??event.action)))}
                                             </span>
                                         </div>
 
                                         <div className="negotiation-message-detail">
-                                            {event.amount!==null&&
+                                            {qfSvgText((event.amount!==null&&
                                                 <strong className="negotiation-message-amount">
-                                                    {money(Number(event.amount))}
-                                                </strong>}
+                                                    {qfSvgText((money(Number(event.amount))))}
+                                                </strong>))}
 
                                             <span className="negotiation-message-time">
-                                                {eventDate(event.created_at)}
+                                                {qfSvgText((eventDate(event.created_at)))}
                                             </span>
                                         </div>
                                     </div>
                                 </div>;
-                            })}
-                        </>}
+                            })))}
+                        </>))}
                 </div>
 
                 <div id="customerNegotiationActions"
                     className="qf-static-border-top-padding-top">
 
-                    {loaded&&quote.status==='quoted'&&
+                    {qfSvgText((loaded&&quote.status==='quoted'&&
                         <div className="customer-negotiation-response">
-                            {bounds.allowed?
+                            {qfSvgText((bounds.allowed?
                                 <form
                                     className="negotiation-counter-form"
                                     onSubmit={event=>{
@@ -1240,8 +1240,8 @@ export default function QuotationFlow({
 
                                         <p id="customerCounterRange"
                                             className="negotiation-limit">
-                                            Allowed offer: {money(bounds.min)}
-                                            {' – '+money(bounds.max)}
+                                            Allowed offer: {qfSvgText((money(bounds.min)))}
+                                            {qfSvgText((' – '+money(bounds.max)))}
                                         </p>
                                     </div>
 
@@ -1252,17 +1252,17 @@ export default function QuotationFlow({
                                     </button>
                                 </form>:
                                 <p className="negotiation-limit">
-                                    {quote.round>=3
+                                    {qfSvgText((quote.round>=3
                                         ?'Negotiation limit reached.'
-                                        :'No lower counter offer is available.'}
-                                </p>}
+                                        :'No lower counter offer is available.'))}
+                                </p>))}
 
                             <div className="negotiation-decision-row">
                                 <button type="button"
                                     className="btn bp negotiation-accept-btn"
                                     disabled={busy}
                                     onClick={()=>setPhase('accept')}>
-                                    ✓ Accept {money(Number(quote.amount))}
+                                    ✓ Accept {qfSvgText((money(Number(quote.amount))))}
                                 </button>
 
                                 <button type="button"
@@ -1272,19 +1272,19 @@ export default function QuotationFlow({
                                     ✕ Decline Quotation
                                 </button>
                             </div>
-                        </div>}
+                        </div>))}
 
-                    {loaded&&quote.status==='countered'&&<>
+                    {qfSvgText((loaded&&quote.status==='countered'&&<>
                         <div className="negotiation-waiting">
-                            <strong>⏳ Waiting for professional's response</strong>
+                            <strong>{qfSvgText("⏳ Waiting for professional's response")}</strong>
 
-                            <p>Your counter offer: {money(
+                            <p>Your counter offer: {qfSvgText((money(
                                 Number(quote.customer_offer)
-                            )}</p>
+                            )))}</p>
 
-                            <p>{quote.round>=3
+                            <p>{qfSvgText((quote.round>=3
                                 ?'Final round — The professional must accept or decline your offer.'
-                                :'The professional can accept, decline or revise the offer.'}</p>
+                                :'The professional can accept, decline or revise the offer.'))}</p>
                         </div>
 
                         <button type="button"
@@ -1293,14 +1293,14 @@ export default function QuotationFlow({
                             onClick={()=>setPhase('decline')}>
                             ✕ Decline Quotation
                         </button>
-                    </>}
+                    </>))}
 
-                    {loaded&&quote.status==='agreed'&&<>
+                    {qfSvgText((loaded&&quote.status==='agreed'&&<>
                         <div className="negotiation-agreed">
                             <strong>✓ Price agreed</strong>
-                            <p>Agreed base price: {money(
+                            <p>Agreed base price: {qfSvgText((money(
                                 Number(quote.agreed_amount)
-                            )}</p>
+                            )))}</p>
 
                             <p>Complete checkout to confirm your booking.</p>
 
@@ -1316,20 +1316,16 @@ export default function QuotationFlow({
                             onClick={()=>setPhase('decline')}>
                             ✕ Decline Quotation
                         </button>
-                    </>}
+                    </>))}
 
-                    {loaded&&!['quoted','countered','agreed']
+                    {qfSvgText((loaded&&!['quoted','countered','agreed']
                         .includes(quote.status)&&
                         <p className="negotiation-closed">
                             This negotiation is no longer active.
-                        </p>}
+                        </p>))}
                 </div>
 
-                <div className="qf-static-font-size-color-20">
-                    🔒 Private negotiation between you and this professional.
-                    All offers represent base service prices before applicable
-                    emergency charges, preferred professional charges and benefits.
-                </div>
+                <div className="qf-static-font-size-color-20">{qfSvgText("🔒 Private negotiation between you and this professional. All offers represent base service prices before applicable emergency charges, preferred professional charges and benefits.")}</div>
             </div>
         </Overlay>;
     }
@@ -1457,10 +1453,10 @@ export default function QuotationFlow({
                 <p>How would you like to pay for this service?</p>
 
                 <div className="demo-note">
-                    <span className="dn-ico" aria-hidden="true">🧪</span>
+                    <span className="dn-ico" aria-hidden="true">{qfSvgText("🧪")}</span>
                     <span>
                         <strong>Simulated payment — no money charged.</strong>
-                        {' Nothing is charged. Payment is simulated and confirms automatically.'}
+                        {qfSvgText((' Nothing is charged. Payment is simulated and confirms automatically.'))}
                     </span>
                 </div>
 
@@ -1480,21 +1476,21 @@ export default function QuotationFlow({
                         aria-pressed={method==='cash'}
                         disabled={busy||paid}
                         onClick={()=>choosePayment('cash')}>
-                        <span className="poi" aria-hidden="true">💵</span>
+                        <span className="poi" aria-hidden="true">{qfSvgText("💵")}</span>
                         <span className="pol">Cash</span>
                         <span className="pos">Simulate cash on arrival</span>
                     </button>
                 </div>
 
-                {method==='gpay'?<div id="gpaySection">
+                {qfSvgText((method==='gpay'?<div id="gpaySection">
                     <div className="qrwrap">
                         <DemoQR amount={payable}/>
 
                         <div className="qrexpiry" id="qrExpiry">
-                            Payment session expires in{' '}
+                            Payment session expires in{qfSvgText((' '))}
                             <span id="qrCountdown">
-                                {Math.floor(seconds/60)}:
-                                {String(seconds%60).padStart(2,'0')}
+                                {qfSvgText((Math.floor(seconds/60)))}:
+                                {qfSvgText((String(seconds%60).padStart(2,'0')))}
                             </span>
                         </div>
                     </div>
@@ -1519,8 +1515,8 @@ export default function QuotationFlow({
                             color:'var(--text2)',
                             lineHeight:1.6
                         }}>
-                            Simulated cash amount:{' '}
-                            <strong id="cashAmt">{money(payable)}</strong>.
+                            Simulated cash amount:{qfSvgText((' '))}
+                            <strong id="cashAmt">{qfSvgText((money(payable)))}</strong>.
                             No money is collected.<br/>
                             Professional only starts after you confirm arrival with OTP.
                         </div>
@@ -1532,7 +1528,7 @@ export default function QuotationFlow({
                         onClick={()=>void confirmBooking('cash')}>
                         ✔ Confirm &amp; Find Professional
                     </button>
-                </div>}
+                </div>))}
 
                 <div style={{marginTop:'.75rem'}}>
                     <button type="button"
@@ -1597,7 +1593,7 @@ export default function QuotationFlow({
             busy={true}
             label="Booking Summary"
         >
-            <div id="quoteResultModal"
+            <div id="quoteResultModal" data-qf-react-open="true"
                 className="modal quote-result-modal"
                 data-outcome={outcome.kind}>
 
@@ -1617,30 +1613,30 @@ export default function QuotationFlow({
                 </div>
 
                 <h2 id="quoteResultTitle">
-                    {success
+                    {qfSvgText((success
                         ?outcome.alreadyBooked?'Existing Booking':'Booking Confirmed!'
                         :outcome.kind==='failure'
                             ?'Booking Not Confirmed'
-                            :'Confirmation Not Verified'}
+                            :'Confirmation Not Verified'))}
                 </h2>
 
                 <p id="quoteResultMessage">
-                    {success
+                    {qfSvgText((success
                         ?'Your booking details are below. Press Continue to open My Bookings.'
-                        :'Check My Bookings before trying again to avoid duplicate bookings.'}
+                        :'Check My Bookings before trying again to avoid duplicate bookings.'))}
                 </p>
 
                 <div id="quoteResultDetails" className="mdet" hidden={!success}>
-                    {rows.filter(([,value])=>
+                    {qfSvgText((rows.filter(([,value])=>
                         value!==null&&value!==undefined&&value!==''
                     ).map(([label,value])=>
-                        <div className="mrow" key={label}>
-                            <span className="ml">{label}</span>
+                        <div className="mrow" key={label} data-summary-field={label}>
+                            <span className="ml">{qfSvgText((label))}</span>
                             <span className="mv" title={String(value)}>
-                                {String(value)}
+                                {qfSvgText((String(value)))}
                             </span>
                         </div>
-                    )}
+                    )))}
                 </div>
 
                 <div className="quote-result-actions">

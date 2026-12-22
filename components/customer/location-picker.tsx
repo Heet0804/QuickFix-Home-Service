@@ -1,4 +1,6 @@
 'use client';
+import { qfSvgText } from "@/lib/original-svg-icons";
+
 
 import {useEffect,useRef,useState} from 'react';
 import type {Point} from './booking-logic';
@@ -178,7 +180,7 @@ export default function LocationPicker({
                 className="qf-static-width-height-2"
             />
 
-            {error&&<p role="alert">{error}</p>}
+            {qfSvgText((error&&<p role="alert">{qfSvgText((error))}</p>))}
 
             <button
                 className="btn bp bfull blg"
@@ -190,7 +192,7 @@ export default function LocationPicker({
                     if(point)onConfirm({lat:point.lat,lng:point.lng});
                 }}
             >
-                {busy?'Submitting request...':'Confirm Location'}
+                {qfSvgText((busy?'Submitting request...':'Confirm Location'))}
             </button>
 
             <button

@@ -1,5 +1,7 @@
 
 'use client';
+import { qfSvgText } from "@/lib/original-svg-icons";
+
 
 import {useEffect,useRef,useState} from 'react';
 import config from '../../lib/supabase-public.json';
@@ -98,12 +100,10 @@ export default function QuotationRoadDetails({
     }
 
     return <div className="quotation-route-details">
-        {result?<>
-            <div className="quotation-road-distance">
-                🛣️ Road distance: {formatDistance(result.distance)}
+        {qfSvgText((result?<>
+            <div className="quotation-road-distance">{qfSvgText("🛣️ Road distance: ")}{qfSvgText((formatDistance(result.distance)))}
             </div>
-            <div className="quotation-eta">
-                ⏱️ Estimated travel time: {formatDuration(result.duration)}
+            <div className="quotation-eta">{qfSvgText("⏱️ Estimated travel time: ")}{qfSvgText((formatDuration(result.duration)))}
             </div>
             <p className="quotation-route-note">
                 Estimate from the professional's location when checked.
@@ -112,9 +112,9 @@ export default function QuotationRoadDetails({
         </>:<>
             <button type="button" className="btn quotation-route-btn"
                 disabled={loading} onClick={()=>void load()}>
-                {loading?'⏳ Calculating route...':'🛣️ Check Road Distance & ETA'}
+                {qfSvgText((loading?'⏳ Calculating route...':'🛣️ Check Road Distance & ETA'))}
             </button>
-            {error&&<p role="alert">{error}</p>}
-        </>}
+            {qfSvgText((error&&<p role="alert">{qfSvgText((error))}</p>))}
+        </>))}
     </div>;
 }

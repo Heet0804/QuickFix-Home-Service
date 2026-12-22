@@ -1,5 +1,7 @@
 
 'use client';
+import { qfSvgText } from "@/lib/original-svg-icons";
+
 
 import {
     useEffect,
@@ -145,7 +147,7 @@ function Timeline({booking}:{booking:Booking}){
     };
 
     return <div className="tl-body">
-        {steps.map(([icon,label,timestamp],i)=>{
+        {qfSvgText((steps.map(([icon,label,timestamp],i)=>{
             if(cancelled&&i>index)return null;
 
             const stopped=cancelled&&i===index;
@@ -156,10 +158,10 @@ function Timeline({booking}:{booking:Booking}){
                 <div className={'tl-dot'+(
                     stopped?' cancelled':done?' done':active?' active':''
                 )}>
-                    {(stopped||done||active)&&
+                    {qfSvgText(((stopped||done||active)&&
                         <span className="tl-ico">
-                            {stopped?'❌':done?'✓':icon}
-                        </span>
+                            {qfSvgText((stopped?'❌':done?'✓':icon))}
+                        </span>))
                     }
                 </div>
 
@@ -167,15 +169,15 @@ function Timeline({booking}:{booking:Booking}){
                     <div className={'tl-label'+(
                         stopped?' cancelled':!done&&!active?' pending':''
                     )}>
-                        {stopped?'Cancelled':label}
+                        {qfSvgText((stopped?'Cancelled':label))}
                     </div>
 
                     <div className="tl-ts">
-                        {time(timestamp)||'—'}
+                        {qfSvgText((time(timestamp)||'—'))}
                     </div>
                 </div>
             </div>;
-        })}
+        })))}
     </div>;
 }
 
@@ -240,7 +242,7 @@ function Modal({
             }
         }}
     >
-        <div className="modal">{children}</div>
+        <div className="modal">{qfSvgText((children))}</div>
     </div>;
 }
 
@@ -311,15 +313,15 @@ function BookingPhotos({
     ]);
 
     return <>
-        {(photos.arrival||photos.completion)&&
+        {qfSvgText(((photos.arrival||photos.completion)&&
             <div className="qf-static-display-gap-6">
-                {([
+                {qfSvgText((([
                     ['Before',photos.arrival],
                     ['After',photos.completion]
                 ] as const).map(([label,url])=>
                     url?<div key={label}>
                         <div className="qf-static-font-size-color-36">
-                            {label}
+                            {qfSvgText((label))}
                         </div>
 
                         <button type="button"
@@ -331,10 +333,10 @@ function BookingPhotos({
                                 className="qf-static-width-height-6"/>
                         </button>
                     </div>:null
-                )}
-            </div>}
+                )))}
+            </div>))}
 
-        {lightbox&&
+        {qfSvgText((lightbox&&
             <Modal id="photoLightbox"
                 busy={false}
                 close={()=>setLightbox('')}>
@@ -347,7 +349,7 @@ function BookingPhotos({
                     onClick={()=>setLightbox('')}>
                     Close
                 </button>
-            </Modal>}
+            </Modal>))}
     </>;
 }
 
@@ -390,91 +392,86 @@ function BookingDetail({
         <div className={'bkitem'+(
             booking.status==='Completed'?' bkitem-completed':''
         )}>
-            <div className="bkico">{booking.worker_emoji||'🔧'}</div>
+            <div className="bkico">{qfSvgText((booking.worker_emoji||'🔧'))}</div>
 
             <div className="bkdet">
                 <div className="bktit">
-                    {booking.service||booking.worker_role||'Service'}
+                    {qfSvgText((booking.service||booking.worker_role||'Service'))}
 
-                    {booking.is_emergency&&
-                        <span className="bdg bge">🚨 Emergency</span>}
+                    {qfSvgText((booking.is_emergency&&
+                        <span className="bdg bge">{qfSvgText("🚨 Emergency")}</span>))}
 
-                    {booking.is_advance&&booking.status==='Scheduled'&&
-                        <span className="bdg bgb">📅 Advance</span>}
+                    {qfSvgText((booking.is_advance&&booking.status==='Scheduled'&&
+                        <span className="bdg bgb">{qfSvgText("📅 Advance")}</span>))}
                 </div>
 
                 <div className="bkmeta">
-                    <span>{formatDate(booking.date)} · {formatTime(booking.time)}</span>
-                    <span className="bk-price">{money(Number(booking.price))}</span>
+                    <span>{qfSvgText((formatDate(booking.date)))} · {qfSvgText((formatTime(booking.time)))}</span>
+                    <span className="bk-price">{qfSvgText((money(Number(booking.price))))}</span>
                 </div>
 
-                {booking.status==='Scheduled'&&!reveal&&
-                    <div className="qf-static-font-size-color-33">
-                        📅 Scheduled for {formatTime(booking.time)} · Professional assigned
-                    </div>}
+                {qfSvgText((booking.status==='Scheduled'&&!reveal&&
+                    <div className="qf-static-font-size-color-33">{qfSvgText("📅 Scheduled for ")}{qfSvgText((formatTime(booking.time)))} · Professional assigned
+                    </div>))}
 
                 <div className="bk-info-grid">
-                    {show?
+                    {qfSvgText((show?
                         <div className="cbox qf-static-display-align-items-7">
-                            {photo&&
+                            {qfSvgText((photo&&
                                 <img src={photo}
                                     alt="Professional profile photo"
-                                    className="qf-static-width-height-5"/>}
+                                    className="qf-static-width-height-5"/>))}
 
                             <span className="qf-static-flex">
-                                <strong>👤 {profile?.name||'Professional'}</strong>
+                                <strong>{qfSvgText("👤 ")}{qfSvgText((profile?.name||'Professional'))}</strong>
                             </span>
 
-                            {canCall&&
+                            {qfSvgText((canCall&&
                                 <a href={'tel:'+phone}
-                                    className="btn bt qf-static-font-size-padding-3">
-                                    📞 Call Professional
-                                </a>}
+                                    className="btn bt qf-static-font-size-padding-3">{qfSvgText("📞 Call Professional")}</a>))}
                         </div>:
                         booking.is_advance&&
-                        <div className="qf-static-background-border-4">
-                            🔒 Professional details revealed 10 minutes before your booking.
-                        </div>}
+                        <div className="qf-static-background-border-4">{qfSvgText("🔒 Professional details revealed 10 minutes before your booking.")}</div>))}
 
-                    {code&&
+                    {qfSvgText((code&&
                         <div className="otppair qf-static-grid-template-columns">
                             <div className={'otpbox'+(
                                 code.kind==='completion'?' c2':''
                             )}>
                                 <div className="otplbl">
-                                    {code.kind==='completion'
-                                        ?'Completion OTP':'🚗 Arrival OTP'}
+                                    {qfSvgText((code.kind==='completion'
+                                        ?'Completion OTP':'🚗 Arrival OTP'))}
                                 </div>
 
                                 <div className={'otpcode'+(
                                     code.kind==='completion'?' c2':''
                                 )}>
-                                    {code.code}
+                                    {qfSvgText((code.code))}
                                 </div>
 
                                 <div className="otp-note">
-                                    {code.kind==='completion'
+                                    {qfSvgText((code.kind==='completion'
                                         ?'Share this OTP with the professional after the service is completed.'
-                                        :'Share with professional on arrival'}
+                                        :'Share with professional on arrival'))}
                                 </div>
                             </div>
-                        </div>}
+                        </div>))}
                 </div>
 
-                {Number(booking.preference_fee)>0&&
+                {qfSvgText((Number(booking.preference_fee)>0&&
                     <div className="qf-static-font-size-color-32">
-                        Preferred professional fee: {money(Number(booking.preference_fee))}
-                    </div>}
+                        Preferred professional fee: {qfSvgText((money(Number(booking.preference_fee))))}
+                    </div>))}
 
-                {revision&&
+                {qfSvgText((revision&&
                     <div className="cbox">
-                        <strong>Workload revision: {revision.state}</strong>
-                        <p>{revision.reason}</p>
-                        <p>Original total: {money(Number(revision.old_price))}</p>
-                        <p>Additional payable: {money(Number(revision.new_price)-Number(revision.old_price))}</p>
-                        <p>Revised total: {money(Number(revision.new_price))}</p>
+                        <strong>Workload revision: {qfSvgText((revision.state))}</strong>
+                        <p>{qfSvgText((revision.reason))}</p>
+                        <p>Original total: {qfSvgText((money(Number(revision.old_price))))}</p>
+                        <p>Additional payable: {qfSvgText((money(Number(revision.new_price)-Number(revision.old_price))))}</p>
+                        <p>Revised total: {qfSvgText((money(Number(revision.new_price))))}</p>
 
-                        {revision.state==='pending'&&
+                        {qfSvgText((revision.state==='pending'&&
                             booking.status==='Arrived'&&
                             <div className="bkacts">
                                 <button type="button" className="btn bp"
@@ -486,21 +483,21 @@ function BookingDetail({
                                     onClick={()=>onAction('decline',booking)}>
                                     Decline
                                 </button>
-                            </div>}
-                    </div>}
+                            </div>))}
+                    </div>))}
 
-                {(show||booking.status==='Scheduled')&&
+                {qfSvgText(((show||booking.status==='Scheduled')&&
                     <div style={{
                         fontSize:'.72rem',
                         color:'var(--text2)',
                         marginTop:'.3rem'
                     }}>
-                        {booking.pass_used?'QuickPass':
+                        {qfSvgText((booking.pass_used?'QuickPass':
                             booking.payment_method==='gpay'?'📱 GPay (Paid)':
                             (booking.payment_method==='QuickCoins'||
                                 (booking.price===0&&Number(booking.coins_redeemed)>0))?'QuickCoins':
-                            '💵 Cash on Arrival'}
-                    </div>}
+                            '💵 Cash on Arrival'))}
+                    </div>))}
 
                 <BookingPhotos booking={booking} userId={userId}/>
 
@@ -509,90 +506,78 @@ function BookingDetail({
                         ?' qf-preferred-actions':''
                 )}>
                     <div className="bkacts">
-                        {canCancel(booking)?
+                        {qfSvgText((canCancel(booking)?
                             <div>
                                 <button type="button"
                                     className="btn bd qf-static-font-size-padding-4"
-                                    onClick={()=>onAction('cancel',booking)}>
-                                    ❌ Cancel
-                                </button>
+                                    onClick={()=>onAction('cancel',booking)}>{qfSvgText("❌ Cancel")}</button>
 
                                 <div className="qf-static-font-size-color-34">
                                     Free cancellation up to 10 min before
                                 </div>
                             </div>:
                             ['Confirmed','Scheduled'].includes(booking.status)&&reveal&&
-                            <div className="qf-static-font-size-color-35">
-                                🔒 Cancellation locked — professional is on the way
-                            </div>
+                            <div className="qf-static-font-size-color-35">{qfSvgText("🔒 Cancellation locked — professional is on the way")}</div>))
                         }
 
-                        {booking.status==='Cancelled'&&
+                        {qfSvgText((booking.status==='Cancelled'&&
                             <button type="button"
                                 className="btn bp qf-static-font-size-padding-4"
-                                onClick={onHome}>
-                                🔄 Book Again
-                            </button>}
+                                onClick={onHome}>{qfSvgText("🔄 Book Again")}</button>))}
 
-                        {booking.status==='Completed'&&booking.worker_id&&
+                        {qfSvgText((booking.status==='Completed'&&booking.worker_id&&
                             <button type="button"
                                 className="btn bp qf-static-font-size-padding-4"
                                 onClick={()=>onRebook(booking)}>
                                 Book Same Professional
-                            </button>}
+                            </button>))}
 
-                        {booking.status==='Completed'&&!booking.rated&&
+                        {qfSvgText((booking.status==='Completed'&&!booking.rated&&
                             <button type="button"
                                 className="btn qf-static-font-size-padding-5"
-                                onClick={()=>onAction('review',booking)}>
-                                ⭐ Rate
-                            </button>}
+                                onClick={()=>onAction('review',booking)}>{qfSvgText("⭐ Rate")}</button>))}
 
-                        {booking.status==='Completed'&&
+                        {qfSvgText((booking.status==='Completed'&&
                             <button type="button"
                                 className="btn bo qf-static-font-size-padding-4"
-                                onClick={()=>onAction('dispute',booking)}>
-                                ⚠️ Report Issue
-                            </button>}
+                                onClick={()=>onAction('dispute',booking)}>{qfSvgText("⚠️ Report Issue")}</button>))}
                     </div>
 
                     <button type="button"
                         className={'tl-toggle'+(timeline?' open':'')}
                         aria-expanded={timeline}
                         onClick={()=>setTimeline(value=>!value)}>
-                        {timeline?'Hide Timeline':'View Timeline'}
-                        <span className="tl-arr">{timeline?'▲':'▼'}</span>
+                        {qfSvgText((timeline?'Hide Timeline':'View Timeline'))}
+                        <span className="tl-arr">{qfSvgText((timeline?'▲':'▼'))}</span>
                     </button>
 
-                    {canTrack&&
+                    {qfSvgText((canTrack&&
                         <button type="button"
                             className={'trk-toggle'+(tracking?' open':'')}
                             aria-expanded={tracking}
-                            onClick={()=>setTracking(value=>!value)}>
-                            📍 Track Professional
-                            <span className="trk-arr">{tracking?'▲':'▼'}</span>
-                        </button>}
+                            onClick={()=>setTracking(value=>!value)}>{qfSvgText("📍 Track Professional")}<span className="trk-arr">{qfSvgText((tracking?'▲':'▼'))}</span>
+                        </button>))}
                 </div>
 
                 <div className={'tl-wrap'+(timeline?' open':'')}>
                     <Timeline booking={booking}/>
                 </div>
 
-                {canTrack&&
+                {qfSvgText((canTrack&&
                     <div className={'trk-wrap'+(tracking?' open':'')}>
-                        {tracking&&
+                        {qfSvgText((tracking&&
                             <div className="trk-body">
                                 <BookingTracking
                                     booking={booking}
                                     userId={userId}
                                 />
-                            </div>}
-                    </div>}
+                            </div>))}
+                    </div>))}
             </div>
 
             <div className="bkst">
                 <span className={'bdg '+(states[booking.status]||'bgg')}>
-                    {booking.status}
+                    {qfSvgText((booking.status))}
                 </span>
             </div>
         </div>
@@ -1069,19 +1054,19 @@ export default function BookingsPage({
                         strokeLinejoin="round" aria-hidden="true">
                         <path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>
                     </svg>
-                    {' Clear History'}
+                    {qfSvgText((' Clear History'))}
                 </button>
             </div>
 
             <div className="bktabs">
-                {(['all','upcoming','completed','cancelled'] as const)
+                {qfSvgText(((['all','upcoming','completed','cancelled'] as const)
                     .map(value=>
                         <button type="button" key={value}
                             className={'tab'+(value===tab?' on':'')}
                             onClick={()=>setTab(value)}>
-                            {value[0].toUpperCase()+value.slice(1)}
+                            {qfSvgText((value[0].toUpperCase()+value.slice(1)))}
                         </button>
-                    )}
+                    )))}
             </div>
 
             <div id="qfBookingDetailHeader"
@@ -1096,10 +1081,10 @@ export default function BookingsPage({
             </div>
 
             <div id="bkList">
-                {error?
+                {qfSvgText((error?
                     <div className="empty">
                         <h3>Unable to load bookings</h3>
-                        <p>{error}</p>
+                        <p>{qfSvgText((error))}</p>
                         <button type="button" className="btn bo"
                             onClick={refresh}>Retry</button>
                     </div>:
@@ -1131,15 +1116,15 @@ export default function BookingsPage({
                             <h3>No bookings here</h3>
                             <p>Your bookings will appear here.</p>
 
-                            {tab==='all'&&
+                            {qfSvgText((tab==='all'&&
                                 <button type="button"
                                     className="btn bp qf-static-margin-top-4"
                                     onClick={onHome}>
                                     Browse Services
-                                </button>}
+                                </button>))}
                         </div>:
                         <div className="qf-booking-preview-list">
-                            {rows.map(booking=>{
+                            {qfSvgText((rows.map(booking=>{
                                 const show=showProfessional(booking);
 
                                 const profile=show&&booking.worker_id
@@ -1166,42 +1151,42 @@ export default function BookingsPage({
 
                                     <span className="qf-booking-preview-avatar"
                                         aria-hidden="true">
-                                        {photo?<img src={photo} alt="" loading="lazy"/>:
-                                            booking.worker_emoji||'🔧'}
+                                        {qfSvgText((photo?<img src={photo} alt="" loading="lazy"/>:
+                                            booking.worker_emoji||'🔧'))}
                                     </span>
 
                                     <span className="qf-booking-preview-main">
                                         <span className="qf-booking-preview-name">
-                                            {show?profile?.name||'Professional':service}
+                                            {qfSvgText((show?profile?.name||'Professional':service))}
                                         </span>
 
-                                        {show&&
+                                        {qfSvgText((show&&
                                             <span className="qf-booking-preview-service">
-                                                {service}
-                                            </span>}
+                                                {qfSvgText((service))}
+                                            </span>))}
 
                                         <span className="qf-booking-preview-date">
-                                            {formatDate(booking.date)}
-                                            {' | '+formatTime(booking.time)}
+                                            {qfSvgText((formatDate(booking.date)))}
+                                            {qfSvgText((' | '+formatTime(booking.time)))}
                                         </span>
 
                                         <span className="qf-booking-preview-status"
                                             data-state={state}>
-                                            {booking.status}
-                                            {booking.workload_revision?.state==='pending'
-                                                ?' · Revision awaiting approval':''}
+                                            {qfSvgText((booking.status))}
+                                            {qfSvgText((booking.workload_revision?.state==='pending'
+                                                ?' · Revision awaiting approval':''))}
                                         </span>
                                     </span>
 
                                     <span className="qf-booking-preview-chevron"
                                         aria-hidden="true">›</span>
                                 </button>;
-                            })}
-                        </div>}
+                            })))}
+                        </div>))}
             </div>
         </div>
 
-        {pending&&
+        {qfSvgText((pending&&
             <Modal
                 id={pending.action==='review'?'reviewModal':
                     pending.action==='dispute'?'disputeModal':
@@ -1211,23 +1196,23 @@ export default function BookingsPage({
                 close={close}
             >
                 {pending.action==='review'?<>
-                    <div className="mico qf-static-background-2">⭐</div>
+                    <div className="mico qf-static-background-2">{qfSvgText("⭐")}</div>
                     <h2 id="bookingActionTitle">Rate Your Experience</h2>
                     <p>Choose a star rating to submit your review. You can also rate later.</p>
 
                     <div className="starinput" role="group" aria-label="Star rating">
-                        {[1,2,3,4,5].map(value=>
+                        {qfSvgText(([1,2,3,4,5].map(value=>
                             <button type="button" key={value}
                                 className={value<=rating?'lit':''}
                                 aria-label={'Rate '+value+' stars'}
                                 aria-pressed={rating===value}
                                 disabled={busy}
                                 onClick={()=>setRating(value)}>★</button>
-                        )}
+                        )))}
                     </div>
 
                     <div className="revtags">
-                        {reviewTags.map(tag=>
+                        {qfSvgText((reviewTags.map(tag=>
                             <button type="button"
                                 key={tag.id}
                                 className={
@@ -1247,12 +1232,12 @@ export default function BookingsPage({
                                         item.type!=='positive'&&next.includes(item.id)
                                     ))setComment('');
                                 }}>
-                                {tag.label}
+                                {qfSvgText((tag.label))}
                             </button>
-                        )}
+                        )))}
                     </div>
 
-                    {needsComment&&
+                    {qfSvgText((needsComment&&
                         <div className="fg" style={{marginBottom:'.95rem'}}>
                             <textarea
                                 className="finput qf-static-resize"
@@ -1264,7 +1249,7 @@ export default function BookingsPage({
                                 disabled={busy}
                                 onChange={event=>setComment(event.currentTarget.value)}
                             />
-                        </div>}
+                        </div>))}
                 </>:pending.action==='dispute'?<>
                     <h2 id="bookingActionTitle">Report an Issue</h2>
                     <p>Tell us what went wrong with this booking. Our team will review and get back to you.</p>
@@ -1299,14 +1284,14 @@ export default function BookingsPage({
                     </div>
                 </>:<>
                     <h2 id="bookingActionTitle">
-                        {pending.action==='clear'?'Clear Booking History?':
+                        {qfSvgText((pending.action==='clear'?'Clear Booking History?':
                             pending.action==='cancel'?'Cancel Booking?':
                             pending.action==='approve'?'Approve revised quotation':
                             pending.action==='decline'?'Decline revised quotation':
-                            'Professional unavailable'}
+                            'Professional unavailable'))}
                     </h2>
 
-                    {pending.action==='clear'?
+                    {qfSvgText((pending.action==='clear'?
                         <p>Rated completed, cancelled and rejected bookings will be hidden
                             from your booking history. Active bookings and bookings awaiting
                             a rating will remain visible. No records will be deleted.</p>:
@@ -1318,16 +1303,16 @@ export default function BookingsPage({
                             <p>Your previous professional is currently unavailable.
                                 Start a normal request instead?</p>:
                             <div className="cbox">
-                                <p>Reason: {pending.booking?.workload_revision?.reason}</p>
-                                <p>Original total: {money(Number(pending.booking?.workload_revision?.old_price))}</p>
-                                <p>Additional payable: {money(
+                                <p>Reason: {qfSvgText((pending.booking?.workload_revision?.reason))}</p>
+                                <p>Original total: {qfSvgText((money(Number(pending.booking?.workload_revision?.old_price))))}</p>
+                                <p>Additional payable: {qfSvgText((money(
                                     Number(pending.booking?.workload_revision?.new_price)-
                                     Number(pending.booking?.workload_revision?.old_price)
-                                )}</p>
-                                <p>Revised total: {money(Number(pending.booking?.workload_revision?.new_price))}</p>
-                                <p>Payment: {pending.booking?.payment_method==='gpay'
-                                    ?'Simulated GPay (no real payment)':'Cash'}</p>
-                            </div>}
+                                )))}</p>
+                                <p>Revised total: {qfSvgText((money(Number(pending.booking?.workload_revision?.new_price))))}</p>
+                                <p>Payment: {qfSvgText((pending.booking?.payment_method==='gpay'
+                                    ?'Simulated GPay (no real payment)':'Cash'))}</p>
+                            </div>))}
                 </>}
 
                 <div className="qf-static-display-gap-4">
@@ -1335,7 +1320,7 @@ export default function BookingsPage({
                         className="btn bo"
                         disabled={busy}
                         onClick={close}>
-                        {pending.action==='review'?'Rate Later':'Cancel'}
+                        {qfSvgText((pending.action==='review'?'Rate Later':'Cancel'))}
                     </button>
 
                     <button type="button"
@@ -1345,7 +1330,7 @@ export default function BookingsPage({
                         )}
                         disabled={busy||(pending.action==='review'&&rating===0)}
                         onClick={()=>void submit()}>
-                        {busy?'Please wait…':
+                        {qfSvgText((busy?'Please wait…':
                             pending.action==='review'?'Submit Rating':
                             pending.action==='dispute'?'Submit Report':
                             pending.action==='clear'?'Clear History':
@@ -1353,12 +1338,12 @@ export default function BookingsPage({
                             pending.action==='decline'?'Decline':
                             pending.action==='rebook-fallback'?'Normal request':
                             pending.booking?.payment_method==='gpay'
-                                ?'Approve & simulate payment':'Approve extra cash'}
+                                ?'Approve & simulate payment':'Approve extra cash'))}
                     </button>
                 </div>
-            </Modal>}
+            </Modal>))}
 
-        {thanks&&
+        {qfSvgText((thanks&&
             <Modal
                 id={thanks==='dispute'?'disputeSubmittedModal':
                     thanks==='good'?'reviewThanksGoodModal':
@@ -1385,19 +1370,19 @@ export default function BookingsPage({
                     </div>}
 
                 <h2 id="bookingActionTitle">
-                    {thanks==='dispute'?'Report Submitted':'Thank You!'}
+                    {qfSvgText((thanks==='dispute'?'Report Submitted':'Thank You!'))}
                 </h2>
 
-                <p>{thanks==='dispute'
+                <p>{qfSvgText((thanks==='dispute'
                     ?'Our team will review your report.'
                     :thanks==='good'
                         ?'Thanks for choosing QuickFix — we’re glad you had a great experience!'
-                        :'Thank you for your feedback. We will work to improve your experience.'}</p>
+                        :'Thank you for your feedback. We will work to improve your experience.'))}</p>
 
                 <button type="button" className="btn bp"
                     onClick={()=>setThanks(null)}>
                     Continue
                 </button>
-            </Modal>}
+            </Modal>))}
     </div>;
 }

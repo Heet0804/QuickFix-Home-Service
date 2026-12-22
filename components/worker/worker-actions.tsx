@@ -1,5 +1,7 @@
 
 'use client';
+import { qfSvgText } from "@/lib/original-svg-icons";
+
 
 import {useEffect,useRef,useState} from 'react';
 import {getBrowserClient} from '../../lib/supabase';
@@ -960,10 +962,10 @@ function ActionForm({actions}:{actions:WorkerActions}){
                 });
             }}>
 
-            <h3 id="qfWorkerActionTitle">{titles[kind]}</h3>
-            <p>{messages[kind]}</p>
+            <h3 id="qfWorkerActionTitle">{qfSvgText((titles[kind]))}</h3>
+            <p>{qfSvgText((messages[kind]))}</p>
 
-            {isOtp&&<>
+            {qfSvgText((isOtp&&<>
                 <input
                     id={kind+'OtpInput'}
                     type="text"
@@ -988,9 +990,9 @@ function ActionForm({actions}:{actions:WorkerActions}){
                             <svg className="ic" aria-hidden="true">
                                 <use href="#i-camera"/>
                             </svg>
-                            {kind==='arrival'?
+                            {qfSvgText((kind==='arrival'?
                                 'Before photo · site condition on arrival':
-                                'After photo · completed work'}
+                                'After photo · completed work'))}
                         </span>
 
                         <span className="photo-card-tag">Recommended</span>
@@ -1033,29 +1035,29 @@ function ActionForm({actions}:{actions:WorkerActions}){
 
                         <span className="photo-drop-text">
                             <span className="photo-drop-main">
-                                {photo?'✓ Photo added':
+                                {qfSvgText((photo?'✓ Photo added':
                                     kind==='arrival'?
                                     'Tap to add a before photo':
-                                    'Tap to add an after photo'}
+                                    'Tap to add an after photo'))}
                             </span>
 
                             <span className="photo-drop-sub">
-                                {photo?'Tap to change':
-                                    'Opens your camera · JPG or PNG'}
+                                {qfSvgText((photo?'Tap to change':
+                                    'Opens your camera · JPG or PNG'))}
                             </span>
                         </span>
 
-                        {preview&&
+                        {qfSvgText((preview&&
                             <img className="photo-drop-thumb"
                                 src={preview}
-                                alt="Selected photo preview"/>}
+                                alt="Selected photo preview"/>))}
                     </label>
 
-                    {photoError&&<p role="alert">{photoError}</p>}
+                    {qfSvgText((photoError&&<p role="alert">{qfSvgText((photoError))}</p>))}
                 </div>
-            </>}
+            </>))}
 
-            {kind==='workload'&&<>
+            {qfSvgText((kind==='workload'&&<>
                 <label htmlFor="qfWorkloadExtra">
                     Additional service price before emergency adjustment (Rs.)
                 </label>
@@ -1086,17 +1088,17 @@ function ActionForm({actions}:{actions:WorkerActions}){
                     value={reason}
                     onChange={e=>setReason(e.currentTarget.value)}
                 />
-            </>}
+            </>))}
 
-            {actions.error&&
-                <p role="alert">{actions.error}</p>}
+            {qfSvgText((actions.error&&
+                <p role="alert">{qfSvgText((actions.error))}</p>))}
 
             <div className="modal-acts">
                 <button type="button"
                     className="mbtn-secondary"
                     disabled={actions.busy}
                     onClick={actions.close}>
-                    {kind==='cancel'?'Keep Booking':'Cancel'}
+                    {qfSvgText((kind==='cancel'?'Keep Booking':'Cancel'))}
                 </button>
 
                 <button type="submit"
@@ -1105,7 +1107,7 @@ function ActionForm({actions}:{actions:WorkerActions}){
                         'mbtn-primary'+
                         (kind==='cancel'||kind==='reject'?' mbtn-danger':'')
                     }>
-                    {actions.busy?'Please wait…':buttons[kind]}
+                    {qfSvgText((actions.busy?'Please wait…':buttons[kind]))}
                 </button>
             </div>
         </form>
@@ -1126,15 +1128,15 @@ export function WorkerActionDialogs({
     },[actions]);
 
     return <>
-        {actions.dialog&&
+        {qfSvgText((actions.dialog&&
             <ActionForm
                 key={actions.dialog.kind+'-'+actions.dialog.id}
                 actions={actions}
-            />}
+            />))}
 
         <div className={'toast'+(actions.toast?' on':'')}
             id="toast" aria-hidden="true">
-            {actions.toast}
+            {qfSvgText((actions.toast))}
         </div>
 
         <div className="qf-sr-only"
