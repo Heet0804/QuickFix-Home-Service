@@ -8148,12 +8148,10 @@ const cancelBtn=canCancel
         ${Number(b.preference_fee||0)>0?`<div class="qf-static-font-size-color-32">Preferred professional fee: ₹${Number(b.preference_fee)}</div>`: ''}
         ${qfCustomerWorkloadPanel(b)}
         ${payHtml}${photosHtml}
-        <div class="bk-action-row${favouriteBtn ? ' qf-favourite-actions' : ''}">
+        <div class="bk-action-row">
           <div class="bkacts">${trackBtn}${compBtn}${cancelBtn}${bookAgainBtn}${rateBtn}${disputeBtn}</div>
 
           <button class="tl-toggle" id="tl-btn-${escHtml(b.id)}" onclick="toggleTimeline(${escHtml(JSON.stringify(String(b.id)))})">View Timeline <span class="tl-arr">▼</span></button>
-          ${favouriteBtn}
-
           ${[CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.WORKER_ON_WAY].includes(b.status)?`
             <button class="trk-toggle" id="trk-btn-${escHtml(b.id)}" onclick="toggleTracking(${escHtml(JSON.stringify(String(b.id)))})">📍 Track Professional <span class="trk-arr">▼</span></button>
           `:''}
@@ -8174,9 +8172,10 @@ const cancelBtn=canCancel
           </div>
         </div>`:''}
       </div>
-      <div class="bkst"><span class="bdg ${cls}">${escHtml(b.status)}</span></div>
+      <div class="bkst${favouriteBtn ? ' qf-favourite-top' : ''}"><span class="bdg ${cls}">${escHtml(b.status)}</span>${favouriteBtn}</div>
     </div>`;
   }).join('')}</div>`;
+  qfApplyFavouritePulse();
   /* Restore any timelines that were open before the re-render */
   openTls.forEach(id=>{
     const wrap=document.getElementById('tl-wrap-'+id);
@@ -9298,6 +9297,41 @@ function qfDemoQR(id,amount,purpose,size=150){
 
 // Shared Supabase favourites; no localStorage or client-supplied owner/worker identity.
 let qfFavouriteRun=0, qfFavouriteBusy=false;
+let qfFavouritePulse=null;
+
+function qfBookingHeart(bookingId){
+  return [...document.querySelectorAll('#bkList .qf-favourite-heart')]
+    .find(b=>b.dataset.qfFavouriteId===String(bookingId));
+}
+
+function qfApplyFavouritePulse(){
+  const pulse=qfFavouritePulse;
+
+  if(!pulse)return;
+
+  if(Date.now()>pulse.until||
+     CURRENT_SESSION?.user?.id!==pulse.uid||
+     !isActivePage('bookings')||
+     qfBookingDetailId!==pulse.id){
+    qfFavouritePulse=null;
+    return;
+  }
+
+  const heart=qfBookingHeart(pulse.id);
+
+  if(!heart||
+     heart.disabled||
+     heart.getAttribute('aria-pressed')!=='true')return;
+
+  qfFavouritePulse=null;
+
+  heart.classList.add('qf-heart-pop');
+
+  setTimeout(
+    ()=>heart.classList.remove('qf-heart-pop'),
+    650
+  );
+}
 async function qfFetchFavourites(uid){
   const result=await sb.rpc('qf_list_favourites');
   if(result.error)throw result.error;
@@ -9306,7 +9340,7 @@ async function qfFetchFavourites(uid){
 }
 function qfFavouriteHeart(id,saved,disabled=false){
   const label=saved?'Remove from favourites':'Add to favourites';
-  return `<button type="button" class="qf-favourite-heart" aria-label="${label}" title="${label}" aria-pressed="${saved}" ${disabled?'disabled':''} onclick="qfSetFavourite(${escHtml(JSON.stringify(String(id)))},${!saved})"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></button>`;
+  return `<button type="button" class="qf-favourite-heart" data-qf-favourite-id="${escHtml(String(id))}" aria-label="${label}" title="${label}" aria-pressed="${saved}" ${disabled?'disabled':''} onclick="event.stopPropagation();qfSetFavourite(${escHtml(JSON.stringify(String(id)))},${!saved})"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></button>`;
 }
 async function qfRenderFavourites(){
   if(!customerReady||!CURRENT_SESSION?.user||!isActivePage('favourites'))return;
@@ -9327,19 +9361,51 @@ async function qfSetFavourite(bookingId,saved){
   if(qfFavouriteBusy||!requireCustomer())return;
   const uid=CURRENT_SESSION.user.id; qfFavouriteBusy=true;
   const buttons=[...document.querySelectorAll('.qf-favourite-heart:not(:disabled)')];
+  const focused=document.activeElement;
+  const restoreHeart=buttons.includes(focused)&&
+    focused.dataset.qfFavouriteId===String(bookingId);
+
   buttons.forEach(b=>b.disabled=true);
   try{
     const result=await sb.rpc('qf_set_favourite',{p_booking_id:String(bookingId),p_saved:saved});
     if(result.error)throw result.error;
     if(CURRENT_SESSION?.user?.id!==uid)return;
     if(isActivePage('favourites'))await qfRenderFavourites();
-    if(isActivePage('bookings'))await renderBookings();
+    if(isActivePage('bookings')){
+      if(saved&&qfBookingDetailId===String(bookingId)){
+        qfFavouritePulse={
+          id:String(bookingId),
+          uid,
+          until:Date.now()+5000
+        };
+      }
+
+      await renderBookings();
+    }
+
+    if(CURRENT_SESSION?.user?.id!==uid)return;
     showToast(saved?'Added to favourites.':'Removed from favourites.');
   }catch(error){
     if(CURRENT_SESSION?.user?.id===uid)showToast('Unable to update favourites. Please try again.');
   }finally{
     qfFavouriteBusy=false;
-    buttons.forEach(b=>{if(b.isConnected)b.disabled=false;});
+    buttons.forEach(b=>{
+      if(b.isConnected)b.disabled=false;
+    });
+
+    if(restoreHeart&&
+       CURRENT_SESSION?.user?.id===uid&&
+       isActivePage('bookings')&&
+       qfBookingDetailId===String(bookingId)&&
+       (document.activeElement===document.body||
+        document.activeElement===focused)){
+
+      const heart=qfBookingHeart(bookingId);
+
+      if(heart&&!heart.disabled){
+        heart.focus({preventScroll:true});
+      }
+    }
   }
 }
 window.addEventListener('focus',()=>{

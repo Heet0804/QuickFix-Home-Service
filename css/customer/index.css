@@ -5638,7 +5638,6 @@ body #page-bookings .bktabs > button.tab:focus-visible {outline:2px solid var(--
 .qf-favourite-heart[aria-pressed="true"] .ic {fill:currentColor;}
 .qf-favourite-heart:disabled {opacity:.55;cursor:default;}
 .qf-favourite-heart:focus-visible {outline:2px solid var(--brand);outline-offset:2px;}
-.bkitem .qf-favourite-actions .qf-favourite-heart {align-self:stretch;max-width:44px;}
 .qf-favourites-list {display:grid;gap:12px;}
 .qf-favourite-card {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);}
 .qf-favourite-card h3 {margin:0 0 4px;color:var(--text);font-size:1rem;}
@@ -5646,8 +5645,73 @@ body #page-bookings .bktabs > button.tab:focus-visible {outline:2px solid var(--
 .qf-favourite-card-actions {display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
 .qf-favourite-card-actions > .btn {min-height:44px;padding:10px 12px;}
 @media(max-width:680px) {
-  .bkitem > .bkdet > .bk-action-row.qf-favourite-actions {gap:8px;}
-  .bkitem > .bkdet > .bk-action-row.qf-favourite-actions > .bkacts {display:contents;}
   .qf-favourite-card-actions {width:100%;}
   .qf-favourite-card-actions > .btn {flex:1;justify-content:center;white-space:normal;}
+}
+
+/* Completed booking card: separate favourite control and equal bottom actions. */
+
+.bkitem-completed > .bkst.qf-favourite-top {
+  flex-direction:row;
+  align-items:center;
+  gap:8px;
+}
+
+.bkitem-completed > .bkst.qf-favourite-top > .qf-favourite-heart {
+  flex:0 0 44px;
+  width:44px;
+  height:44px;
+  min-height:44px;
+  -webkit-tap-highlight-color:transparent;
+}
+
+.bkitem-completed:has(> .bkst > .qf-favourite-heart:is(:hover,:focus,:active)) {
+  border-color:var(--border);
+  box-shadow:var(--sh0);
+}
+
+.bkitem.bkitem-completed > .bkdet > .bk-action-row {
+  display:flex;
+  align-items:stretch;
+  gap:8px;
+}
+
+.bkitem.bkitem-completed > .bkdet > .bk-action-row > .bkacts {
+  display:contents;
+}
+
+.bkitem.bkitem-completed > .bkdet > .bk-action-row > .bkacts > .btn,
+.bkitem.bkitem-completed > .bkdet > .bk-action-row > .tl-toggle {
+  flex:1 1 0;
+  width:0;
+  min-width:0;
+  min-height:44px;
+  padding:8px 6px;
+  box-sizing:border-box;
+}
+
+@container bk (max-width:17rem) {
+  .bkitem.bkitem-completed > .bkdet > .bk-action-row > .bkacts > .btn,
+  .bkitem.bkitem-completed > .bkdet > .bk-action-row > .tl-toggle {
+    flex:1 1 100%;
+    width:100%;
+  }
+}
+
+.qf-favourite-heart.qf-heart-pop[aria-pressed="true"] .ic {
+  animation:qf-favourite-heartbeat 600ms ease-out both;
+  transform-origin:center;
+}
+
+@keyframes qf-favourite-heartbeat {
+  0%,100% {transform:scale(1);}
+  22% {transform:scale(1.25);}
+  42% {transform:scale(.94);}
+  65% {transform:scale(1.14);}
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .qf-favourite-heart.qf-heart-pop[aria-pressed="true"] .ic {
+    animation:none;
+  }
 }
