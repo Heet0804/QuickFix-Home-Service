@@ -33,7 +33,7 @@ export default function Page(){
         <link rel="preconnect" href="https://fonts.googleapis.com"/>
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous"/>
         <link rel="stylesheet" href={"https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=DM+Sans:wght@400;500;600&display=swap"}/>
-        <link rel="stylesheet" href="/css/customer/index.css?v=favourites-1"/>
+        <link rel="stylesheet" href="/css/customer/index.css?v=favourites-ui-1"/>
         <link rel="stylesheet" href="/css/common/theme.css?v=checkout-spacing-1"/>
         <CustomerHome initialTime={new Date().toISOString()}/>
     </>;

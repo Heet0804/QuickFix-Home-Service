@@ -355,7 +355,7 @@ function BookingPhotos({
 }
 
 function BookingDetail({
-    booking,profile,otp,userId,onAction,onHome,favourite,saving,onFavourite
+    booking,profile,otp,userId,onAction,onHome,favourite,saving,onFavourite,pulse
 }:{
     booking:Booking;
     profile:WorkerProfile|undefined;
@@ -363,7 +363,7 @@ function BookingDetail({
     userId:string;
     onAction:(action:Action,booking:Booking)=>void;
     onHome:()=>void;
-    favourite:boolean|null; saving:boolean; onFavourite:()=>void;
+    favourite:boolean|null; saving:boolean; onFavourite:()=>void; pulse:boolean;
 }){
     const [timeline,setTimeline]=useState(false);
     const [tracking,setTracking]=useState(false);
@@ -502,10 +502,7 @@ function BookingDetail({
 
                 <BookingPhotos booking={booking} userId={userId}/>
 
-                <div className={'bk-action-row'+(
-                    booking.status==='Completed'&&booking.worker_id
-                        ?' qf-favourite-actions':''
-                )}>
+                <div className="bk-action-row">
                     <div className="bkacts">
                         {qfSvgText((canCancel(booking)?
                             <div>
@@ -544,8 +541,6 @@ function BookingDetail({
                         {qfSvgText((timeline?'Hide Timeline':'View Timeline'))}
                         <span className="tl-arr">{qfSvgText((timeline?'▲':'▼'))}</span>
                     </button>
-                    {booking.status==='Completed'&&booking.worker_id&&
-                      <FavouriteHeart saved={favourite===true} disabled={saving||favourite===null} onClick={onFavourite}/>}
 
                     {qfSvgText((canTrack&&
                         <button type="button"
@@ -571,21 +566,41 @@ function BookingDetail({
                     </div>))}
             </div>
 
-            <div className="bkst">
+            <div className={'bkst'+(booking.status==='Completed'&&booking.worker_id?' qf-favourite-top':'')}>
                 <span className={'bdg '+(states[booking.status]||'bgg')}>
                     {qfSvgText((booking.status))}
                 </span>
+                {booking.status==='Completed'&&booking.worker_id&&
+                    <FavouriteHeart saved={favourite===true} disabled={saving||favourite===null} onClick={onFavourite} pulse={pulse}/>}
             </div>
         </div>
     </div>;
 }
 
 type Favourite={worker_id:string;booking_id:string;worker_name:string;category:string|null;rating:number|null;jobs_completed:number|null};
-function FavouriteHeart({saved,disabled,onClick}:{saved:boolean;disabled:boolean;onClick:()=>void}){
+function FavouriteHeart({saved,disabled,onClick,pulse=false}:{saved:boolean;disabled:boolean;onClick:()=>void;pulse?:boolean}){
     const label=saved?'Remove from favourites':'Add to favourites';
-    return <button type="button" className="qf-favourite-heart" aria-label={label} title={label}
-      aria-pressed={saved} disabled={disabled} onClick={onClick}><svg className="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></button>;
+    return <button type="button" className={'qf-favourite-heart'+(pulse&&saved&&!disabled?' qf-heart-pop':'')} aria-label={label} title={label}
+      aria-pressed={saved} aria-disabled={disabled} onClick={event=>{event.stopPropagation();if(!disabled)onClick();}}><svg className="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></button>;
 }
+type FavouritePulse={bookingId:string;workerId:string;until:number;running:boolean};
+
+function nextFavouritePulse(
+    pulse:FavouritePulse,
+    detail:string|null,
+    confirmed:boolean,
+    ready:boolean,
+    now:number
+):FavouritePulse|null{
+    if(detail!==pulse.bookingId||now>=pulse.until)return null;
+
+    if(pulse.running)return confirmed&&ready?pulse:null;
+
+    return confirmed&&ready
+        ?{...pulse,running:true,until:now+650}
+        :pulse;
+}
+
 export default function BookingsPage({
     userId,notify,onHome,onRebook,favouritesOnly=false
 }:Props){
@@ -615,6 +630,38 @@ export default function BookingsPage({
     const [favRetry,setFavRetry]=useState(0);
     const favRun=useRef(0);
     const favLock=useRef(false);
+    const [favPulse,setFavPulse]=useState<FavouritePulse|null>(null);
+
+    useEffect(()=>{
+        if(!favPulse)return;
+
+        const now=Date.now();
+
+        const confirmed=favourites?.some(
+            row=>row.worker_id===favPulse.workerId
+        )===true;
+
+        const next=nextFavouritePulse(
+            favPulse,
+            detail,
+            confirmed,
+            !favSaving&&!favError,
+            now
+        );
+
+        if(next!==favPulse){
+            setFavPulse(old=>old===favPulse?next:old);
+            return;
+        }
+
+        const timer=setTimeout(
+            ()=>setFavPulse(old=>old===favPulse?null:old),
+            Math.max(0,favPulse.until-now)
+        );
+
+        return ()=>clearTimeout(timer);
+
+    },[favPulse,detail,favourites,favSaving,favError]);
 
     useEffect(()=>{
         let active=true, loading=false;
@@ -650,6 +697,22 @@ export default function BookingsPage({
             await verifyUser(userId);
             if(mounted.current){
                 setFavourites(null);
+
+                const workerId=snapshot?.rows.find(
+                    row=>row.id===bookingId
+                )?.worker_id;
+
+                setFavPulse(
+                    saved&&!favouritesOnly&&detail===bookingId&&workerId
+                    ?{
+                        bookingId,
+                        workerId,
+                        until:Date.now()+5000,
+                        running:false
+                    }
+                    :null
+                );
+
                 notify(saved?'Added to favourites.':'Removed from favourites.');
             }
         }catch{
@@ -1170,6 +1233,7 @@ export default function BookingsPage({
                             onHome={onHome}
                             favourite={favourites===null?null:favourites.some(f=>f.worker_id===current.worker_id)}
                             saving={favSaving||favError}
+                            pulse={favPulse?.bookingId===current.id&&favPulse.running===true}
                             onFavourite={()=>void saveFavourite(current.id,!favourites?.some(f=>f.worker_id===current.worker_id))}
                         />:<div className="empty">
                             This booking is no longer available.
