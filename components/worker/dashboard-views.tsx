@@ -295,6 +295,7 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
                 {qfSvgText((money(Math.round(Number(r.preference_fee)*0.30))))}
             </p>))}
 
+        {Number(r.preference_fee||0)>0&&!quote&&<button type="button" className="jbtn negotiation-withdraw-btn" disabled={flow.busy} onClick={()=>void flow.declinePreferred(r.id)}>Decline preferred request</button>}
         <div className="qreq-meta">
             <div className="quotation-distance">{qfSvgText("📍 ")}{qfSvgText((distance))}</div>
             <div className="qreq-sched">{qfSvgText("📅 ")}{qfSvgText((r.scheduled_date||'—'))}{qfSvgText(" · 🕒 ")}{qfSvgText((r.scheduled_time||'—'))}

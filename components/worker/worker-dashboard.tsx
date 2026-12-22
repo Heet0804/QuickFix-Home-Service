@@ -1,5 +1,6 @@
 
 'use client';
+import {WorkerLeaveDialog,WorkerObservation} from '../phase5-leave';
 import { qfSvgText } from "@/lib/original-svg-icons";
 
 
@@ -635,6 +636,7 @@ export default function WorkerDashboard(){
       <button className="nl" onClick={()=>window.location.assign("/professional/profile")}><svg className="ic" aria-hidden="true"><use href="#i-user"/></svg>My Profile</button>
       <button className="nl" onClick={()=>{setMenu(false);setModal("achievements")}}><svg className="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Achievements</button>
       <button className="nl" onClick={()=>{setMenu(false);setMonth(new Date());setSelected(dateKey(new Date()));setModal("calendar")}}><svg className="ic" aria-hidden="true"><use href="#i-cal"/></svg>Calendar</button>
+      <button type="button" className="nl" onClick={()=>{setMenu(false);setModal("leave")}}><svg className="ic" aria-hidden="true"><use href="#i-cal"/></svg>Leave Management</button>
       <button className="nl nl-signout" onClick={()=>{setMenu(false);setModal("logout")}}><svg className="ic" aria-hidden="true"><use href="#i-out"/></svg>Logout</button>
     </div>
     <div className="nav-tools">
@@ -787,6 +789,7 @@ export default function WorkerDashboard(){
         {qfSvgText((error))}
     </div>))}
 
+    {modal==='leave'&&<WorkerLeaveDialog key={w.id} uid={w.id} close={()=>setModal('')}/>}
     {qfSvgText((modal==='calendar'&&
         <Calendar
             jobs={jobs}
@@ -813,6 +816,7 @@ export default function WorkerDashboard(){
                         onClick={()=>setModal('')}>×</button>
                 </div>
 
+                <WorkerObservation key={w.id} uid={w.id}/>
                 <div className="es-detail-row">
                     <span>Active violations</span>
                     <strong>{qfSvgText((violations))} / 4</strong>

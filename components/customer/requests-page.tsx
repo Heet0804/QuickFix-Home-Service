@@ -21,6 +21,7 @@ type RequestRow={
     is_emergency:boolean;
     preferred_worker_id:string|null;
     preference_fee:number|null;
+    preference_fallback_at?:string|null;
 };
 
 type QuoteRow={
@@ -622,6 +623,7 @@ export default function RequestsPage({
                                     </span>
                                 </div>
 
+                                {request.preference_fallback_at&&!request.preferred_worker_id&&<p className="qf-static-font-size-color-5" role="status"><strong>Request forwarded to eligible professionals.</strong> No preference fee applies.</p>}
                                 {qfSvgText((request.preferred_worker_id&&<p
                                     className="qf-static-font-size-color-5"
                                 >

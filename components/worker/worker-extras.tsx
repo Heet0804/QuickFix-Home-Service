@@ -217,6 +217,42 @@ export function useWorkerQuotations(
   });
  }
 
+ async function declinePreferred(requestId:string){
+  return run(async sb=>{
+   const eligible=()=>{
+    const state=latest.current;
+    const r=state.source?.requests.find(x=>x.id===requestId);
+
+    return state.effective&&!!r&&
+     r.status==='open'&&
+     Date.parse(r.expires_at)>Date.now()&&
+     Boolean(r.is_emergency)===state.emergency&&
+     Number(r.preference_fee)>0&&
+     !state.source?.quotes.some(q=>q.request_id===requestId);
+   };
+
+   if(!eligible())
+    throw Error('Preferred request is no longer available.');
+
+   if(!window.confirm(
+    'Decline this preferred request? It will be offered to other eligible professionals.'
+   ))return;
+
+   if(!current()||!eligible())return;
+
+   const result=await sb.rpc('qf_decline_preferred_request',{
+    p_request_id:requestId
+   });
+
+   if(result.error||result.data?.success!==true)
+    throw result.error||
+     Error(result.data?.error||'Unable to decline request.');
+
+   if(current())
+    notify('Preferred request released to eligible professionals.');
+  });
+ }
+
  async function respond(
   action:'accept'|'decline'|'requote',
   expected:number,n:unknown
@@ -446,7 +482,7 @@ export function useWorkerQuotations(
 
  return {
   busy:busy||blocked,selected,data,error,confirm,setConfirm,
-  open,close,submit,respond,withdraw,lang,
+  open,close,submit,respond,withdraw,declinePreferred,lang,
   translation:translation.context===context?
    translation:{context,values:{},pending:[]}
  };
