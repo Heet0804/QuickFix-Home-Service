@@ -5622,3 +5622,32 @@ body #bkWorkerInfo .qf-preferred-info .qf-static-font-size-color-25 {
         font-size: 1.2rem;
     }
 }
+
+/* QuickFix: sole added booking action and favourites section. */
+@media (min-width:1281px) and (max-width:1450px) {
+  .navi > .navlinks > .nl:not(.ncta), .navi > .navlinks > .nav-acct > .nl {padding-inline:8px;}
+}
+body #page-bookings .bktabs > button.tab,
+body #page-bookings .bktabs > button.tab.on,
+body #page-bookings .bktabs > button.tab:active {
+  background:transparent !important;box-shadow:none !important;-webkit-tap-highlight-color:transparent;
+}
+body #page-bookings .bktabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-offset:-2px;}
+.qf-favourite-heart {display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;min-height:44px;padding:0;border:1px solid var(--border);border-radius:var(--radius-sm);background:transparent;color:var(--brand);cursor:pointer;}
+.qf-favourite-heart .ic {width:20px;height:20px;display:block;}
+.qf-favourite-heart[aria-pressed="true"] .ic {fill:currentColor;}
+.qf-favourite-heart:disabled {opacity:.55;cursor:default;}
+.qf-favourite-heart:focus-visible {outline:2px solid var(--brand);outline-offset:2px;}
+.bkitem .qf-favourite-actions .qf-favourite-heart {align-self:stretch;max-width:44px;}
+.qf-favourites-list {display:grid;gap:12px;}
+.qf-favourite-card {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);}
+.qf-favourite-card h3 {margin:0 0 4px;color:var(--text);font-size:1rem;}
+.qf-favourite-card p {margin:0;color:var(--text2);font-size:.85rem;}
+.qf-favourite-card-actions {display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.qf-favourite-card-actions > .btn {min-height:44px;padding:10px 12px;}
+@media(max-width:680px) {
+  .bkitem > .bkdet > .bk-action-row.qf-favourite-actions {gap:8px;}
+  .bkitem > .bkdet > .bk-action-row.qf-favourite-actions > .bkacts {display:contents;}
+  .qf-favourite-card-actions {width:100%;}
+  .qf-favourite-card-actions > .btn {flex:1;justify-content:center;white-space:normal;}
+}
