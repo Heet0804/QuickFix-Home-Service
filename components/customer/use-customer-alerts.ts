@@ -24,6 +24,7 @@ export function useCustomerAlerts(userId:string){
 
         function unlock(event:Event){
             if(!event.isTrusted)return;
+   if(navigator.userActivation && !navigator.userActivation.isActive)return;
 
             try{
                 if(!audio){

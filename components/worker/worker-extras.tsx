@@ -1050,6 +1050,7 @@ export function useWorkerSounds(
 
   function unlock(e:Event){
    if(!e.isTrusted||!alive)return;
+   if(navigator.userActivation && !navigator.userActivation.isActive)return;
 
    try{
     if(!audio){
