@@ -32,7 +32,7 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/></noscript>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <script src="/js/common/theme.js?v=theme-browser-scheme-2" data-page="customer"></script>
-<link rel="stylesheet" href="/css/customer/index.css?v=quote-price-card-v1">
+<link rel="stylesheet" href="/css/customer/index.css?v=favourites-1">
 <link rel="stylesheet" href="/css/common/theme.css?v=checkout-spacing-1">
 </head>
 <body class="qf-guest">
@@ -111,6 +111,7 @@
       <button class="nl on" onclick="goPage('home')" data-pg="home"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>Home</button>
       <button class="nl" onclick="goPage('bookings')" data-pg="bookings"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>My Bookings</button>
       <button class="nl" onclick="goPage('requests')" data-pg="requests"><svg class="ic" aria-hidden="true"><use href="#i-req"/></svg>My Service Requests</button>
+      <button type="button" class="nl" onclick="goPage('favourites')" data-pg="favourites"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg>My Favourites</button>
       <button class="nl" onclick="goPage('offers')" data-pg="offers"><svg class="ic" aria-hidden="true"><use href="#i-gift"/></svg>Offers</button>
       <button class="nl" onclick="goPage('passes')" data-pg="passes"><svg class="ic" aria-hidden="true"><use href="#i-ticket"/></svg>My Passes</button>
       <div class="nav-acct" id="navAcct">
@@ -796,6 +797,9 @@
     </section>
   </div>
 </div>
+
+<!-- MY FAVOURITES -->
+<div class="page" id="page-favourites"><div class="wrap"><div class="pghdr"><h2>My Favourites</h2><p>Book your favourite professionals again.</p></div><div id="qfFavouriteList" class="qf-favourites-list" aria-live="polite"></div></div></div>
 
 <!-- OFFERS (Phase 2B) — reads the same campaigns table as the login popup -->
 <div class="page" id="page-offers">
@@ -1523,6 +1527,6 @@
 <script defer src="/js/common/toast.js"></script>
 <script defer src="/js/common/dialog.js?v=checkout-spacing-1"></script>
 <script defer src="/js/common/maps.js"></script>
-<script defer src="/js/customer/index.js?v=quote-price-card-v1"></script>
+<script defer src="/js/customer/index.js?v=favourites-1"></script>
 </body>
 </html>
