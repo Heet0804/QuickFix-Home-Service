@@ -1466,7 +1466,7 @@ export default function QuotationFlow({
                         aria-pressed={method==='gpay'}
                         disabled={busy||paid}
                         onClick={()=>choosePayment('gpay')}>
-                        <span className="poi" aria-hidden="true">▣</span>
+                        <span className="poi" aria-hidden="true">{qfSvgText("\u{1F4F1}")}</span>
                         <span className="pol">Google Pay</span>
                         <span className="pos">Simulate payment</span>
                     </button>
