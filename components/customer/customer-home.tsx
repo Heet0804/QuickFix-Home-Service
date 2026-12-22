@@ -497,7 +497,7 @@ export default function CustomerHome({initialTime}:{initialTime:string}){
 
         {a.mode==='customer'&&a.customerId&&a.view==='booking'&&a.service&&
             <BookingPage
-                key={a.customerId+':'+a.service+':'+(a.preference?.bookingId??'normal')}
+                key={'booking:'+a.customerId+':'+a.service+':'+(a.preference?.bookingId??'normal')}
                 category={a.service}
                 preference={a.preference?.userId===a.customerId?a.preference:null}
                 userId={a.customerId}
@@ -510,7 +510,7 @@ export default function CustomerHome({initialTime}:{initialTime:string}){
 
         {a.mode==='customer'&&a.customerId&&a.view==='requests'&&
             <RequestsPage
-                key={a.customerId}
+                key={'requests:'+a.customerId}
                 userId={a.customerId}
                 notify={a.notify}
                 onNormal={category=>a.choose(category,null)}
@@ -519,7 +519,7 @@ export default function CustomerHome({initialTime}:{initialTime:string}){
         }
         {a.mode==='customer'&&a.customerId&&a.view==='bookings'&&
             <BookingsPage
-                key={a.customerId}
+                key={'bookings:'+a.customerId}
                 userId={a.customerId}
                 notify={a.notify}
                 onHome={()=>a.goPage('home')}
@@ -530,7 +530,7 @@ export default function CustomerHome({initialTime}:{initialTime:string}){
 
         {a.mode==='customer'&&a.customerId&&
             <CustomerExtras
-                key={a.customerId}
+                key={'extras:'+a.customerId}
                 userId={a.customerId}
                 view={a.view}
                 walletOpen={a.walletOpen}
@@ -634,13 +634,8 @@ export default function CustomerHome({initialTime}:{initialTime:string}){
         <div
             className={a.cls('toast',a.toastOpen,'on')}
             id="toast"
-            aria-hidden="true"
         >
-            {a.toast}
-        </div>
-
-        <div className="qf-sr-only" id="qfToastStatus" role="status" aria-atomic="true">
-            {a.toast}
+            <span id="qfToastStatus" role="status" aria-live="polite" aria-atomic="true">{a.toast}</span>
         </div>
 
         <div className="qf-sr-only" id="qfToastAlert" role="alert" aria-atomic="true"/>

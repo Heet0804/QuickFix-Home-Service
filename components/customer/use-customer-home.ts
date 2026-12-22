@@ -80,10 +80,13 @@ export function useCustomerHome(initialTime:string){
 
         if(toastTimer.current)clearTimeout(toastTimer.current);
 
-        toastTimer.current=setTimeout(
-            ()=>setToastOpen(false),
-            CONSTANTS.TOAST_DURATION_MS
-        );
+        toastTimer.current=setTimeout(()=>{
+            setToastOpen(false);
+            toastTimer.current=setTimeout(()=>{
+                setToast('');
+                toastTimer.current=null;
+            },350);
+        },CONSTANTS.TOAST_DURATION_MS);
     }
 
     function updateMode(next:CustomerMode){
