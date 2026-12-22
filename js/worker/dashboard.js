@@ -5350,7 +5350,7 @@ function qfObservationLabel(data){
 }
 function qfOpenLeaveManagement(){
   if(!W?.id) return;
-  const d=document.getElementById('qfLeaveDialog');
+  const d=document.getElementById('qfLeavePage');
   const today=qfLeaveToday();
   const from=document.getElementById('qfLeaveFrom');
   const to=document.getElementById('qfLeaveTo');
@@ -5358,7 +5358,13 @@ function qfOpenLeaveManagement(){
   if(!from.value || from.value<today) from.value=today;
   if(!to.value || to.value<from.value) to.value=from.value;
   to.min=from.value;
-  if(!d.open) d.showModal();
+  d.hidden=false;
+  document.getElementById('main').classList.add('qf-leave-active');
+  document.getElementById('qfLeaveNav').setAttribute('aria-current','page');
+  document.getElementById('navRight').classList.remove('open');
+  document.getElementById('navOverlay').classList.remove('on');
+  window.scrollTo(0,0);
+  document.getElementById('qfLeaveTitle').focus({preventScroll:true});
   void qfLoadLeaves();
 }
 document.getElementById('qfLeaveFrom').addEventListener('change',event=>{
@@ -5366,7 +5372,17 @@ document.getElementById('qfLeaveFrom').addEventListener('change',event=>{
   to.min=event.target.value||qfLeaveToday();
   if(to.value<to.min) to.value=to.min;
 });
-document.getElementById('qfLeaveDialog').addEventListener('close',()=>{ qfLeaveRevision++; });
+function qfCloseLeaveManagement(){
+  if(qfLeaveBusy) return;
+  qfLeaveRevision++;
+  const page=document.getElementById('qfLeavePage');
+  const main=document.getElementById('main');
+  page.hidden=true;
+  main.classList.remove('qf-leave-active');
+  document.getElementById('qfLeaveNav').removeAttribute('aria-current');
+  window.scrollTo(0,0);
+  main.focus({preventScroll:true});
+}
 async function qfLoadLeaves(){
   const uid=W?.id;
   if(!uid) return;

@@ -19,7 +19,7 @@
 <script defer src="/assets/vendor/leaflet-1.9.4/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <script src="/js/common/theme.js?v=theme-browser-scheme-2" data-page="worker"></script>
-<link rel="stylesheet" href="/css/worker/dashboard.css?v=favourites-1">
+<link rel="stylesheet" href="/css/worker/dashboard.css?v=leave-fullpage-1">
 <link rel="stylesheet" href="/css/common/theme.css?v=svg-icons-1">
 <style>
 .qf-skip-link {
@@ -103,7 +103,7 @@
       <button class="nl" onclick="window.location.href='/worker-profile.html'"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>My Profile</button>
       <button class="nl" onclick="openAchievements()"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Achievements</button>
       <button class="nl" onclick="openCalendar()"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Calendar</button>
-      <button class="nl" type="button" onclick="qfOpenLeaveManagement()"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Leave Management</button>
+      <button class="nl" id="qfLeaveNav" type="button" onclick="qfOpenLeaveManagement()"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Leave Management</button>
       <button class="nl nl-signout" onclick="logout()"><svg class="ic" aria-hidden="true"><use href="#i-out"/></svg>Logout</button>
     </div>
     <div class="nav-tools">
@@ -114,6 +114,75 @@
 </nav>
 
 <main class="wrap" id="main" tabindex="-1">
+<section id="qfLeavePage" class="qf-leave-page"
+         aria-labelledby="qfLeaveTitle" hidden>
+
+  <header class="qf-leave-header">
+    <h1 id="qfLeaveTitle" tabindex="-1">Leave Management</h1>
+    <button type="button" class="qf-leave-back"
+            onclick="qfCloseLeaveManagement()">
+      Back to Dashboard
+    </button>
+  </header>
+
+  <section class="qf-leave-card qf-leave-form"
+           aria-labelledby="qfLeaveFormTitle">
+    <h2 id="qfLeaveFormTitle">Request Leave</h2>
+
+    <form id="qfLeaveForm" onsubmit="qfSubmitLeave(event)">
+      <p class="es-dialog-note">
+        Both dates are inclusive. Approved leave covers
+        the full selected dates.
+      </p>
+
+      <div class="qf-leave-dates">
+        <div>
+          <label for="qfLeaveFrom">From Date</label>
+          <input class="qreq-input" id="qfLeaveFrom"
+                 type="date" required>
+        </div>
+        <div>
+          <label for="qfLeaveTo">To Date</label>
+          <input class="qreq-input" id="qfLeaveTo"
+                 type="date" required>
+        </div>
+      </div>
+
+      <label for="qfLeaveReason">Reason</label>
+      <textarea class="qreq-input" id="qfLeaveReason"
+                rows="4" maxlength="1000" required></textarea>
+
+      <div class="modal-acts">
+        <button type="submit" class="mbtn-primary"
+                id="qfLeaveSend">Submit Request</button>
+      </div>
+    </form>
+
+    <p id="qfLeaveMessage" role="status"
+       class="es-dialog-note"></p>
+  </section>
+
+  <section class="qf-leave-card qf-leave-observation"
+           aria-label="Emergency observation">
+    <h2>Emergency Observation</h2>
+    <div class="es-detail-row">
+      <span>Observation progress</span>
+      <strong id="qfLeaveObservation">Loading...</strong>
+    </div>
+  </section>
+
+  <section class="qf-leave-card qf-leave-history"
+           aria-labelledby="qfLeaveHistoryTitle">
+    <div class="qf-leave-card-header">
+      <h2 id="qfLeaveHistoryTitle">Leave History</h2>
+      <button type="button" class="cal-nav-btn"
+              aria-label="Refresh leave history"
+              onclick="qfLoadLeaves()">Refresh</button>
+    </div>
+    <div id="qfLeaveHistory" aria-live="polite"></div>
+  </section>
+</section>
+
 
   <!-- WORKER PROFILE CARD -->
   <div class="profile-card">
@@ -373,29 +442,7 @@
   </div>
 </div>
 
-<!-- LEAVE MANAGEMENT -->
-<dialog id="qfLeaveDialog" class="emergency-standing-dialog" aria-labelledby="qfLeaveTitle">
-  <div class="es-dialog-header">
-    <h3 id="qfLeaveTitle">Leave Management</h3>
-    <button type="button" class="es-close" aria-label="Close leave management" onclick="document.getElementById('qfLeaveDialog').close()">×</button>
-  </div>
-  <form id="qfLeaveForm" onsubmit="qfSubmitLeave(event)">
-    <p class="es-dialog-note">Both dates are inclusive. Approved leave covers the full selected dates.</p>
-    <label for="qfLeaveFrom">From Date</label>
-    <input class="qreq-input" id="qfLeaveFrom" type="date" required>
-    <label for="qfLeaveTo">To Date</label>
-    <input class="qreq-input" id="qfLeaveTo" type="date" required>
-    <label for="qfLeaveReason">Reason</label>
-    <textarea class="qreq-input" id="qfLeaveReason" rows="3" maxlength="1000" required></textarea>
-    <div class="modal-acts">
-      <button type="submit" class="mbtn-primary" id="qfLeaveSend">Submit Request</button>
-    </div>
-  </form>
-  <p id="qfLeaveMessage" role="status" class="es-dialog-note"></p>
-  <div class="es-detail-row"><span>Emergency observation</span><strong id="qfLeaveObservation">—</strong></div>
-  <div class="es-dialog-header"><h3>Leave History</h3><button type="button" class="cal-nav-btn" aria-label="Refresh leave history" onclick="qfLoadLeaves()">↻</button></div>
-  <div id="qfLeaveHistory" aria-live="polite"></div>
-</dialog>
+
 
 <!-- BOOKING CALENDAR MODAL -->
 <div class="modal-bg" id="calendarModal">
@@ -524,6 +571,6 @@
 <script defer src="/js/common/dialog.js"></script>
 <script defer src="/js/common/maps.js"></script>
 <script defer src="/js/common/nav.js"></script>
-<script defer src="/js/worker/dashboard.js?v=leave-fallback-1"></script>
+<script defer src="/js/worker/dashboard.js?v=leave-fullpage-1"></script>
 </body>
 </html>
