@@ -269,3 +269,10 @@ Runtime and visual parity require separate testing.
 - Accepted-job customer map, reverse geocoding and existing authenticated road routing.
 - Original 19 achievements and persisted unlocks; worker notification sounds.
 - Live authenticated workflows and desktop/mobile parity require browser verification.
+
+
+## Step 9 - Admin React implementation
+- Admin access, verified TOTP MFA and server is_admin authorization.
+- Ten original admin sections, original CSS and React-managed data and actions.
+- Existing campaign, pricing, dispute, verification, ban and emergency RPC contracts preserved.
+- Live admin workflows, animations and desktop/mobile visual parity require browser verification.
