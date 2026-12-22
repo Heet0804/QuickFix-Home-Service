@@ -1,0 +1,1146 @@
+
+'use client';
+
+import {useEffect,useRef,useState} from 'react';
+import {getBrowserClient} from '../../lib/supabase';
+import {CONSTANTS} from '../../lib/constants';
+
+import {
+    emergencyHours,money,earningLabel
+} from './dashboard-logic';
+
+import type {
+    Booking,Tab,Pricing
+} from './dashboard-logic';
+
+import {
+    validOTP,validRevision,canReportWorkload,
+    canComplete,validGPS,activeGPSStatuses,imageError
+} from './dashboard-action-logic';
+
+type Worker={
+    id:string;
+    skill?:string;
+    verification_status?:string;
+    banned_until?:string|null;
+    emergency_available?:boolean;
+    emergency_online?:boolean;
+    emergency_revoked?:boolean;
+    is_available?:boolean;
+};
+
+type Source={
+    worker:Worker;
+    bookings:Booking[];
+    available:Booking[];
+    pricing:Pricing|null;
+}|null;
+
+type Kind=
+    'accept'|'reject'|'cancel'|'arrival'|
+    'completion'|'workload'|'withdraw';
+
+type Dialog={
+    kind:Kind;
+    id:string;
+};
+
+function errorText(error:unknown){
+    if(error instanceof Error)return error.message;
+
+    if(typeof error==='object'&&error!==null&&
+        'message' in error)
+        return String(error.message);
+
+    return 'Please try again.';
+}
+
+function eligible(w?:Worker){
+    return Boolean(
+        w&&w.verification_status==='approved'&&
+        !(w.banned_until&&Date.parse(w.banned_until)>Date.now())
+    );
+}
+
+function emergencyEligible(w?:Worker){
+    return Boolean(
+        eligible(w)&&w?.emergency_available===true&&
+        w.emergency_revoked!==true&&
+        CONSTANTS.isEmergencyServiceCategory(w.skill)
+    );
+}
+
+function currentPosition(highAccuracy:boolean,timeout:number){
+    return new Promise<GeolocationPosition>((resolve,reject)=>{
+        if(!navigator.geolocation){
+            reject(Error('Location tracking is unavailable.'));
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(resolve,reject,{
+            enableHighAccuracy:highAccuracy,
+            maximumAge:0,
+            timeout
+        });
+    });
+}
+
+async function freshPosition(){
+    try{
+        return await currentPosition(true,7000);
+    }catch(error){
+        if(typeof error==='object'&&error!==null&&
+            'code' in error&&error.code===1)
+            throw error;
+
+        return currentPosition(false,8000);
+    }
+}
+
+function checkFix(pos:GeolocationPosition){
+    return validGPS(
+        pos.coords.latitude,
+        pos.coords.longitude,
+        pos.timestamp
+    );
+}
+
+async function compressPhoto(file:File):Promise<File>{
+    try{
+        const url=URL.createObjectURL(file);
+
+        try{
+            const image=new Image();
+
+            await new Promise<void>((resolve,reject)=>{
+                image.onload=()=>resolve();
+                image.onerror=()=>reject(Error('Image decoding failed'));
+                image.src=url;
+            });
+
+            let width=image.width;
+            let height=image.height;
+
+            const scale=Math.min(
+                1,1280/Math.max(width,height)
+            );
+
+            width=Math.max(1,Math.round(width*scale));
+            height=Math.max(1,Math.round(height*scale));
+
+            const canvas=document.createElement('canvas');
+
+            canvas.width=width;
+            canvas.height=height;
+
+            const context=canvas.getContext('2d');
+
+            if(!context)return file;
+
+            context.drawImage(image,0,0,width,height);
+
+            const blob=await new Promise<Blob|null>(resolve=>
+                canvas.toBlob(resolve,'image/jpeg',0.75)
+            );
+
+            if(!blob||blob.size>=file.size)return file;
+
+            return new File(
+                [blob],
+                file.name.replace(/\.\w+$/,'.jpg'),
+                {type:'image/jpeg'}
+            );
+
+        }finally{
+            URL.revokeObjectURL(url);
+        }
+
+    }catch{
+        return file;
+    }
+}
+
+export function useWorkerActions(
+    source:Source,
+    now:number,
+    refresh:()=>Promise<void>,
+    setTab:(tab:Tab)=>void
+){
+    const [dialog,setDialog]=useState<Dialog|null>(null);
+    const [busy,setBusy]=useState(false);
+    const [paused,setPaused]=useState(false);
+    const [dismissed,setDismissed]=useState<string[]>([]);
+    const [contacts,setContacts]=useState<Record<string,string>>({});
+    const [toast,setToast]=useState('');
+    const [error,setError]=useState('');
+
+    const latest=useRef(source);
+    latest.current=source;
+
+    const locked=useRef(false);
+    const pausedRef=useRef(false);
+    const identity=source?.worker.id||'';
+
+    const toastTimer=useRef<
+        ReturnType<typeof setTimeout>|null
+    >(null);
+
+    const gpsWarningAt=useRef(0);
+
+    const lastLocationPublish=useRef(0);
+    const gpsGeneration=useRef(0);
+
+    function notify(message:string){
+        setToast(message);
+
+        if(toastTimer.current!==null)
+            clearTimeout(toastTimer.current);
+
+        toastTimer.current=setTimeout(
+            ()=>setToast(''),4000
+        );
+    }
+
+    function warnGPS(message:string){
+        if(Date.now()-gpsWarningAt.current<60000)return;
+        gpsWarningAt.current=Date.now();
+        notify(message);
+    }
+
+    useEffect(()=>{
+        return ()=>{
+            if(toastTimer.current!==null)
+                clearTimeout(toastTimer.current);
+        };
+    },[]);
+
+    async function verifiedClient(workerId:string){
+        if(pausedRef.current||
+            latest.current?.worker.id!==workerId)
+            throw Error('Worker session changed.');
+
+        const sb=getBrowserClient();
+
+        const verified=await sb.auth.getUser();
+
+        if(verified.error||
+            verified.data.user?.id!==workerId||
+            pausedRef.current||
+            latest.current?.worker.id!==workerId){
+            throw Error('Worker session changed.');
+        }
+
+        return sb;
+    }
+
+    async function prepareOnline(workerId:string){
+        const pos=await freshPosition();
+
+        if(!checkFix(pos))
+            throw Error('Could not obtain a valid current location.');
+
+        const sb=await verifiedClient(workerId);
+
+        if(!checkFix(pos))
+            throw Error('Location fix expired. Please retry.');
+
+        const {error}=await sb.rpc(
+            'update_worker_location',{
+                p_lat:pos.coords.latitude,
+                p_lng:pos.coords.longitude
+            }
+        ).abortSignal(AbortSignal.timeout(10000));
+
+        if(error)throw error;
+
+        lastLocationPublish.current=Date.now();
+    }
+
+    async function updateAvailability(
+        emergency:boolean,
+        online:boolean
+    ){
+        const w=latest.current?.worker;
+
+        if(!w||!eligible(w))throw Error('Worker is not eligible.');
+
+        if(emergency!==emergencyHours(new Date()))
+            throw Error('This toggle is locked during the current shift.');
+
+        if(emergency&&!emergencyEligible(w))
+            throw Error('Emergency service eligibility is unavailable.');
+
+        if(online)await prepareOnline(w.id);
+
+        const sb=await verifiedClient(w.id);
+
+        const {data,error}=await sb.rpc(
+            'set_worker_availability',{
+                p_emergency:emergency,
+                p_online:online
+            }
+        );
+
+        if(error)throw error;
+        if(!data?.success)
+            throw Error(data?.error||'Availability update failed.');
+    }
+
+    async function toggle(emergency:boolean,online:boolean){
+        if(locked.current||pausedRef.current)return;
+
+        locked.current=true;
+        setBusy(true);
+
+        try{
+            await updateAvailability(emergency,online);
+
+            notify(emergency?
+                online?'Emergency availability ON':'Emergency availability OFF':
+                online?'🟢 You are now Online':'⚪ You are now Offline');
+
+            await refresh();
+
+        }catch(error){
+            notify('⚠️ '+errorText(error));
+
+        }finally{
+            locked.current=false;
+            setBusy(false);
+        }
+    }
+
+    const worker=source?.worker;
+
+    const emergency=emergencyHours(
+        new Date(now||Date.now())
+    );
+
+    const available=eligible(worker)&&
+        (emergency?
+            emergencyEligible(worker)&&worker?.emergency_online===true:
+            worker?.is_available===true);
+
+    const activeIds=(source?.bookings??[])
+        .filter(b=>activeGPSStatuses.includes(b.status))
+        .map(b=>String(b.id))
+        .sort()
+        .join('|');
+
+    const tracking=Boolean(
+        identity&&!paused&&eligible(worker)&&
+        (available||activeIds)
+    );
+
+    useEffect(()=>{
+        if(!tracking||!identity||!navigator.geolocation)return;
+
+        let active=true;
+        let inFlight=false;
+        let denied=false;
+        let lastPublish=0;
+        let lastFix:GeolocationPosition|null=null;
+
+        let failures=0;
+        let nextAttempt=0;
+
+        const generation=++gpsGeneration.current;
+        const controller=new AbortController();
+
+        const validSession=()=>active&&
+            !pausedRef.current&&
+            generation===gpsGeneration.current&&
+            latest.current?.worker.id===identity;
+
+        async function publish(pos:GeolocationPosition){
+            if(!validSession()||inFlight||!checkFix(pos)||
+                Date.now()<nextAttempt)return;
+
+            if(lastPublish&&Date.now()-lastPublish<15000)
+                return;
+
+            inFlight=true;
+
+            try{
+                const sb=await verifiedClient(identity);
+
+                if(!validSession()||!checkFix(pos))return;
+
+                const signal=AbortSignal.any([
+                    controller.signal,
+                    AbortSignal.timeout(10000)
+                ]);
+
+                if(Date.now()-lastLocationPublish.current>=15000){
+                    const {error}=await sb.rpc(
+                        'update_worker_location',{
+                            p_lat:pos.coords.latitude,
+                            p_lng:pos.coords.longitude
+                        }
+                    ).abortSignal(signal);
+
+                    if(error)throw error;
+
+                    if(!validSession())return;
+
+                    lastLocationPublish.current=Date.now();
+                }
+
+                const currentIds=(latest.current?.bookings??[])
+                    .filter(b=>activeGPSStatuses.includes(b.status))
+                    .map(b=>b.id);
+
+                if(currentIds.length&&
+                    validSession()&&checkFix(pos)){
+                    const {error}=await sb.from('bookings')
+                        .update({
+                            worker_live_lat:pos.coords.latitude,
+                            worker_live_lng:pos.coords.longitude,
+                            worker_last_seen:new Date(pos.timestamp).toISOString()
+                        })
+                        .in('id',currentIds)
+                        .eq('worker_id',identity)
+                        .in('status',activeGPSStatuses)
+                        .abortSignal(AbortSignal.any([
+                            controller.signal,
+                            AbortSignal.timeout(10000)
+                        ]));
+
+                    if(error)throw error;
+                }
+
+                lastPublish=Date.now();
+
+                failures=0;
+                nextAttempt=0;
+
+            }catch{
+                if(validSession()){
+                    failures++;
+                    nextAttempt=Date.now()+
+                        Math.min(30000,1000*Math.pow(2,failures));
+
+                    warnGPS('⚠️ Location update failed. Retrying automatically.');
+                }
+            }finally{
+                inFlight=false;
+            }
+        }
+
+        const watch=navigator.geolocation.watchPosition(
+            pos=>{
+                if(!validSession()||!checkFix(pos))return;
+
+                lastFix=pos;
+                void publish(pos);
+            },
+            error=>{
+                if(!validSession())return;
+
+                if(error.code===1){
+                    denied=true;
+                    warnGPS('⚠️ Allow location access for live tracking.');
+                }
+            },
+            {
+                enableHighAccuracy:true,
+                maximumAge:0,
+                timeout:10000
+            }
+        );
+
+        let requesting=false;
+
+        async function heartbeat(){
+            if(!validSession()||denied||inFlight||requesting||
+                Date.now()<nextAttempt)return;
+
+            if(lastPublish&&Date.now()-lastPublish<15000)return;
+
+            if(lastFix&&checkFix(lastFix)){
+                await publish(lastFix);
+                return;
+            }
+
+            requesting=true;
+
+            try{
+                const pos=await freshPosition();
+
+                if(validSession()){
+                    lastFix=pos;
+                    await publish(pos);
+                }
+            }catch{
+                if(validSession())
+                    warnGPS('⚠️ Could not obtain a fresh GPS location.');
+            }finally{
+                requesting=false;
+            }
+        }
+
+        const timer=setInterval(()=>void heartbeat(),5000);
+
+        function recover(){
+            if(!document.hidden){
+                denied=false;
+                void heartbeat();
+            }
+        }
+
+        window.addEventListener('online',recover);
+        window.addEventListener('focus',recover);
+        document.addEventListener('visibilitychange',recover);
+
+        void heartbeat();
+
+        return ()=>{
+            active=false;
+            gpsGeneration.current++;
+            controller.abort();
+
+            navigator.geolocation.clearWatch(watch);
+
+            clearInterval(timer);
+
+            window.removeEventListener('online',recover);
+            window.removeEventListener('focus',recover);
+            document.removeEventListener('visibilitychange',recover);
+        };
+    },[tracking,identity,activeIds]);
+
+    const contactKey=(source?.bookings??[])
+        .filter(b=>b.status==='Accepted'&&b.user_id)
+        .map(b=>String(b.user_id))
+        .sort()
+        .join('|');
+
+    useEffect(()=>{
+        let active=true;
+
+        setContacts({});
+
+        if(!identity||!contactKey||paused)return;
+
+        const ids=[...new Set(contactKey.split('|'))];
+
+        async function loadContacts(){
+            try{
+                const sb=await verifiedClient(identity);
+
+                const {data,error}=await sb.rpc(
+                    'get_worker_booking_customer_contacts',{
+                        p_customer_ids:ids
+                    }
+                );
+
+                if(error||!active)return;
+
+                const result:Record<string,string>={};
+
+                for(const row of (
+                    (data??[]) as Array<{id:string;phone:string}>
+                )){
+                    const safe=String(row.phone||'')
+                        .replace(/[\s()-]/g,'');
+
+                    if(ids.includes(String(row.id))&&
+                        /^\+?\d{7,15}$/.test(safe))
+                        result[row.id]=safe;
+                }
+
+                setContacts(result);
+
+            }catch{}
+        }
+
+        void loadContacts();
+
+        return ()=>{active=false};
+    },[identity,contactKey,paused]);
+
+    function findBooking(kind:Kind,id:string){
+        const current=latest.current;
+
+        if(!current)return undefined;
+
+        if(kind==='accept'||kind==='reject'){
+            return current.available.find(b=>
+                String(b.id)===id&&
+                !dismissed.includes(id)
+            );
+        }
+
+        return current.bookings.find(b=>String(b.id)===id);
+    }
+
+    function open(kind:Kind,b:Booking){
+        if(locked.current||pausedRef.current)return;
+
+        const id=String(b.id);
+        const fresh=findBooking(kind,id);
+
+        if(!fresh){
+            notify('Booking is no longer available.');
+            return;
+        }
+
+        if(kind==='workload'&&!canReportWorkload(fresh))return;
+        if(kind==='completion'&&!canComplete(fresh))return;
+
+        setError('');
+        setDialog({kind,id});
+    }
+
+    function close(){
+        if(!locked.current){
+            setDialog(null);
+            setError('');
+        }
+    }
+
+    async function uploadPhoto(
+        workerId:string,
+        bookingId:string,
+        kind:'arrival'|'completion',
+        file:File
+    ){
+        const invalid=imageError(file);
+
+        if(invalid)throw Error(invalid);
+
+        const image=await compressPhoto(file);
+
+        const ext=image.name.split('.').pop()?.toLowerCase();
+
+        if(!ext||!['jpg','jpeg','png'].includes(ext))
+            throw Error('Invalid compressed image extension.');
+
+        if(!/^[A-Za-z0-9-]+$/.test(bookingId))
+            throw Error('Invalid booking identifier.');
+
+        const fileName=
+            kind+'_'+bookingId+'_'+Date.now()+'.'+ext;
+
+        const sb=await verifiedClient(workerId);
+
+        const {error:uploadError}=await sb.storage
+            .from('booking-photos')
+            .upload(fileName,image);
+
+        if(uploadError)throw uploadError;
+
+        const verified=await verifiedClient(workerId);
+
+        const {data}=verified.storage
+            .from('booking-photos')
+            .getPublicUrl(fileName);
+
+        const field=kind==='arrival'?
+            'arrival_photo_url':'completion_photo_url';
+
+        const {error:updateError}=await verified.from('bookings')
+            .update({[field]:data.publicUrl})
+            .eq('id',bookingId)
+            .eq('worker_id',workerId);
+
+        if(updateError)throw updateError;
+    }
+
+    async function execute(input:{
+        otp?:string;
+        photo?:File|null;
+        extra?:string;
+        reason?:string;
+    }={}){
+        if(!dialog||locked.current||pausedRef.current)return;
+
+        const w=latest.current?.worker;
+
+        if(!w)return;
+
+        const {kind,id}=dialog;
+        const b=findBooking(kind,id);
+
+        if(!b){
+            setError('Booking is no longer available.');
+            return;
+        }
+
+        if(kind==='accept'&&!eligible(w)){
+            setError('Worker is not eligible to accept this booking.');
+            return;
+        }
+
+        if(kind==='arrival'&&b.status!=='Accepted'){
+            setError('Arrival verification is not available.');
+            return;
+        }
+
+        if(kind==='completion'&&!canComplete(b)){
+            setError('Complete or withdraw the pending revision first.');
+            return;
+        }
+
+        if((kind==='arrival'||kind==='completion')&&
+            !validOTP(input.otp||'')){
+            setError('Enter the valid 6-digit OTP.');
+            return;
+        }
+
+        if(input.photo){
+            const invalid=imageError(input.photo);
+
+            if(invalid){
+                setError(invalid);
+                return;
+            }
+        }
+
+        if(kind==='workload'&&(
+            !canReportWorkload(b)||
+            !validRevision(input.extra,input.reason||'')
+        )){
+            setError('Enter a valid extra amount and reason.');
+            return;
+        }
+
+        if(kind==='withdraw'&&(
+            b.status!=='Arrived'||
+            b.workload_revision?.state!=='pending'||
+            !b.workload_revision.id
+        )){
+            setError('This revision cannot be withdrawn.');
+            return;
+        }
+
+        if(kind==='cancel'&&b.status!=='Accepted'){
+            setError('Booking is no longer accepted.');
+            return;
+        }
+
+        locked.current=true;
+        setBusy(true);
+        setError('');
+
+        let committed=false;
+
+        try{
+            const sb=await verifiedClient(w.id);
+
+            if(kind==='reject'){
+                setDismissed(old=>[...new Set([...old,id])]);
+                notify('Job hidden from your list.');
+                setDialog(null);
+                return;
+            }
+
+            if(kind==='workload'||kind==='withdraw'){
+                const args=kind==='workload'?
+                    {
+                        p_booking_id:id,
+                        p_action:'propose',
+                        p_extra:Number(input.extra),
+                        p_reason:String(input.reason||'').trim()
+                    }:{
+                        p_booking_id:id,
+                        p_action:'withdraw',
+                        p_revision_id:b.workload_revision?.id
+                    };
+
+                const {error}=await sb.rpc(
+                    'qf_workload_revision',args
+                );
+
+                if(error)throw error;
+
+                committed=true;
+
+                notify(kind==='workload'?
+                    'Revision sent for customer approval.':
+                    'Revision withdrawn.');
+
+            }else{
+                const rpc={
+                    accept:'accept_booking',
+                    cancel:'cancel_accepted_booking',
+                    arrival:'verify_arrival_otp',
+                    completion:'verify_completion_otp'
+                }[kind];
+
+                const args=kind==='arrival'||kind==='completion'?
+                    {
+                        p_booking_id:id,
+                        p_entered_otp:String(input.otp||'').trim()
+                    }:{
+                        p_booking_id:id
+                    };
+
+                const {data,error}=await sb.rpc(rpc,args);
+
+                if(error)throw error;
+                if(!data?.success)
+                    throw Error(data?.error||'Booking update failed.');
+
+                committed=true;
+
+                if(kind==='accept'){
+                    let availabilityWarning='';
+
+                    if(!emergencyHours(new Date())){
+                        try{
+                            await updateAvailability(false,false);
+                        }catch{
+                            availabilityWarning=' Check availability status.';
+                        }
+                    }
+
+                    setTab('accepted');
+                    notify('✅ Job accepted successfully!'+availabilityWarning);
+
+                }else if(kind==='cancel'){
+                    notify('Booking cancelled.');
+
+                }else if(kind==='arrival'||kind==='completion'){
+                    let warning='';
+
+                    if(input.photo){
+                        try{
+                            await uploadPhoto(
+                                w.id,id,kind,input.photo
+                            );
+                        }catch{
+                            warning=' Photo upload failed.';
+                        }
+                    }
+
+                    if(kind==='completion'){
+                        if(!emergencyHours(new Date())){
+                            try{
+                                await updateAvailability(false,true);
+                            }catch{
+                                warning+=' Could not restore Online status.';
+                            }
+                        }
+
+                        setTab('completed');
+                        notify('🏁 Job completed successfully!'+warning);
+
+                    }else{
+                        setTab('arrived');
+                        notify('✅ Arrival confirmed!'+warning);
+                    }
+                }
+            }
+
+            setDialog(null);
+            await refresh();
+
+        }catch(err){
+            const message=errorText(err);
+
+            if(committed){
+                setDialog(null);
+
+                notify('Update completed. Refresh the dashboard.');
+
+                await refresh();
+            }else{
+                setError(message);
+                notify('⚠️ '+message);
+            }
+        }finally{
+            locked.current=false;
+            setBusy(false);
+        }
+    }
+
+    function pause(){
+        pausedRef.current=true;
+        gpsGeneration.current++;
+        setPaused(true);
+    }
+
+    function resume(){
+        pausedRef.current=false;
+        setPaused(false);
+    }
+
+    return {
+        dialog,busy,contacts,dismissed,toast,error,notify,
+        toggle,open,close,execute,pause,resume,
+        accountEligible:eligible(worker),
+        emergencyEligible:emergencyEligible(worker),
+        booking:dialog?findBooking(dialog.kind,dialog.id):undefined,
+        pricing:source?.pricing??null
+    };
+}
+
+export type WorkerActions=ReturnType<typeof useWorkerActions>;
+
+function ActionForm({actions}:{actions:WorkerActions}){
+    const [otp,setOTP]=useState('');
+    const [photo,setPhoto]=useState<File|null>(null);
+    const [preview,setPreview]=useState('');
+    const [extra,setExtra]=useState('');
+    const [reason,setReason]=useState('');
+    const [photoError,setPhotoError]=useState('');
+
+    const dialog=actions.dialog;
+    const booking=actions.booking;
+
+    useEffect(()=>{
+        if(!photo){
+            setPreview('');
+            return;
+        }
+
+        const url=URL.createObjectURL(photo);
+        setPreview(url);
+
+        return ()=>URL.revokeObjectURL(url);
+    },[photo]);
+
+    if(!dialog||!booking)return null;
+
+    const kind=dialog.kind;
+
+    const titles:Record<Kind,string>={
+        accept:'Accept this job?',
+        reject:'Reject this job?',
+        cancel:'Cancel this booking?',
+        arrival:'Verify Arrival OTP',
+        completion:'Verify Completion OTP',
+        workload:'Report workload mismatch',
+        withdraw:'Withdraw revision'
+    };
+
+    const messages:Record<Kind,string>={
+        accept:(booking.service||'Service')+
+            ' · '+(booking.address||'')+
+            ' · You earn '+earningLabel(booking,actions.pricing),
+
+        reject:'This job will be hidden from your list.',
+        cancel:'Frequent cancellations reduce your reliability score.',
+
+        arrival:'Ask the customer for the 6-digit Arrival OTP and enter it below.',
+        completion:'Ask the customer for the 6-digit Completion OTP and enter it below.',
+
+        workload:'Only request extra work agreed with the customer. No increase without approval.',
+        withdraw:'Withdraw the proposed revision? The original price remains unchanged.'
+    };
+
+    const buttons:Record<Kind,string>={
+        accept:'Accept Job',
+        reject:'Reject Job',
+        cancel:'Cancel Booking',
+        arrival:'Verify',
+        completion:'Verify',
+        workload:'Request approval',
+        withdraw:'Withdraw'
+    };
+
+    const isOtp=kind==='arrival'||kind==='completion';
+
+    const photoId=kind+'PhotoInput';
+
+    return <div className="modal-bg on"
+        id={kind+'Modal'}
+        onClick={e=>{
+            if(e.target===e.currentTarget)actions.close()
+        }}>
+        <form className="modal" role="dialog"
+            aria-modal="true"
+            aria-labelledby="qfWorkerActionTitle"
+            onSubmit={e=>{
+                e.preventDefault();
+
+                void actions.execute({
+                    otp,photo,extra,reason
+                });
+            }}>
+
+            <h3 id="qfWorkerActionTitle">{titles[kind]}</h3>
+            <p>{messages[kind]}</p>
+
+            {isOtp&&<>
+                <input
+                    id={kind+'OtpInput'}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    pattern="[0-9]{6}"
+                    value={otp}
+                    required
+                    disabled={actions.busy}
+                    placeholder="······"
+                    aria-label={kind+' OTP'}
+                    className="modal-otp-input"
+                    onChange={e=>setOTP(
+                        e.currentTarget.value.replace(/\D/g,'').slice(0,6)
+                    )}
+                />
+
+                <div className="photo-card" id={kind+'PhotoCard'}>
+                    <div className="photo-card-hdr">
+                        <span className="photo-card-title">
+                            <svg className="ic" aria-hidden="true">
+                                <use href="#i-camera"/>
+                            </svg>
+                            {kind==='arrival'?
+                                'Before photo · site condition on arrival':
+                                'After photo · completed work'}
+                        </span>
+
+                        <span className="photo-card-tag">Recommended</span>
+                    </div>
+
+                    <p className="photo-card-sub">
+                        Optional, but customers see this photo on their booking.
+                        JPG, JPEG or PNG · Max 5MB.
+                    </p>
+
+                    <input
+                        type="file"
+                        id={photoId}
+                        className="photo-input"
+                        accept="image/jpeg,image/png"
+                        capture="environment"
+                        disabled={actions.busy}
+                        onChange={e=>{
+                            const file=e.currentTarget.files?.[0]||null;
+
+                            const invalid=file?imageError(file):null;
+
+                            if(invalid){
+                                e.currentTarget.value='';
+                                setPhoto(null);
+                                setPhotoError(invalid);
+                            }else{
+                                setPhoto(file);
+                                setPhotoError('');
+                            }
+                        }}
+                    />
+
+                    <label htmlFor={photoId}
+                        className={'photo-drop'+(photo?' has-file':'')}>
+
+                        <span className="photo-drop-ico" aria-hidden="true">
+                            <svg className="ic"><use href="#i-camera"/></svg>
+                        </span>
+
+                        <span className="photo-drop-text">
+                            <span className="photo-drop-main">
+                                {photo?'✓ Photo added':
+                                    kind==='arrival'?
+                                    'Tap to add a before photo':
+                                    'Tap to add an after photo'}
+                            </span>
+
+                            <span className="photo-drop-sub">
+                                {photo?'Tap to change':
+                                    'Opens your camera · JPG or PNG'}
+                            </span>
+                        </span>
+
+                        {preview&&
+                            <img className="photo-drop-thumb"
+                                src={preview}
+                                alt="Selected photo preview"/>}
+                    </label>
+
+                    {photoError&&<p role="alert">{photoError}</p>}
+                </div>
+            </>}
+
+            {kind==='workload'&&<>
+                <label htmlFor="qfWorkloadExtra">
+                    Additional service price before emergency adjustment (Rs.)
+                </label>
+
+                <input id="qfWorkloadExtra"
+                    type="number"
+                    min="1"
+                    max="100000"
+                    step="1"
+                    required
+                    className="negotiation-input"
+                    disabled={actions.busy}
+                    value={extra}
+                    onChange={e=>setExtra(e.currentTarget.value)}
+                />
+
+                <label htmlFor="qfWorkloadReason">
+                    What is different from the original request?
+                </label>
+
+                <textarea id="qfWorkloadReason"
+                    className="negotiation-input"
+                    rows={3}
+                    minLength={10}
+                    maxLength={500}
+                    required
+                    disabled={actions.busy}
+                    value={reason}
+                    onChange={e=>setReason(e.currentTarget.value)}
+                />
+            </>}
+
+            {actions.error&&
+                <p role="alert">{actions.error}</p>}
+
+            <div className="modal-acts">
+                <button type="button"
+                    className="mbtn-secondary"
+                    disabled={actions.busy}
+                    onClick={actions.close}>
+                    {kind==='cancel'?'Keep Booking':'Cancel'}
+                </button>
+
+                <button type="submit"
+                    disabled={actions.busy}
+                    className={
+                        'mbtn-primary'+
+                        (kind==='cancel'||kind==='reject'?' mbtn-danger':'')
+                    }>
+                    {actions.busy?'Please wait…':buttons[kind]}
+                </button>
+            </div>
+        </form>
+    </div>;
+}
+
+export function WorkerActionDialogs({
+    actions
+}:{actions:WorkerActions}){
+    useEffect(()=>{
+        function escape(event:KeyboardEvent){
+            if(event.key==='Escape')actions.close();
+        }
+
+        window.addEventListener('keydown',escape);
+
+        return ()=>window.removeEventListener('keydown',escape);
+    },[actions]);
+
+    return <>
+        {actions.dialog&&
+            <ActionForm
+                key={actions.dialog.kind+'-'+actions.dialog.id}
+                actions={actions}
+            />}
+
+        <div className={'toast'+(actions.toast?' on':'')}
+            id="toast" aria-hidden="true">
+            {actions.toast}
+        </div>
+
+        <div className="qf-sr-only"
+            role="status"
+            aria-atomic="true">
+            {actions.toast}
+        </div>
+    </>;
+}
