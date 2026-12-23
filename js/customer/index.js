@@ -7862,13 +7862,13 @@ async function qfRespondWorkload(id,revision,approve){
     const r=b.workload_revision;
     if(CURRENT_SESSION?.user?.id!==uid||b.status!=='Arrived'||r?.id!==revision||r.state!=='pending') throw Error('Final price is no longer pending.');
 
-    const method=b.payment_method==='gpay'?'Simulated GPay (no real payment)':'Cash';
-    const message=approve?'Reason: '+r.reason+'\nEarlier estimate: ₹'+r.old_price+'\nFinal total: ₹'+r.new_price+'\nPayment: '+method:'Decline this final price? Your booking will be cancelled and you will pay a Rs 50 visit charge to the professional.';
-    if(!await showConfirm(message,{title:approve?'Approve final price':'Decline final price',okText:approve?'Approve':'Decline'})) return;
-    if(CURRENT_SESSION?.user?.id!==uid) return;
+    const choice=await qfFinalPriceDialog(b,r,approve);
+    if(!choice||CURRENT_SESSION?.user?.id!==uid) return;
+    approve=choice.approve;
     const {error:rpcError}=await sb.rpc('qf_workload_revision',{p_booking_id:id,p_action:approve?'approve':'decline',p_revision_id:revision});
     if(rpcError) throw rpcError;
-    if(CURRENT_SESSION?.user?.id===uid){showToast(approve?'Final price approved.':'Booking cancelled. Please pay the Rs 50 visit charge to the professional.');await renderBookings();}
+    const saved=approve||await qfSaveCancelReason(id,uid,choice.reason);
+    if(CURRENT_SESSION?.user?.id===uid){showToast(approve?'Final price approved.':'Booking cancelled. Please pay the Rs 50 visit charge to the professional.'+(saved?'':' Your reason could not be saved.'));await renderBookings();}
   }catch(e){showToast(e.message||'Unable to update revision.');}
   finally{qfWorkloadActions.delete(id);}
 }
@@ -9409,3 +9409,36 @@ window.addEventListener('focus',()=>{
   if(isActivePage('favourites'))void qfRenderFavourites();
   if(isActivePage('bookings')&&qfBookingDetailId!==null)void renderBookings();
 });
+
+function qfFinalPriceDialog(b,r,approve){
+  return new Promise(resolve=>{
+    const d=document.createElement('dialog');
+    const row=(label,value,cls)=>'<div class="qffp-row'+(cls||'')+'"><span>'+label+'</span><span>'+value+'</span></div>';
+    d.className='qffp';
+    d.innerHTML='<div class="qffp-body"><h2>Final price</h2><p class="qffp-note">'+escHtml(r.reason)+'</p>'+
+      row('Earlier estimate','\u20b9'+Number(r.old_price))+row('Final total','\u20b9'+Number(r.new_price),' total')+
+      row('Payment',b.payment_method==='gpay'?'Simulated GPay (no real payment)':'Cash')+
+      '<div data-ok><div class="qffp-acts"><button type="button" class="btn bo" data-close>Close</button><button type="button" class="btn bp" data-approve>Approve</button></div><button type="button" class="qffp-link" data-open>Too expensive? Cancel service</button></div>'+
+      '<div class="qffp-cancel" data-no><p class="qffp-note">You will pay a Rs 50 visit charge to the professional.</p><label for="qffpReason">Why are you cancelling?</label><textarea id="qffpReason" maxlength="500" placeholder="For example: the price is higher than I expected"></textarea><div class="qffp-acts"><button type="button" class="btn bo" data-close>Keep booking</button><button type="button" class="btn bd" data-cancel disabled>Cancel service</button></div></div></div>';
+    const q=s=>d.querySelector(s);
+    let result=null;
+    const mode=ok=>{q('[data-ok]').hidden=!ok;q('[data-no]').hidden=ok;if(!ok)q('textarea').focus();};
+    d.addEventListener('close',()=>{d.remove();resolve(result);});
+    d.querySelectorAll('[data-close]').forEach(x=>x.onclick=()=>d.close());
+    q('[data-approve]').onclick=()=>{result={approve:true};d.close();};
+    q('[data-open]').onclick=()=>mode(false);
+    q('textarea').oninput=e=>{q('[data-cancel]').disabled=e.target.value.trim().length<5;};
+    q('[data-cancel]').onclick=()=>{result={approve:false,reason:q('textarea').value.trim()};d.close();};
+    document.body.appendChild(d);
+    d.showModal();
+    mode(approve);
+  });
+}
+async function qfSaveCancelReason(id,uid,reason){
+  try{
+    const {data,error}=await sb.from('bookings').select('worker_id').eq('id',id).eq('user_id',uid).single();
+    if(error) return false;
+    const saved=await sb.from('disputes').insert({booking_id:id,user_id:uid,worker_id:data.worker_id,reason:'overcharge',description:'Cancelled after final price: '+reason});
+    return !saved.error;
+  }catch(e){return false;}
+}

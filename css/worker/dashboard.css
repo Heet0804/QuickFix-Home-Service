@@ -2055,3 +2055,12 @@ body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-of
     gap:0;
   }
 }
+
+/* qf post final price dialog */
+#qfWorkloadDialog{margin:auto;width:calc(100% - 2rem);max-width:400px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+#qfWorkloadDialog::backdrop{background:rgba(20,12,4,.5)}
+:is(#qfWorkloadDialog,#workloadModal) label{display:block;font-size:.82rem;font-weight:700;margin:0 0 .4rem}
+:is(#qfWorkloadDialog,#workloadModal) :is(input,textarea){display:block;width:100%;box-sizing:border-box;margin:0 0 1rem;border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:.75rem .85rem;font:inherit;font-size:1rem;background:var(--surface2,var(--surface));color:var(--text)}
+:is(#qfWorkloadDialog,#workloadModal) textarea{min-height:96px;resize:vertical}
+:is(#qfWorkloadDialog,#workloadModal) :is(input,textarea):focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(181,101,29,.18)}
+#qfWorkloadError:empty{display:none}
