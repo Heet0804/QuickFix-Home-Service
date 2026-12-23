@@ -7844,7 +7844,7 @@ function qfCustomerWorkloadPanel(b){
   const key=escHtml(JSON.stringify(String(b.id)));
   const id=escHtml(JSON.stringify(r.id));
   const pending=r.state==='pending'&&b.status==='Arrived';
-  return '<div class="cbox"><strong>Workload revision: '+escHtml(r.state)+'</strong><p>'+escHtml(r.reason)+'</p><p>Original total: ₹'+Number(r.old_price)+'</p><p>Additional payable: ₹'+(Number(r.new_price)-Number(r.old_price))+'</p><p>Revised total: ₹'+Number(r.new_price)+'</p>'+
+  return '<div class="cbox"><strong>Final price: '+escHtml(r.state)+'</strong><p>'+escHtml(r.reason)+'</p><p>Earlier estimate: ₹'+Number(r.old_price)+'</p><p>Final total: ₹'+Number(r.new_price)+'</p>'+
     (pending?'<div class="bkacts"><button class="btn bp" onclick="qfRespondWorkload('+key+','+id+',true)">Review & approve</button><button class="btn bd" onclick="qfRespondWorkload('+key+','+id+',false)">Decline</button></div>':'')+'</div>';
 }
 async function qfRespondWorkload(id,revision,approve){
@@ -7855,15 +7855,15 @@ async function qfRespondWorkload(id,revision,approve){
     const {data:b,error}=await sb.from('bookings').select('id,status,payment_method,workload_revision').eq('id',id).eq('user_id',uid).single();
     if(error) throw error;
     const r=b.workload_revision;
-    if(CURRENT_SESSION?.user?.id!==uid||b.status!=='Arrived'||r?.id!==revision||r.state!=='pending') throw Error('Revision is no longer pending.');
-    const extra=Number(r.new_price)-Number(r.old_price);
+    if(CURRENT_SESSION?.user?.id!==uid||b.status!=='Arrived'||r?.id!==revision||r.state!=='pending') throw Error('Final price is no longer pending.');
+
     const method=b.payment_method==='gpay'?'Simulated GPay (no real payment)':'Cash';
-    const message=approve?'Reason: '+r.reason+'\nOriginal total: ₹'+r.old_price+'\nAdditional payable: ₹'+extra+'\nRevised total: ₹'+r.new_price+'\nPayment: '+method:'Decline the extra work and keep the original booking price?';
-    if(!await showConfirm(message,{title:approve?'Approve revised quotation':'Decline revised quotation',okText:approve?(b.payment_method==='gpay'?'Approve & simulate payment':'Approve extra cash'):'Decline'})) return;
+    const message=approve?'Reason: '+r.reason+'\nEarlier estimate: ₹'+r.old_price+'\nFinal total: ₹'+r.new_price+'\nPayment: '+method:'Decline this final price? The professional can send a new one.';
+    if(!await showConfirm(message,{title:approve?'Approve final price':'Decline final price',okText:approve?'Approve':'Decline'})) return;
     if(CURRENT_SESSION?.user?.id!==uid) return;
     const {error:rpcError}=await sb.rpc('qf_workload_revision',{p_booking_id:id,p_action:approve?'approve':'decline',p_revision_id:revision});
     if(rpcError) throw rpcError;
-    if(CURRENT_SESSION?.user?.id===uid){showToast(approve?'Revised quotation approved.':'Revision declined. Original price retained.');await renderBookings();}
+    if(CURRENT_SESSION?.user?.id===uid){showToast(approve?'Final price approved.':'Final price declined.');await renderBookings();}
   }catch(e){showToast(e.message||'Unable to update revision.');}
   finally{qfWorkloadActions.delete(id);}
 }
@@ -7912,7 +7912,7 @@ function qfCompactBookingCard(b){
       '</span>'+
 
       '<span class="qf-booking-preview-status" data-state="'+state+'">'+
-        escHtml(b.status)+(b.workload_revision?.state==='pending'?' · Revision awaiting approval':'')+
+        escHtml(b.status)+(b.workload_revision?.state==='pending'?' · Final price awaiting approval':'')+
       '</span>'+
 
     '</span>'+
@@ -8075,7 +8075,10 @@ async function renderBookings(){
         return `<div class="otppair qf-static-grid-template-columns">
           <div class="otpbox c2"><div class="otplbl">Completion OTP</div><div class="otpcode c2">${escHtml(b.completion_otp)}</div><div class="qf-static-font-size-color-32">Share this OTP with the professional after the service is completed.</div></div></div>`;
       }
-            if([CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.CONFIRMED,CONSTANTS.BOOKING_STATUS.WORKER_ON_WAY].includes(b.status)&&b.arrival_otp){
+            if(b.status===CONSTANTS.BOOKING_STATUS.ARRIVED&&!b.completion_otp&&b.workload_revision?.state!=='approved'){
+        return '<div class="cbox">Completion OTP will appear after you approve the final price.</div>';
+      }
+      if([CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.CONFIRMED,CONSTANTS.BOOKING_STATUS.WORKER_ON_WAY].includes(b.status)&&b.arrival_otp){
         return `<div class="otppair qf-static-grid-template-columns">
           <div class="otpbox"><div class="otplbl">🚗 Arrival OTP</div><div class="otpcode">${escHtml(b.arrival_otp)}</div><div class="otp-note">Share with professional on arrival</div></div></div>`;
       }
