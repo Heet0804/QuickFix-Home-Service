@@ -82,7 +82,7 @@ export function useBooking({
     const slots=buildSlots(fields.bkDate,now);
 
     const needsPeople=category==='Househelp'&&
-        ['light','regular','heavy'].includes(fields.bkUtensilWorkload);
+        fields.bkHhWork.split(',').some(x=>x!==''&&x!=='other');
 
     const placeholder=BOOKING_PROBLEM_PLACEHOLDERS[category]||
         'Describe the issue you need help with...';
@@ -220,13 +220,6 @@ export function useBooking({
 
             if(field==='bkDate')next.bkTime='';
 
-            if(
-                field==='bkUtensilWorkload'&&
-                !['light','regular','heavy'].includes(value)
-            ){
-                next.bkUtensilPeople='';
-            }
-
             return next;
         });
     }
@@ -302,7 +295,7 @@ export function useBooking({
 
         const cleaning=qfCleaningRequest(
             category,fields.bkCleaningWorkload,
-            fields.bkCleaningAreas,description
+            fields.bkCleaningAreas,description,fields.bkCleaningBathrooms,fields.bkCleaningHall,fields.bkCleaningKitchen
         );
 
         if(!cleaning.ok){
@@ -312,7 +305,7 @@ export function useBooking({
 
         const utensils=qfUtensilRequest(
             category,fields.bkUtensilWorkload,
-            fields.bkUtensilPeople,cleaning.notes
+            fields.bkUtensilPeople,cleaning.notes,fields.bkHhWork,fields.bkClothesCount
         );
 
         if(!utensils.ok){

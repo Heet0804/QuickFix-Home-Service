@@ -144,20 +144,29 @@ export default function BookingPage({
   <div id="bkAreaNote" className="qf-static-font-size-color-3"></div>
 </div>
         <div id="bkUtensilFields" style={{display:category==="Househelp"?undefined:"none"}}>
+          <p className="flabel">Choose House help for daily housework.</p>
+          <div className="fg"><span className="flabel">Type of work *</span>
+            {[["utensils","Utensil washing"],["clothes","Clothes washing"],["veg","Vegetable cutting"],["other","Other"]].map(([v,t])=>{
+              const w=a.fields.bkHhWork.split(",").filter(Boolean);
+              return <label key={v} style={{display:"block"}}><input type="checkbox" disabled={a.busy} checked={w.includes(v)} onChange={()=>a.change("bkHhWork",(w.includes(v)?w.filter(x=>x!==v):[...w,v]).join(","))}/> {t}</label>;
+            })}
+          </div>
+          {a.fields.bkHhWork.includes("clothes")&&<div className="fg"><label className="flabel" htmlFor="bkClothesCount">Number of clothes *</label>
+            <select id="bkClothesCount" className="fselect" disabled={a.busy} value={a.fields.bkClothesCount} onChange={e=>a.change("bkClothesCount",e.currentTarget.value)}><option value="">Select...</option><option>Up to 10</option><option>11-25</option><option>More than 25</option></select></div>}
 
-          <div className="fg">
+          {a.fields.bkHhWork.includes("utensils")&&<div className="fg">
             <label htmlFor="bkUtensilWorkload" className="flabel">
               Utensil washing workload *
             </label>
 
             <select id="bkUtensilWorkload" disabled={category!=="Househelp"||a.busy} value={a.fields.bkUtensilWorkload} onChange={e=>a.change("bkUtensilWorkload",e.currentTarget.value)} className={"fselect"+(a.invalid.includes("bkUtensilWorkload")?" err":"")}>
               <option value="">Select workload…</option>
-              <option value="none">No utensil washing needed</option>
+              
               <option value="light">Light — few plates, cups and utensils</option>
               <option value="regular">Regular — daily household utensils</option>
               <option value="heavy">Heavy — large quantity, pots and pans</option>
             </select>
-          </div>
+          </div>}
 
           <div className="fg" id="bkUtensilPeopleGrp" style={{display:a.needsPeople?undefined:"none"}}>
             <label htmlFor="bkUtensilPeople" className="flabel">
@@ -170,10 +179,13 @@ export default function BookingPage({
         </div>
 
         <div id="bkCleaningFields" hidden={category!=="Cleaner"}>
+          <p className="flabel">Choose Cleaner for deep or special cleaning.</p>
           <div className="fg"><label className="flabel" htmlFor="bkCleaningWorkload">Cleaning workload *</label>
             <select id="bkCleaningWorkload" disabled={category!=="Cleaner"||a.busy} value={a.fields.bkCleaningWorkload} onChange={e=>a.change("bkCleaningWorkload",e.currentTarget.value)} className={"fselect"+(a.invalid.includes("bkCleaningWorkload")?" err":"")}><option value="">Select workload...</option><option value="light">Light - quick surface cleaning</option><option value="regular">Regular - routine cleaning</option><option value="deep">Deep - intensive cleaning</option></select></div>
-          <div className="fg"><label className="flabel" htmlFor="bkCleaningAreas">Number of rooms / areas *</label>
-            <input id="bkCleaningAreas" type="number" inputMode="numeric" min="1" max="1000" step="1" placeholder="Enter number of areas" disabled={category!=="Cleaner"||a.busy} value={a.fields.bkCleaningAreas} onChange={e=>a.change("bkCleaningAreas",e.currentTarget.value)} className={"finput"+(a.invalid.includes("bkCleaningAreas")?" err":"")}/></div>
+          {([["bkCleaningAreas","Number of rooms *"],["bkCleaningBathrooms","Number of bathrooms *"]] as const).map(([id,t])=><div className="fg" key={id}><label className="flabel" htmlFor={id}>{t}</label>
+            <input id={id} type="number" inputMode="numeric" min="0" max="1000" step="1" disabled={category!=="Cleaner"||a.busy} value={a.fields[id]} onChange={e=>a.change(id,e.currentTarget.value)} className={"finput"+(a.invalid.includes(id)?" err":"")}/></div>)}
+          {([["bkCleaningHall","Clean the hall? *"],["bkCleaningKitchen","Clean the kitchen? *"]] as const).map(([id,t])=><div className="fg" key={id}><label className="flabel" htmlFor={id}>{t}</label>
+            <select id={id} disabled={category!=="Cleaner"||a.busy} value={a.fields[id]} onChange={e=>a.change(id,e.currentTarget.value)} className={"fselect"+(a.invalid.includes(id)?" err":"")}><option value="">Select...</option><option>Yes</option><option>No</option></select></div>)}
         </div>
         <div className="fg">
   <label className="flabel" htmlFor="bkNotes">Describe Your Problem *</label>
