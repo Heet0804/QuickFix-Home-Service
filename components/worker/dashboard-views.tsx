@@ -195,6 +195,8 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
                     <div className="job-notes">
                         <strong>Final price: {qfSvgText((b.workload_revision.state))}</strong>
                         <p>{qfSvgText((b.workload_revision.reason))}</p>
+                        {Boolean(b.workload_revision.visit_charge)&&
+                            <p><strong>Collect {money(b.workload_revision.visit_charge)} visit charge from the customer.</strong></p>}
                         <p>
                             Earlier estimate: {qfSvgText((money(b.workload_revision.old_price)))}
                             {qfSvgText((' · Final total: '))}

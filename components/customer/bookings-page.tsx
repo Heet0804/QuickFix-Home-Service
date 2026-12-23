@@ -474,7 +474,7 @@ function BookingDetail({
                                 {revision.state!=='pending'&&
                                     <span className="qf-price-state">{revision.state}</span>}
                             </span>
-                            <strong>{money(Number(revision.new_price))}</strong>
+                            <strong>{money(Number(revision.visit_charge||revision.new_price))}</strong>
                         </summary>
                         <div className="qf-price-body">
                             <p>{qfSvgText((revision.reason))}</p>
@@ -486,6 +486,11 @@ function BookingDetail({
                                 <span>Final total</span>
                                 <span>{money(Number(revision.new_price))}</span>
                             </div>
+                            {Boolean(revision.visit_charge)&&
+                                <div className="qf-price-row total">
+                                    <span>Visit charge to pay</span>
+                                    <span>{money(Number(revision.visit_charge))}</span>
+                                </div>}
                             {revision.state==='pending'&&booking.status==='Arrived'&&
                                 <div className="bkacts">
                                     <button type="button" className="btn bp"
@@ -1078,7 +1083,7 @@ export default function BookingsPage({
 
                     notify(action==='approve'
                         ?'Final price approved.'
-                        :'Final price declined.');
+                        :'Booking cancelled. Please pay the Rs 50 visit charge to the professional.');
                 }
 
                 if(action==='review'){
@@ -1443,7 +1448,7 @@ export default function BookingsPage({
                         pending.action==='cancel'?
                             <p>Cancel this booking?</p>:
                         pending.action==='decline'?
-                            <p>Decline this final price? The professional can send a new one.</p>:
+                            <p>Decline this final price? Your booking will be cancelled and you will pay a Rs 50 visit charge to the professional.</p>:
                         pending.action==='rebook-fallback'?
                             <p>Your previous professional is currently unavailable.
                                 Start a normal request instead?</p>:

@@ -40,6 +40,8 @@ export type Booking={
         reason?:string;
         old_price?:number;
         new_price?:number;
+        visit_charge?:number;
+        resolved_at?:string;
     }|null;
 };
 
@@ -167,15 +169,16 @@ export function earningsSummary(
     const result={today:0,week:0,month:0};
 
     for(const b of bookings){
-        if(b.status!=='Completed')continue;
+        const visit=Number(b.workload_revision?.visit_charge)||0;
+        if(b.status!=='Completed'&&!visit)continue;
 
-        const ts=b.completed_at||b.created_at;
+        const ts=(visit&&b.workload_revision?.resolved_at)||b.completed_at||b.created_at;
         if(!ts)continue;
 
         const d=new Date(ts);
         if(!Number.isFinite(d.getTime()))continue;
 
-        const amount=Number(b.worker_earning)||0;
+        const amount=visit||Number(b.worker_earning)||0;
 
         if(d>=monthStart)result.month+=amount;
         if(d>=weekStart)result.week+=amount;
@@ -187,6 +190,8 @@ export function earningsSummary(
 }
 
 export function earningLabel(b:Booking,p:Pricing|null){
+    if(b.workload_revision?.visit_charge)return money(b.workload_revision.visit_charge);
+
     if(b.status==='Pending'&&b.worker_share_snapshot==null){
         if(!p||b.base_price==null)return 'Not available';
         return '₹'+Math.round(Number(b.base_price)*p.legacyShare);

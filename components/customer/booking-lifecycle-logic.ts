@@ -8,6 +8,7 @@ export type Revision={
     reason:string;
     old_price:number;
     new_price:number;
+    visit_charge?:number;
 };
 
 export type Booking={
