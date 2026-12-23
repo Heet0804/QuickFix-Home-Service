@@ -417,16 +417,16 @@
 
 <dialog id="qfWorkloadDialog" class="modal" aria-labelledby="qfWorkloadTitle">
   <form id="qfWorkloadForm" onsubmit="qfSubmitWorkload(event)">
-    <h3 id="qfWorkloadTitle">Report workload mismatch</h3>
-    <p>Only request extra work agreed with the customer. No increase without approval.</p>
-    <label for="qfWorkloadExtra">Additional service price before emergency adjustment (Rs.)</label>
+    <h3 id="qfWorkloadTitle">Post final price</h3>
+    <p>Enter the actual service price after checking the job. The customer must approve it.</p>
+    <label for="qfWorkloadExtra">Final service price (Rs.), without visiting fee</label>
     <input id="qfWorkloadExtra" class="negotiation-input" type="number" min="1" max="100000" step="1" required>
-    <label for="qfWorkloadReason">What is different from the original request?</label>
+    <label for="qfWorkloadReason">What did you find?</label>
     <textarea id="qfWorkloadReason" class="negotiation-input" minlength="10" maxlength="500" rows="3" required></textarea>
     <p id="qfWorkloadError" role="alert"></p>
     <div class="modal-acts">
       <button type="button" class="mbtn-secondary" onclick="document.getElementById('qfWorkloadDialog').close()">Cancel</button>
-      <button type="submit" class="mbtn-primary" id="qfWorkloadSend">Request approval</button>
+      <button type="submit" class="mbtn-primary" id="qfWorkloadSend">Send to customer</button>
     </div>
   </form>
 </dialog>
@@ -571,6 +571,6 @@
 <script defer src="/js/common/dialog.js"></script>
 <script defer src="/js/common/maps.js"></script>
 <script defer src="/js/common/nav.js"></script>
-<script defer src="/js/worker/dashboard.js?v=visit-fee-1"></script>
+<script defer src="/js/worker/dashboard.js?v=final-price-1"></script>
 </body>
 </html>
