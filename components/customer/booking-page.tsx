@@ -148,7 +148,7 @@ export default function BookingPage({
           <div className="fg"><span className="flabel">Type of work *</span>
             {[["utensils","Utensil washing"],["clothes","Clothes washing"],["veg","Vegetable cutting"],["other","Other"]].map(([v,t])=>{
               const w=a.fields.bkHhWork.split(",").filter(Boolean);
-              return <label key={v} style={{display:"block"}}><input type="checkbox" disabled={a.busy} checked={w.includes(v)} onChange={()=>a.change("bkHhWork",(w.includes(v)?w.filter(x=>x!==v):[...w,v]).join(","))}/> {t}</label>;
+              return <label key={v} style={{display:"flex",alignItems:"center",gap:"10px",padding:"8px 0",cursor:"pointer"}}><input type="checkbox" disabled={a.busy} checked={w.includes(v)} onChange={()=>a.change("bkHhWork",(w.includes(v)?w.filter(x=>x!==v):[...w,v]).join(","))}/> {t}</label>;
             })}
           </div>
           {a.fields.bkHhWork.includes("clothes")&&<div className="fg"><label className="flabel" htmlFor="bkClothesCount">Number of clothes *</label>
