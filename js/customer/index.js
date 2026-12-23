@@ -7916,7 +7916,7 @@ function qfCompactBookingCard(b){
       '</span>'+
 
       '<span class="qf-booking-preview-status" data-state="'+state+'">'+
-        escHtml(b.status)+(b.workload_revision?.state==='pending'?' · Final price awaiting approval':'')+
+        escHtml(b.status===CONSTANTS.BOOKING_STATUS.ARRIVED&&b.workload_revision?.state==='pending'?'Approve price':b.status)+
       '</span>'+
 
     '</span>'+
