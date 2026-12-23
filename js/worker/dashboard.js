@@ -679,15 +679,6 @@ function formatQuotationEarnings(amount,isEmergency,preferenceFee=0){
     amount,isEmergency,preferenceFee
   );
 
-  if(earning!==null){
-    const multiplier=isEmergency?quotationPricing.emergency:1;
-    const total=Math.round(Number(amount)*multiplier)
-      +Math.round(quotationPricing.visitFee*multiplier)
-      +Number(preferenceFee||0);
-    return '\u20B9'+earning.toLocaleString('en-IN')
-      +' (customer pays \u20B9'+total.toLocaleString('en-IN')+')';
-  }
-
   return earning===null
     ? '—'
     : '₹'+earning.toLocaleString('en-IN');
@@ -2910,21 +2901,26 @@ function bookingEarningLabel(b){
 }
 
 let qfWorkloadBooking=null,qfWorkloadBusy=false;
+function qfNeedsFinalPrice(b){
+  return b.status==='Arrived'&&!b.pass_used&&b.pass_id==null&&['cash','gpay'].includes(b.payment_method)&&b.worker_share_snapshot!=null&&b.workload_multiplier_snapshot!=null&&b.workload_revision?.state!=='approved';
+}
 function qfWorkerWorkloadPanel(b){
   const r=b.workload_revision;
   const key=escHtml(JSON.stringify(String(b.id)));
+  let html='';
   if(r){
     const pending=r.state==='pending'&&b.status==='Arrived';
     const cancel=pending?'<button class="jbtn jbtn-reject" onclick="qfWithdrawWorkload('+key+','+escHtml(JSON.stringify(r.id))+')">Withdraw revision</button>':'';
-    return '<div class="job-notes"><strong>Workload revision: '+escHtml(r.state)+'</strong><p>'+escHtml(r.reason)+'</p><p>Original total: ₹'+Number(r.old_price)+' · Proposed total: ₹'+Number(r.new_price)+'</p>'+cancel+'</div>';
+    html='<div class="job-notes"><strong>Final price: '+escHtml(r.state)+'</strong><p>'+escHtml(r.reason)+'</p><p>Earlier estimate: ₹'+Number(r.old_price)+' · Final total: ₹'+Number(r.new_price)+'</p>'+cancel+'</div>';
   }
-  if(b.status!=='Arrived'||b.pass_used||b.pass_id!=null||!['cash','gpay'].includes(b.payment_method)||b.worker_share_snapshot==null||b.workload_multiplier_snapshot==null) return '';
-  return '<div class="job-acts"><button class="jbtn jbtn-accept" onclick="qfOpenWorkload('+key+')">Report workload mismatch</button></div>';
+  if(qfNeedsFinalPrice(b)&&r?.state!=='pending') html+='<div class="job-acts"><button class="jbtn jbtn-accept" onclick="qfOpenWorkload('+key+')">Post final price</button></div>';
+  return html;
+
 }
 function qfOpenWorkload(id){
   if(qfWorkloadBusy) return;
   const b=bookings.find(x=>String(x.id)===String(id));
-  if(!b||b.status!=='Arrived'||b.workload_revision) return;
+  if(!b||!qfNeedsFinalPrice(b)||b.workload_revision?.state==='pending') return;
   qfWorkloadBooking=String(id);
   document.getElementById('qfWorkloadForm').reset();
   document.getElementById('qfWorkloadError').textContent='';
@@ -2938,13 +2934,13 @@ async function qfSubmitWorkload(event){
   const id=qfWorkloadBooking, uid=W.id;
   const extra=Number(document.getElementById('qfWorkloadExtra').value);
   const reason=document.getElementById('qfWorkloadReason').value.trim();
-  if(!Number.isSafeInteger(extra)||extra<1||extra>100000||reason.length<10||reason.length>500){document.getElementById('qfWorkloadError').textContent='Enter a valid extra amount and reason.';return;}
+  if(!Number.isSafeInteger(extra)||extra<1||extra>100000||reason.length<10||reason.length>500){document.getElementById('qfWorkloadError').textContent='Enter a valid price and details.';return;}
   qfWorkloadBusy=true;
   const btn=document.getElementById('qfWorkloadSend');btn.disabled=true;
   try{
     const {error}=await sb.rpc('qf_workload_revision',{p_booking_id:id,p_action:'propose',p_extra:extra,p_reason:reason});
     if(error) throw error;
-    if(W?.id===uid){document.getElementById('qfWorkloadDialog').close();showToast('Revision sent for customer approval.');await loadBookings();}
+    if(W?.id===uid){document.getElementById('qfWorkloadDialog').close();showToast('Final price sent for customer approval.');await loadBookings();}
   }catch(e){document.getElementById('qfWorkloadError').textContent=e.message||'Could not submit revision.';}
   finally{qfWorkloadBusy=false;btn.disabled=false;}
 }
@@ -2991,7 +2987,7 @@ function renderJobCard(b){
        Only Completion OTP remains. */
     actions=`
       <div class="job-acts">
-        ${b.workload_revision?.state==='pending'?'<span>Awaiting customer approval or withdrawal.</span>':`<button class="jbtn jbtn-complete" onclick="openOtpModal('completion',${escHtml(JSON.stringify(b.id))})">✅ Verify Completion OTP</button>`}
+        ${qfNeedsFinalPrice(b)?'<span>'+(b.workload_revision?.state==='pending'?'Waiting for customer approval.':'Post the final price to unlock completion.')+'</span>':`<button class="jbtn jbtn-complete" onclick="openOtpModal('completion',${escHtml(JSON.stringify(b.id))})">✅ Verify Completion OTP</button>`}
       </div>`;
   }
 
