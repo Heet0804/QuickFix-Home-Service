@@ -623,7 +623,8 @@ async function loadQuotationPricing(){
         'worker_share_normal',
         'worker_share_emergency',
         'worker_share',
-        'emergency_multiplier'
+        'emergency_multiplier',
+        'visit_fee'
       ]);
 
     if(error) throw error;
@@ -632,8 +633,9 @@ async function loadQuotationPricing(){
       (data||[]).map(row=>[row.key,Number(row.value)])
     );
 
-    const normalShare=settings.worker_share_normal ?? 0.60;
-    const emergencyShare=settings.worker_share_emergency ?? 0.60;
+    const normalShare=settings.worker_share_normal ?? 0.85;
+    const emergencyShare=settings.worker_share_emergency ?? 0.80;
+    const visitFee=settings.visit_fee ?? 100;
     const legacyShare=settings.worker_share ?? 0.80;
     const emergency=settings.emergency_multiplier;
 
@@ -645,7 +647,7 @@ async function loadQuotationPricing(){
       throw new Error('Invalid quotation pricing settings');
     }
 
-    quotationPricing={normalShare,emergencyShare,legacyShare,emergency};
+    quotationPricing={normalShare,emergencyShare,legacyShare,emergency,visitFee};
     _quotationPricingLoadedAt=Date.now();
   }catch(err){
     quotationPricing=null;
@@ -664,9 +666,8 @@ function calculateQuotationEarnings(amount,isEmergency,preferenceFee=0){
     value>100000
   ) return null;
 
-  const base=Math.round(
-    value*(isEmergency?quotationPricing.emergency:1)
-  );
+  const multiplier=isEmergency?quotationPricing.emergency:1;
+  const base=Math.round(value*multiplier)+Math.round(quotationPricing.visitFee*multiplier);
 
   const share=isEmergency?quotationPricing.emergencyShare:quotationPricing.normalShare;
   const round=n=>Math.round(Math.round(n*1e6)/1e6);
@@ -677,6 +678,15 @@ function formatQuotationEarnings(amount,isEmergency,preferenceFee=0){
   const earning=calculateQuotationEarnings(
     amount,isEmergency,preferenceFee
   );
+
+  if(earning!==null){
+    const multiplier=isEmergency?quotationPricing.emergency:1;
+    const total=Math.round(Number(amount)*multiplier)
+      +Math.round(quotationPricing.visitFee*multiplier)
+      +Number(preferenceFee||0);
+    return '\u20B9'+earning.toLocaleString('en-IN')
+      +' (customer pays \u20B9'+total.toLocaleString('en-IN')+')';
+  }
 
   return earning===null
     ? '—'
@@ -1051,7 +1061,7 @@ function renderQuotationRequests(){
           ${r.is_emergency ? `
             <p class="qreq-emerg">
               ${quotationPricing
-                ? `Emergency pricing: ${quotationPricing.emergency}× base price · Earnings: ${Math.round(quotationPricing.emergencyShare*100)}% of adjusted price.`
+                ? `Emergency pricing: ${quotationPricing.emergency}× base price · Earnings: ${Math.round(quotationPricing.emergencyShare*100)}% of quote + visiting fee, after the multiplier.`
                 : 'Emergency pricing applies.'}
             </p>
           ` : ''}
@@ -2908,7 +2918,7 @@ function qfWorkerWorkloadPanel(b){
     const cancel=pending?'<button class="jbtn jbtn-reject" onclick="qfWithdrawWorkload('+key+','+escHtml(JSON.stringify(r.id))+')">Withdraw revision</button>':'';
     return '<div class="job-notes"><strong>Workload revision: '+escHtml(r.state)+'</strong><p>'+escHtml(r.reason)+'</p><p>Original total: ₹'+Number(r.old_price)+' · Proposed total: ₹'+Number(r.new_price)+'</p>'+cancel+'</div>';
   }
-  if(b.status!=='Arrived'||!['Househelp','Cleaner'].includes(b.worker_role)||b.pass_used||b.pass_id!=null||!['cash','gpay'].includes(b.payment_method)||b.worker_share_snapshot==null||b.workload_multiplier_snapshot==null) return '';
+  if(b.status!=='Arrived'||b.pass_used||b.pass_id!=null||!['cash','gpay'].includes(b.payment_method)||b.worker_share_snapshot==null||b.workload_multiplier_snapshot==null) return '';
   return '<div class="job-acts"><button class="jbtn jbtn-accept" onclick="qfOpenWorkload('+key+')">Report workload mismatch</button></div>';
 }
 function qfOpenWorkload(id){

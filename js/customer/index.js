@@ -779,6 +779,7 @@ function getCategorySections(catId){
    overlays the live values from service_catalog / app_settings. */
 let PRICING = { emerg:1.5, small:0.6, large:1.5 };
 let qfQuoteWorkerShares={normal:null,emergency:null};
+let QF_VISIT_FEE=100;
 let SIZE_DESC = {};   /* 'skill|service' (lower case) -> [small text, standard text, large text] */
 
 async function loadPricing(){
@@ -790,7 +791,8 @@ async function loadPricing(){
     ]);
     if(set.data && set.data.length){
       const m={}; set.data.forEach(r=>{ m[r.key]=Number(r.value); });
-      qfQuoteWorkerShares={normal:m.worker_share_normal??0.60,emergency:m.worker_share_emergency??0.60};
+      qfQuoteWorkerShares={normal:m.worker_share_normal??0.85,emergency:m.worker_share_emergency??0.80};
+      QF_VISIT_FEE=m.visit_fee??100;
       PRICING = {
         emerg:  m.emergency_multiplier ?? PRICING.emerg,
         small:  m.size_small_mult ?? PRICING.small,
@@ -5941,11 +5943,14 @@ async function loadCustomerQuotationRoute(quoteId,btn){
 // Quote display allocation only: 2% of adjusted service price,
 // capped at the current gross QuickFix share after worker rounding.
 // Not an additional charge or a separate stored booking fee.
+function qfQuoteBase(amount,isEmergency){
+  return calcBase(amount,0,1,isEmergency,'standard')+calcBase(QF_VISIT_FEE,0,1,isEmergency,'standard');
+}
+
 function qfQuoteIncludedFee(base,isEmergency){
   const share=isEmergency?qfQuoteWorkerShares.emergency:qfQuoteWorkerShares.normal;
   if(!Number.isFinite(base)||base<0||!Number.isFinite(share)||share<0||share>1) return null;
-  const available=Math.max(0,Math.round((base-_rnd(base*share))*100));
-  return Math.min(Math.round(base*2),available)/100;
+  return Math.max(0,base-_rnd(base*share));
 }
 function qfQuotePriceMoney(value){
   return Number.isFinite(value)&&value>=0
@@ -5968,13 +5973,7 @@ function renderCustomerQuote(
       : quote.amount
   );
 
-  const base=calcBase(
-    quotedAmount,
-    0,
-    1,
-    request.is_emergency,
-    'standard'
-  );
+  const base=qfQuoteBase(quotedAmount,request.is_emergency);
 
   const preferenceFee=Number(request.preference_fee||0);
   const total=base+preferenceFee;
@@ -6080,6 +6079,10 @@ function renderCustomerQuote(
             <span>${quote.status==='agreed'?'Agreed service price':'Quoted service price'}</span>
             <strong>${qfQuotePriceMoney(quotedAmount)}</strong>
           </div>
+          <div class="quotation-cost-row">
+            <span>Visiting fee</span>
+            <strong>${qfQuotePriceMoney(QF_VISIT_FEE)}</strong>
+          </div>
           ${request.is_emergency?`
             <div class="quotation-cost-row">
               <span>Emergency pricing</span>
@@ -6115,7 +6118,7 @@ function renderCustomerQuote(
           </div>
 
           <p class="quotation-agreed-note">
-            Agreed base price: ₹${Number(quote.agreed_amount)}
+            Agreed quote (before visiting fee): ₹${Number(quote.agreed_amount)}
             · Checkout pending
           </p>
 
@@ -6395,6 +6398,7 @@ function showQuotationResult(checkout,result,method,outcome){
 
     if(!hasExisting){
       add('Agreed service price',money(result.agreed_amount));
+      add('Visiting fee',money(QF_VISIT_FEE));
 
       if(checkout.isEmergency){
         add('Emergency-adjusted base',money(result.base_price));
@@ -6761,13 +6765,7 @@ async function openQuotationCheckout(quoteId,btn){
 
     if(CURRENT_SESSION?.user?.id!==userId) return;
     const agreedAmount=Number(quote.agreed_amount);
-    const basePrice=calcBase(
-      agreedAmount,
-      0,
-      1,
-      request.is_emergency,
-      'standard'
-    );
+    const basePrice=qfQuoteBase(agreedAmount,request.is_emergency);
 
     const preferenceFee=Number(request.preference_fee||0);
     const worker=quotationWorkers.get(
@@ -6805,6 +6803,8 @@ async function openQuotationCheckout(quoteId,btn){
       'Professional: '+prepared.workerName,
       'Agreed price: ₹'+prepared.agreedAmount
     ];
+
+    summary.push('Visiting fee: \u20B9'+QF_VISIT_FEE);
 
     if(prepared.isEmergency){
       summary.push(
@@ -7327,7 +7327,7 @@ function renderCustomerNegotiationActions(
         <strong>✓ Price agreed</strong>
 
         <p>
-          Agreed base price:
+          Agreed quote (before visiting fee):
           ₹${Number(quote.agreed_amount)}
         </p>
 
