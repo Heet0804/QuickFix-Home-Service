@@ -1318,9 +1318,8 @@ export default function BookingsPage({
 
                                         <span className="qf-booking-preview-status"
                                             data-state={state}>
-                                            {qfSvgText((booking.status))}
-                                            {qfSvgText((booking.workload_revision?.state==='pending'
-                                                ?' · Final price awaiting approval':''))}
+                                            {qfSvgText((booking.status==='Arrived'&&booking.workload_revision?.state==='pending'
+                                                ?'Approve price':booking.status))}
                                         </span>
                                     </span>
 
