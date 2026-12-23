@@ -1084,6 +1084,17 @@ export default function BookingsPage({
                     notify(action==='approve'
                         ?'Final price approved.'
                         :'Booking cancelled. Please pay the Rs 50 visit charge to the professional.');
+                    if(action==='decline'){
+                        const live=await liveBooking(booking.id).catch(()=>null);
+                        const saved=live&&await sb.from('disputes').insert({
+                            booking_id:booking.id,
+                            user_id:userId,
+                            worker_id:live.worker_id,
+                            reason:'overcharge',
+                            description:'Cancelled after final price: '+description.trim()
+                        });
+                        if(!saved||saved.error)notify('Booking cancelled, but your reason could not be saved. Please pay the Rs 50 visit charge.');
+                    }
                 }
 
                 if(action==='review'){
@@ -1432,7 +1443,40 @@ export default function BookingsPage({
                             disabled={busy}
                             onChange={event=>setDescription(event.currentTarget.value)}/>
                     </div>
-                </>:<>
+                </>:['approve','decline'].includes(pending.action)?<>
+                    <div className="qffp-body">
+                        <h2 id="bookingActionTitle">Final price</h2>
+                        <p className="qffp-note">{pending.booking?.workload_revision?.reason}</p>
+                        <div className="qffp-row">
+                            <span>Earlier estimate</span>
+                            <span>{money(Number(pending.booking?.workload_revision?.old_price))}</span>
+                        </div>
+                        <div className="qffp-row total">
+                            <span>Final total</span>
+                            <span>{money(Number(pending.booking?.workload_revision?.new_price))}</span>
+                        </div>
+                        <div className="qffp-row">
+                            <span>Payment</span>
+                            <span>{pending.booking?.payment_method==='gpay'?'Simulated GPay (no real payment)':'Cash'}</span>
+                        </div>
+                        {pending.action==='approve'?<>
+                            <div className="qffp-acts">
+                                <button type="button" className="btn bo" disabled={busy} onClick={close}>Close</button>
+                                <button type="button" className="btn bp" disabled={busy} onClick={()=>void submit()}>{busy?'Please wait\u2026':'Approve'}</button>
+                            </div>
+                            <button type="button" className="qffp-link" disabled={busy} onClick={()=>setPending({...pending,action:'decline'})}>Too expensive? Cancel service</button>
+                        </>:<div className="qffp-cancel">
+                            <p className="qffp-note">You will pay a Rs 50 visit charge to the professional.</p>
+                            <label htmlFor="qffpReason">Why are you cancelling?</label>
+                            <textarea id="qffpReason" autoFocus maxLength={500} disabled={busy} value={description}
+                                placeholder="For example: the price is higher than I expected"
+                                onChange={event=>setDescription(event.currentTarget.value)}/>
+                            <div className="qffp-acts">
+                                <button type="button" className="btn bo" disabled={busy} onClick={close}>Keep booking</button>
+                                <button type="button" className="btn bd" disabled={busy||description.trim().length<5} onClick={()=>void submit()}>{busy?'Please wait\u2026':'Cancel service'}</button>
+                            </div>
+                        </div>}
+                    </div></>:<>
                     <h2 id="bookingActionTitle">
                         {qfSvgText((pending.action==='clear'?'Clear Booking History?':
                             pending.action==='cancel'?'Cancel Booking?':

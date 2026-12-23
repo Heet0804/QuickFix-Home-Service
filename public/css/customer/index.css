@@ -5761,3 +5761,21 @@ body #page-bookings .bktabs > button.tab:focus-visible {outline:2px solid var(--
 .qf-price-row{display:flex;justify-content:space-between;gap:1rem;padding:.35rem 0;color:var(--text2)}
 .qf-price-row.total{border-top:1px dashed var(--border);color:var(--text);font-weight:700}
 .bkitem .qf-price .bkacts{margin-top:.65rem}
+/* qf final price dialog */
+dialog.qffp{margin:auto;width:min(420px,calc(100% - 2rem));max-height:90vh;overflow:auto;border:1px solid var(--border);border-radius:18px;padding:1.5rem 1.25rem;background:var(--surface);color:var(--text);box-shadow:0 20px 56px rgba(30,18,5,.25)}
+dialog.qffp::backdrop{background:rgba(30,18,5,.5)}
+.qffp-body{text-align:left}
+.qffp-body h2{font-size:1.2rem;font-weight:800;margin:0 0 .9rem}
+.qffp-body p.qffp-note{font-size:.85rem;line-height:1.55;color:var(--text2);margin:0 0 .6rem;overflow-wrap:anywhere}
+.qffp-row{display:flex;justify-content:space-between;gap:1rem;padding:.55rem 0;border-bottom:1px solid var(--border);font-size:.875rem}
+.qffp-row span:first-child{color:var(--text2)}
+.qffp-row.total{font-weight:800;font-size:1.05rem;border-bottom:0}
+.qffp-row.total span:first-child{color:var(--text)}
+.qffp-acts{display:flex;gap:.6rem;margin-top:.9rem}
+.qffp-acts .btn{flex:1;justify-content:center;min-height:46px;white-space:normal}
+.qffp-link{display:block;width:100%;min-height:44px;margin-top:.4rem;background:none;border:0;color:var(--danger);font:600 .85rem 'DM Sans',sans-serif;cursor:pointer}
+.qffp-cancel{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)}
+.qffp-cancel label{display:block;font-size:.82rem;font-weight:700;margin-bottom:.4rem}
+.qffp-cancel textarea{display:block;width:100%;box-sizing:border-box;min-height:92px;resize:vertical;border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:.7rem .85rem;font:inherit;font-size:1rem;background:var(--surface2);color:var(--text)}
+.qffp-cancel textarea:focus{outline:2px solid var(--brand);outline-offset:1px}
+.qffp-body~.qf-static-display-gap-4{display:none!important}
