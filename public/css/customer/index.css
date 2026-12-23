@@ -5748,3 +5748,16 @@ body #page-bookings .bktabs > button.tab:focus-visible {outline:2px solid var(--
         padding-inline: 16px;
     }
 }
+.qf-price{margin-top:.55rem;border:1.5px solid var(--teal);border-radius:var(--radius-sm);background:var(--teal-light);font-size:.82rem;overflow:hidden}
+.qf-price>summary{display:flex;align-items:center;gap:.7rem;min-height:48px;padding:.6rem .95rem;cursor:pointer;list-style:none;font-weight:700}
+.qf-price>summary::-webkit-details-marker{display:none}
+.qf-price>summary:focus-visible{outline:2px solid var(--brand);outline-offset:-4px}
+.qf-price>summary strong{margin-left:auto;font-size:1.05rem}
+.qf-price>summary::after{content:'';width:.45rem;height:.45rem;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.qf-price[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+.qf-price-state{margin-left:.45rem;font-weight:500;color:var(--text2);text-transform:capitalize}
+.qf-price-body{padding:.75rem .95rem .85rem;border-top:1px solid var(--border)}
+.qf-price-body>p{margin:0 0 .6rem;line-height:1.5;overflow-wrap:anywhere}
+.qf-price-row{display:flex;justify-content:space-between;gap:1rem;padding:.35rem 0;color:var(--text2)}
+.qf-price-row.total{border-top:1px dashed var(--border);color:var(--text);font-weight:700}
+.bkitem .qf-price .bkacts{margin-top:.65rem}

@@ -464,30 +464,41 @@ function BookingDetail({
                         Preferred professional fee: {qfSvgText((money(Number(booking.preference_fee))))}
                     </div>))}
 
-                {booking.status==='Arrived'&&!code&&revision?.state!=='approved'&&
+                {booking.status==='Arrived'&&!code&&!revision&&
                     <div className="cbox">Completion OTP will appear after you approve the final price.</div>}
 
-                {qfSvgText((revision&&
-                    <div className="cbox">
-                        <strong>Final price: {qfSvgText((revision.state))}</strong>
-                        <p>{qfSvgText((revision.reason))}</p>
-                        <p>Earlier estimate: {qfSvgText((money(Number(revision.old_price))))}</p>
-                        <p>Final total: {qfSvgText((money(Number(revision.new_price))))}</p>
-
-                        {qfSvgText((revision.state==='pending'&&
-                            booking.status==='Arrived'&&
-                            <div className="bkacts">
-                                <button type="button" className="btn bp"
-                                    onClick={()=>onAction('approve',booking)}>
-                                    Review &amp; approve
-                                </button>
-
-                                <button type="button" className="btn bd"
-                                    onClick={()=>onAction('decline',booking)}>
-                                    Decline
-                                </button>
-                            </div>))}
-                    </div>))}
+                {revision&&
+                    <details className="qf-price" key={revision.id}>
+                        <summary>
+                            <span>Final price
+                                {revision.state!=='pending'&&
+                                    <span className="qf-price-state">{revision.state}</span>}
+                            </span>
+                            <strong>{money(Number(revision.new_price))}</strong>
+                        </summary>
+                        <div className="qf-price-body">
+                            <p>{qfSvgText((revision.reason))}</p>
+                            <div className="qf-price-row">
+                                <span>Earlier estimate</span>
+                                <span>{money(Number(revision.old_price))}</span>
+                            </div>
+                            <div className="qf-price-row total">
+                                <span>Final total</span>
+                                <span>{money(Number(revision.new_price))}</span>
+                            </div>
+                            {revision.state==='pending'&&booking.status==='Arrived'&&
+                                <div className="bkacts">
+                                    <button type="button" className="btn bp"
+                                        onClick={()=>onAction('approve',booking)}>
+                                        Review &amp; approve
+                                    </button>
+                                    <button type="button" className="btn bd"
+                                        onClick={()=>onAction('decline',booking)}>
+                                        Decline
+                                    </button>
+                                </div>}
+                        </div>
+                    </details>}
 
                 {qfSvgText(((show||booking.status==='Scheduled')&&
                     <div style={{
