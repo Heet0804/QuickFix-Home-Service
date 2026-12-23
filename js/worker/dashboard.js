@@ -2891,6 +2891,7 @@ function statusBadge(status){
 }
 
 function bookingEarningLabel(b){
+  if(b.workload_revision?.visit_charge) return '\u20b9'+Number(b.workload_revision.visit_charge);
   if(b.status==='Pending' && b.worker_share_snapshot==null){
     if(!quotationPricing || b.base_price==null) return 'Not available';
     return '₹'+Math.round(Number(b.base_price)*quotationPricing.legacyShare);
@@ -2911,7 +2912,7 @@ function qfWorkerWorkloadPanel(b){
   if(r){
     const pending=r.state==='pending'&&b.status==='Arrived';
     const cancel=pending?'<button class="jbtn jbtn-reject" onclick="qfWithdrawWorkload('+key+','+escHtml(JSON.stringify(r.id))+')">Withdraw revision</button>':'';
-    html='<div class="job-notes"><strong>Final price: '+escHtml(r.state)+'</strong><p>'+escHtml(r.reason)+'</p><p>Earlier estimate: ₹'+Number(r.old_price)+' · Final total: ₹'+Number(r.new_price)+'</p>'+cancel+'</div>';
+    html='<div class="job-notes"><strong>Final price: '+escHtml(r.state)+'</strong><p>'+escHtml(r.reason)+'</p><p>Earlier estimate: ₹'+Number(r.old_price)+' · Final total: ₹'+Number(r.new_price)+'</p>'+(r.visit_charge?'<p><strong>Collect \u20b9'+Number(r.visit_charge)+' visit charge from the customer.</strong></p>':'')+cancel+'</div>';
   }
   if(qfNeedsFinalPrice(b)&&r?.state!=='pending') html+='<div class="job-acts"><button class="jbtn jbtn-accept" onclick="qfOpenWorkload('+key+')">Post final price</button></div>';
   return html;
@@ -3760,9 +3761,10 @@ function renderEarnings(){
 
   let eToday=0,eWeek=0,eMonth=0;
   bookings.forEach(b=>{
-    if(b.status!==CONSTANTS.BOOKING_STATUS.COMPLETED)return;
-    const earn=Number(b.worker_earning)||0;
-    const ts=b.completed_at||b.created_at;
+    const visit=Number(b.workload_revision?.visit_charge)||0;
+    if(b.status!==CONSTANTS.BOOKING_STATUS.COMPLETED&&!visit)return;
+    const earn=visit||Number(b.worker_earning)||0;
+    const ts=(visit&&b.workload_revision.resolved_at)||b.completed_at||b.created_at;
     if(!ts)return;
     const d=new Date(ts);
     if(d>=monthStart)eMonth+=earn;

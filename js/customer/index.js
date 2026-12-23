@@ -7845,10 +7845,11 @@ function qfCustomerWorkloadPanel(b){
   const id=escHtml(JSON.stringify(r.id));
   const pending=r.state==='pending'&&b.status==='Arrived';
   const state=r.state==='pending'?'':'<span class="qf-price-state">'+escHtml(r.state)+'</span>';
-  return '<details class="qf-price" data-qf-price="'+escHtml(String(b.id))+'"><summary><span>Final price'+state+'</span><strong>\u20b9'+Number(r.new_price)+'</strong></summary>'+
+  return '<details class="qf-price" data-qf-price="'+escHtml(String(b.id))+'"><summary><span>Final price'+state+'</span><strong>\u20b9'+Number(r.visit_charge||r.new_price)+'</strong></summary>'+
     '<div class="qf-price-body"><p>'+escHtml(r.reason)+'</p>'+
     '<div class="qf-price-row"><span>Earlier estimate</span><span>\u20b9'+Number(r.old_price)+'</span></div>'+
     '<div class="qf-price-row total"><span>Final total</span><span>\u20b9'+Number(r.new_price)+'</span></div>'+
+    (r.visit_charge?'<div class="qf-price-row total"><span>Visit charge to pay</span><span>\u20b9'+Number(r.visit_charge)+'</span></div>':'')+
     (pending?'<div class="bkacts"><button class="btn bp" onclick="qfRespondWorkload('+key+','+id+',true)">Review & approve</button><button class="btn bd" onclick="qfRespondWorkload('+key+','+id+',false)">Decline</button></div>':'')+'</div></details>';
 }
 async function qfRespondWorkload(id,revision,approve){
@@ -7862,12 +7863,12 @@ async function qfRespondWorkload(id,revision,approve){
     if(CURRENT_SESSION?.user?.id!==uid||b.status!=='Arrived'||r?.id!==revision||r.state!=='pending') throw Error('Final price is no longer pending.');
 
     const method=b.payment_method==='gpay'?'Simulated GPay (no real payment)':'Cash';
-    const message=approve?'Reason: '+r.reason+'\nEarlier estimate: ₹'+r.old_price+'\nFinal total: ₹'+r.new_price+'\nPayment: '+method:'Decline this final price? The professional can send a new one.';
+    const message=approve?'Reason: '+r.reason+'\nEarlier estimate: ₹'+r.old_price+'\nFinal total: ₹'+r.new_price+'\nPayment: '+method:'Decline this final price? Your booking will be cancelled and you will pay a Rs 50 visit charge to the professional.';
     if(!await showConfirm(message,{title:approve?'Approve final price':'Decline final price',okText:approve?'Approve':'Decline'})) return;
     if(CURRENT_SESSION?.user?.id!==uid) return;
     const {error:rpcError}=await sb.rpc('qf_workload_revision',{p_booking_id:id,p_action:approve?'approve':'decline',p_revision_id:revision});
     if(rpcError) throw rpcError;
-    if(CURRENT_SESSION?.user?.id===uid){showToast(approve?'Final price approved.':'Final price declined.');await renderBookings();}
+    if(CURRENT_SESSION?.user?.id===uid){showToast(approve?'Final price approved.':'Booking cancelled. Please pay the Rs 50 visit charge to the professional.');await renderBookings();}
   }catch(e){showToast(e.message||'Unable to update revision.');}
   finally{qfWorkloadActions.delete(id);}
 }
