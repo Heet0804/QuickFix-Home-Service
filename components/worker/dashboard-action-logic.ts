@@ -16,7 +16,7 @@ export function validRevision(amount:unknown,reason:string){
 
 export function canReportWorkload(b:Booking){
     return b.status==='Arrived'&&
-        ['Househelp','Cleaner'].includes(b.worker_role||'')&&
+
         !b.pass_used&&
         b.pass_id==null&&
         ['cash','gpay'].includes(b.payment_method||'')&&

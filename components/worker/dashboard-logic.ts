@@ -48,6 +48,7 @@ export type Pricing={
     emergencyShare:number;
     legacyShare:number;
     emergency:number;
+    visitFee:number;
 };
 
 export function getPricing(
@@ -58,8 +59,9 @@ export function getPricing(
     );
 
     const p={
-        normalShare:settings.worker_share_normal??0.60,
-        emergencyShare:settings.worker_share_emergency??0.60,
+        normalShare:settings.worker_share_normal??0.85,
+        emergencyShare:settings.worker_share_emergency??0.80,
+        visitFee:settings.visit_fee??100,
         legacyShare:settings.worker_share??0.80,
         emergency:settings.emergency_multiplier
     };
@@ -85,7 +87,8 @@ export function quotationEarning(
     if(!p||!Number.isInteger(value)||value<1||value>100000)
         return null;
 
-    const base=Math.round(value*(emergency?p.emergency:1));
+    const rate=emergency?p.emergency:1;
+    const base=Math.round(value*rate)+Math.round(p.visitFee*rate);
 
     const share=emergency?p.emergencyShare:p.normalShare;
 

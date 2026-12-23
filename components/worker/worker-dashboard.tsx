@@ -208,7 +208,8 @@ export default function WorkerDashboard(){
                             'worker_share_normal',
                             'worker_share_emergency',
                             'worker_share',
-                            'emergency_multiplier'
+                            'emergency_multiplier',
+                            'visit_fee'
                         ]),
 
                     sb.rpc('get_emergency_disciplinary_state',{

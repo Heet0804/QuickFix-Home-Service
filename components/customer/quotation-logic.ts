@@ -50,7 +50,8 @@ export function calculateQuote(
     agreed:number,
     emergency:boolean,
     multiplier:number,
-    preference:number
+    preference:number,
+    visitFee:number = 100
 ){
     if (
         !Number.isSafeInteger(agreed) ||
@@ -61,12 +62,13 @@ export function calculateQuote(
         preference < 0
     ) throw new Error('Invalid quotation pricing.');
 
-    const base = emergency
-        ? Math.round(Math.round(agreed * multiplier * 1e6) / 1e6)
-        : agreed;
+    const rate = emergency ? multiplier : 1;
+    const scaled = (n:number) => Math.round(Math.round(n * rate * 1e6) / 1e6);
+    const base = scaled(agreed) + scaled(visitFee);
 
     return {
         base,
+        visitFee,
         preference,
         subtotal:base + preference
     };

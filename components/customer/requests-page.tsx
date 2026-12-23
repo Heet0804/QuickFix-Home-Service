@@ -53,6 +53,7 @@ type Snapshot={
     workers:Record<string,Worker>;
     distances:Record<string,number|null>;
     multiplier:number;
+    visitFee:number;
     normalShare:number|null;
     emergencyShare:number|null;
 };
@@ -85,9 +86,8 @@ function QuoteCard({
         quote.status==='agreed'?quote.agreed_amount:quote.amount
     );
 
-    const base=request.is_emergency
-        ?round(amount*snapshot.multiplier)
-        :amount;
+    const rate=request.is_emergency?snapshot.multiplier:1;
+    const base=round(amount*rate)+round(snapshot.visitFee*rate);
 
     const preference=Number(request.preference_fee||0);
     const total=base+preference;
@@ -97,10 +97,7 @@ function QuoteCard({
         :snapshot.normalShare;
 
     const fee=share!==null&&share>=0&&share<=1
-        ?Math.min(
-            Math.round(base*2),
-            Math.max(0,Math.round((base-round(base*share))*100))
-        )/100
+        ?Math.max(0,base-round(base*share))
         :0;
 
     const status=quote.status==='agreed'
@@ -198,6 +195,11 @@ function QuoteCard({
                         <strong>{qfSvgText((money(amount)))}</strong>
                     </div>
 
+                    <div className="quotation-cost-row">
+                        <span>Visiting fee</span>
+                        <strong>{qfSvgText((money(snapshot.visitFee)))}</strong>
+                    </div>
+
                     {qfSvgText((request.is_emergency&&<div className="quotation-cost-row">
                         <span>Emergency pricing</span>
                         <strong>{qfSvgText((snapshot.multiplier))}×</strong>
@@ -236,7 +238,7 @@ function QuoteCard({
                     </div>
 
                     <p className="quotation-agreed-note">
-                        Agreed base price: {qfSvgText((money(Number(quote.agreed_amount))))}
+                        Agreed quote (before visiting fee): {qfSvgText((money(Number(quote.agreed_amount))))}
                         {qfSvgText((' · Checkout pending'))}
                     </p>
 
@@ -494,11 +496,12 @@ export default function RequestsPage({
                 setSnapshot({
                     requests,expired,quotes,workers,distances,
                     multiplier:values.emergency_multiplier??1.5,
+                    visitFee:values.visit_fee??100,
                     normalShare:settings.data?.length
-                        ?values.worker_share_normal??.60
+                        ?values.worker_share_normal??.85
                         :null,
                     emergencyShare:settings.data?.length
-                        ?values.worker_share_emergency??.60
+                        ?values.worker_share_emergency??.80
                         :null
                 });
 

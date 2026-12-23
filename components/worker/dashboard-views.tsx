@@ -276,6 +276,13 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
         earningAmount,r.is_emergency,r.preference_fee,pricing
     );
 
+    const rate=r.is_emergency?pricing?.emergency??1:1;
+    const customerTotal=pricing&&earning!==null
+        ?Math.round(Number(earningAmount)*rate)
+            +Math.round(pricing.visitFee*rate)
+            +Number(r.preference_fee||0)
+        :null;
+
     const distance=r.distance_km!=null&&
         Number.isFinite(Number(r.distance_km))?
         Number(r.distance_km).toFixed(1)+' km':
@@ -314,7 +321,7 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
                     'Emergency pricing: '+pricing.emergency+
                     '× base price · Earnings: '+
                     Math.round(pricing.emergencyShare*100)+
-                    '% of adjusted price.':
+                    '% of quote + visiting fee, after the multiplier.':
                     'Emergency pricing applies.'))}
             </p>))}
 
@@ -375,6 +382,8 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
                     </div>
                 </div>
 
+                {customerTotal!==null&&<p className="qreq-emerg">Customer pays {money(customerTotal)} (includes visiting fee)</p>}
+
                 <button disabled={flow.busy||!validQuote(amount,quote)} className="jbtn jbtn-accept" onClick={()=>void flow.submit(r.id,amount)}>
                     {qfSvgText((quote?.status==='quoted'?
                         'Update Quotation':'Submit Quotation'))}
@@ -382,6 +391,7 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
             </div>:
             <div className="qreq-earnings">
                 <span>Estimated earnings</span>
+                {customerTotal!==null&&<small>Customer pays {money(customerTotal)}</small>}
                 <strong>{qfSvgText((earning===null?'—':money(earning)))}</strong>
             </div>))}
     </div>;

@@ -76,6 +76,7 @@ type Checkout = {
     quote:ActionQuote;
     request:RequestData;
     base:number;
+    visitFee:number;
     preference:number;
     subtotal:number;
     passId:number|null;
@@ -304,17 +305,20 @@ async function prepareCheckout(
 
     const settings = await sb.from('app_settings')
         .select('key,value')
-        .eq('key','emergency_multiplier');
+        .in('key',['emergency_multiplier','visit_fee']);
 
     if (settings.error) throw settings.error;
 
-    const multiplier = Number(settings.data?.[0]?.value ?? 1.5);
+    const setting = (key:string, fallback:number) =>
+        Number(settings.data?.find(row=>row.key===key)?.value ?? fallback);
+    const multiplier = setting('emergency_multiplier', 1.5);
 
     const pricing = calculateQuote(
         Number(quote.agreed_amount),
         request.is_emergency,
         multiplier,
-        Number(request.preference_fee || 0)
+        Number(request.preference_fee || 0),
+        setting('visit_fee', 100)
     );
 
     const passId = await eligiblePass(userId,request);
@@ -1298,7 +1302,7 @@ export default function QuotationFlow({
                     {qfSvgText((loaded&&quote.status==='agreed'&&<>
                         <div className="negotiation-agreed">
                             <strong>✓ Price agreed</strong>
-                            <p>Agreed base price: {qfSvgText((money(
+                            <p>Agreed quote (before visiting fee): {qfSvgText((money(
                                 Number(quote.agreed_amount)
                             )))}</p>
 
@@ -1387,6 +1391,8 @@ export default function QuotationFlow({
                 checkout.quote.agreed_amount
             ))
         ];
+
+        lines.push('Visiting fee: '+money(checkout.visitFee));
 
         if (checkout.request.is_emergency) {
             lines.push(
@@ -1561,6 +1567,9 @@ export default function QuotationFlow({
             ['Agreed service price',
                 detail.agreed_amount!=null
                     ?money(Number(detail.agreed_amount)):null],
+            ['Visiting fee',
+                detail.agreed_amount!=null
+                    ?money(checkout.visitFee):null],
             ['Emergency-adjusted base',
                 checkout.request.is_emergency&&detail.base_price!=null
                     ?money(Number(detail.base_price)):null],
