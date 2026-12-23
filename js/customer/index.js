@@ -1673,7 +1673,7 @@ async function refreshCustomerBookings(force=false){
     updateTrackingMaps(all);
 
     const snapshot=all.map(
-      b=>`${b.id}:${b.status}:${shouldReveal(b)}`
+      b=>JSON.stringify([b.id,b.status,shouldReveal(b),b.price,b.arrival_otp,b.completion_otp,b.workload_revision,b.arrival_photo_url,b.completion_photo_url])
     ).join('|');
 
     if(window._bookingSnapshot!==snapshot){
@@ -7844,8 +7844,12 @@ function qfCustomerWorkloadPanel(b){
   const key=escHtml(JSON.stringify(String(b.id)));
   const id=escHtml(JSON.stringify(r.id));
   const pending=r.state==='pending'&&b.status==='Arrived';
-  return '<div class="cbox"><strong>Final price: '+escHtml(r.state)+'</strong><p>'+escHtml(r.reason)+'</p><p>Earlier estimate: ₹'+Number(r.old_price)+'</p><p>Final total: ₹'+Number(r.new_price)+'</p>'+
-    (pending?'<div class="bkacts"><button class="btn bp" onclick="qfRespondWorkload('+key+','+id+',true)">Review & approve</button><button class="btn bd" onclick="qfRespondWorkload('+key+','+id+',false)">Decline</button></div>':'')+'</div>';
+  const state=r.state==='pending'?'':'<span class="qf-price-state">'+escHtml(r.state)+'</span>';
+  return '<details class="qf-price" data-qf-price="'+escHtml(String(b.id))+'"><summary><span>Final price'+state+'</span><strong>\u20b9'+Number(r.new_price)+'</strong></summary>'+
+    '<div class="qf-price-body"><p>'+escHtml(r.reason)+'</p>'+
+    '<div class="qf-price-row"><span>Earlier estimate</span><span>\u20b9'+Number(r.old_price)+'</span></div>'+
+    '<div class="qf-price-row total"><span>Final total</span><span>\u20b9'+Number(r.new_price)+'</span></div>'+
+    (pending?'<div class="bkacts"><button class="btn bp" onclick="qfRespondWorkload('+key+','+id+',true)">Review & approve</button><button class="btn bd" onclick="qfRespondWorkload('+key+','+id+',false)">Decline</button></div>':'')+'</div></details>';
 }
 async function qfRespondWorkload(id,revision,approve){
   const uid=CURRENT_SESSION?.user?.id;
@@ -7946,6 +7950,10 @@ async function renderBookings(){
   const openTrks=new Set(
     [...document.querySelectorAll('.trk-wrap.open')]
       .map(el=>el.id.replace('trk-wrap-',''))
+  );
+  const openPrices=new Set(
+    [...document.querySelectorAll('.qf-price[open]')]
+      .map(el=>el.dataset.qfPrice)
   );
   const bookingUser=CURRENT_SESSION?.user?.id;
   let all;
@@ -8075,7 +8083,7 @@ async function renderBookings(){
         return `<div class="otppair qf-static-grid-template-columns">
           <div class="otpbox c2"><div class="otplbl">Completion OTP</div><div class="otpcode c2">${escHtml(b.completion_otp)}</div><div class="qf-static-font-size-color-32">Share this OTP with the professional after the service is completed.</div></div></div>`;
       }
-            if(b.status===CONSTANTS.BOOKING_STATUS.ARRIVED&&!b.completion_otp&&b.workload_revision?.state!=='approved'){
+            if(b.status===CONSTANTS.BOOKING_STATUS.ARRIVED&&!b.completion_otp&&!b.workload_revision){
         return '<div class="cbox">Completion OTP will appear after you approve the final price.</div>';
       }
       if([CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.CONFIRMED,CONSTANTS.BOOKING_STATUS.WORKER_ON_WAY].includes(b.status)&&b.arrival_otp){
@@ -8161,6 +8169,9 @@ const cancelBtn=canCancel
     </div>`;
   }).join('')}</div>`;
   qfApplyFavouritePulse();
+  document.querySelectorAll('.qf-price').forEach(el=>{
+    if(openPrices.has(el.dataset.qfPrice)) el.open=true;
+  });
   /* Restore any timelines that were open before the re-render */
   openTls.forEach(id=>{
     const wrap=document.getElementById('tl-wrap-'+id);
