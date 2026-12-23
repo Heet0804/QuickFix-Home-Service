@@ -2349,73 +2349,49 @@ const QF_UTENSIL_WORKLOADS=Object.freeze({
   heavy:'Heavy'
 });
 
-function qfUtensilRequest(category,workload,people,description){
-
-  if(category!=='Househelp'){
-    return {ok:true,notes:description};
+function qfUtensilRequest(category,workload,people,description,work,clothes){
+  if(category!=='Househelp') return {ok:true,notes:description};
+  const w=String(work).split(',').filter(Boolean);
+  const bad=(field,error)=>({ok:false,field,error});
+  if(!w.length) return bad('bkHhWork','Select at least one type of work.');
+  const parts=[];
+  if(w.includes('utensils')){
+    if(!Object.hasOwn(QF_UTENSIL_WORKLOADS,workload)) return bad('bkUtensilWorkload','Select the utensil washing workload.');
+    parts.push('Utensil washing: '+QF_UTENSIL_WORKLOADS[workload]);
   }
-
-  if(workload==='none'){
-    return {ok:true,notes:description};
+  if(w.includes('clothes')){
+    if(!clothes) return bad('bkClothesCount','Select the number of clothes.');
+    parts.push('Clothes washing: '+clothes);
   }
-
-  if(!Object.hasOwn(QF_UTENSIL_WORKLOADS,workload)){
-    return {
-      ok:false,
-      field:'bkUtensilWorkload',
-      error:'Select the utensil washing workload or choose No utensil washing needed.'
-    };
+  if(w.includes('veg')) parts.push('Vegetable cutting');
+  if(w.includes('other')) parts.push('Other (see description)');
+  if(w.some(x=>x!=='other')){
+    const n=Number(people);
+    if(!/^[0-9]+$/.test(String(people).trim())||n<1||n>1000) return bad('bkUtensilPeople','Enter number of people from 1 to 1000.');
+    parts.push('People: '+n);
   }
-
-  const value=String(people).trim();
-  const n=Number(value);
-
-  if(
-    !/^[0-9]+$/.test(value)||
-    !Number.isSafeInteger(n)||
-    n<1||
-    n>1000
-  ){
-    return {
-      ok:false,
-      field:'bkUtensilPeople',
-      error:'Enter a whole number of people from 1 to 1000.'
-    };
-  }
-
-  const prefix=
-    'Utensil washing | People: '+n+
-    ' | Workload: '+QF_UTENSIL_WORKLOADS[workload];
-
-  const notes=prefix+'\n\n'+description;
-
-  if(notes.length>1000){
-    return {
-      ok:false,
-      field:'bkNotes',
-      error:'Shorten the problem description to '+
-        (1000-prefix.length-2)+
-        ' characters to include the utensil details.'
-    };
-  }
-
+  const notes=parts.join(' | ')+'\n\n'+description;
+  if(notes.length>1000) return bad('bkNotes','Please shorten your description.');
   return {ok:true,notes};
 }
-
 const QF_CLEANING_WORKLOADS=Object.freeze({light:'Light',regular:'Regular',deep:'Deep'});
-function qfCleaningRequest(category,workload,areas,description){
+function qfCleaningRequest(category,workload,rooms,description,bathrooms,hall,kitchen){
   if(category!=='Cleaner') return {ok:true,notes:description};
-  if(!Object.hasOwn(QF_CLEANING_WORKLOADS,workload)) return {ok:false,field:'bkCleaningWorkload',error:'Select the cleaning workload.'};
-  const value=String(areas).trim(), n=Number(value);
-  if(!/^[0-9]+$/.test(value)||!Number.isSafeInteger(n)||n<1||n>1000) return {ok:false,field:'bkCleaningAreas',error:'Enter a whole number of rooms or areas from 1 to 1000.'};
-  const notes='Cleaning | Areas: '+n+' | Workload: '+QF_CLEANING_WORKLOADS[workload]+'\n\n'+description;
-  if(notes.length>1000) return {ok:false,field:'bkNotes',error:'Shorten your description to include the cleaning details.'};
+  const bad=(field,error)=>({ok:false,field,error});
+  if(!Object.hasOwn(QF_CLEANING_WORKLOADS,workload)) return bad('bkCleaningWorkload','Select the cleaning workload.');
+  const valid=v=>/^[0-9]+$/.test(String(v).trim())&&Number(v)<=1000;
+  if(!valid(rooms)) return bad('bkCleaningAreas','Enter number of rooms (0 or more).');
+  if(!valid(bathrooms)) return bad('bkCleaningBathrooms','Enter number of bathrooms (0 or more).');
+  if(!['Yes','No'].includes(hall)) return bad('bkCleaningHall','Select Yes or No for the hall.');
+  if(!['Yes','No'].includes(kitchen)) return bad('bkCleaningKitchen','Select Yes or No for the kitchen.');
+  if(!Number(rooms)&&!Number(bathrooms)&&hall==='No'&&kitchen==='No') return bad('bkCleaningAreas','Select at least one area to clean.');
+  const notes='Cleaning | Rooms: '+Number(rooms)+' | Bathrooms: '+Number(bathrooms)+' | Hall: '+hall+' | Kitchen: '+kitchen+' | Workload: '+QF_CLEANING_WORKLOADS[workload]+'\n\n'+description;
+  if(notes.length>1000) return bad('bkNotes','Please shorten your description.');
   return {ok:true,notes};
-}
-function qfSyncCleaningFields(category,reset){
+}function qfSyncCleaningFields(category,reset){
   const active=category==='Cleaner';
   document.getElementById('bkCleaningFields').hidden=!active;
-  for(const id of ['bkCleaningWorkload','bkCleaningAreas']){
+  for(const id of ['bkCleaningWorkload','bkCleaningAreas','bkCleaningBathrooms','bkCleaningHall','bkCleaningKitchen']){
     const el=document.getElementById(id);
     el.disabled=!active; el.required=active;
     if(reset||!active){el.value='';el.classList.remove('err');}
@@ -2443,19 +2419,16 @@ function qfSyncUtensilFields(category,reset=false){
   workload.disabled=!active;
   workload.required=active;
 
-  const needsPeople=
-    active&&Object.hasOwn(QF_UTENSIL_WORKLOADS,workload.value);
-
-  peopleGroup.style.display=needsPeople?'':'none';
-  people.disabled=!needsPeople;
-  people.required=needsPeople;
-
-  if(!needsPeople){
-    people.value='';
-    people.classList.remove('err');
-  }
+  const hidden=document.getElementById('bkHhWork');
+  const clothes=document.getElementById('bkClothesCount');
+  if(reset||!active){hidden.value='';clothes.value='';}
+  const work=hidden.value.split(',').filter(Boolean);
+  document.querySelectorAll('.hhw').forEach(c=>{c.checked=work.includes(c.value);});
+  const show=(el,box,on)=>{box.style.display=on?'':'none';el.disabled=!on;el.required=on;};
+  show(workload,workload.closest('.fg'),active&&work.includes('utensils'));
+  show(clothes,document.getElementById('bkClothesGrp'),active&&work.includes('clothes'));
+  show(people,peopleGroup,active&&work.some(x=>x!=='other'));
 }
-
 const BOOKING_DRAFT_TTL_MS=2*60*1000;
 
 const BOOKING_DRAFT_FIELDS=[
@@ -2463,6 +2436,7 @@ const BOOKING_DRAFT_FIELDS=[
   'bkUtensilPeople',
   'bkCleaningWorkload',
   'bkCleaningAreas',
+  'bkCleaningBathrooms','bkCleaningHall','bkCleaningKitchen','bkHhWork','bkClothesCount',
   'bkNotes',
   'bkAddr',
   'bkArea',
@@ -2542,6 +2516,7 @@ function restoreBookingDraft(category){
       'bkUtensilPeople',
       'bkCleaningWorkload',
       'bkCleaningAreas',
+      'bkCleaningBathrooms','bkCleaningHall','bkCleaningKitchen','bkHhWork','bkClothesCount',
       'bkNotes',
       'bkAddr',
       'bkArea',
@@ -2592,10 +2567,11 @@ function handleBookingDraftChange(event){
   }
 }
 
-document.getElementById('bkUtensilWorkload').addEventListener('change',()=>{
+document.querySelectorAll('.hhw').forEach(box=>box.addEventListener('change',()=>{
+  document.getElementById('bkHhWork').value=Array.from(document.querySelectorAll('.hhw:checked'),c=>c.value).join(',');
   qfSyncUtensilFields(curW?.role);
-});
-
+  saveBookingDraft();
+}));
 document.addEventListener('input',handleBookingDraftChange);
 document.addEventListener('change',handleBookingDraftChange);
 
@@ -2606,7 +2582,7 @@ const BOOKING_PROBLEM_PLACEHOLDERS=Object.freeze({
   'Carpenter':'Example: My wardrobe door is loose and does not close properly.',
   'Painter':'Example: The paint on my bedroom walls is peeling and needs repainting.',
   'Cleaner':'Example: My kitchen needs deep cleaning to remove grease and stains.',
-  'Househelp':'Example: Wash the utensils after dinner or help with other household chores.',
+  'Househelp':'Example: Cook lunch for 4 people and iron 20 clothes.',
   'Mason':'Example: There are cracks in my wall that need repair.',
   'Pest Control':'Example: There are cockroaches in my kitchen, especially at night.',
   'Appliance Repair':'Example: My AC needs servicing, my refrigerator is not cooling, or my washing machine is leaking.',
@@ -3724,7 +3700,8 @@ async function _initiateBookingInner(){
 
   const cleaningRequest=qfCleaningRequest(curW.role,
     document.getElementById('bkCleaningWorkload').value,
-    document.getElementById('bkCleaningAreas').value,problemDescription);
+    document.getElementById('bkCleaningAreas').value,problemDescription,
+    ...['bkCleaningBathrooms','bkCleaningHall','bkCleaningKitchen'].map(id=>document.getElementById(id).value));
   if(!cleaningRequest.ok){
     markErr(cleaningRequest.field);showToast(cleaningRequest.error);return;
   }
@@ -3732,7 +3709,9 @@ async function _initiateBookingInner(){
     curW.role,
     document.getElementById('bkUtensilWorkload').value,
     document.getElementById('bkUtensilPeople').value,
-    cleaningRequest.notes
+    cleaningRequest.notes,
+    document.getElementById('bkHhWork').value,
+    document.getElementById('bkClothesCount').value
   );
 
   if(!utensilRequest.ok){

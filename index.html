@@ -666,6 +666,16 @@
   ></div>
 </div>
         <div id="bkUtensilFields" style="display:none">
+          <p class="flabel">Choose House help for daily housework.</p>
+          <div class="fg"><span class="flabel">Type of work *</span>
+            <input type="hidden" id="bkHhWork">
+            <label><input type="checkbox" class="hhw" value="utensils"> Utensil washing</label><br>
+            <label><input type="checkbox" class="hhw" value="clothes"> Clothes washing</label><br>
+            <label><input type="checkbox" class="hhw" value="veg"> Vegetable cutting</label><br>
+            <label><input type="checkbox" class="hhw" value="other"> Other</label>
+          </div>
+          <div class="fg" id="bkClothesGrp" style="display:none"><label class="flabel" for="bkClothesCount">Number of clothes *</label>
+            <select class="fselect" id="bkClothesCount" disabled><option value="">Select...</option><option>Up to 10</option><option>11-25</option><option>More than 25</option></select></div>
 
           <div class="fg">
             <label for="bkUtensilWorkload" class="flabel">
@@ -674,7 +684,7 @@
 
             <select class="fselect" id="bkUtensilWorkload" disabled>
               <option value="">Select workload…</option>
-              <option value="none">No utensil washing needed</option>
+              
               <option value="light">Light — few plates, cups and utensils</option>
               <option value="regular">Regular — daily household utensils</option>
               <option value="heavy">Heavy — large quantity, pots and pans</option>
@@ -702,10 +712,17 @@
         </div>
 
         <div id="bkCleaningFields" hidden>
+          <p class="flabel">Choose Cleaner for deep or special cleaning.</p>
           <div class="fg"><label class="flabel" for="bkCleaningWorkload">Cleaning workload *</label>
             <select class="fselect" id="bkCleaningWorkload" disabled><option value="">Select workload...</option><option value="light">Light - quick surface cleaning</option><option value="regular">Regular - routine cleaning</option><option value="deep">Deep - intensive cleaning</option></select></div>
-          <div class="fg"><label class="flabel" for="bkCleaningAreas">Number of rooms / areas *</label>
-            <input class="finput" id="bkCleaningAreas" type="number" inputmode="numeric" min="1" max="1000" step="1" disabled placeholder="Enter number of areas"></div>
+          <div class="fg"><label class="flabel" for="bkCleaningAreas">Number of rooms *</label>
+            <input class="finput" id="bkCleaningAreas" type="number" inputmode="numeric" min="0" max="1000" step="1" disabled></div>
+          <div class="fg"><label class="flabel" for="bkCleaningBathrooms">Number of bathrooms *</label>
+            <input class="finput" id="bkCleaningBathrooms" type="number" inputmode="numeric" min="0" max="1000" step="1" disabled></div>
+          <div class="fg"><label class="flabel" for="bkCleaningHall">Clean the hall? *</label>
+            <select class="fselect" id="bkCleaningHall" disabled><option value="">Select...</option><option>Yes</option><option>No</option></select></div>
+          <div class="fg"><label class="flabel" for="bkCleaningKitchen">Clean the kitchen? *</label>
+            <select class="fselect" id="bkCleaningKitchen" disabled><option value="">Select...</option><option>Yes</option><option>No</option></select></div>
         </div>
         <div class="fg">
   <label class="flabel" for="bkNotes">Describe Your Problem *</label>
