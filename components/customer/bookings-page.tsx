@@ -464,13 +464,15 @@ function BookingDetail({
                         Preferred professional fee: {qfSvgText((money(Number(booking.preference_fee))))}
                     </div>))}
 
+                {booking.status==='Arrived'&&!code&&revision?.state!=='approved'&&
+                    <div className="cbox">Completion OTP will appear after you approve the final price.</div>}
+
                 {qfSvgText((revision&&
                     <div className="cbox">
-                        <strong>Workload revision: {qfSvgText((revision.state))}</strong>
+                        <strong>Final price: {qfSvgText((revision.state))}</strong>
                         <p>{qfSvgText((revision.reason))}</p>
-                        <p>Original total: {qfSvgText((money(Number(revision.old_price))))}</p>
-                        <p>Additional payable: {qfSvgText((money(Number(revision.new_price)-Number(revision.old_price))))}</p>
-                        <p>Revised total: {qfSvgText((money(Number(revision.new_price))))}</p>
+                        <p>Earlier estimate: {qfSvgText((money(Number(revision.old_price))))}</p>
+                        <p>Final total: {qfSvgText((money(Number(revision.new_price))))}</p>
 
                         {qfSvgText((revision.state==='pending'&&
                             booking.status==='Arrived'&&
@@ -1044,14 +1046,14 @@ export default function BookingsPage({
                         !revision||
                         revision.state!=='pending'||
                         revision.id!==pending.booking.workload_revision?.id
-                    )throw new Error('Revision is no longer pending.');
+                    )throw new Error('Final price is no longer pending.');
 
                     if(
                         Number(revision.old_price)!==
                         Number(pending.booking.workload_revision?.old_price)||
                         Number(revision.new_price)!==
                         Number(pending.booking.workload_revision?.new_price)
-                    )throw new Error('The revision price changed. Review it again.');
+                    )throw new Error('The final price changed. Review it again.');
 
                     const result=await sb.rpc(
                         'qf_workload_revision',{
@@ -1064,8 +1066,8 @@ export default function BookingsPage({
                     if(result.error)throw result.error;
 
                     notify(action==='approve'
-                        ?'Revised quotation approved.'
-                        :'Revision declined. Original price retained.');
+                        ?'Final price approved.'
+                        :'Final price declined.');
                 }
 
                 if(action==='review'){
@@ -1307,7 +1309,7 @@ export default function BookingsPage({
                                             data-state={state}>
                                             {qfSvgText((booking.status))}
                                             {qfSvgText((booking.workload_revision?.state==='pending'
-                                                ?' · Revision awaiting approval':''))}
+                                                ?' · Final price awaiting approval':''))}
                                         </span>
                                     </span>
 
@@ -1419,8 +1421,8 @@ export default function BookingsPage({
                     <h2 id="bookingActionTitle">
                         {qfSvgText((pending.action==='clear'?'Clear Booking History?':
                             pending.action==='cancel'?'Cancel Booking?':
-                            pending.action==='approve'?'Approve revised quotation':
-                            pending.action==='decline'?'Decline revised quotation':
+                            pending.action==='approve'?'Approve final price':
+                            pending.action==='decline'?'Decline final price':
                             'Professional unavailable'))}
                     </h2>
 
@@ -1431,18 +1433,14 @@ export default function BookingsPage({
                         pending.action==='cancel'?
                             <p>Cancel this booking?</p>:
                         pending.action==='decline'?
-                            <p>Decline the extra work and keep the original booking price?</p>:
+                            <p>Decline this final price? The professional can send a new one.</p>:
                         pending.action==='rebook-fallback'?
                             <p>Your previous professional is currently unavailable.
                                 Start a normal request instead?</p>:
                             <div className="cbox">
                                 <p>Reason: {qfSvgText((pending.booking?.workload_revision?.reason))}</p>
-                                <p>Original total: {qfSvgText((money(Number(pending.booking?.workload_revision?.old_price))))}</p>
-                                <p>Additional payable: {qfSvgText((money(
-                                    Number(pending.booking?.workload_revision?.new_price)-
-                                    Number(pending.booking?.workload_revision?.old_price)
-                                )))}</p>
-                                <p>Revised total: {qfSvgText((money(Number(pending.booking?.workload_revision?.new_price))))}</p>
+                                <p>Earlier estimate: {qfSvgText((money(Number(pending.booking?.workload_revision?.old_price))))}</p>
+                                <p>Final total: {qfSvgText((money(Number(pending.booking?.workload_revision?.new_price))))}</p>
                                 <p>Payment: {qfSvgText((pending.booking?.payment_method==='gpay'
                                     ?'Simulated GPay (no real payment)':'Cash'))}</p>
                             </div>))}
@@ -1471,7 +1469,7 @@ export default function BookingsPage({
                             pending.action==='decline'?'Decline':
                             pending.action==='rebook-fallback'?'Normal request':
                             pending.booking?.payment_method==='gpay'
-                                ?'Approve & simulate payment':'Approve extra cash'))}
+                                ?'Approve & simulate payment':'Approve (cash)'))}
                     </button>
                 </div>
             </Modal>))}

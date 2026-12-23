@@ -703,7 +703,7 @@ export function useWorkerActions(
             !canReportWorkload(b)||
             !validRevision(input.extra,input.reason||'')
         )){
-            setError('Enter a valid extra amount and reason.');
+            setError('Enter a valid price and details.');
             return;
         }
 
@@ -759,8 +759,8 @@ export function useWorkerActions(
                 committed=true;
 
                 notify(kind==='workload'?
-                    'Revision sent for customer approval.':
-                    'Revision withdrawn.');
+                    'Final price sent for customer approval.':
+                    'Final price withdrawn.');
 
             }else{
                 const rpc={
@@ -913,8 +913,8 @@ function ActionForm({actions}:{actions:WorkerActions}){
         cancel:'Cancel this booking?',
         arrival:'Verify Arrival OTP',
         completion:'Verify Completion OTP',
-        workload:'Report workload mismatch',
-        withdraw:'Withdraw revision'
+        workload:'Post final price',
+        withdraw:'Withdraw final price'
     };
 
     const messages:Record<Kind,string>={
@@ -928,8 +928,8 @@ function ActionForm({actions}:{actions:WorkerActions}){
         arrival:'Ask the customer for the 6-digit Arrival OTP and enter it below.',
         completion:'Ask the customer for the 6-digit Completion OTP and enter it below.',
 
-        workload:'Only request extra work agreed with the customer. No increase without approval.',
-        withdraw:'Withdraw the proposed revision? The original price remains unchanged.'
+        workload:'Enter the actual service price after checking the job. The customer must approve it.',
+        withdraw:'Withdraw this final price? You can post a new one.'
     };
 
     const buttons:Record<Kind,string>={
@@ -938,7 +938,7 @@ function ActionForm({actions}:{actions:WorkerActions}){
         cancel:'Cancel Booking',
         arrival:'Verify',
         completion:'Verify',
-        workload:'Request approval',
+        workload:'Send to customer',
         withdraw:'Withdraw'
     };
 
@@ -1059,7 +1059,7 @@ function ActionForm({actions}:{actions:WorkerActions}){
 
             {qfSvgText((kind==='workload'&&<>
                 <label htmlFor="qfWorkloadExtra">
-                    Additional service price before emergency adjustment (Rs.)
+                    Final service price (Rs.), without visiting fee
                 </label>
 
                 <input id="qfWorkloadExtra"
@@ -1075,7 +1075,7 @@ function ActionForm({actions}:{actions:WorkerActions}){
                 />
 
                 <label htmlFor="qfWorkloadReason">
-                    What is different from the original request?
+                    What did you find?
                 </label>
 
                 <textarea id="qfWorkloadReason"

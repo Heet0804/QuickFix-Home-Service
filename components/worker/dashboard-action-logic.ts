@@ -22,12 +22,17 @@ export function canReportWorkload(b:Booking){
         ['cash','gpay'].includes(b.payment_method||'')&&
         b.worker_share_snapshot!=null&&
         b.workload_multiplier_snapshot!=null&&
-        !b.workload_revision;
+        !['pending','approved'].includes(b.workload_revision?.state||'');
 }
 
 export function canComplete(b:Booking){
+    const exempt=!!b.pass_used||b.pass_id!=null||
+        !['cash','gpay'].includes(b.payment_method||'')||
+        b.worker_share_snapshot==null||
+        b.workload_multiplier_snapshot==null;
     return b.status==='Arrived'&&
-        b.workload_revision?.state!=='pending';
+        b.workload_revision?.state!=='pending'&&
+        (exempt||b.workload_revision?.state==='approved');
 }
 
 export function validGPS(

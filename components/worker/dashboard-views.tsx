@@ -193,11 +193,11 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
 
                 {qfSvgText((b.workload_revision&&
                     <div className="job-notes">
-                        <strong>Workload revision: {qfSvgText((b.workload_revision.state))}</strong>
+                        <strong>Final price: {qfSvgText((b.workload_revision.state))}</strong>
                         <p>{qfSvgText((b.workload_revision.reason))}</p>
                         <p>
-                            Original total: {qfSvgText((money(b.workload_revision.old_price)))}
-                            {qfSvgText((' · Proposed total: '))}
+                            Earlier estimate: {qfSvgText((money(b.workload_revision.old_price)))}
+                            {qfSvgText((' · Final total: '))}
                             {qfSvgText((money(b.workload_revision.new_price)))}
                         </p>
                     </div>))}
@@ -209,7 +209,7 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
                             className="jbtn jbtn-accept"
                             onClick={()=>actions.open('workload',b)}
                         >
-                            Report workload mismatch
+                            Post final price
                         </button>
                     </div>))}
 
@@ -220,7 +220,7 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
                             className="jbtn jbtn-reject"
                             onClick={()=>actions.open('withdraw',b)}
                         >
-                            Withdraw revision
+                            Withdraw final price
                         </button>
                     </div>))}
 
@@ -243,7 +243,7 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
 
                 {qfSvgText((b.status==='Arrived'&&
                     <div className="job-acts">
-                        {qfSvgText((canComplete(b)?<button disabled={actions.busy} onClick={()=>actions.open("completion",b)} className="jbtn jbtn-complete">{qfSvgText("✅ Verify Completion OTP")}</button>:<span>Awaiting customer approval or withdrawal.</span>))}
+                        {qfSvgText((canComplete(b)?<button disabled={actions.busy} onClick={()=>actions.open("completion",b)} className="jbtn jbtn-complete">{qfSvgText("✅ Verify Completion OTP")}</button>:<span>{b.workload_revision?.state==='pending'?'Waiting for customer approval.':'Post the final price to unlock completion.'}</span>))}
                     </div>))}
                 {qfSvgText((b.status==='Accepted'&&<CustomerTrack booking={b} userId={workerId}/>))}
             </div>;
@@ -275,13 +275,6 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
     const earning=quotationEarning(
         earningAmount,r.is_emergency,r.preference_fee,pricing
     );
-
-    const rate=r.is_emergency?pricing?.emergency??1:1;
-    const customerTotal=pricing&&earning!==null
-        ?Math.round(Number(earningAmount)*rate)
-            +Math.round(pricing.visitFee*rate)
-            +Number(r.preference_fee||0)
-        :null;
 
     const distance=r.distance_km!=null&&
         Number.isFinite(Number(r.distance_km))?
@@ -382,8 +375,6 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
                     </div>
                 </div>
 
-                {customerTotal!==null&&<p className="qreq-emerg">Customer pays {money(customerTotal)} (includes visiting fee)</p>}
-
                 <button disabled={flow.busy||!validQuote(amount,quote)} className="jbtn jbtn-accept" onClick={()=>void flow.submit(r.id,amount)}>
                     {qfSvgText((quote?.status==='quoted'?
                         'Update Quotation':'Submit Quotation'))}
@@ -391,7 +382,6 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
             </div>:
             <div className="qreq-earnings">
                 <span>Estimated earnings</span>
-                {customerTotal!==null&&<small>Customer pays {money(customerTotal)}</small>}
                 <strong>{qfSvgText((earning===null?'—':money(earning)))}</strong>
             </div>))}
     </div>;
