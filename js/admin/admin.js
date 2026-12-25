@@ -125,8 +125,7 @@ sb.auth.onAuthStateChange((event,session)=>{
 
   if(event!=='INITIAL_SESSION') return;
 
-  if(!session?.user){
-    showLoginForm();
+  if(!session?.user){ let t=0; try{ t=Number(sessionStorage.getItem("qf_admin_entry_v1")||0); sessionStorage.removeItem("qf_admin_entry_v1"); }catch(e){} if(!t||Date.now()-t>15000){ window.location.replace("/landing"); return; } showLoginForm();
     return;
   }
 

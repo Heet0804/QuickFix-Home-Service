@@ -75,7 +75,7 @@ if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
       count=0;
       clearTimeout(timer);
       timer=null;
-      window.location.href="/admin.html";
+      try{ sessionStorage.setItem("qf_admin_entry_v1",String(Date.now())); }catch(e){} window.location.href="/admin.html";
     }
   });
 })();
