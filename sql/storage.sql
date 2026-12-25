@@ -33,3 +33,9 @@ CREATE POLICY workers_can_upload_booking_photos ON storage.objects AS PERMISSIVE
   WHERE ((b.id = split_part(objects.name, '_'::text, 2)) AND (b.worker_id = ( SELECT auth.uid() AS uid)) AND (((split_part(objects.name, '_'::text, 1) = 'arrival'::text) AND (b.status = ANY (ARRAY['Arrived'::text, 'Completed'::text]))) OR ((split_part(objects.name, '_'::text, 1) = 'completion'::text) AND (b.status = 'Completed'::text))))))));
 
 COMMIT;
+
+-- Stop public listing of worker-photos. Public photo URLs keep working.
+DROP POLICY IF EXISTS "allow_worker_photos_upload v5d3u8_1" ON storage.objects;
+DROP POLICY IF EXISTS qf_worker_photos_own_read ON storage.objects;
+CREATE POLICY qf_worker_photos_own_read ON storage.objects FOR SELECT TO authenticated
+  USING (bucket_id = 'worker-photos' AND owner_id = (SELECT auth.uid())::text);
