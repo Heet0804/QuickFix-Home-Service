@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   "title": "QuickFix – Home Service Booking Platform",
   "description": "Explore a home services marketplace. Compare quotes, book local services, track professionals and try simulated payments.",
   "alternates": {
-    "canonical": "https://quickfix-next.vercel.app/landing"
+    "canonical": "https://getquickfix.in/landing"
   },
   "icons": {
     "icon": [
@@ -25,10 +25,10 @@ export const metadata: Metadata = {
     "siteName": "QuickFix",
     "title": "QuickFix – Home Service Booking Platform",
     "description": "Explore a home services marketplace. Compare quotes, book local services, track professionals and try simulated payments.",
-    "url": "https://quickfix-next.vercel.app/landing",
+    "url": "https://getquickfix.in/landing",
     "images": [
       {
-        "url": "https://quickfix-next.vercel.app/assets/images/og-cover.png",
+        "url": "https://getquickfix.in/assets/images/og-cover.png",
         "width": 1200,
         "height": 630,
         "alt": "QuickFix home services platform"
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     "description": "Explore a home services marketplace. Compare quotes, book local services, track professionals and try simulated payments.",
     "images": [
       {
-        "url": "https://quickfix-next.vercel.app/assets/images/og-cover.png",
+        "url": "https://getquickfix.in/assets/images/og-cover.png",
         "alt": "QuickFix home services platform"
       }
     ]
@@ -49,19 +49,19 @@ export const metadata: Metadata = {
 };
 const structuredData = {
   "@context": "https://schema.org",
-  "@graph": [
+  "@graph": [ { "@type": "Organization", "@id": "https://getquickfix.in/#organization", "name": "QuickFix", "url": "https://getquickfix.in/", "logo": "https://getquickfix.in/favicon.ico" },
     {
       "@type": "WebSite",
-      "@id": "https://quickfix-next.vercel.app/#website",
-      "url": "https://quickfix-next.vercel.app/",
+      "@id": "https://getquickfix.in/#website",
+      "url": "https://getquickfix.in/",
       "name": "QuickFix",
       "inLanguage": "en"
     },
     {
       "@type": "WebApplication",
-      "@id": "https://quickfix-next.vercel.app/#app",
+      "@id": "https://getquickfix.in/#app",
       "name": "QuickFix",
-      "url": "https://quickfix-next.vercel.app/index",
+      "url": "https://getquickfix.in/customer",
       "applicationCategory": "LifestyleApplication",
       "operatingSystem": "Web browser",
       "description": "A home service booking platform with quotation comparison, booking, OTP-confirmed job start, live tracking and simulated payments."
