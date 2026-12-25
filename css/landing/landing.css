@@ -323,3 +323,11 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role="button"]:focus
     background: var(--brand-mid);
     color: #2b1609;
 }
+
+/* qf landing showcase */
+.qfs-shots,.qfs-faq{display:grid;gap:1.25rem;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.qfs-card{margin:0;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1rem}
+.qfs-card img{display:block;width:100%;height:240px;object-fit:contain}
+.qfs-card figcaption{margin-top:.75rem;font-size:.9rem;font-weight:600;color:var(--text);text-align:center}
+.qfs-card h3{font-family:'Sora',sans-serif;font-size:1rem;margin:0 0 .5rem;color:var(--text)}
+.qfs-card p{margin:0;font-size:.9rem;line-height:1.65;color:var(--text2)}
