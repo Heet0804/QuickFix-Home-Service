@@ -1466,7 +1466,7 @@ export default function BookingsPage({
                             </div>
                             <button type="button" className="qffp-link" disabled={busy} onClick={()=>setPending({...pending,action:'decline'})}>Too expensive? Cancel service</button>
                         </>:<div className="qffp-cancel">
-                            <p className="qffp-note">You will pay a Rs 50 visit charge to the professional.</p>
+                            <p className="qffp-note">You will pay a &#8377;50 visit charge to the professional.</p>
                             <label htmlFor="qffpReason">Why are you cancelling?</label>
                             <textarea id="qffpReason" autoFocus maxLength={500} disabled={busy} value={description}
                                 placeholder="For example: the price is higher than I expected"
