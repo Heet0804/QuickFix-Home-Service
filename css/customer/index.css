@@ -5772,3 +5772,18 @@ dialog.qffp::backdrop{background:rgba(30,18,5,.5)}
 .qffp-cancel textarea{display:block;width:100%;box-sizing:border-box;min-height:92px;resize:vertical;border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:.7rem .85rem;font:inherit;font-size:1rem;background:var(--surface2);color:var(--text)}
 .qffp-cancel textarea:focus{outline:2px solid var(--brand);outline-offset:1px}
 .qffp-body~.qf-static-display-gap-4{display:none!important}
+
+/* qf final price v4 */
+dialog.qffp{width:min(440px,calc(100% - 2rem));padding:2.25rem 1.75rem;animation:pi .28s cubic-bezier(.34,1.56,.64,1)}
+.qffp-body{text-align:center}
+.qffp-body h2{font-size:1.3rem;margin:0 0 .45rem}
+.qffp-body h2::before{content:"\20B9";display:flex;align-items:center;justify-content:center;width:64px;height:64px;margin:0 auto 1.1rem;border-radius:50%;background:var(--teal-light);font-size:1.85rem}
+.qffp-body p.qffp-note{margin:0 0 1.1rem}
+.qffp-row{align-items:center;text-align:left;padding:.65rem .9rem;background:var(--surface2);border:0}
+.qffp-body p.qffp-note+.qffp-row{border-radius:12px 12px 0 0}
+.qffp-row.total{border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.qffp-row.total span:last-child{font-size:1.45rem;color:var(--brand)}
+.qffp-row.total+.qffp-row{border-radius:0 0 12px 12px}
+.qffp-acts{margin-top:1.1rem}
+.qffp-cancel{text-align:left}
+@media(max-width:480px){dialog.qffp{padding:1.5rem 1.1rem}}
