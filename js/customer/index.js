@@ -9419,7 +9419,7 @@ function qfFinalPriceDialog(b,r,approve){
       row('Earlier estimate','\u20b9'+Number(r.old_price))+row('Final total','\u20b9'+Number(r.new_price),' total')+
       row('Payment',b.payment_method==='gpay'?'Simulated GPay (no real payment)':'Cash')+
       '<div data-ok><div class="qffp-acts"><button type="button" class="btn bo" data-close>Close</button><button type="button" class="btn bp" data-approve>Approve</button></div><button type="button" class="qffp-link" data-open>Too expensive? Cancel service</button></div>'+
-      '<div class="qffp-cancel" data-no><p class="qffp-note">You will pay a Rs 50 visit charge to the professional.</p><label for="qffpReason">Why are you cancelling?</label><textarea id="qffpReason" maxlength="500" placeholder="For example: the price is higher than I expected"></textarea><div class="qffp-acts"><button type="button" class="btn bo" data-close>Keep booking</button><button type="button" class="btn bd" data-cancel disabled>Cancel service</button></div></div></div>';
+      '<div class="qffp-cancel" data-no><p class="qffp-note">You will pay a &#8377;50 visit charge to the professional.</p><label for="qffpReason">Why are you cancelling?</label><textarea id="qffpReason" maxlength="500" placeholder="For example: the price is higher than I expected"></textarea><div class="qffp-acts"><button type="button" class="btn bo" data-close>Keep booking</button><button type="button" class="btn bd" data-cancel disabled>Cancel service</button></div></div></div>';
     const q=s=>d.querySelector(s);
     let result=null;
     const mode=ok=>{q('[data-ok]').hidden=!ok;q('[data-no]').hidden=ok;if(!ok)q('textarea').focus();};
