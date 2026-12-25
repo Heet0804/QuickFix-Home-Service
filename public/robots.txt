@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://quickfix-phi-bice.vercel.app/sitemap.xml
+Sitemap: https://getquickfix.in/sitemap.xml
