@@ -285,7 +285,46 @@ export default function LandingPage(){
    <Hero/>
    <HowItWorks/>
    <Services/>
-  <div className="section section-flush qfs"><span className="section-label">Preview</span><h2 className="section-title">See how it works</h2><p className="section-sub">Screens from the demo app.</p><div className="qfs-shots"><figure className="qfs-card"><img src="/assets/images/quotation-comparison.png" width="1262" height="912" loading="lazy" alt="Compare quotes from professionals"/><figcaption>Compare quotes from professionals</figcaption></figure><figure className="qfs-card"><img src="/assets/images/price-negotiation.png" width="695" height="858" loading="lazy" alt="Negotiate the price before booking"/><figcaption>Negotiate the price before booking</figcaption></figure><figure className="qfs-card"><img src="/assets/images/live-tracking.png" width="1262" height="912" loading="lazy" alt="Track the professional on the way"/><figcaption>Track the professional on the way</figcaption></figure></div></div><div className="section section-flush qfs"><span className="section-label">FAQ</span><h2 className="section-title">Common questions</h2><div className="qfs-faq"><div className="qfs-card"><h3>What is QuickFix?</h3><p>QuickFix is a demo platform for booking home services. You can try it as a customer or as a professional.</p></div><div className="qfs-card"><h3>Which services can I book?</h3><p>There are 12 categories, including electrician, plumber, carpenter, painter, cleaner, mason, pest control and appliance repair.</p></div><div className="qfs-card"><h3>Can I compare prices?</h3><p>Yes. Professionals send quotes. You can compare them and negotiate up to 3 rounds before you book.</p></div><div className="qfs-card"><h3>How does a job start?</h3><p>You get a one-time password. Share it with the professional when they arrive.</p></div><div className="qfs-card"><h3>What if the final price changes?</h3><p>You can approve the new price or cancel. A cancellation has a visit charge of &#8377;50.</p></div><div className="qfs-card"><h3>Do I pay real money online?</h3><p>No. Online payments are simulated, so no real money is moved.</p></div></div></div>
+  <div className="section section-flush qfs"><span className="section-label">FAQ</span><h2 className="section-title">Frequently asked questions</h2><p className="section-sub">Quick answers about booking with QuickFix.</p>
+<div className="hp-faq">
+        <details name="hp-faq">
+          <summary>What is QuickFix?</summary>
+          <p>QuickFix is a personal hobby project that demonstrates home service booking across 12 categories. It has no real service coverage. Test bookings depend on registered test accounts and locations. Use test data only. No real payments are made.</p>
+        </details>
+        <details name="hp-faq" open={true}>
+          <summary>How do I book a professional?</summary>
+          <p>Choose a service and describe the problem. Send your request. When professionals send quotes, choose the offer you prefer.</p>
+        </details>
+        <details name="hp-faq">
+          <summary>Can I negotiate the price?</summary>
+          <p>Yes. You can negotiate privately for up to 3 rounds. A quote is the service price before extra fees or benefits.</p>
+        </details>
+        <details name="hp-faq">
+          <summary>What extra charges can apply?</summary>
+          <p>The agreed service price includes QuickFix commission. Emergency and preferred professional charges may apply. Check the total before you confirm.</p>
+        </details>
+        <details name="hp-faq">
+          <summary>What are Emergency Hours?</summary>
+          <p>8:30 PM to 8:30 AM IST: Electrician, Plumber, Locksmith, Appliance Repair, Househelp and Cleaner professionals can receive emergency requests if opted in and eligible. All categories can receive normal requests during daytime, if professionals are available.</p>
+        </details>
+        <details name="hp-faq">
+          <summary>How can I pay?</summary>
+          <p>Choose simulated Google Pay or cash. No money is charged or collected.</p>
+        </details>
+        <details name="hp-faq">
+          <summary>Can I cancel a booking?</summary>
+          <p>Yes. Open My Bookings and select Cancel on an accepted, confirmed or scheduled booking. Cancel for free up to 10 minutes before the service.</p>
+        </details>
+        <details name="hp-faq">
+          <summary>How do I know the professional has arrived?</summary>
+          <p>Track arrival in My Bookings. Confirm arrival with a one-time password (OTP) before work starts.</p>
+        </details>
+        <details name="hp-faq">
+          <summary>What are Offers and Passes?</summary>
+          <p>Find limited-time service passes under Offers. Your purchases appear under My Passes. No real money is charged.</p>
+        </details>
+      </div>
+</div>
 </main>
   <Footer/>
  </>;
