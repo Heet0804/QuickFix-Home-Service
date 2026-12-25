@@ -53,6 +53,19 @@ Deno.serve(async (req) => {
     });
   }
 
+  const limiter = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  for (const [bucket, max, secs] of [['geo_min', 60, 60], ['geo_day', 1000, 86400]] as const) {
+    const { data: allowed, error: limitError } = await limiter.rpc('qf_rate_limit_hit', {
+      p_user: user.id, p_bucket: bucket, p_max: max, p_window_secs: secs,
+    });
+    if (limitError || allowed !== true) {
+      return new Response(JSON.stringify({ error: limitError ? 'Service unavailable' : 'Too many requests' }), {
+        status: limitError ? 503 : 429,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': '60' },
+      });
+    }
+  }
+
   const url = new URL(req.url);
   const type = url.searchParams.get('type');
   let geoapifyUrl;
