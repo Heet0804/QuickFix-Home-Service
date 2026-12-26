@@ -2361,6 +2361,8 @@ body div.qf-static-display-gap-2{display:flex;gap:.65rem;justify-content:center;
 body div.qf-static-max-width-3.modal{max-width:520px}
 #pinMapEl.qf-static-width-height-2{width:100%;height:320px;border-radius:var(--radius-sm);overflow:hidden;margin:.75rem 0}
 body div.qf-static-max-width-padding.modal{max-width:340px;padding:1rem;text-align:center}
+#proPhotoModal{z-index:5000}
+#proPhotoModal img{display:block;width:100%;max-height:70vh;object-fit:contain;border-radius:14px;margin-bottom:.8rem}
 #photoLightboxImg.qf-static-width-border-radius{width:100%;border-radius:14px;display:block;object-fit:cover}
 body button.qf-static-margin-top-2.btn{margin-top:.85rem}
 body div.qf-static-background-2.mico{background:#fef3d0}
