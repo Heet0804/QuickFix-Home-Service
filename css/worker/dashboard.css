@@ -1169,12 +1169,16 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .trk-eta-panel{justify-content:center;font-size:.85rem;color:var(--text2,#666)}
 .tl-status{font-size:.65rem;font-weight:700;padding:1px 6px;border-radius:50px;background:var(--surface3);color:var(--text2)}
 .trk-wrap.open{max-height:1600px}
-.trk-dir{margin-top:.6rem;font-size:.8rem;color:var(--text2,#666)}
-.trk-dir-next{font-weight:700;color:var(--teal);margin-bottom:.35rem}
-.trk-dir summary{cursor:pointer;font-weight:600}
-.trk-dir ol{list-style:decimal;max-height:180px;overflow-y:auto;padding-left:1.4rem;margin:.4rem 0}
-.trk-dir li{margin-bottom:.3rem}
-.trk-dir-nav{display:block;text-align:center;margin-top:.5rem;padding:.55rem;border-radius:50px;background:#2563eb;color:#fff;font-weight:600;text-decoration:none}
+.trk-dir{margin-top:.8rem;color:var(--text);text-align:left}
+.trk-dir-next{padding:.8rem 1rem;border-radius:12px;background:var(--teal);color:#fff;font-size:1rem;font-weight:700;line-height:1.45}
+.trk-dir-next small{display:block;margin-bottom:.2rem;font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;opacity:.9}
+.trk-dir details{margin-top:.6rem;border:1px solid var(--border);border-radius:12px;background:var(--surface);overflow:hidden}
+.trk-dir summary{padding:.7rem 1rem;cursor:pointer;font-size:.88rem;font-weight:700}
+.trk-dir ol{counter-reset:step;list-style:none;max-height:260px;overflow-y:auto;margin:0;padding:0}
+.trk-dir li{counter-increment:step;display:flex;align-items:flex-start;gap:.7rem;padding:.7rem 1rem;border-top:1px solid var(--border);font-size:.9rem;font-weight:500;line-height:1.45}
+.trk-dir li::before{content:counter(step);flex:0 0 1.6rem;height:1.6rem;border-radius:50%;background:var(--teal);color:#fff;font-size:.75rem;font-weight:700;display:flex;align-items:center;justify-content:center}
+.trk-dir li span{flex:1}
+.trk-dir li b{white-space:nowrap;font-size:.8rem;color:var(--text2)}
 .trk-recenter-btn{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);z-index:1000;display:none;background:#111;color:#fff;border:none;border-radius:20px;padding:.4rem .9rem;font-size:.78rem;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}
 
 /* ── Phase 17 · Task 4.8: Negotiation chat ── */
