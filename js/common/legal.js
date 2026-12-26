@@ -13,11 +13,11 @@ function make(t,s,x){var e=document.createElement(t);if(s)e.style.cssText=s;if(x
 document.querySelectorAll("[data-qf-legal]").forEach(function(h){
 h.style.cssText="display:flex;flex-wrap:wrap;justify-content:center;gap:0 .4rem";
 Object.keys(S).forEach(function(n){
-var a=make("a","margin:0;padding:.35rem .4rem;color:inherit;text-decoration:underline",n);
+var a=make("a","margin:0;padding:.35rem .4rem;color:inherit;text-decoration:none",{"Privacy Policy":"Privacy","Terms & Conditions":"Terms","Cancellation & Refund Policy":"Refunds","Contact & Grievance":"Contact"}[n]||n);
 a.href="/"+S[n];h.appendChild(a);
 });
 });
-var st=make("style","","@media(max-width:600px){[data-qf-legal]{display:grid!important;grid-template-columns:1fr 1fr;gap:2px 12px!important;width:100%;max-width:360px;margin:.6rem auto}[data-qf-legal] a{display:flex!important;align-items:center;justify-content:center;text-align:center;min-height:36px!important;line-height:1.3!important;margin:0!important;padding:.25rem!important}}");
+var st=make("style","","footer:has(.footer-copy){display:flex;flex-direction:column;align-items:center}.footer-copy{order:2;width:100%;max-width:420px;border-top:1px solid rgba(128,128,128,.25);padding-top:.8rem;margin-top:.7rem}@media(max-width:600px){[data-qf-legal]{gap:0 6px!important;max-width:340px;margin:.4rem auto 0}[data-qf-legal] a{display:inline-block!important;min-height:0!important;line-height:32px!important;margin:0!important;padding:0 8px!important}}");
 st.id="qf-legal-css";document.head.appendChild(st);
 var m=document.querySelector("[data-qf-page]");
 if(!m)return;
