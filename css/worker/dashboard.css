@@ -2103,3 +2103,5 @@ body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-of
 .qf-tick-bg.wait circle{stroke-dashoffset:170;animation:none}
 .qf-tick-bg.wait svg{animation:qfTickSpin 1s linear infinite}
 @keyframes qfTickSpin{to{transform:rotate(360deg)}}
+/* qf tick cross */
+.qf-tick-bg.fail svg{stroke:var(--danger)}
