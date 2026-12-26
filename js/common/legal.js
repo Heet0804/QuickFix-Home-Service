@@ -8,31 +8,26 @@ var D={
 "Contact & Grievance":["For help, complaints or data requests, raise an issue on our project page:",C,"Include the booking date, service and a short description. The page is public, so do not post personal details, OTPs or ID documents.","We aim to acknowledge grievances within 48 hours and resolve them within 30 days."],
 "About Us":["QuickFix is a home service booking platform covering 12 categories, where customers send requests, compare quotes, negotiate and track professionals.","It is a personal hobby project built for demonstration. It has no real service coverage and takes no real payments."]
 };
+var S={"Privacy Policy":"privacy","Terms & Conditions":"terms","Cancellation & Refund Policy":"refund-policy","Professional Agreement":"professional-agreement","Contact & Grievance":"contact","About Us":"about"};
 function make(t,s,x){var e=document.createElement(t);if(s)e.style.cssText=s;if(x)e.textContent=x;return e;}
-var d=make("dialog","margin:auto;padding:0;width:min(92vw,560px);max-height:85vh;overflow:auto;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);text-align:left;font-size:.85rem;line-height:1.6");
-d.id="qfLegal";
-var css=make("style","","#qfLegal::backdrop{background:rgba(30,18,5,.5);backdrop-filter:blur(5px)}");
-function open(name){
-var box=make("div","padding:1.25rem");
-box.appendChild(make("h2","font-size:1.15rem;margin:0 0 .2rem",name));
-box.appendChild(make("p","opacity:.65;margin:0 0 .8rem","Last updated: 26 December 2026"));
-D[name].forEach(function(line){
-var p=make("p","margin:0 0 .7rem;overflow-wrap:anywhere",line===C?"":line);
-if(line===C){var a=make("a","color:var(--brand);margin:0",C);a.href=C;a.target="_blank";a.rel="noopener";p.appendChild(a);}
-box.appendChild(p);
-});
-var b=make("button","width:100%;padding:.7rem;border:0;border-radius:9px;background:var(--brand-fill);color:#fff;font:inherit;cursor:pointer","Close");
-b.type="button";b.onclick=function(){d.close();};
-box.appendChild(b);
-d.replaceChildren(box);d.showModal();d.scrollTop=0;
-}
-d.onclick=function(e){if(e.target===d)d.close();};
-document.head.appendChild(css);document.body.appendChild(d);
 document.querySelectorAll("[data-qf-legal]").forEach(function(h){
 h.style.cssText="display:flex;flex-wrap:wrap;justify-content:center;gap:0 .4rem";
-Object.keys(D).forEach(function(n){
-var b=make("button","background:none;border:0;padding:.35rem .4rem;color:inherit;font:inherit;cursor:pointer;text-decoration:underline",n);
-b.type="button";b.onclick=function(){open(n);};h.appendChild(b);
+Object.keys(S).forEach(function(n){
+var a=make("a","margin:0;padding:.35rem .4rem;color:inherit;text-decoration:underline",n);
+a.href="/"+S[n];h.appendChild(a);
 });
+});
+var m=document.querySelector("[data-qf-page]");
+if(!m)return;
+var name=m.getAttribute("data-qf-page");
+document.body.style.cssText="margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;line-height:1.7";
+m.style.cssText="max-width:720px;margin:0 auto;padding:2rem 1.25rem";
+var back=make("a","color:var(--brand)","Back to QuickFix");back.href="/landing.html";m.appendChild(back);
+m.appendChild(make("h1","font-size:1.6rem;margin:1rem 0 .2rem",name));
+m.appendChild(make("p","opacity:.65","Last updated: 26 December 2026"));
+D[name].forEach(function(line){
+var p=make("p","overflow-wrap:anywhere",line===C?"":line);
+if(line===C){var a=make("a","color:var(--brand)",C);a.href=C;a.target="_blank";a.rel="noopener";p.appendChild(a);}
+m.appendChild(p);
 });
 })();
