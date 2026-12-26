@@ -509,3 +509,5 @@ svg.qf-svg-icon{
     grid-template-columns:minmax(0,1fr);
   }
 }
+
+.leaflet-container{isolation:isolate}
