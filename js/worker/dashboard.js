@@ -3368,6 +3368,7 @@ async function submitCompletionOtp(){
 
   closeModal('completionOtpModal');
   input.value = '';
+  qfTick();
 
   /* Optional completion photo — same pattern as arrival, uploaded
      after the status transition already succeeded. */
@@ -5506,4 +5507,13 @@ async function qfDeclinePreferred(requestId,btn){
   }catch(error){
     if(W?.id===uid) showToast(error.message||'Unable to decline request.');
   }finally{_quotationSubmitting=false;btn.disabled=false;}
+}
+
+function qfTick(){
+  const d=document.createElement('div');
+  d.className='qf-tick-bg';
+  d.setAttribute('role','status');
+  d.innerHTML='<div class="qf-tick-card"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" transform="rotate(-90 50 50)"/><path d="M30 50L44 64L72 36" pathLength="1"/></svg><strong>OTP verified</strong><span>Job completed</span></div>';
+  document.body.appendChild(d);
+  setTimeout(()=>d.remove(),2000);
 }
