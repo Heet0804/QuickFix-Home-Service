@@ -24,7 +24,7 @@ if(!m)return;
 var name=m.getAttribute("data-qf-page");
 document.body.style.cssText="margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;line-height:1.7";
 m.style.cssText="max-width:720px;margin:0 auto;padding:2rem 1.25rem";
-var back=make("a","color:var(--brand)","\u2190 Back to QuickFix");back.href="/landing.html";m.appendChild(back);
+var back=make("a","color:var(--brand);text-decoration:none");back.appendChild(make("span","font-size:1.35em;font-weight:900;-webkit-text-stroke:1px currentColor;margin-right:.4rem","\u2190"));back.appendChild(document.createTextNode("Back to QuickFix"));back.href="/landing.html";m.appendChild(back);
 m.appendChild(make("h1","font-size:1.6rem;margin:1rem 0 .2rem",name));
 m.appendChild(make("p","opacity:.65","Last updated: 26 December 2026"));
 D[name].forEach(function(line){
