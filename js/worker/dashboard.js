@@ -4717,16 +4717,6 @@ function _renderDirectionsW(bkId){
   const next = add(box, 'div', 'trk-dir-next', '');
   add(next, 'small', '', steps[1] ? 'Next turn in '+_fmtDistanceW(steps[0].distance) : 'Now');
   add(next, 'span', '', (steps[1] || steps[0]).instruction.text);
-  const more = add(box, 'details', '', '');
-  more.open = st.dirOpen !== false;
-  more.addEventListener('toggle', ()=>{ st.dirOpen = more.open; });
-  add(more, 'summary', '', 'All directions');
-  const list = add(more, 'ol', '', '');
-  steps.forEach(s=>{
-    const item = add(list, 'li', '', '');
-    add(item, 'span', '', s.instruction.text);
-    if(s.distance) add(item, 'b', '', _fmtDistanceW(s.distance));
-  });
 }
 
 function _updateEtaPanelW(bkId, distance, duration){

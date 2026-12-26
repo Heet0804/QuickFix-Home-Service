@@ -4730,6 +4730,16 @@ function _destroyTrackingMap(bkId){
 /* Validate booking GPS without falling back to registered location. */
 const TRACKING_GPS_MAX_AGE_MS = 120000;
 
+function _hasWorkerPoint(b){
+  return !!b && b.worker_live_lat != null && b.worker_live_lng != null &&
+    Number.isFinite(Number(b.worker_live_lat)) && Number.isFinite(Number(b.worker_live_lng));
+}
+
+function _lastKnownText(b){
+  const mins = Math.round((Date.now() - Date.parse(b.worker_last_seen)) / 60000);
+  return 'Last known location' + (mins >= 1 ? ', updated ' + mins + ' min ago' : '');
+}
+
 function _hasFreshWorkerGPS(b){
   if(
     !b ||
@@ -4782,7 +4792,7 @@ async function _buildTrackingMap(b){
     }catch(e){}
     return;
   }
-  if(!_hasFreshWorkerGPS(b)){
+  if(!_hasWorkerPoint(b)){
     const msgEl = document.getElementById('trk-eta-'+b.id);
 
     if(msgEl){
@@ -4806,7 +4816,7 @@ async function _buildTrackingMap(b){
     return;
   }
 
-  if(!detailOpen() || !shouldReveal(b) || !_hasFreshWorkerGPS(b)) return;
+  if(!detailOpen() || !shouldReveal(b) || !_hasWorkerPoint(b)) return;
   if(_trkState[b.id]?.map) return;
 
   const lat = Number(b.worker_live_lat);
@@ -4906,6 +4916,7 @@ async function _buildTrackingMap(b){
   });
 
   setTimeout(()=>{ map.invalidateSize(); }, CONSTANTS.MAP_INVALIDATE_DELAY_MS);
+  if(msgEl && !_hasFreshWorkerGPS(b)) msgEl.textContent = _lastKnownText(b);
 
   /* ── Customer marker + route + ONE-TIME overview fit ──────────
      Everything below runs once per map instance. Wrapped so a
@@ -5012,6 +5023,11 @@ function updateTrackingMaps(bookingList){
 
       if(distEl) distEl.textContent = '--';
       if(timeEl) timeEl.textContent = '--';
+
+      if(_hasWorkerPoint(b)){
+        if(msgEl) msgEl.textContent = _lastKnownText(b);
+        if(isOpen && !_trkState[b.id]?.map) _buildTrackingMap(b);
+      }
 
       // Keep the last known map position, but do not label it live.
       // Resume normal tracking when a fresh GPS fix arrives.
