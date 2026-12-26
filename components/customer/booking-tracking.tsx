@@ -134,12 +134,14 @@ function TrackingMap({
     worker,
     destination,
     userId,
-    timestamp
+    timestamp,
+    live
 }:{
     worker:Point;
     destination:Point|null;
     userId:string;
     timestamp:string|null;
+    live:boolean;
 }){
     const element=useRef<HTMLDivElement>(null);
 
@@ -168,11 +170,11 @@ function TrackingMap({
         ));
     },[worker.lat,worker.lng,timestamp]);
 
-    const remaining=route
+    const remaining=route&&live
         ?remainingDistance(route.distance,route.origin,worker)
         :null;
 
-    const eta=estimateEta(remaining,speed,route?.duration??null);
+    const eta=estimateEta(remaining,speed,live?route?.duration??null:null);
 
 
     const followRef=useRef(true);
@@ -426,7 +428,7 @@ function TrackingMap({
 
         <div className="trk-meta">
             <span className="trk-dot"/>
-            <span>{qfSvgText((error||'📍 Live professional location'))}</span>
+            <span>{qfSvgText((error||(live?'':'Last known location, updated '+Math.max(1,Math.round((Date.now()-Date.parse(timestamp||''))/60000))+' min ago')||'📍 Live professional location'))}</span>
         </div>
 
         <div className="trk-eta-panel qf-static-display-gap-7">
@@ -451,7 +453,8 @@ export default function BookingTracking({
 
     const revealed=revealBooking(booking);
 
-    const worker=freshWorker(booking);
+    const live=!!freshWorker(booking);
+    const worker=point(booking.worker_live_lat,booking.worker_live_lng);
 
     const exact=point(
         booking.customer_lat,booking.customer_lng
@@ -501,5 +504,6 @@ export default function BookingTracking({
         destination={exact??fallback}
         userId={userId}
         timestamp={booking.worker_last_seen}
+        live={live}
     />;
 }

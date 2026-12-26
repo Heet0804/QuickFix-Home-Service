@@ -137,15 +137,6 @@ function Directions({steps}:{steps:Route['steps']}){
             <small>{steps[1]?'Next turn in '+formatDistance(steps[0].distance):'Now'}</small>
             <span>{(steps[1]??steps[0]).text}</span>
         </div>
-        <details open>
-            <summary>All directions</summary>
-            <ol>
-                {steps.map((step,index)=><li key={index}>
-                    <span>{step.text}</span>
-                    {step.distance>0&&<b>{formatDistance(step.distance)}</b>}
-                </li>)}
-            </ol>
-        </details>
     </div>;
 }
 
