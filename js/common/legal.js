@@ -26,6 +26,8 @@ var desk=make("style","",'@media(min-width:701px){footer{--qf-link:rgba(255,255,
 desk.id="qf-desk";document.head.appendChild(desk);
 var polish=make("style","",'@media(min-width:701px){footer:has(.footer-copy) [data-qf-legal]{grid-template-areas:"id c p l"}}@media(max-width:700px){[data-qf-legal] .qf-id{margin-bottom:.8rem!important}footer [data-qf-legal] a{color:rgba(255,255,255,.88)}[data-theme="dark"] footer [data-qf-legal] a{color:var(--text)}[data-qf-legal]{grid-template-areas:"id id" "c l" "p p"}[data-qf-legal] .qf-p{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;margin-top:.4rem}[data-qf-legal] .qf-p strong{grid-column:1/-1}}');
 polish.id="qf-polish";document.head.appendChild(polish);
+var sc=make("style","",'body:has([id^="page-"].page):not(:has(#page-home.on)) footer{display:none!important}.left-footer [data-qf-legal]{display:none!important}');
+sc.id="qf-scope";document.head.appendChild(sc);
 var m=document.querySelector("[data-qf-page]");
 if(!m)return;
 var name=m.getAttribute("data-qf-page");
