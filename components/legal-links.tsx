@@ -1,6 +1,6 @@
 const COLS: [string, string, [string, string][]][] = [
   ['qf-c', 'Company', [['Book a Service', '/customer'], ['About Us', '/about'], ['Contact Us', '/contact']]],
-  ['qf-p', 'Professionals', [['Join as Professional', '/auth.html?role=worker'], ['Agreement', '/professional-agreement']]],
+  ['qf-p', 'Professionals', [['Join as Professional', '/auth.html?role=worker'], ['Pro Agreement', '/professional-agreement']]],
   ['qf-l', 'Legal', [['Privacy Policy', '/privacy'], ['Terms of Use', '/terms'], ['Refund Policy', '/refund-policy']]]
 ];
 
@@ -11,6 +11,7 @@ export default function LegalLinks() {
     <div data-qf-legal>
       <style>{css}</style>
       <style id="qf-desk">{'@media(min-width:701px){footer{--qf-link:rgba(255,255,255,.92)}[data-theme="dark"] footer{--qf-link:var(--text)}footer:has(.footer-copy){padding:0!important}footer:has(.footer-copy) [data-qf-legal]{grid-template-columns:1fr repeat(3,max-content);grid-template-areas:"id p c l";gap:0 clamp(28px,5vw,80px);max-width:1180px;padding:2.25rem 2rem 1.75rem}footer:has(.footer-copy) .qf-id strong{font-size:2.1rem}footer:has(.footer-copy) .qf-id span{display:block;margin-top:.4rem}[data-qf-legal] .qf-c strong,[data-qf-legal] .qf-p strong,[data-qf-legal] .qf-l strong{font-size:.72rem;font-weight:500;opacity:.6;margin-bottom:.5rem}[data-qf-legal] a{color:var(--qf-link);font-size:.84rem;font-weight:500;min-height:30px!important}[data-qf-legal] a:hover{text-decoration:underline}.footer-copy{max-width:none!important;margin:0!important;padding:.7rem 1rem!important;background:transparent;text-align:center!important}}'}</style>
+      <style id="qf-polish">{'@media(min-width:701px){footer:has(.footer-copy) [data-qf-legal]{grid-template-areas:"id c p l"}}@media(max-width:700px){footer [data-qf-legal] a{color:rgba(255,255,255,.88)}[data-theme="dark"] footer [data-qf-legal] a{color:var(--text)}[data-qf-legal]{grid-template-areas:"id id" "c l" "p p"}[data-qf-legal] .qf-p{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;margin-top:.4rem}[data-qf-legal] .qf-p strong{grid-column:1/-1}}'}</style>
       <div className="qf-id"><strong>QuickFix</strong><span>Home services, booked simply.</span></div>
       {COLS.map(([cls, title, links]) => (
         <div key={cls} className={cls}>
