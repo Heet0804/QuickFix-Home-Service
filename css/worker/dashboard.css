@@ -2098,3 +2098,8 @@ body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-of
 .qf-tick-card span{font-size:.85rem;color:var(--text2)}
 @keyframes qfTickDraw{to{stroke-dashoffset:0}}
 @keyframes qfTickPop{50%{transform:scale(1.1)}}
+/* qf tick loader */
+.qf-tick-bg.wait path{display:none}
+.qf-tick-bg.wait circle{stroke-dashoffset:170;animation:none}
+.qf-tick-bg.wait svg{animation:qfTickSpin 1s linear infinite}
+@keyframes qfTickSpin{to{transform:rotate(360deg)}}

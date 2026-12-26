@@ -3349,6 +3349,7 @@ async function submitCompletionOtp(){
   /* Phase 6.4 — verified and written entirely server-side via RPC,
      same pattern as arrival. No more client-side compare or direct
      .update() call. */
+  qfTick('wait');
   const { data: result, error: rpcErr } = await sb.rpc('verify_completion_otp', {
     p_booking_id: b.id,
     p_entered_otp: entered
@@ -3356,6 +3357,7 @@ async function submitCompletionOtp(){
 
   if (rpcErr || !result?.success) {
     if(rpcErr) window.QFSound?.feedback('error');
+    qfTick('off');
     showToast('❌ ' + (result?.error || rpcErr?.message || 'Incorrect Completion OTP'));
     return;
   }
@@ -5509,11 +5511,14 @@ async function qfDeclinePreferred(requestId,btn){
   }finally{_quotationSubmitting=false;btn.disabled=false;}
 }
 
-function qfTick(){
+function qfTick(state){
+  document.querySelector('.qf-tick-bg')?.remove();
+  if(state==='off')return;
+  const wait=state==='wait';
   const d=document.createElement('div');
-  d.className='qf-tick-bg';
+  d.className='qf-tick-bg'+(wait?' wait':'');
   d.setAttribute('role','status');
-  d.innerHTML='<div class="qf-tick-card"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" transform="rotate(-90 50 50)"/><path d="M30 50L44 64L72 36" pathLength="1"/></svg><strong>OTP verified</strong><span>Job completed</span></div>';
+  d.innerHTML='<div class="qf-tick-card"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" transform="rotate(-90 50 50)"/><path d="M30 50L44 64L72 36" pathLength="1"/></svg><strong>'+(wait?'Verifying OTP':'OTP verified')+'</strong><span>'+(wait?'Please wait':'Job completed')+'</span></div>';
   document.body.appendChild(d);
-  setTimeout(()=>d.remove(),2000);
+  if(!wait)setTimeout(()=>d.remove(),2000);
 }
