@@ -17,6 +17,8 @@ var a=make("a","margin:0;padding:.35rem .4rem;color:inherit;text-decoration:unde
 a.href="/"+S[n];h.appendChild(a);
 });
 });
+var st=make("style","","@media(max-width:600px){[data-qf-legal]{display:grid!important;grid-template-columns:1fr 1fr;gap:2px 12px!important;width:100%;max-width:360px;margin:.6rem auto}[data-qf-legal] a{display:flex!important;align-items:center;justify-content:center;text-align:center;min-height:36px!important;line-height:1.3!important;margin:0!important;padding:.25rem!important}}");
+st.id="qf-legal-css";document.head.appendChild(st);
 var m=document.querySelector("[data-qf-page]");
 if(!m)return;
 var name=m.getAttribute("data-qf-page");
