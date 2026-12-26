@@ -65,7 +65,8 @@ async function _fetchRoadRoute(from, to){
     const latlngs = coords.map(([lng,lat])=>[lat,lng]);
     Object.defineProperties(latlngs, {
       distance: { value: feature.properties?.distance ?? null, enumerable: false },
-      duration: { value: feature.properties?.time ?? null, enumerable: false }
+      duration: { value: feature.properties?.time ?? null, enumerable: false },
+      steps: { value: (feature.properties?.legs || []).flatMap(l=>l.steps || []), enumerable: false }
     });
     return latlngs;
   }catch(e){

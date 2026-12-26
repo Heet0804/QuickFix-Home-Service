@@ -3006,6 +3006,7 @@ function renderJobCard(b){
             <div class="trk-map" id="trkc-slot-${escHtml(b.id)}"></div>
             <div class="trk-meta" id="trkc-meta-${escHtml(b.id)}"><span class="trk-dot"></span><span id="trkc-eta-${escHtml(b.id)}">Waiting for your location...</span></div>
             <div id="trkc-building-${escHtml(b.id)}" class="trk-building"></div>
+            <div class="trk-dir" id="trkc-dir-${escHtml(b.id)}"></div>
             <div class="trk-eta-panel" id="trkc-etapanel-${escHtml(b.id)}">
               <span>🚗 Distance to Customer<br><b id="trkc-dist-${escHtml(b.id)}">--</b></span>
               <span>⏱ ETA<br><b id="trkc-time-${escHtml(b.id)}">--</b></span>
@@ -4699,6 +4700,36 @@ async function _resolveCustomerLatLngW(b){
    _metersBetweenW, _animateMarkerToW now resolve via the
    js/common/maps.js aliases. No local definitions needed. */
 
+function _renderDirectionsW(bkId){
+  const box = document.getElementById('trkc-dir-'+bkId);
+  const st = _trkStateW[bkId];
+  if(!box || !st || !st.dest) return;
+  const add = (parent, tag, cls, text)=>{
+    const el = document.createElement(tag);
+    el.className = cls;
+    el.textContent = text;
+    parent.appendChild(el);
+    return el;
+  };
+  box.textContent = '';
+  const steps = (st.lastSteps || []).filter(s=>s.instruction?.text);
+  if(steps.length){
+    add(box, 'div', 'trk-dir-next', steps[1]
+      ? 'In '+_fmtDistanceW(steps[0].distance)+': '+steps[1].instruction.text
+      : steps[0].instruction.text);
+    const more = add(box, 'details', '', '');
+    more.open = !!st.dirOpen;
+    more.addEventListener('toggle', ()=>{ st.dirOpen = more.open; });
+    add(more, 'summary', '', 'All directions');
+    const list = add(more, 'ol', '', '');
+    steps.forEach(s=>add(list, 'li', '', s.instruction.text+(s.distance ? ' ('+_fmtDistanceW(s.distance)+')' : '')));
+  }
+  const link = add(box, 'a', 'trk-dir-nav', 'Navigate in Google Maps');
+  link.href = 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+st.dest.lat+','+st.dest.lng;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+}
+
 function _updateEtaPanelW(bkId, distance, duration){
   const distEl = document.getElementById('trkc-dist-'+bkId);
   const timeEl = document.getElementById('trkc-time-'+bkId);
@@ -4706,6 +4737,7 @@ function _updateEtaPanelW(bkId, distance, duration){
   if(timeEl) timeEl.textContent = _fmtDurationW(duration);
   const st = _trkStateW[bkId];
   if(st){ st.lastDistance = distance; st.lastDuration = duration; }
+  _renderDirectionsW(bkId);
 }
 
 /* Same "draw once, then only update points" approach as index.html's
@@ -4726,6 +4758,8 @@ async function _drawOrUpdateRouteW(bkId, workerPt, customerPt){
     if(_trkStateW[bkId] !== st || !st.map) return;
 
     // Phase 4.5: same pattern as index.html.
+    st.dest = customerPt;
+    if(latlngs) st.lastSteps = latlngs.steps;
     _updateEtaPanelW(bkId, latlngs?.distance ?? null, latlngs?.duration ?? null);
   }
 
