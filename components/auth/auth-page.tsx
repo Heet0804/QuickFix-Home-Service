@@ -1,4 +1,5 @@
 'use client';
+import LegalLinks from '../legal-links';
 import { qfSvgText } from "@/lib/original-svg-icons";
 
 
@@ -63,7 +64,7 @@ export default function AuthPage() {
   </a>
   <span className="left-mobile-tag">Trusted local<br/>services on demand</span>
   <div className="left-main" id="leftMain"><LeftPanel role={a.role}/></div>
-  <div className="left-footer">© 2026 QuickFix &nbsp;·&nbsp; <a href="/landing.html">Home</a></div>
+  <div className="left-footer">© 2026 QuickFix &nbsp;·&nbsp; <a href="/landing.html">Home</a><LegalLinks/></div>
 </div>
 
 <main className="right" id="main" tabIndex={-1}>

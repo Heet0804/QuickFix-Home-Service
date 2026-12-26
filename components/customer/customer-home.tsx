@@ -1,4 +1,5 @@
 'use client';
+import LegalLinks from '../legal-links';
 import { qfSvgText } from "@/lib/original-svg-icons";
 
 
@@ -573,7 +574,7 @@ export default function CustomerHome({initialTime}:{initialTime:string}){
   </div>
 </dialog>
 
-<footer><strong>QuickFix</strong><span>Trusted local service booking · © 2026</span></footer>
+<footer><strong>QuickFix</strong><span>Trusted local service booking · © 2026</span><LegalLinks/></footer>
 
 
 

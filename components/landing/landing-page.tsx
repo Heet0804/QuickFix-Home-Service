@@ -1,4 +1,5 @@
 'use client';
+import LegalLinks from '../legal-links';
 import { qfSvgText } from "@/lib/original-svg-icons";
 
 
@@ -241,7 +242,7 @@ function Footer() {
     <a href="/auth.html?role=worker">Join as Professional</a>
   </p>
   <p className="footer-copy">© 2026 QuickFix · Home Service Booking Platform</p>
-  </footer>
+  <LegalLinks/></footer>
  );
 }
 
