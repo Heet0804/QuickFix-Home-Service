@@ -10,6 +10,7 @@ export default function LegalLinks() {
   return (
     <div data-qf-legal>
       <style>{css}</style>
+      <style id="qf-desk">{'@media(min-width:701px){footer{--qf-link:rgba(255,255,255,.92)}[data-theme="dark"] footer{--qf-link:var(--text)}footer:has(.footer-copy){padding:0!important}footer:has(.footer-copy) [data-qf-legal]{grid-template-columns:1fr repeat(3,max-content);grid-template-areas:"id p c l";gap:0 clamp(28px,5vw,80px);max-width:1180px;padding:2.25rem 2rem 1.75rem}footer:has(.footer-copy) .qf-id strong{font-size:2.1rem}footer:has(.footer-copy) .qf-id span{display:block;margin-top:.4rem}[data-qf-legal] .qf-c strong,[data-qf-legal] .qf-p strong,[data-qf-legal] .qf-l strong{font-size:.72rem;font-weight:500;opacity:.6;margin-bottom:.5rem}[data-qf-legal] a{color:var(--qf-link);font-size:.84rem;font-weight:500;min-height:30px!important}[data-qf-legal] a:hover{text-decoration:underline}.footer-copy{max-width:none!important;margin:0!important;padding:.7rem 1rem!important;background:rgba(128,128,128,.16);text-align:center!important}}'}</style>
       <div className="qf-id"><strong>QuickFix</strong><span>Home services, booked simply.</span></div>
       {COLS.map(([cls, title, links]) => (
         <div key={cls} className={cls}>
