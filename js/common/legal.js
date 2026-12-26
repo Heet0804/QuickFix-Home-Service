@@ -12,18 +12,15 @@ var S={"Privacy Policy":"privacy","Terms & Conditions":"terms","Cancellation & R
 function make(t,s,x){var e=document.createElement(t);if(s)e.style.cssText=s;if(x)e.textContent=x;return e;}
 document.querySelectorAll("[data-qf-legal]").forEach(function(h){
 h.textContent="";h.removeAttribute("style");
-h.appendChild(make("strong","","QuickFix")).className="qf-brand";
-h.appendChild(make("span","","Home services, booked simply.")).className="qf-tag";
-var grid=make("div");grid.className="qf-grid";h.appendChild(grid);
-[[["Company",[["Book a Service","/index.html"],["About Us","/about"],["Contact Us","/contact"]]],["Professionals",[["Join as Professional","/auth.html?role=worker"],["Agreement","/professional-agreement"]]]],[["Legal",[["Privacy Policy","/privacy"],["Terms of Use","/terms"],["Refund Policy","/refund-policy"]]]]].forEach(function(groups){
-var col=make("div");grid.appendChild(col);
-groups.forEach(function(g){
-col.appendChild(make("strong","",g[0])).className="qf-h";
-g[1].forEach(function(l){col.appendChild(make("a","",l[0])).href=l[1];});
+var id=h.appendChild(make("div"));id.className="qf-id";
+id.appendChild(make("strong","","QuickFix"));id.appendChild(make("span","","Home services, booked simply."));
+[["qf-c","Company",[["Book a Service","/index.html"],["About Us","/about"],["Contact Us","/contact"]]],["qf-p","Professionals",[["Join as Professional","/auth.html?role=worker"],["Agreement","/professional-agreement"]]],["qf-l","Legal",[["Privacy Policy","/privacy"],["Terms of Use","/terms"],["Refund Policy","/refund-policy"]]]].forEach(function(g){
+var col=h.appendChild(make("div"));col.className=g[0];
+col.appendChild(make("strong","",g[1]));
+g[2].forEach(function(l){col.appendChild(make("a","",l[0])).href=l[1];});
 });
 });
-});
-var st=make("style","","[data-qf-legal]{display:block!important;width:100%;max-width:380px;margin:0 auto;text-align:left;line-height:1.4}[data-qf-legal] .qf-brand,[data-qf-legal] .qf-tag{display:none}footer:has(.footer-copy){display:flex;flex-direction:column;align-items:center}footer:has(.footer-copy)>:not([data-qf-legal]):not(.footer-copy){display:none}footer:has(.footer-copy) .qf-brand{display:block;font-size:1rem}footer:has(.footer-copy) .qf-tag{display:block;margin-top:.2rem}[data-qf-legal] .qf-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;margin-top:.8rem;border-top:1px solid rgba(128,128,128,.25)}[data-qf-legal] .qf-h{display:block;font-size:.85rem;margin:.9rem 0 .2rem}[data-qf-legal] a{display:flex!important;align-items:center;min-height:40px!important;line-height:1.3!important;margin:0!important;padding:0!important;color:inherit;text-decoration:none;font-size:.84rem;touch-action:manipulation}.footer-copy{order:2;width:100%;max-width:380px;text-align:left;border-top:1px solid rgba(128,128,128,.25);padding-top:.8rem;margin-top:.8rem}");
+var st=make("style","",'[data-qf-legal]{display:grid!important;grid-template-columns:1.5fr 1fr 1fr 1fr;grid-template-areas:"id c p l";gap:12px 24px;width:100%;max-width:960px;margin:0 auto;text-align:left;line-height:1.4;align-items:start}[data-qf-legal] .qf-id{grid-area:id;display:none}[data-qf-legal] .qf-c{grid-area:c}[data-qf-legal] .qf-p{grid-area:p}[data-qf-legal] .qf-l{grid-area:l}[data-qf-legal] strong{display:block;font-size:.8rem;margin-bottom:.25rem}[data-qf-legal] a{display:flex!important;align-items:center;min-height:26px!important;line-height:1.3!important;margin:0!important;padding:0!important;color:inherit;text-decoration:none;font-size:.78rem;touch-action:manipulation}footer:has(.footer-copy){display:flex;flex-direction:column;align-items:center;padding:1.25rem 1.25rem .8rem!important}footer:has(.footer-copy)>:not([data-qf-legal]):not(.footer-copy){display:none}footer:has(.footer-copy) .qf-id{display:block}footer:has(.footer-copy) .qf-id strong{font-size:1rem}.footer-copy{order:2;width:100%;max-width:960px;text-align:left;border-top:1px solid rgba(128,128,128,.25);margin:.8rem 0 0!important;padding-top:.6rem;font-size:.72rem}@media(max-width:700px){[data-qf-legal]{grid-template-columns:1fr 1fr;grid-template-areas:"id id" "c l" "p l";max-width:380px}[data-qf-legal] a{min-height:34px!important}.footer-copy{max-width:380px}}');
 document.head.appendChild(st);
 var m=document.querySelector("[data-qf-page]");
 if(!m)return;
