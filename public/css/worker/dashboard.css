@@ -1168,6 +1168,13 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .trk-building{font-size:.78rem;font-weight:600;color:var(--teal,#2f9e5c);text-align:center;margin-top:.3rem}
 .trk-eta-panel{justify-content:center;font-size:.85rem;color:var(--text2,#666)}
 .tl-status{font-size:.65rem;font-weight:700;padding:1px 6px;border-radius:50px;background:var(--surface3);color:var(--text2)}
+.trk-wrap.open{max-height:1600px}
+.trk-dir{margin-top:.6rem;font-size:.8rem;color:var(--text2,#666)}
+.trk-dir-next{font-weight:700;color:var(--teal);margin-bottom:.35rem}
+.trk-dir summary{cursor:pointer;font-weight:600}
+.trk-dir ol{list-style:decimal;max-height:180px;overflow-y:auto;padding-left:1.4rem;margin:.4rem 0}
+.trk-dir li{margin-bottom:.3rem}
+.trk-dir-nav{display:block;text-align:center;margin-top:.5rem;padding:.55rem;border-radius:50px;background:#2563eb;color:#fff;font-weight:600;text-decoration:none}
 .trk-recenter-btn{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);z-index:1000;display:none;background:#111;color:#fff;border:none;border-radius:20px;padding:.4rem .9rem;font-size:.78rem;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}
 
 /* ── Phase 17 · Task 4.8: Negotiation chat ── */
