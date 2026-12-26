@@ -17,7 +17,7 @@ var a=make("a","margin:0;padding:.35rem .4rem;color:inherit;text-decoration:none
 a.href="/"+S[n];h.appendChild(a);
 });
 });
-var st=make("style","","footer:has(.footer-copy){display:flex;flex-direction:column;align-items:center}.footer-copy{order:2;width:100%;max-width:420px;border-top:1px solid rgba(128,128,128,.25);padding-top:.8rem;margin-top:.7rem}@media(max-width:600px){[data-qf-legal]{gap:0 6px!important;max-width:340px;margin:.4rem auto 0}[data-qf-legal] a{display:inline-block!important;min-height:0!important;line-height:32px!important;margin:0!important;padding:0 8px!important}}");
+var st=make("style","","footer:has(.footer-copy){display:flex;flex-direction:column;align-items:center}.footer-copy{order:2;width:100%;max-width:420px;border-top:1px solid rgba(128,128,128,.25);padding-top:.8rem;margin-top:.7rem}@media(max-width:600px){[data-qf-legal]{gap:0 6px!important;max-width:340px;margin:.4rem auto 0}[data-qf-legal] a{display:inline-block!important;min-height:0!important;line-height:44px!important;margin:0!important;padding:0 14px!important;font-size:.85rem;touch-action:manipulation}}");
 st.id="qf-legal-css";document.head.appendChild(st);
 var m=document.querySelector("[data-qf-page]");
 if(!m)return;
