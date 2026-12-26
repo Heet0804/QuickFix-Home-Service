@@ -4713,21 +4713,20 @@ function _renderDirectionsW(bkId){
   };
   box.textContent = '';
   const steps = (st.lastSteps || []).filter(s=>s.instruction?.text);
-  if(steps.length){
-    add(box, 'div', 'trk-dir-next', steps[1]
-      ? 'In '+_fmtDistanceW(steps[0].distance)+': '+steps[1].instruction.text
-      : steps[0].instruction.text);
-    const more = add(box, 'details', '', '');
-    more.open = !!st.dirOpen;
-    more.addEventListener('toggle', ()=>{ st.dirOpen = more.open; });
-    add(more, 'summary', '', 'All directions');
-    const list = add(more, 'ol', '', '');
-    steps.forEach(s=>add(list, 'li', '', s.instruction.text+(s.distance ? ' ('+_fmtDistanceW(s.distance)+')' : '')));
-  }
-  const link = add(box, 'a', 'trk-dir-nav', 'Navigate in Google Maps');
-  link.href = 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+st.dest.lat+','+st.dest.lng;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
+  if(!steps.length) return;
+  const next = add(box, 'div', 'trk-dir-next', '');
+  add(next, 'small', '', steps[1] ? 'Next turn in '+_fmtDistanceW(steps[0].distance) : 'Now');
+  add(next, 'span', '', (steps[1] || steps[0]).instruction.text);
+  const more = add(box, 'details', '', '');
+  more.open = st.dirOpen !== false;
+  more.addEventListener('toggle', ()=>{ st.dirOpen = more.open; });
+  add(more, 'summary', '', 'All directions');
+  const list = add(more, 'ol', '', '');
+  steps.forEach(s=>{
+    const item = add(list, 'li', '', '');
+    add(item, 'span', '', s.instruction.text);
+    if(s.distance) add(item, 'b', '', _fmtDistanceW(s.distance));
+  });
 }
 
 function _updateEtaPanelW(bkId, distance, duration){
