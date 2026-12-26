@@ -33,5 +33,7 @@ export function themePage(pathname: string): ThemePage {
 
     if (pathname === ROUTES.admin) return 'admin';
 
+    if (/^\/(privacy|terms|refund-policy|professional-agreement|contact|about)$/.test(pathname)) return 'landing';
+
     return '404';
 }
