@@ -842,7 +842,7 @@ export function useWorkerActions(
             await refresh();
 
         }catch(err){
-            if(kind==='completion'&&!committed)qfTick('off');
+            if(kind==='completion'&&!committed)qfTick('fail');
             const message=errorText(err);
 
             if(committed){
@@ -1154,11 +1154,11 @@ export function WorkerActionDialogs({
 function qfTick(state){
     document.querySelector('.qf-tick-bg')?.remove();
     if(state==='off')return;
-    const wait=state==='wait';
+    const wait=state==='wait',fail=state==='fail';
     const d=document.createElement('div');
-    d.className='qf-tick-bg'+(wait?' wait':'');
+    d.className='qf-tick-bg'+(wait?' wait':fail?' fail':'');
     d.setAttribute('role','status');
-    d.innerHTML='<div class="qf-tick-card"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" transform="rotate(-90 50 50)"/><path d="M30 50L44 64L72 36" pathLength="1"/></svg><strong>'+(wait?'Verifying OTP':'OTP verified')+'</strong><span>'+(wait?'Please wait':'Job completed')+'</span></div>';
+    d.innerHTML='<div class="qf-tick-card"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" transform="rotate(-90 50 50)"/><path d="'+(fail?'M36 36L64 64M64 36L36 64':'M30 50L44 64L72 36')+'" pathLength="1"/></svg><strong>'+(wait?'Verifying OTP':fail?'Not verified':'OTP verified')+'</strong><span>'+(wait?'Please wait':fail?'Check the OTP and try again':'Job completed')+'</span></div>';
     document.body.appendChild(d);
     if(!wait)setTimeout(()=>d.remove(),2000);
 }
