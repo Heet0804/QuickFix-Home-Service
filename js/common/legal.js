@@ -14,7 +14,7 @@ document.querySelectorAll("[data-qf-legal]").forEach(function(h){
 h.textContent="";h.removeAttribute("style");
 var id=h.appendChild(make("div"));id.className="qf-id";
 id.appendChild(make("strong","","QuickFix"));id.appendChild(make("span","","Home services, booked simply."));
-[["qf-c","Company",[["Book a Service","/index.html"],["About Us","/about"],["Contact Us","/contact"]]],["qf-p","Professionals",[["Join as Professional","/auth.html?role=worker"],["Agreement","/professional-agreement"]]],["qf-l","Legal",[["Privacy Policy","/privacy"],["Terms of Use","/terms"],["Refund Policy","/refund-policy"]]]].forEach(function(g){
+[["qf-c","Company",[["Book a Service","/index.html"],["About Us","/about"],["Contact Us","/contact"]]],["qf-p","Professionals",[["Join as Professional","/auth.html?role=worker"],["Pro Agreement","/professional-agreement"]]],["qf-l","Legal",[["Privacy Policy","/privacy"],["Terms of Use","/terms"],["Refund Policy","/refund-policy"]]]].forEach(function(g){
 var col=h.appendChild(make("div"));col.className=g[0];
 col.appendChild(make("strong","",g[1]));
 g[2].forEach(function(l){col.appendChild(make("a","",l[0])).href=l[1];});
@@ -24,6 +24,8 @@ var st=make("style","",'[data-qf-legal]{display:grid!important;grid-template-col
 document.head.appendChild(st);
 var desk=make("style","",'@media(min-width:701px){footer{--qf-link:rgba(255,255,255,.92)}[data-theme="dark"] footer{--qf-link:var(--text)}footer:has(.footer-copy){padding:0!important}footer:has(.footer-copy) [data-qf-legal]{grid-template-columns:1fr repeat(3,max-content);grid-template-areas:"id p c l";gap:0 clamp(28px,5vw,80px);max-width:1180px;padding:2.25rem 2rem 1.75rem}footer:has(.footer-copy) .qf-id strong{font-size:2.1rem}footer:has(.footer-copy) .qf-id span{display:block;margin-top:.4rem}[data-qf-legal] .qf-c strong,[data-qf-legal] .qf-p strong,[data-qf-legal] .qf-l strong{font-size:.72rem;font-weight:500;opacity:.6;margin-bottom:.5rem}[data-qf-legal] a{color:var(--qf-link);font-size:.84rem;font-weight:500;min-height:30px!important}[data-qf-legal] a:hover{text-decoration:underline}.footer-copy{max-width:none!important;margin:0!important;padding:.7rem 1rem!important;background:transparent;text-align:center!important}}');
 desk.id="qf-desk";document.head.appendChild(desk);
+var polish=make("style","",'@media(min-width:701px){footer:has(.footer-copy) [data-qf-legal]{grid-template-areas:"id c p l"}}@media(max-width:700px){footer [data-qf-legal] a{color:rgba(255,255,255,.88)}[data-theme="dark"] footer [data-qf-legal] a{color:var(--text)}[data-qf-legal]{grid-template-areas:"id id" "c l" "p p"}[data-qf-legal] .qf-p{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;margin-top:.4rem}[data-qf-legal] .qf-p strong{grid-column:1/-1}}');
+polish.id="qf-polish";document.head.appendChild(polish);
 var m=document.querySelector("[data-qf-page]");
 if(!m)return;
 var name=m.getAttribute("data-qf-page");
