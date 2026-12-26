@@ -129,29 +129,23 @@ async function roadRoute(
     };
 }
 
-function Directions({steps,destination}:{steps:Route['steps'];destination:Point|null}){
-    if(!destination)return null;
+function Directions({steps}:{steps:Route['steps']}){
+    if(!steps.length)return null;
 
     return <div className="trk-dir">
-        {steps.length>0&&<>
-            <div className="trk-dir-next">
-                {steps[1]
-                    ?'In '+formatDistance(steps[0].distance)+': '+steps[1].text
-                    :steps[0].text}
-            </div>
-            <details>
-                <summary>All directions</summary>
-                <ol>
-                    {steps.map((step,index)=><li key={index}>
-                        {step.text+(step.distance?' ('+formatDistance(step.distance)+')':'')}
-                    </li>)}
-                </ol>
-            </details>
-        </>}
-        <a className="trk-dir-nav" target="_blank" rel="noopener noreferrer"
-            href={'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+destination.lat+','+destination.lng}>
-            Navigate in Google Maps
-        </a>
+        <div className="trk-dir-next">
+            <small>{steps[1]?'Next turn in '+formatDistance(steps[0].distance):'Now'}</small>
+            <span>{(steps[1]??steps[0]).text}</span>
+        </div>
+        <details open>
+            <summary>All directions</summary>
+            <ol>
+                {steps.map((step,index)=><li key={index}>
+                    <span>{step.text}</span>
+                    {step.distance>0&&<b>{formatDistance(step.distance)}</b>}
+                </li>)}
+            </ol>
+        </details>
     </div>;
 }
 
@@ -440,7 +434,7 @@ function TrackingMap({
         </div>
 
         <div className="trk-building">{qfSvgText((building?'🏠 '+building:''))}</div>
-        <Directions steps={route?.steps??[]} destination={destination}/>
+        <Directions steps={route?.steps??[]}/>
         <div className="trk-eta-panel" style={{display:'flex',gap:'1rem'}}>
             <span>{qfSvgText("🚗 Distance to Customer")}<br/>
                 <b>{qfSvgText((formatDistance(route?.distance??null)))}</b>

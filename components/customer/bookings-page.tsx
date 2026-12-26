@@ -9,6 +9,7 @@ import {
     useState,
     type ReactNode
 } from 'react';
+import {createPortal} from 'react-dom';
 
 import {getBrowserClient} from '../../lib/supabase';
 import config from '../../lib/supabase-public.json';
@@ -367,6 +368,7 @@ function BookingDetail({
 }){
     const [timeline,setTimeline]=useState(false);
     const [tracking,setTracking]=useState(false);
+    const [viewPhoto,setViewPhoto]=useState(false);
 
     const show=showProfessional(booking);
     const reveal=revealBooking(booking);
@@ -415,12 +417,25 @@ function BookingDetail({
                     <div className="qf-static-font-size-color-33">{qfSvgText("📅 Scheduled for ")}{qfSvgText((formatTime(booking.time)))} · Professional assigned
                     </div>))}
 
+                {viewPhoto&&photo&&createPortal(
+                    <div id="proPhotoModal" className="overlay on" role="dialog" aria-modal="true" aria-label="Professional profile photo"
+                        onClick={event=>{if(event.target===event.currentTarget)setViewPhoto(false);}}
+                        onKeyDown={event=>{if(event.key==='Escape')setViewPhoto(false);}}>
+                        <div className="modal">
+                            <img src={photo} alt="Professional profile photo"/>
+                            <button type="button" className="btn bo bfull" autoFocus onClick={()=>setViewPhoto(false)}>Close</button>
+                        </div>
+                    </div>,document.body)}
+
                 <div className="bk-info-grid">
                     {qfSvgText((show?
                         <div className="cbox qf-static-display-align-items-7">
                             {qfSvgText((photo&&
                                 <img src={photo}
                                     alt="Professional profile photo"
+                                    role="button" tabIndex={0}
+                                    onClick={()=>setViewPhoto(true)}
+                                    onKeyDown={event=>{if(event.key==='Enter')setViewPhoto(true);}}
                                     className="qf-static-width-height-5"/>))}
 
                             <span className="qf-static-flex">
