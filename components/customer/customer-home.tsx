@@ -574,7 +574,7 @@ export default function CustomerHome({initialTime}:{initialTime:string}){
   </div>
 </dialog>
 
-<footer><strong>QuickFix</strong><span>Trusted local service booking · © 2026</span><LegalLinks/></footer>
+<footer><strong>QuickFix</strong><span className="footer-copy">Trusted local service booking · © 2026</span><LegalLinks/></footer>
 
 
 
