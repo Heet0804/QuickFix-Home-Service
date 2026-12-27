@@ -2154,3 +2154,9 @@ body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-of
 #qfWorkloadDialog .qb-drop{margin:0 0 1rem}
 #qfWorkloadDialog .qb-fields label{display:flex;margin:0}
 #qfWorkloadDialog .qb-fields input{margin:0}
+
+/* rq-1 */
+.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+.tabs::after{width:calc(100% / 6)}
+.tabs:has(.tab:nth-child(6).on){--active-tab:5}
+#jobGrid[hidden],#quotationRequestsSection[hidden],.sec-hdr[hidden]{display:none}

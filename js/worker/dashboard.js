@@ -2103,7 +2103,7 @@ function renderWorkerNegotiationHistory(events,forceScroll=false){
 }
 
 let _dismissedJobIds=new Set();
-let curTab='pending';
+let curTab='requests';
 let pendAcceptId=null;
 let pendRejectId=null;
 let pendOtpId=null;
@@ -2288,8 +2288,8 @@ function showAchievementUnlockPopup(row){
   await loadBookings(true);
 
   switchTab(
-    'pending',
-    document.querySelector('.tab[data-tab="pending"]')
+    'requests',
+    document.querySelector('.tab[data-tab="requests"]')
   );
 
   tickClock();
@@ -2843,6 +2843,11 @@ function switchTab(tab,btn){
   curTab=tab;
   document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
   if(btn)btn.classList.add('on');
+  const isReq=tab==='requests';
+  document.getElementById('quotationRequestsSection').hidden=!isReq;
+  document.getElementById('secTitle').closest('.sec-hdr').hidden=isReq;
+  document.getElementById('jobGrid').hidden=isReq;
+  if(isReq) return;
   document.getElementById('secTitle').textContent=TAB_META[tab].title;
   document.getElementById('secSub').textContent=TAB_META[tab].sub;
   renderJobs();
@@ -2852,6 +2857,7 @@ function switchTab(tab,btn){
    RENDER JOB CARDS
    ════════════════════════════════════════════════════════════ */
 function renderJobs(){
+  if(curTab==='requests') return;
   const list=bookingsByTab(curTab);
   const grid=document.getElementById('jobGrid');
 
