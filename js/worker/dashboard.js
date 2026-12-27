@@ -1067,6 +1067,8 @@ function renderQuotationRequests(){
                 ₹${Number(quote.amount)}
               </strong>
 
+              ${qfQbView(quote)}
+
               ${quote.status==='countered' ? `
 
                 <div class="negotiation-counter-received">
@@ -1142,19 +1144,21 @@ function renderQuotationRequests(){
           ${canQuote ? `
             <div class="qreq-quote-form">
 
+              ${qfQbFields(r.id,quote)}
               <div class="qreq-price-field">
                 <label for="quote-${escHtml(r.id)}">
-                  Base service price (₹)
+                  Total quote (₹)
                 </label>
 
                 <input
                   type="number"
                   id="quote-${escHtml(r.id)}"
                   data-quote-request="${escHtml(r.id)}"
+                  readonly
                   min="1"
                   max="100000"
                   step="1"
-                  value="${escHtml(String(amount))}"
+                  value="${escHtml(String(qfQbTotal(r.id,amount)))}"
                   placeholder="Enter amount"
                   class="qreq-input"
                   oninput="updateQuotationEarnings(this)"
@@ -1248,7 +1252,8 @@ async function submitWorkerQuotation(requestId,btn){
   }
 
   const input=document.getElementById('quote-'+requestId);
-  const amount=Number(input?.value);
+  const parts=qfQbRead(requestId);
+  const amount=qfQbSum(parts);
 
   if(!Number.isInteger(amount) || amount<1 || amount>100000){
     showToast('⚠️ Enter a valid amount between ₹1 and ₹100000.');
@@ -1273,9 +1278,9 @@ async function submitWorkerQuotation(requestId,btn){
   _quotationSubmitting=true;
   if(btn) btn.disabled=true;
   try{
-    const {data:result,error}=await sb.rpc('submit_quote',{
+    const {data:result,error}=await sb.rpc('submit_quote_itemized',{
       p_request_id:requestId,
-      p_amount:amount
+      p_breakdown:parts
     });
 
     if(error) throw error;
@@ -1879,15 +1884,18 @@ async function submitWorkerNegotiationResponse(
   );
 
   try{
-    const {data:result,error}=await sb.rpc(
-      'worker_respond_quote',
-      {
-        p_quote_id:quoteId,
-        p_action:action,
-        p_expected_offer:expectedOffer,
-        p_new_amount:newAmount
-      }
-    );
+    const {data:result,error}=action==='requote'
+      ? await sb.rpc('requote_itemized',{
+          p_quote_id:quoteId,
+          p_expected_offer:expectedOffer,
+          p_breakdown:qfQbRead('rq:'+quoteId+':'+Number(quote.amount))
+        })
+      : await sb.rpc('worker_respond_quote',{
+          p_quote_id:quoteId,
+          p_action:action,
+          p_expected_offer:expectedOffer,
+          p_new_amount:newAmount
+        });
 
     if(error) throw error;
     if(!result?.success){
@@ -5525,3 +5533,82 @@ function qfTick(state){
   document.body.appendChild(d);
   if(!wait)setTimeout(()=>d.remove(),2000);
 }
+/* qb-1: quote cost breakdown */
+const QB_PARTS=[['labour','Labour'],['parts','Parts'],['material','Material'],['other','Other']];
+const qfQbDrafts=new Map();
+function qfQbSum(p){return QB_PARTS.reduce((t,[k])=>t+Number(p?.[k]||0),0);}
+function qfQbSaved(q){return q?.breakdown && qfQbSum(q.breakdown)===Number(q.amount) ? q.breakdown : null;}
+function qfQbParts(key,q){return qfQbDrafts.get(key) ?? qfQbSaved(q) ?? {};}
+function qfQbTotal(key,fallback){
+  const q=workerQuotes.find(x=>x.request_id===key);
+  return qfQbSum(qfQbParts(key,q)) || fallback;
+}
+function qfQbRead(key){
+  const p={};
+  document.querySelectorAll('input[data-qb]').forEach(el=>{
+    if(el.dataset.qb!==key) return;
+    const n=el.validity.badInput ? NaN : Number(el.value||0);
+    p[el.dataset.part]=Number.isInteger(n) && n>=0 ? n : NaN;
+  });
+  return p;
+}
+function qfQbInput(el){
+  const key=el.dataset.qb;
+  const draft={};
+  document.querySelectorAll('input[data-qb]').forEach(x=>{
+    if(x.dataset.qb===key) draft[x.dataset.part]=x.value;
+  });
+  qfQbDrafts.set(key,draft);
+  const total=document.getElementById(key.startsWith('rq:')?'workerRevisedAmount':'quote-'+key);
+  if(!total) return;
+  total.value=qfQbSum(qfQbRead(key)) || '';
+  if(total.dataset.quoteRequest) updateQuotationEarnings(total);
+}
+function qfQbFields(key,q){
+  const p=qfQbParts(key,q);
+  return '<fieldset class="qb-fields"><legend>Cost breakdown (\u20B9)</legend>'+
+    QB_PARTS.map(([k,label])=>
+      '<label>'+label+'<input type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="0"'+
+      ' id="qb-'+escHtml(key)+'-'+k+'" data-qb="'+escHtml(key)+'" data-part="'+k+'"'+
+      ' value="'+escHtml(String(p[k]||''))+'" oninput="qfQbInput(this)"></label>'
+    ).join('')+'</fieldset>';
+}
+function qfQbView(q){
+  const now=qfQbSaved(q);
+  if(!now) return '';
+  const first=q.initial_breakdown;
+  const revised=Boolean(first) && QB_PARTS.some(([k])=>Number(first[k]||0)!==Number(now[k]||0));
+  const done=['agreed','accepted'].includes(q.status) && q.agreed_amount!=null;
+  const row=(label,value,cls='')=>'<div class="qb-row '+cls+'"><span>'+label+'</span><span>'+value+'</span></div>';
+  const block=(title,p,discount)=>'<div class="qb-block"><strong>'+title+'</strong>'+
+    QB_PARTS.filter(([k])=>Number(p[k])>0).map(([k,label])=>row(label,'\u20B9'+Number(p[k]))).join('')+
+    (discount>0 ? row('Negotiation discount','-\u20B9'+discount) : '')+
+    row('Total','\u20B9'+(qfQbSum(p)-discount),'qb-total')+'</div>';
+  return '<div class="qb-view">'+
+    (revised ? block('Initial quote',first,0) : '')+
+    block(done?'Final quote':revised?'Revised quote':'Initial quote',now,done?Number(q.amount)-Number(q.agreed_amount):0)+
+    '</div>';
+}
+const qfQbRenderRequests=renderQuotationRequests;
+renderQuotationRequests=function(){
+  const focused=document.activeElement?.id;
+  qfQbRenderRequests();
+  if(focused?.startsWith('qb-')) document.getElementById(focused)?.focus({preventScroll:true});
+};
+const qfQbRenderActions=renderWorkerNegotiationActions;
+renderWorkerNegotiationActions=function(quote){
+  const focused=document.activeElement?.id;
+  qfQbRenderActions(quote);
+  const actions=document.getElementById('workerNegotiationActions');
+  if(!actions) return;
+  actions.insertAdjacentHTML('afterbegin',qfQbView(quote));
+  const total=document.getElementById('workerRevisedAmount');
+  if(total){
+    const key='rq:'+quote.id+':'+Number(quote.amount);
+    total.closest('form').insertAdjacentHTML('afterbegin',qfQbFields(key,quote));
+    total.readOnly=true;
+    total.value=qfQbSum(qfQbRead(key)) || '';
+    total.placeholder='Total';
+  }
+  if(focused?.startsWith('qb-')) document.getElementById(focused)?.focus({preventScroll:true});
+};
