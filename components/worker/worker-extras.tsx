@@ -5,6 +5,7 @@ import { qfSvgText } from "@/lib/original-svg-icons";
 import {useEffect,useRef,useState} from 'react';
 import {getBrowserClient} from '../../lib/supabase';
 import {money,type Booking} from './dashboard-logic';
+import {BreakdownFields,BreakdownView,savedParts,sumParts,type Parts} from './quote-breakdown';
 import type {ServiceRequest,Quote,Achievement} from './dashboard-views';
 
 import {
@@ -192,7 +193,7 @@ export function useWorkerQuotations(
   }
  }
 
- async function submit(requestId:string,n:unknown){
+ async function submit(requestId:string,n:unknown,parts:Parts){
   return run(async sb=>{
    const state=latest.current;
    const r=state.source?.requests.find(x=>x.id===requestId);
@@ -206,8 +207,8 @@ export function useWorkerQuotations(
    if(!validQuote(n,q))
     throw Error('Enter a whole amount between ₹1 and ₹100000, no higher than your previous quotation.');
 
-   const result=await sb.rpc('submit_quote',{
-    p_request_id:requestId,p_amount:Number(n)
+   const result=await sb.rpc('submit_quote_itemized',{
+    p_request_id:requestId,p_breakdown:parts
    });
 
    if(result.error||!result.data?.success)
@@ -255,7 +256,7 @@ export function useWorkerQuotations(
 
  async function respond(
   action:'accept'|'decline'|'requote',
-  expected:number,n:unknown
+  expected:number,n:unknown,parts?:Parts
  ){
   const shown=data?.quote;
 
@@ -276,12 +277,13 @@ export function useWorkerQuotations(
     Number(fresh.data.amount)!==Number(shown.amount))
      throw Error('Customer offer changed. Review the latest offer.');
 
-   const result=await sb.rpc('worker_respond_quote',{
-    p_quote_id:shown.id,
-    p_action:action,
-    p_expected_offer:expected,
-    p_new_amount:action==='requote'?Number(n):null
-   });
+   const result=action==='requote'
+    ?await sb.rpc('requote_itemized',{
+     p_quote_id:shown.id,p_expected_offer:expected,p_breakdown:parts
+    })
+    :await sb.rpc('worker_respond_quote',{
+     p_quote_id:shown.id,p_action:action,p_expected_offer:expected,p_new_amount:null
+    });
 
    if(result.error||!result.data?.success)
     throw result.error||Error(result.data?.error||'Unable to respond.');
@@ -554,12 +556,12 @@ export function NegotiationDialog({
 }){
  const q=flow.data?.quote;
  const events=flow.data?.events;
- const [draft,setDraft]=useState('');
+ const [edit,setEdit]=useState<Parts|null>(null);
  const history=useRef<HTMLDivElement>(null);
  const nearBottom=useRef(true);
 
  useEffect(()=>{
-  setDraft('');
+  setEdit(null);
   nearBottom.current=true;
  },[flow.selected,q?.round,q?.amount,q?.customer_offer]);
 
@@ -569,6 +571,9 @@ export function NegotiationDialog({
  },[events?.length,flow.selected]);
 
  if(!flow.selected)return null;
+
+ const parts:Parts=edit??savedParts(q)??{};
+ const draft=String(sumParts(parts)||'');
 
  const request=requests.find(r=>r.id===q?.request_id);
  const offer=Number(q?.customer_offer);
@@ -652,6 +657,8 @@ export function NegotiationDialog({
    {qfSvgText((q&&!flow.error&&<div className="negotiation-actions"
     id="workerNegotiationActions">
 
+    <BreakdownView quote={q}/>
+
     {qfSvgText((q.status==='quoted'&&<div className="negotiation-waiting">
      <strong>{qfSvgText("⏳ Waiting for customer's response")}</strong>
      <p>Your current quotation: {qfSvgText((money(q.amount)))}</p>
@@ -673,8 +680,9 @@ export function NegotiationDialog({
      {qfSvgText((Number(q.round)<3&&whole(offer)&&min<=max&&
       <form className="negotiation-counter-form" onSubmit={e=>{
        e.preventDefault();
-       void flow.respond('requote',offer,draft);
+       void flow.respond('requote',offer,draft,parts);
       }}>
+       <BreakdownFields id="rq" parts={parts} disabled={flow.busy} onChange={setEdit}/>
        <div className="negotiation-input-heading">
         <label htmlFor="workerRevisedAmount">Your revised quotation</label>
         <span id="workerRevisedRange" className="negotiation-amount-hint">
@@ -685,10 +693,10 @@ export function NegotiationDialog({
        <input type="number" id="workerRevisedAmount"
         className="negotiation-counter-input"
         min={min} max={max} step={1}
-        placeholder="Enter revised price"
+        placeholder="Total" readOnly
         aria-describedby="workerRevisedRange"
         required value={draft} disabled={flow.busy}
-        onChange={e=>setDraft(e.currentTarget.value)}/>
+        />
 
        <button type="submit"
         disabled={flow.busy||!validResponse(q,'requote',offer,draft)}

@@ -6,6 +6,7 @@ import { qfSvgText } from "@/lib/original-svg-icons";
 import {useState} from 'react';
 import {RequestTranslation,type WorkerQuotationFlow} from './worker-extras';
 import {validQuote} from './worker-extra-logic';
+import {BreakdownFields,BreakdownView,savedParts,sumParts,type Parts} from './quote-breakdown';
 import {CustomerTrack} from './worker-customer-track';
 import type {WorkerActions} from './worker-actions';
 import {canReportWorkload,canComplete} from './dashboard-action-logic';
@@ -262,14 +263,16 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
     pricing:Pricing|null;
     multiple:boolean;
 }){
-    const [draft,setDraft]=useState<string|null>(null);
+    const [edit,setEdit]=useState<Parts|null>(null);
 
     const canQuote=!quote||
         (['quoted','withdrawn'].includes(quote.status)&&
         Number(quote.round)===0);
 
-    const amount=draft??
-        (canQuote?String(quote?.amount??''):'');
+    const parts:Parts=edit??savedParts(quote)??{};
+    const total=sumParts(parts);
+    const amount=total?String(total):
+        (!edit&&canQuote?String(quote?.amount??''):'');
 
     const earningAmount=canQuote?amount:
         quote?.status==='agreed'?quote.agreed_amount:
@@ -330,6 +333,8 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
                     {qfSvgText((' '+money(quote.amount)))}
                 </strong>
 
+                <BreakdownView quote={quote}/>
+
                 {qfSvgText((quote.status==='countered'&&
                     <div className="negotiation-counter-received">
                         <strong>{qfSvgText("💬 Customer's counter offer:")}{qfSvgText((' '+money(quote.customer_offer)))}
@@ -349,13 +354,15 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
 
         {qfSvgText((canQuote?
             <div className="qreq-quote-form">
+                <BreakdownFields id={r.id} parts={parts} disabled={flow.busy} onChange={setEdit}/>
                 <div className="qreq-price-field">
                     <label htmlFor={'quote-'+r.id}>
-                        Base service price (₹)
+                        Total quote (₹)
                     </label>
 
                     <input
                         type="number"
+                        readOnly
                         min="1"
                         max="100000"
                         step="1"
@@ -363,7 +370,6 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
                         value={amount}
                         className="qreq-input"
                         placeholder="Enter amount"
-                        onChange={e=>setDraft(e.currentTarget.value)}
                     />
                 </div>
 
@@ -379,7 +385,7 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
                     </div>
                 </div>
 
-                <button disabled={flow.busy||!validQuote(amount,quote)} className="jbtn jbtn-accept" onClick={()=>void flow.submit(r.id,amount)}>
+                <button disabled={flow.busy||!validQuote(total,quote)} className="jbtn jbtn-accept" onClick={()=>void flow.submit(r.id,total,parts)}>
                     {qfSvgText((quote?.status==='quoted'?
                         'Update Quotation':'Submit Quotation'))}
                 </button>
