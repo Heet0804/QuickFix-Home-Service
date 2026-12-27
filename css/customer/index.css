@@ -5668,3 +5668,4 @@ dialog.qffp::backdrop{background:rgba(30,18,5,.5)}
 .qffp-cancel textarea{display:block;width:100%;box-sizing:border-box;min-height:92px;resize:vertical;border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:.7rem .85rem;font:inherit;font-size:1rem;background:var(--surface2);color:var(--text)}
 .qffp-cancel textarea:focus{outline:2px solid var(--brand);outline-offset:1px}
 .qffp-body~.qf-static-display-gap-4{display:none!important}
+ .qf-rating{display:flex;flex-basis:100%;flex-wrap:wrap;align-items:center;gap:.35rem}.qf-rating-stars{color:#f59e0b;letter-spacing:1px}.qf-rating-tag{padding:.1rem .5rem;border-radius:999px;background:#4b5563;color:#fff;font-size:.72rem;font-weight:700}.qf-rating-tag.is-excellent{background:#15803d}.qf-rating-tag.is-good{background:#4d7c0f}.qf-rating-tag.is-average{background:#b45309}.qf-rating-tag.is-poor{background:#b91c1c}.qf-rating-tag.is-top{background:#6d28d9}

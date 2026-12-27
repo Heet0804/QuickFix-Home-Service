@@ -50,7 +50,7 @@ type Snapshot={
     requests:RequestRow[];
     expired:RequestRow[];
     quotes:QuoteRow[];
-    workers:Record<string,Worker>;
+    workers:Record<string,Worker>; stats:Record<string,QfStat>;
     distances:Record<string,number|null>;
     multiplier:number;
     visitFee:number;
@@ -70,7 +70,7 @@ const formatDate=(date:string)=>
         day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'
     }):'—';
 
-function QuoteCard({
+type QfStat={worker_id:string;rating:number|null;review_count:number|null;completed_jobs:number|null}; function QfRating({request,quote,snapshot}:{request:RequestRow;quote:QuoteRow;snapshot:Snapshot}){ const s=snapshot.stats[quote.worker_id]; if(!s)return <div className="qf-rating">Rating unavailable</div>; const count=Number(s.review_count)||0; const score=Number(s.rating)||0; const jobs=Number(s.completed_jobs)||0; const stars=Math.max(0,Math.min(5,Math.round(score))); const level=count===0?["New","is-new"]:score>=4.5?["Excellent","is-excellent"]:score>=4?["Very good","is-good"]:score>=3?["Average","is-average"]:score>=2?["Below average","is-poor"]:["Poor","is-poor"]; const others=snapshot.quotes.filter(q=>q.request_id===request.id); const best=Math.max(0,...others.map(q=>{ const o=snapshot.stats[q.worker_id]; return o&&Number(o.review_count)>0?Number(o.rating):0; })); const top=others.length>1&&count>0&&score>=4&&score===best; return <div className="qf-rating">{count>0&&<><span className="qf-rating-stars" aria-hidden="true">{"\u2605".repeat(stars)+"\u2606".repeat(5-stars)}</span><strong>{score.toFixed(1)+" / 5"}</strong></>}<span className={"qf-rating-tag "+level[1]}>{level[0]}</span>{top&&<span className="qf-rating-tag is-top">Top rated here</span>}<span>{(count?count+(count===1?" review":" reviews"):"No reviews yet")+" \u00B7 "+jobs+(jobs===1?" job":" jobs")+" completed"}</span></div>; } function QuoteCard({
     request,quote,index,snapshot,onAction,userId
 }:{
     request:RequestRow;
@@ -128,10 +128,7 @@ function QuoteCard({
             </div>
 
             <div className="quotation-summary-info">
-                <div>{qfSvgText("⭐ ")}{qfSvgText((Number(worker?.rating)>0
-                        ?String(worker.rating)+' / 5'
-                        :'Not rated'))}
-                </div>
+                <QfRating request={request} quote={quote} snapshot={snapshot}/>
 
                 <div>{qfSvgText("🛠️ ")}{qfSvgText((worker?.exp
                         ?(
@@ -431,7 +428,7 @@ export default function RequestsPage({
                 );
 
                 let quotes:QuoteRow[]=[];
-                let workers:Record<string,Worker>={};
+                let workers:Record<string,Worker>={}; let stats:Record<string,QfStat>={};
                 let distances:Record<string,number|null>={};
 
                 if(requests.length){
@@ -461,7 +458,7 @@ export default function RequestsPage({
                             sb.rpc('get_customer_quote_distances')
                         ]);
 
-                        if(profiles.error)throw profiles.error;
+                        if(profiles.error)throw profiles.error; const ratings=await sb.rpc("get_customer_worker_stats",{p_worker_ids:workerIds}); if(!ratings.error)stats=Object.fromEntries(((ratings.data||[]) as QfStat[]).map(row=>[row.worker_id,row]));
 
                         workers=Object.fromEntries(
                             ((profiles.data||[]) as Worker[])
@@ -494,7 +491,7 @@ export default function RequestsPage({
                 )return;
 
                 setSnapshot({
-                    requests,expired,quotes,workers,distances,
+                    requests,expired,quotes,workers,distances, stats,
                     multiplier:values.emergency_multiplier??1.5,
                     visitFee:values.visit_fee??100,
                     normalShare:settings.data?.length
