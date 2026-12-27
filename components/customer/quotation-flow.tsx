@@ -1010,7 +1010,7 @@ export default function QuotationFlow({
     confirmRef.current=confirmBooking;
 
     useEffect(()=>{
-        if (phase!=='payment' || method!=='gpay') return;
+        if (phase!=='payment' || method!=='gpay' || !paid) return;
 
         const start=Date.now();
 
@@ -1471,7 +1471,7 @@ export default function QuotationFlow({
                         className={'payopt'+(method==='gpay'?' sel':'')}
                         aria-pressed={method==='gpay'}
                         disabled={busy||paid}
-                        onClick={()=>void confirmBooking('gpay')}>
+                        onClick={()=>choosePayment('gpay')}>
                         <span className="poi" aria-hidden="true"><svg className="qf-svg-icon" data-qf-icon="phonepay" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M8 2H2v6M16 2h6v6M2 16v6h6M22 16v6h-6"/><rect x="5.5" y="5.5" width="5" height="5" rx="0.5"/><rect x="13.5" y="5.5" width="5" height="5" rx="0.5"/><rect x="5.5" y="13.5" width="5" height="5" rx="0.5"/><path d="M13.5 13.5H16v2.5h2.5v2.5h-5M18.5 13.5v.5"/></svg><span data-qf-raw-icon="" hidden aria-hidden="true">&#128241;</span></span>
                         <span className="pol">Google Pay</span>
                         <span className="pos">Simulate payment</span>
@@ -1488,7 +1488,7 @@ export default function QuotationFlow({
                     </button>
                 </div>
 
-                {qfSvgText((method==='gpay'?<div id="gpaySection">
+                {qfSvgText((method==='gpay'&&paid?<div id="gpaySection">
                     <div className="qrwrap">
                         <DemoQR amount={payable}/>
 
@@ -1521,7 +1521,7 @@ export default function QuotationFlow({
                             color:'var(--text2)',
                             lineHeight:1.6
                         }}>
-                            Simulated cash amount:{qfSvgText((' '))}
+                            {method==='gpay'?'GPay amount (pay after work):':'Simulated cash amount:'}{qfSvgText((' '))}
                             <strong id="cashAmt">{qfSvgText((money(payable)))}</strong>.
                             No money is collected.<br/>
                             Professional only starts after you confirm arrival with OTP.
@@ -1531,7 +1531,7 @@ export default function QuotationFlow({
                     <button type="button"
                         className="btn bt bfull blg"
                         disabled={busy}
-                        onClick={()=>void confirmBooking('cash')}>
+                        onClick={()=>void confirmBooking(method)}>
                         ✔ Confirm &amp; Find Professional
                     </button>
                 </div>))}
