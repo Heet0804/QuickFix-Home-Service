@@ -2135,3 +2135,9 @@ body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-of
 .qfp-grid video{grid-column:1/-1;display:block;width:100%;max-height:62vh;border-radius:10px;background:#000}
 .qfp-grid a:only-of-type{grid-column:1/-1}
 .qfp-grid a:only-of-type img{height:auto;max-height:62vh;object-fit:contain}
+/* quote card layout and earnings note */
+.qreq-card .worker-quotation-summary>.qb-view{grid-column:1/-1;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.5rem}
+.qreq-card .worker-quotation-summary>.qb-view>.qb-block{margin:0}
+.qreq-card .worker-quotation-summary>.jbtn{grid-column:1/-1;height:auto}
+.qreq-card .qreq-earnings{flex-wrap:wrap}
+.qreq-card .qreq-earn-note{display:block;grid-column:1/-1;flex-basis:100%;width:100%;margin:.25rem 0 0;font-size:.74rem;font-weight:500;line-height:1.4;color:var(--text2)}

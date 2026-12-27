@@ -12,7 +12,7 @@ import type {WorkerActions} from './worker-actions';
 import {canReportWorkload,canComplete} from './dashboard-action-logic';
 import type {Booking,Tab,Pricing} from './dashboard-logic';
 import {
-    money,dateKey,earningLabel,quotationEarning
+    money,dateKey,earningLabel,quotationEarning,quotationEarningNote,shortTime
 } from './dashboard-logic';
 import {getIST} from '../../lib/utils';
 
@@ -283,6 +283,10 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
         earningAmount,r.is_emergency,r.preference_fee,pricing
     );
 
+    const earnNote=quotationEarningNote(
+        earningAmount,r.is_emergency,r.preference_fee,pricing
+    );
+
     const distance=r.distance_km!=null&&
         Number.isFinite(Number(r.distance_km))?
         Number(r.distance_km).toFixed(1)+' km':
@@ -305,7 +309,7 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
         {Number(r.preference_fee||0)>0&&!quote&&<button type="button" className="jbtn negotiation-withdraw-btn" disabled={flow.busy} onClick={()=>void flow.declinePreferred(r.id)}>Decline preferred request</button>}
         <div className="qreq-meta">
             <div className="quotation-distance">{qfSvgText("📍 ")}{qfSvgText((distance))}</div>
-            <div className="qreq-sched">{qfSvgText("📅 ")}{qfSvgText((r.scheduled_date||'—'))}{qfSvgText(" · 🕒 ")}{qfSvgText((r.scheduled_time||'—'))}
+            <div className="qreq-sched">{qfSvgText("📅 ")}{qfSvgText((r.scheduled_date||'—'))}{qfSvgText(" · 🕒 ")}{qfSvgText((shortTime(r.scheduled_time)||'—'))}
             </div>
         </div>
 
@@ -389,6 +393,8 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
                     </div>
                 </div>
 
+                {earnNote&&<p className="qreq-earn-note">{earnNote}</p>}
+
                 <button disabled={flow.busy||!validQuote(total,quote)} className="jbtn jbtn-accept" onClick={()=>void flow.submit(r.id,total,parts)}>
                     {qfSvgText((quote?.status==='quoted'?
                         'Update Quotation':'Submit Quotation'))}
@@ -397,6 +403,7 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
             <div className="qreq-earnings">
                 <span>Estimated earnings</span>
                 <strong>{qfSvgText((earning===null?'—':money(earning)))}</strong>
+                {earnNote&&<small className="qreq-earn-note">{earnNote}</small>}
             </div>))}
     </div>;
 
@@ -409,7 +416,7 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
 
                     <span className="qreq-sum-meta">
                         <span>{qfSvgText("📍 ")}{qfSvgText((distance))}</span>
-                        <span>{qfSvgText("📅 ")}{qfSvgText((r.scheduled_date||'—'))}{qfSvgText(" · 🕒 ")}{qfSvgText((r.scheduled_time||'—'))}
+                        <span>{qfSvgText("📅 ")}{qfSvgText((r.scheduled_date||'—'))}{qfSvgText(" · 🕒 ")}{qfSvgText((shortTime(r.scheduled_time)||'—'))}
                         </span>
                     </span>
 

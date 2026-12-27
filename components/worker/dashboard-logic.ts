@@ -201,3 +201,26 @@ export function earningLabel(b:Booking,p:Pricing|null){
     return b.worker_earning==null?
         'Not available':money(b.worker_earning);
 }
+
+export function shortTime(t:unknown):string{
+    return String(t||'').replace(/^(\d{1,2}:\d{2}):\d{2}$/,'$1');
+}
+
+export function quotationEarningNote(
+    amount:unknown,
+    emergency:boolean,
+    preferenceFee:unknown,
+    p:Pricing|null
+):string{
+    if(!p||quotationEarning(amount,emergency,preferenceFee,p)===null)return '';
+
+    const rate=emergency?p.emergency:1;
+    const fee=Math.round(p.visitFee*rate);
+    const total=Math.round(Number(amount)*rate)+fee;
+    const share=Math.round((emergency?p.emergencyShare:p.normalShare)*100);
+    const bonus=Math.round(Number(preferenceFee||0)*0.30);
+
+    return 'You get '+share+'% of \u20B9'+total+' (quote + \u20B9'+fee+' visiting fee'+
+        (rate!==1?', emergency rate applied':'')+')'+
+        (bonus?' + \u20B9'+bonus+' returning customer bonus':'')+'.';
+}
