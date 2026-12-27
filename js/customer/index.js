@@ -4072,7 +4072,7 @@ function onCashConfirm(){
 }
 
 function drawQR(amount){
-  qfDemoQR('qrCont','INR '+amount,'Service Booking');
+  qfDemoQR('qrCont',amount+'rs','Service Booking');
 }
 
 /* ── BROADCAST ────────────────────────────────────────────── */
@@ -9428,7 +9428,7 @@ function qfPayQR(d,amount,done){
   if(!(amount>0)) return done();
   d.querySelector('.qffp-body').innerHTML='<h2>Pay with Google Pay</h2><div class="qrwrap qf-pay-qr"><div id="qffpQr"></div></div><p class="qffp-note" id="qffpWait"></p><div class="qffp-acts"><button type="button" class="btn bo">Cancel payment</button></div>';
   d.querySelector('button').onclick=()=>d.close();
-  qfDemoQR('qffpQr','INR '+amount,'Service Booking');
+  qfDemoQR('qffpQr',amount+'rs','Service Booking');
   const wait=d.querySelector('#qffpWait');
   let left=10;
   wait.textContent='Confirming payment in '+left+'s';
