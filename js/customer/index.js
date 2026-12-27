@@ -7850,7 +7850,7 @@ function qfCustomerWorkloadPanel(b){
   const state=r.state==='pending'?'':'<span class="qf-price-state">'+escHtml(r.state)+'</span>';
   return '<details class="qf-price" data-qf-price="'+escHtml(String(b.id))+'"><summary><span>Final price'+state+'</span><strong>\u20b9'+Number(r.visit_charge||r.new_price)+'</strong></summary>'+
     '<div class="qf-price-body"><p>'+escHtml(r.reason)+'</p>'+
-    '<div class="qf-price-row"><span>Earlier estimate</span><span>\u20b9'+Number(r.old_price)+'</span></div>'+
+    qfFpRows(r,'qf-price-row')+'<div class="qf-price-row"><span>Earlier estimate</span><span>\u20b9'+Number(r.old_price)+'</span></div>'+
     '<div class="qf-price-row total"><span>Final total</span><span>\u20b9'+Number(r.new_price)+'</span></div>'+
     (r.visit_charge?'<div class="qf-price-row total"><span>'+(b.paymentMethod==='gpay'?'Visit charge (paid)':'Visit charge to pay')+'</span><span>\u20b9'+Number(r.visit_charge)+'</span></div>':'')+
     (pending?'<div class="bkacts"><button class="btn bp" onclick="qfRespondWorkload('+key+','+id+',true)">Review & approve</button><button class="btn bd" onclick="qfRespondWorkload('+key+','+id+',false)">Decline</button></div>':'')+'</div></details>';
@@ -9469,7 +9469,7 @@ function qfFinalPriceDialog(b,r,approve){
     const row=(label,value,cls)=>'<div class="qffp-row'+(cls||'')+'"><span>'+label+'</span><span>'+value+'</span></div>';
     d.className='qffp';
     d.innerHTML='<div class="qffp-body"><h2>Final price</h2><p class="qffp-note">'+escHtml(r.reason)+'</p>'+
-      row('Earlier estimate','\u20b9'+Number(r.old_price))+row('Final total','\u20b9'+Number(r.new_price),' total')+
+      qfFpRows(r,'qffp-row')+row('Earlier estimate','\u20b9'+Number(r.old_price))+row('Final total','\u20b9'+Number(r.new_price),' total')+
       row('Payment',b.payment_method==='gpay'?'GPay (pay after work)':'Cash')+
       '<div data-ok><div class="qffp-acts"><button type="button" class="btn bo" data-close>Close</button><button type="button" class="btn bp" data-approve>Approve</button></div><button type="button" class="qffp-link" data-open>Too expensive? Cancel service</button></div>'+
       '<div class="qffp-cancel" data-no><p class="qffp-note">You will pay a &#8377;50 visit charge '+(b.payment_method==='gpay'?'with Google Pay':'to the professional')+'.</p><label for="qffpReason">Why are you cancelling?</label><textarea id="qffpReason" maxlength="500" placeholder="For example: the price is higher than I expected"></textarea><div class="qffp-acts"><button type="button" class="btn bo" data-close>Keep booking</button><button type="button" class="btn bd" data-cancel disabled>Cancel service</button></div></div></div>';
@@ -9494,4 +9494,23 @@ async function qfSaveCancelReason(id,uid,reason){
     const saved=await sb.from('disputes').insert({booking_id:id,user_id:uid,worker_id:data.worker_id,reason:'overcharge',description:'Cancelled after final price: '+reason});
     return !saved.error;
   }catch(e){return false;}
+}
+
+/* fb-1: initial and final cost breakdown */
+function qfFpRows(r,c){
+  if(!r || !r.breakdown) return '';
+  const money=v=>(v<0?'-':'')+'&#8377;'+Math.abs(v);
+  const row=(label,v)=>'<div class="'+c+'"><span>'+label+'</span><span>'+money(v)+'</span></div>';
+  const head=label=>'<div class="'+c+'"><strong>'+label+'</strong></div>';
+  const list=p=>[['Labour',Number(p.labour||0)],['Parts &amp; material',Number(p.parts||0)+Number(p.material||0)],['Other',Number(p.other||0)]]
+    .filter(x=>x[1]>0).map(x=>row(x[0],x[1])).join('');
+  let h='';
+  const q=r.quote_breakdown;
+  if(q){
+    const off=Number(r.quote_discount)||0;
+    const fees=Number(r.old_price)-(Object.values(q).reduce((t,v)=>t+Number(v),0)-off);
+    h+=head('Initial quote')+list(q)+(off?row('Negotiation discount',-off):'')+(fees?row('Fees and discounts',fees):'');
+  }
+  const surcharge=Number(r.new_price)-Number(r.old_price)-Number(r.extra);
+  return h+head('Final work charges')+list(r.breakdown)+(surcharge?row('Emergency/price adjustment',surcharge):'');
 }

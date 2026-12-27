@@ -2944,7 +2944,7 @@ function qfWorkerWorkloadPanel(b){
   if(r){
     const pending=r.state==='pending'&&b.status==='Arrived';
     const cancel=pending?'<button class="jbtn jbtn-reject" onclick="qfWithdrawWorkload('+key+','+escHtml(JSON.stringify(r.id))+')">Withdraw revision</button>':'';
-    html='<div class="job-notes"><strong>Final price: '+escHtml(r.state)+'</strong><p>'+escHtml(r.reason)+'</p><p>Earlier estimate: ₹'+Number(r.old_price)+' · Final total: ₹'+Number(r.new_price)+'</p>'+(r.visit_charge?'<p><strong>'+(b.payment_method==='gpay'?'Visit charge paid via GPay: ':'Collect visit charge: ')+'\u20b9'+Number(r.visit_charge)+'</strong></p>':'')+(r.state==='approved'&&b.payment_method==='gpay'?'<p><strong>Payment: '+(b.qf_paid_at?'Paid':'Pending')+'</strong></p>':'')+cancel+'</div>';
+    html='<div class="job-notes"><strong>Final price: '+escHtml(r.state)+'</strong><p>'+escHtml(r.reason)+'</p><p>Earlier estimate: ₹'+Number(r.old_price)+' · Final total: ₹'+Number(r.new_price)+'</p>'+(r.breakdown?'<div class="qb-view qb-block">'+qfFpRows(r,'qb-row')+'</div>':'')+(r.visit_charge?'<p><strong>'+(b.payment_method==='gpay'?'Visit charge paid via GPay: ':'Collect visit charge: ')+'\u20b9'+Number(r.visit_charge)+'</strong></p>':'')+(r.state==='approved'&&b.payment_method==='gpay'?'<p><strong>Payment: '+(b.qf_paid_at?'Paid':'Pending')+'</strong></p>':'')+cancel+'</div>';
   }
   if(qfNeedsFinalPrice(b)&&r?.state!=='pending') html+='<div class="job-acts"><button class="jbtn jbtn-accept" onclick="qfOpenWorkload('+key+')">Post final price</button></div>';
   return html;
@@ -2971,7 +2971,7 @@ async function qfSubmitWorkload(event){
   qfWorkloadBusy=true;
   const btn=document.getElementById('qfWorkloadSend');btn.disabled=true;
   try{
-    const {error}=await sb.rpc('qf_workload_revision',{p_booking_id:id,p_action:'propose',p_extra:extra,p_reason:reason});
+    const {error}=await sb.rpc('qf_propose_final_itemized',{p_booking_id:id,p_breakdown:qfQbRead('fp'),p_reason:reason});
     if(error) throw error;
     if(W?.id===uid){document.getElementById('qfWorkloadDialog').close();showToast('Final price sent for customer approval.');await loadBookings();}
   }catch(e){document.getElementById('qfWorkloadError').textContent=e.message||'Could not submit revision.';}
@@ -5555,17 +5555,20 @@ function qfTick(state){
   if(!wait)setTimeout(()=>d.remove(),2000);
 }
 /* qb-1: quote cost breakdown */
-const QB_PARTS=[['labour','Labour'],['parts','Parts'],['material','Material'],['other','Other']];
+const QB_PARTS=[['labour','Labour'],['parts','Parts &amp; material'],['other','Other']];
+const qfQbOpen=new Set();
+function qfQbMerge(p){return p?{labour:Number(p.labour||0),parts:Number(p.parts||0)+Number(p.material||0),material:0,other:Number(p.other||0)}:null;}
+function qfQbToggle(el){if(el.open) qfQbOpen.add(el.dataset.key); else qfQbOpen.delete(el.dataset.key);}
 const qfQbDrafts=new Map();
-function qfQbSum(p){return QB_PARTS.reduce((t,[k])=>t+Number(p?.[k]||0),0);}
-function qfQbSaved(q){return q?.breakdown && qfQbSum(q.breakdown)===Number(q.amount) ? q.breakdown : null;}
+function qfQbSum(p){return ['labour','parts','material','other'].reduce((t,k)=>t+Number(p?.[k]||0),0);}
+function qfQbSaved(q){return q?.breakdown && qfQbSum(q.breakdown)===Number(q.amount) ? qfQbMerge(q.breakdown) : null;}
 function qfQbParts(key,q){return qfQbDrafts.get(key) ?? qfQbSaved(q) ?? {};}
 function qfQbTotal(key,fallback){
   const q=workerQuotes.find(x=>x.request_id===key);
   return qfQbSum(qfQbParts(key,q)) || fallback;
 }
 function qfQbRead(key){
-  const p={};
+  const p={material:0};
   document.querySelectorAll('input[data-qb]').forEach(el=>{
     if(el.dataset.qb!==key) return;
     const n=el.validity.badInput ? NaN : Number(el.value||0);
@@ -5580,6 +5583,8 @@ function qfQbInput(el){
     if(x.dataset.qb===key) draft[x.dataset.part]=x.value;
   });
   qfQbDrafts.set(key,draft);
+  const sum=el.closest('.qb-drop')?.querySelector('[data-qb-sum]');
+  if(sum) sum.textContent='\u20B9'+(qfQbSum(qfQbRead(key))||0);
   const total=document.getElementById(key.startsWith('rq:')?'workerRevisedAmount':'quote-'+key);
   if(!total) return;
   total.value=qfQbSum(qfQbRead(key)) || '';
@@ -5587,24 +5592,24 @@ function qfQbInput(el){
 }
 function qfQbFields(key,q){
   const p=qfQbParts(key,q);
-  return '<fieldset class="qb-fields"><legend>Cost breakdown (\u20B9)</legend>'+
+  return '<details class="qb-drop" data-key="'+escHtml(key)+'" ontoggle="qfQbToggle(this)"'+(qfQbOpen.has(key)?' open':'')+'><summary>Cost breakdown<span data-qb-sum>\u20B9'+(qfQbSum(p)||0)+'</span></summary><fieldset class="qb-fields" aria-label="Cost breakdown">'+
     QB_PARTS.map(([k,label])=>
       '<label>'+label+'<input type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="0"'+
       ' id="qb-'+escHtml(key)+'-'+k+'" data-qb="'+escHtml(key)+'" data-part="'+k+'"'+
       ' value="'+escHtml(String(p[k]||''))+'" oninput="qfQbInput(this)"></label>'
-    ).join('')+'</fieldset>';
+    ).join('')+'</fieldset></details>';
 }
 function qfQbView(q){
   const now=qfQbSaved(q);
   if(!now) return '';
-  const first=q.initial_breakdown;
+  const first=qfQbMerge(q.initial_breakdown);
   const revised=Boolean(first) && QB_PARTS.some(([k])=>Number(first[k]||0)!==Number(now[k]||0));
   const done=['agreed','accepted'].includes(q.status) && q.agreed_amount!=null;
   const row=(label,value,cls='')=>'<div class="qb-row '+cls+'"><span>'+label+'</span><span>'+value+'</span></div>';
-  const block=(title,p,discount)=>'<div class="qb-block"><strong>'+title+'</strong>'+
+  const block=(title,p,discount)=>'<details class="qb-block qb-drop" data-key="'+escHtml(q.id+':'+title)+'" ontoggle="qfQbToggle(this)"'+(qfQbOpen.has(q.id+':'+title)?' open':'')+'><summary><strong>'+title+'</strong><span>\u20B9'+(qfQbSum(p)-discount)+'</span></summary>'+
     QB_PARTS.filter(([k])=>Number(p[k])>0).map(([k,label])=>row(label,'\u20B9'+Number(p[k]))).join('')+
     (discount>0 ? row('Negotiation discount','-\u20B9'+discount) : '')+
-    row('Total','\u20B9'+(qfQbSum(p)-discount),'qb-total')+'</div>';
+    row('Total','\u20B9'+(qfQbSum(p)-discount),'qb-total')+'</details>';
   return '<div class="qb-view">'+
     (revised ? block('Initial quote',first,0) : '')+
     block(done?'Final quote':revised?'Revised quote':'Initial quote',now,done?Number(q.amount)-Number(q.agreed_amount):0)+
@@ -5640,3 +5645,40 @@ updateQuotationEarnings=function(input){
   const note=request && document.getElementById('quote-earn-note-'+request.id);
   if(note) note.textContent=quotationEarningsNote(input.value,request.is_emergency,request.preference_fee);
 };
+
+/* fb-1: initial and final cost breakdown */
+function qfFpRows(r,c){
+  if(!r || !r.breakdown) return '';
+  const money=v=>(v<0?'-':'')+'&#8377;'+Math.abs(v);
+  const row=(label,v)=>'<div class="'+c+'"><span>'+label+'</span><span>'+money(v)+'</span></div>';
+  const head=label=>'<div class="'+c+'"><strong>'+label+'</strong></div>';
+  const list=p=>[['Labour',Number(p.labour||0)],['Parts &amp; material',Number(p.parts||0)+Number(p.material||0)],['Other',Number(p.other||0)]]
+    .filter(x=>x[1]>0).map(x=>row(x[0],x[1])).join('');
+  let h='';
+  const q=r.quote_breakdown;
+  if(q){
+    const off=Number(r.quote_discount)||0;
+    const fees=Number(r.old_price)-(Object.values(q).reduce((t,v)=>t+Number(v),0)-off);
+    h+=head('Initial quote')+list(q)+(off?row('Negotiation discount',-off):'')+(fees?row('Fees and discounts',fees):'');
+  }
+  const surcharge=Number(r.new_price)-Number(r.old_price)-Number(r.extra);
+  return h+head('Final work charges')+list(r.breakdown)+(surcharge?row('Emergency/price adjustment',surcharge):'');
+}
+
+(()=>{
+  const form=document.getElementById('qfWorkloadForm');
+  const total=document.getElementById('qfWorkloadExtra');
+  if(!form||!total) return;
+  form.querySelector('label[for="qfWorkloadExtra"]').insertAdjacentHTML('beforebegin',
+    '<details class="qb-drop" open><summary>Cost breakdown<span data-qb-sum>&#8377;0</span></summary><fieldset class="qb-fields" aria-label="Final work breakdown">'+
+    QB_PARTS.map(([k,label])=>'<label>'+label+'<input type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="0" data-qb="fp" data-part="'+k+'"></label>').join('')+
+    '</fieldset></details>');
+  const sum=form.querySelector('[data-qb-sum]');
+  form.addEventListener('reset',()=>{sum.textContent='\u20B90';});
+  total.readOnly=true;
+  form.addEventListener('input',e=>{if(e.target.dataset.qb!=='fp') return;
+    const n=qfQbSum(qfQbRead('fp'))||0;
+    total.value=n||'';
+    sum.textContent='\u20B9'+n;
+  });
+})();
