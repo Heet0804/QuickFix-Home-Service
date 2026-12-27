@@ -1,5 +1,5 @@
 
-'use client';
+'use client'; import {showRequestPhotos} from "../../lib/request-photos"; import {getBrowserClient} from "../../lib/supabase";
 import { qfSvgText } from "@/lib/original-svg-icons";
 
 
@@ -285,7 +285,7 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
         Number(r.distance_km).toFixed(1)+' km':
         'Distance unavailable';
 
-    const content=<div className="qreq-body">
+    const content=<div className="qreq-body"> <button type="button" className="btn bo" onClick={()=>void showRequestPhotos(getBrowserClient(),r.id)}>View problem photos</button>
         <div className="job-name">
             {qfSvgText((r.category))}
             {qfSvgText((r.is_emergency&&

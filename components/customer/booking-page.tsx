@@ -1,4 +1,4 @@
-'use client';
+'use client'; import ProblemPhotos from "./problem-photos";
 import { qfSvgText } from "@/lib/original-svg-icons";
 
 
@@ -193,7 +193,7 @@ export default function BookingPage({
   <div className="qf-static-font-size-color-3">
     Describe the issue in your own language. Your description will be translated into the professional's preferred language.
   </div>
-</div>
+</div> <ProblemPhotos category={category} disabled={a.busy}/>
         <div className="fg">
           <label className="flabel" htmlFor="bkRecurrence">
             Repeat this booking

@@ -1,4 +1,4 @@
-'use client';
+'use client'; import {takePicked,uploadRequestPhotos} from "../../lib/request-photos";
 
 import {useEffect,useRef,useState} from 'react';
 import {getBrowserClient} from '../../lib/supabase';
@@ -536,14 +536,14 @@ export function useBooking({
                 );
             }
 
-            draftCleared.current=true;
+            const failedPhotos=await uploadRequestPhotos(sb,String(response.data.id),takePicked()); draftCleared.current=true;
             sessionStorage.removeItem(key);
 
             pending.current=null;
 
             if(alive.current){
                 setPin(null);
-                notify('✅ Request submitted successfully!');
+                notify('✅ Request submitted successfully!'); if(failedPhotos)notify("Request submitted, but some photos did not upload.");
                 onSuccess();
             }
         }catch(error){
