@@ -288,7 +288,7 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
         Number(r.distance_km).toFixed(1)+' km':
         'Distance unavailable';
 
-    const content=<div className="qreq-body"> <button type="button" className="btn bo" onClick={()=>void showRequestPhotos(getBrowserClient(),r.id)}>View problem photos</button>
+    const content=<div className="qreq-body">
         <div className="job-name">
             {qfSvgText((r.category))}
             {qfSvgText((r.is_emergency&&
@@ -313,6 +313,10 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
             <strong>Customer's problem</strong>
 
             <RequestTranslation request={r} flow={flow}/>
+            <button type="button" className="qfp-btn" onClick={()=>void showRequestPhotos(getBrowserClient(),r.id)}>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+                View problem photos
+            </button>
         </div>
 
         {qfSvgText((r.is_emergency&&
