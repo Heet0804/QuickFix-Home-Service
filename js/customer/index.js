@@ -3961,16 +3961,7 @@ function selectPay(m){
 
   paymentMethod=m;
   qfSyncPaymentChoice(m);
-  if(m==='gpay'){
-    stopPoll();
-    closeModal('payModal');
-    startBroadcast();
-  } else {
-    document.getElementById('gpaySection').style.display='none';
-    document.getElementById('cashSection').style.display='';
-    stopPoll();
-  }
-}
+  stopPoll(); document.getElementById('gpaySection').style.display='none'; document.getElementById('cashSection').style.display=''; document.getElementById('cashLbl').textContent=m==='gpay'?'GPay amount (pay after work):':'Simulated cash amount:'; }
 
 function startPoll(){
   stopPoll(); pollCnt=0;
@@ -4061,7 +4052,7 @@ function onPayOk(){
 function onCashConfirm(){
   if(
     !pendBk ||
-    paymentMethod!=='cash' ||
+    !['cash','gpay'].includes(paymentMethod) ||
     !document.getElementById('payModal')
       ?.classList.contains('on')
   ) return;
