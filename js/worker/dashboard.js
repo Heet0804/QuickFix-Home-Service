@@ -1006,7 +1006,7 @@ function renderQuotationRequests(){
               }</span>
             </summary>
         `:''}
-        <div class="qreq-body"> <button type="button" class="btn bo" data-photos="${escHtml(r.id)}" onclick="qfShowRequestPhotos(this.dataset.photos)">View problem photos</button>
+        <div class="qreq-body">
 
           <div class="job-name">
             ${escHtml(r.category)}
@@ -1047,6 +1047,10 @@ function renderQuotationRequests(){
                 expandedDescriptions.has(r.id)
               )}
             </div>
+            <button type="button" class="qfp-btn" data-photos="${escHtml(r.id)}" onclick="qfShowRequestPhotos(this.dataset.photos)">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+              View problem photos
+            </button>
           </div>
 
           ${r.is_emergency ? `
