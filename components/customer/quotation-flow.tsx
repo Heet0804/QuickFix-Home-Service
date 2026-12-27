@@ -633,7 +633,7 @@ export function DemoQR({amount,pass=false}:{amount:number;pass?:boolean}){
         }}
     >
         <div ref={ref}>SIMULATED PAYMENT</div>
-        <div className="qramt">{qfSvgText((pass?"₹":"INR "))}{qfSvgText((amount))}</div>
+        <div className="qramt">{qfSvgText((pass?"₹":""))}{qfSvgText((amount))}{pass?'':'rs'}</div>
         <div className="qrnote">
             Simulation only - do not scan or send money.
         </div>
