@@ -315,7 +315,7 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
             <RequestTranslation request={r} flow={flow}/>
             <button type="button" className="qfp-btn" onClick={()=>void showRequestPhotos(getBrowserClient(),r.id)}>
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-                View problem photos
+                View photos & video
             </button>
         </div>
 

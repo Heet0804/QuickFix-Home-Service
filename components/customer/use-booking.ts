@@ -1,4 +1,4 @@
-'use client'; import {takePicked,uploadRequestPhotos} from "../../lib/request-photos";
+'use client'; import {takePicked,uploadRequestPhotos,takeVideo,uploadRequestVideo} from "../../lib/request-photos";
 
 import {useEffect,useRef,useState} from 'react';
 import {getBrowserClient} from '../../lib/supabase';
@@ -536,7 +536,9 @@ export function useBooking({
                 );
             }
 
-            const failedPhotos=await uploadRequestPhotos(sb,String(response.data.id),takePicked()); draftCleared.current=true;
+            const failedPhotos=await uploadRequestPhotos(sb,String(response.data.id),takePicked());
+            const video=takeVideo(); if(video)notify('Uploading video, please wait...');
+            const failedVideo=await uploadRequestVideo(sb,String(response.data.id),video); draftCleared.current=true;
             sessionStorage.removeItem(key);
 
             pending.current=null;
@@ -544,6 +546,7 @@ export function useBooking({
             if(alive.current){
                 setPin(null);
                 notify('✅ Request submitted successfully!'); if(failedPhotos)notify("Request submitted, but some photos did not upload.");
+                if(failedVideo)notify("Request submitted, but the video did not upload.");
                 onSuccess();
             }
         }catch(error){
