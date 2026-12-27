@@ -674,6 +674,20 @@ function calculateQuotationEarnings(amount,isEmergency,preferenceFee=0){
   return round(base*share)+round(Number(preferenceFee||0)*0.30);
 }
 
+function qfShortTime(t){
+  return String(t||'').replace(/^(\d{1,2}:\d{2}):\d{2}$/,'$1');
+}
+
+function quotationEarningsNote(amount,isEmergency,preferenceFee=0){
+  if(calculateQuotationEarnings(amount,isEmergency,preferenceFee)===null) return '';
+  const rate=isEmergency?quotationPricing.emergency:1;
+  const fee=Math.round(quotationPricing.visitFee*rate);
+  const total=Math.round(Number(amount)*rate)+fee;
+  const share=Math.round((isEmergency?quotationPricing.emergencyShare:quotationPricing.normalShare)*100);
+  const bonus=Math.round(Number(preferenceFee||0)*0.30);
+  return 'You get '+share+'% of \u20B9'+total+' (quote + \u20B9'+fee+' visiting fee'+(rate!==1?', emergency rate applied':'')+')'+(bonus?' + \u20B9'+bonus+' returning customer bonus':'')+'.';
+}
+
 function formatQuotationEarnings(amount,isEmergency,preferenceFee=0){
   const earning=calculateQuotationEarnings(
     amount,isEmergency,preferenceFee
@@ -993,7 +1007,7 @@ function renderQuotationRequests(){
                     : 'Distance unavailable'
                 }</span>
                 <span>📅 ${escHtml(r.scheduled_date||'—')}
-                  · 🕒 ${escHtml(r.scheduled_time||'—')}</span>
+                  · 🕒 ${escHtml(qfShortTime(r.scheduled_time)||'—')}</span>
               </span>
               <span class="qreq-sum-status">${
                 !quote
@@ -1033,7 +1047,7 @@ function renderQuotationRequests(){
 
             <div class="qreq-sched">
               📅 ${escHtml(r.scheduled_date||'—')}
-              · 🕒 ${escHtml(r.scheduled_time||'—')}
+              · 🕒 ${escHtml(qfShortTime(r.scheduled_time)||'—')}
             </div>
 
           </div>
@@ -1185,6 +1199,8 @@ function renderQuotationRequests(){
                 </div>
               </div>
 
+              <p class="qreq-earn-note" id="quote-earn-note-${escHtml(r.id)}">${quotationEarningsNote(earningsAmount,r.is_emergency,r.preference_fee)}</p>
+
               <button
                 type="button"
                 class="jbtn jbtn-accept"
@@ -1206,6 +1222,7 @@ function renderQuotationRequests(){
                   earningsAmount,r.is_emergency,r.preference_fee
                 )}
               </strong>
+              <small class="qreq-earn-note">${quotationEarningsNote(earningsAmount,r.is_emergency,r.preference_fee)}</small>
             </div>
           `}
 
@@ -5615,4 +5632,11 @@ renderWorkerNegotiationActions=function(quote){
     total.placeholder='Total';
   }
   if(focused?.startsWith('qb-')) document.getElementById(focused)?.focus({preventScroll:true});
+};
+const qfNoteUpdateEarnings=updateQuotationEarnings;
+updateQuotationEarnings=function(input){
+  qfNoteUpdateEarnings(input);
+  const request=quotationRequests.find(r=>r.id===input.dataset.quoteRequest);
+  const note=request && document.getElementById('quote-earn-note-'+request.id);
+  if(note) note.textContent=quotationEarningsNote(input.value,request.is_emergency,request.preference_fee);
 };
