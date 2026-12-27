@@ -6,7 +6,7 @@ import { qfSvgText } from "@/lib/original-svg-icons";
 import {useState} from 'react';
 import {RequestTranslation,type WorkerQuotationFlow} from './worker-extras';
 import {validQuote} from './worker-extra-logic';
-import {BreakdownFields,BreakdownView,savedParts,sumParts,type Parts} from './quote-breakdown';
+import {BreakdownFields,BreakdownView,FinalRows,savedParts,sumParts,type Parts} from './quote-breakdown';
 import {CustomerTrack} from './worker-customer-track';
 import type {WorkerActions} from './worker-actions';
 import {canReportWorkload,canComplete} from './dashboard-action-logic';
@@ -198,6 +198,7 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
                         <p>{qfSvgText((b.workload_revision.reason))}</p>
                         {b.workload_revision.state==='approved'&&b.payment_method==='gpay'&&
                             <p><strong>Payment: {b.qf_paid_at?'Paid':'Pending'}</strong></p>}
+                        <FinalRows r={b.workload_revision} cls="qb-row" box="qb-view qb-block"/>
                         {Boolean(b.workload_revision.visit_charge)&&
                             <p><strong>{b.payment_method==='gpay'?'Visit charge paid via GPay: ':'Collect visit charge: '}{money(b.workload_revision.visit_charge)}</strong></p>}
                         <p>

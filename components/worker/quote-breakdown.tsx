@@ -1,8 +1,10 @@
 'use client';
 
-const QB_PARTS=[['labour','Labour'],['parts','Parts'],['material','Material'],['other','Other']] as const;
+const QB_PARTS=[['labour','Labour'],['parts','Parts & material'],['other','Other']] as const;
+const QB_KEYS=['labour','parts','material','other'] as const;
+function mergeParts(p:Parts):Parts{return {labour:Number(p.labour||0),parts:Number(p.parts||0)+Number(p.material||0),material:0,other:Number(p.other||0)};}
 
-export type Parts=Partial<Record<typeof QB_PARTS[number][0],string|number>>;
+export type Parts=Partial<Record<typeof QB_KEYS[number],string|number>>;
 
 type QuoteLike={
  amount:unknown;
@@ -13,48 +15,73 @@ type QuoteLike={
 };
 
 export function sumParts(p?:Parts|null){
- return QB_PARTS.reduce((t,[k])=>{
+ return QB_KEYS.reduce((t,k)=>{
   const n=Number(p?.[k]||0);
   return t+(Number.isInteger(n)&&n>=0?n:NaN);
  },0);
 }
 
 export function savedParts(q?:QuoteLike){
- return q?.breakdown&&sumParts(q.breakdown)===Number(q.amount)?q.breakdown:null;
+ return q?.breakdown&&sumParts(q.breakdown)===Number(q.amount)?mergeParts(q.breakdown):null;
 }
 
 export function BreakdownFields({id,parts,disabled,onChange}:{
  id:string;parts:Parts;disabled?:boolean;onChange:(p:Parts)=>void;
 }){
- return <fieldset className="qb-fields">
-  <legend>Cost breakdown ({'\u20B9'})</legend>
+ return <details className="qb-drop" open={id==='fp'||undefined}>
+  <summary>Cost breakdown<span>{'\u20B9'+(sumParts(parts)||0)}</span></summary>
+  <fieldset className="qb-fields" aria-label="Cost breakdown">
   {QB_PARTS.map(([k,label])=><label key={k}>{label}
    <input id={'qb-'+id+'-'+k} type="number" min="0" max="100000" step="1"
     inputMode="numeric" placeholder="0" disabled={disabled} value={parts[k]||''}
     onChange={e=>onChange({...parts,[k]:e.currentTarget.value})}/>
   </label>)}
- </fieldset>;
+ </fieldset>
+ </details>;
 }
 
 function Block({title,p,discount}:{title:string;p:Parts;discount:number}){
- return <div className="qb-block">
-  <strong>{title}</strong>
+ return <details className="qb-block qb-drop">
+  <summary><strong>{title}</strong><span>{'\u20B9'+(sumParts(p)-discount)}</span></summary>
   {QB_PARTS.filter(([k])=>Number(p[k])>0).map(([k,label])=>
    <div className="qb-row" key={k}><span>{label}</span><span>{'\u20B9'+Number(p[k])}</span></div>)}
   {discount>0&&<div className="qb-row"><span>Negotiation discount</span><span>{'-\u20B9'+discount}</span></div>}
   <div className="qb-row qb-total"><span>Total</span><span>{'\u20B9'+(sumParts(p)-discount)}</span></div>
- </div>;
+ </details>;
 }
 
 export function BreakdownView({quote}:{quote:QuoteLike}){
  const now=savedParts(quote);
  if(!now)return null;
- const first=quote.initial_breakdown;
+ const first=quote.initial_breakdown?mergeParts(quote.initial_breakdown):null;
  const revised=!!first&&QB_PARTS.some(([k])=>Number(first[k]||0)!==Number(now[k]||0));
  const done=['agreed','accepted'].includes(quote.status)&&quote.agreed_amount!=null;
  return <div className="qb-view">
   {revised&&<Block title="Initial quote" p={first!} discount={0}/>}
   <Block title={done?'Final quote':revised?'Revised quote':'Initial quote'} p={now}
    discount={done?Number(quote.amount)-Number(quote.agreed_amount):0}/>
+ </div>;
+}
+type FinalRev={breakdown?:Parts|null;quote_breakdown?:Parts|null;quote_discount?:number;old_price?:number;new_price?:number;extra?:number};
+
+export function FinalRows({r,cls,box}:{r?:FinalRev|null;cls:string;box?:string}){
+ if(!r?.breakdown)return null;
+ const money=(v:number)=>(v<0?'-':'')+'\u20B9'+Math.abs(v);
+ const row=(label:string,v:number)=><div className={cls} key={label}><span>{label}</span><span>{money(v)}</span></div>;
+ const list=(p:Parts)=>{const m=mergeParts(p);return QB_PARTS.filter(([k])=>Number(m[k])>0).map(([k,label])=>row(label,Number(m[k])));};
+ const q=r.quote_breakdown;
+ const off=Number(r.quote_discount)||0;
+ const fees=q?Number(r.old_price)-(sumParts(q)-off):0;
+ const surcharge=Number(r.new_price)-Number(r.old_price)-Number(r.extra);
+ return <div className={box}>
+  {q&&<>
+   <div className={cls}><strong>Initial quote</strong></div>
+   {list(q)}
+   {off!==0&&row('Negotiation discount',-off)}
+   {fees!==0&&row('Fees and discounts',fees)}
+  </>}
+  <div className={cls}><strong>Final work charges</strong></div>
+  {list(r.breakdown)}
+  {surcharge!==0&&row('Emergency/price adjustment',surcharge)}
  </div>;
 }

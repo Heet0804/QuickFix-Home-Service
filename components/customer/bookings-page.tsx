@@ -1,5 +1,6 @@
 
 'use client';
+import {FinalRows} from '../worker/quote-breakdown';
 import { qfSvgText } from "@/lib/original-svg-icons";
 
 
@@ -537,6 +538,7 @@ function BookingDetail({
                         </summary>
                         <div className="qf-price-body">
                             <p>{qfSvgText((revision.reason))}</p>
+                            <FinalRows r={revision} cls="qf-price-row"/>
                             <div className="qf-price-row">
                                 <span>Earlier estimate</span>
                                 <span>{money(Number(revision.old_price))}</span>
@@ -1527,6 +1529,7 @@ export default function BookingsPage({
                     <div className="qffp-body">
                         <h2 id="bookingActionTitle">Final price</h2>
                         <p className="qffp-note">{pending.booking?.workload_revision?.reason}</p>
+                        <FinalRows r={pending.booking?.workload_revision} cls="qffp-row"/>
                         <div className="qffp-row">
                             <span>Earlier estimate</span>
                             <span>{money(Number(pending.booking?.workload_revision?.old_price))}</span>
@@ -1578,6 +1581,7 @@ export default function BookingsPage({
                                 Start a normal request instead?</p>:
                             <div className="cbox">
                                 <p>Reason: {qfSvgText((pending.booking?.workload_revision?.reason))}</p>
+                                <FinalRows r={pending.booking?.workload_revision} cls="qf-price-row"/>
                                 <p>Earlier estimate: {qfSvgText((money(Number(pending.booking?.workload_revision?.old_price))))}</p>
                                 <p>Final total: {qfSvgText((money(Number(pending.booking?.workload_revision?.new_price))))}</p>
                                 <p>Payment: {qfSvgText((pending.booking?.payment_method==='gpay'

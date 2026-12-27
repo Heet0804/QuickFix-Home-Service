@@ -2141,3 +2141,16 @@ body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-of
 .qreq-card .worker-quotation-summary>.jbtn{grid-column:1/-1;height:auto}
 .qreq-card .qreq-earnings{flex-wrap:wrap}
 .qreq-card .qreq-earn-note{display:block;grid-column:1/-1;flex-basis:100%;width:100%;margin:.25rem 0 0;font-size:.74rem;font-weight:500;line-height:1.4;color:var(--text2)}
+
+/* fb-1 */
+.qb-drop{grid-column:1/-1;align-self:start;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0 .7rem}
+.qb-drop>summary{display:flex;align-items:center;gap:.5rem;min-height:44px;cursor:pointer;list-style:none;font-weight:700;color:var(--text)}
+.qb-drop>summary::-webkit-details-marker{display:none}
+.qb-drop>summary::before{content:'\25B8'}
+.qb-drop[open]>summary::before{content:'\25BE'}
+.qb-drop>summary>span{margin-left:auto}
+.qb-drop[open]{padding-bottom:.6rem}
+.qb-drop .qb-fields{grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))}
+#qfWorkloadDialog .qb-drop{margin:0 0 1rem}
+#qfWorkloadDialog .qb-fields label{display:flex;margin:0}
+#qfWorkloadDialog .qb-fields input{margin:0}

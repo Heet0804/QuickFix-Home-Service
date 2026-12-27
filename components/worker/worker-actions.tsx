@@ -4,6 +4,7 @@ import { qfSvgText } from "@/lib/original-svg-icons";
 
 
 import {useEffect,useRef,useState} from 'react';
+import {BreakdownFields,sumParts,type Parts} from './quote-breakdown';
 import {getBrowserClient} from '../../lib/supabase';
 import {CONSTANTS} from '../../lib/constants';
 
@@ -653,6 +654,7 @@ export function useWorkerActions(
         otp?:string;
         photo?:File|null;
         extra?:string;
+        parts?:Parts;
         reason?:string;
     }={}){
         if(!dialog||locked.current||pausedRef.current)return;
@@ -742,8 +744,7 @@ export function useWorkerActions(
                 const args=kind==='workload'?
                     {
                         p_booking_id:id,
-                        p_action:'propose',
-                        p_extra:Number(input.extra),
+                        p_breakdown:input.parts,
                         p_reason:String(input.reason||'').trim()
                     }:{
                         p_booking_id:id,
@@ -752,7 +753,7 @@ export function useWorkerActions(
                     };
 
                 const {error}=await sb.rpc(
-                    'qf_workload_revision',args
+                    kind==='workload'?'qf_propose_final_itemized':'qf_workload_revision',args
                 );
 
                 if(error)throw error;
@@ -885,6 +886,7 @@ export function useWorkerActions(
 export type WorkerActions=ReturnType<typeof useWorkerActions>;
 
 function ActionForm({actions}:{actions:WorkerActions}){
+    const [parts,setParts]=useState<Parts>({});
     const [otp,setOTP]=useState('');
     const [photo,setPhoto]=useState<File|null>(null);
     const [preview,setPreview]=useState('');
@@ -962,7 +964,7 @@ function ActionForm({actions}:{actions:WorkerActions}){
                 e.preventDefault();
 
                 void actions.execute({
-                    otp,photo,extra,reason
+                    otp,photo,extra,reason,parts
                 });
             }}>
 
@@ -1062,6 +1064,9 @@ function ActionForm({actions}:{actions:WorkerActions}){
             </>))}
 
             {qfSvgText((kind==='workload'&&<>
+                <BreakdownFields id="fp" parts={parts} disabled={actions.busy}
+                    onChange={p=>{setParts(p);setExtra(String(sumParts(p)||''));}}/>
+
                 <label htmlFor="qfWorkloadExtra">
                     Final service price (Rs.), without visiting fee
                 </label>
@@ -1073,9 +1078,9 @@ function ActionForm({actions}:{actions:WorkerActions}){
                     step="1"
                     required
                     className="negotiation-input"
+                    readOnly
                     disabled={actions.busy}
                     value={extra}
-                    onChange={e=>setExtra(e.currentTarget.value)}
                 />
 
                 <label htmlFor="qfWorkloadReason">
