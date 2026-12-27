@@ -703,7 +703,7 @@ export function useWorkerActions(
             !canReportWorkload(b)||
             !validRevision(input.extra,input.reason||'')
         )){
-            setError('Enter a valid price and details.');
+            setError('Enter a valid price and at least 10 characters of details.');
             return;
         }
 
@@ -955,7 +955,7 @@ function ActionForm({actions}:{actions:WorkerActions}){
         onClick={e=>{
             if(e.target===e.currentTarget)actions.close()
         }}>
-        <form className="modal" role="dialog"
+        <form noValidate className="modal" role="dialog"
             aria-modal="true"
             aria-labelledby="qfWorkerActionTitle"
             onSubmit={e=>{
