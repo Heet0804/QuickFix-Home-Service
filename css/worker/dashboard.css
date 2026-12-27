@@ -2108,3 +2108,15 @@ body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-of
 /* qf-ui-1 */ .job-card:not(.qreq-card),.job-card:not(.qreq-card) *{font-family:"DM Sans",sans-serif!important;font-style:normal!important}.job-card:not(.qreq-card){padding:1.5rem}.job-card:not(.qreq-card) .job-name{font-size:1rem;margin-bottom:.5rem}.job-card:not(.qreq-card) :is(.job-addr,.job-notes,.job-notes p,.job-notes strong,.job-earn){font-size:.85rem;line-height:1.6}.job-card:not(.qreq-card) .job-addr,.job-card:not(.qreq-card) .job-info>.job-notes{margin-top:.6rem}.job-card:not(.qreq-card) .job-notes{color:var(--text2)}.job-card:not(.qreq-card)>.job-notes{display:flex;flex-direction:column;gap:.5rem;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)}.job-card:not(.qreq-card)>.job-notes p{margin:0}.job-card:not(.qreq-card) .job-price{font-size:1.15rem}.job-card:not(.qreq-card) .job-earn{margin-top:.35rem}
 
 /* qf-ui-6 */ @media(min-width:601px){.job-card:not(.qreq-card)>.job-notes{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:1.5rem;row-gap:.35rem}.job-card:not(.qreq-card)>.job-notes>*{grid-column:2;text-align:right}.job-card:not(.qreq-card)>.job-notes>strong{grid-column:1;grid-row:1;text-align:left}.job-card:not(.qreq-card)>.job-notes>p:first-of-type{grid-column:1;grid-row:2;text-align:left}}
+
+/* qb-1: quote cost breakdown */
+.qb-fields{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;border:0;margin:0;padding:0;min-width:0}
+.qb-fields legend{font-size:.78rem;font-weight:700;color:var(--text2);margin-bottom:.35rem}
+.qb-fields label{display:flex;flex-direction:column;gap:.2rem;font-size:.74rem;color:var(--text2);min-width:0}
+.qb-fields input{box-sizing:border-box;width:100%;min-height:44px;padding:.5rem .65rem;background:var(--surface);color:var(--text);border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:.9rem}
+.qb-view{margin:.5rem 0;font-size:.8rem;color:var(--text2)}
+.qb-block{margin-top:.4rem;padding:.55rem .7rem;border:1px solid var(--border);border-radius:var(--radius-sm)}
+.qb-block>strong{display:block;margin-bottom:.25rem;color:var(--text)}
+.qb-row{display:flex;justify-content:space-between;gap:.75rem}
+.qb-total{margin-top:.25rem;padding-top:.25rem;border-top:1px solid var(--border);font-weight:700;color:var(--text)}
+#workerNegotiationModal .negotiation-actions{max-height:55vh;overflow-y:auto}
