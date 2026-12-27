@@ -5565,7 +5565,7 @@ async function loadCustomerRequests(){
           }
         );
 
-        if(workerError) throw workerError;
+        if(workerError) throw workerError; const {data:statsRows,error:statsError}=await sb.rpc("get_customer_worker_stats",{p_worker_ids:workerIds}); if(statsError) console.warn("[QuickFix] Quotation ratings:",statsError.message); quotationStats=new Map((statsRows||[]).map(s=>[s.worker_id,s]));
         quotationWorkers=new Map(
           (workers||[]).map(w=>[w.id,w])
         );
@@ -5961,7 +5961,7 @@ function qfQuotePriceMoney(value){
     : '\u2014';
 }
 
-function renderCustomerQuote(
+var quotationStats=new Map(); function qfQuoteRating(request,quote){ const s=quotationStats.get(quote.worker_id); if(!s) return "<div class=\"qf-rating\">Rating unavailable</div>"; const count=Number(s.review_count)||0; const score=Number(s.rating)||0; const jobs=Number(s.completed_jobs)||0; const stars=Math.max(0,Math.min(5,Math.round(score))); const level=count===0?["New","is-new"]:score>=4.5?["Excellent","is-excellent"]:score>=4?["Very good","is-good"]:score>=3?["Average","is-average"]:score>=2?["Below average","is-poor"]:["Poor","is-poor"]; const others=customerQuotes.filter(q=>q.request_id===request.id); const best=Math.max(0,...others.map(q=>{ const o=quotationStats.get(q.worker_id); return o&&Number(o.review_count)>0?Number(o.rating):0; })); const top=others.length>1&&count>0&&score>=4&&score===best; return "<div class=\"qf-rating\">"+(count?"<span class=\"qf-rating-stars\" aria-hidden=\"true\">"+"\u2605".repeat(stars)+"\u2606".repeat(5-stars)+"</span><strong>"+score.toFixed(1)+" / 5</strong>":"")+"<span class=\"qf-rating-tag "+level[1]+"\">"+level[0]+"</span>"+(top?"<span class=\"qf-rating-tag is-top\">Top rated here</span>":"")+"<span>"+(count?count+(count===1?" review":" reviews"):"No reviews yet")+" \u00B7 "+jobs+(jobs===1?" job":" jobs")+" completed</span></div>"; } function renderCustomerQuote(
   request,
   quote,
   position,
@@ -6013,11 +6013,7 @@ function renderCustomerQuote(
 
         <div class="quotation-summary-info">
 
-        <div>
-          ⭐ ${Number(worker.rating)>0
-            ? escHtml(String(worker.rating))+' / 5'
-            : 'Not rated'}
-        </div>
+        ${qfQuoteRating(request,quote)}
 
         <div>
           🛠️ ${worker.exp!=null && String(worker.exp).trim()

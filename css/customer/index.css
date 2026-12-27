@@ -5837,3 +5837,4 @@ dialog.qffp{max-width:calc(100% - 2rem)}
 
 
 /* qf-ui-4 */ @media(max-width:1280px){#navLinks{scrollbar-width:none!important;-ms-overflow-style:none}#navLinks::-webkit-scrollbar{display:none!important;width:0!important}}
+ .qf-rating{display:flex;flex-basis:100%;flex-wrap:wrap;align-items:center;gap:.35rem}.qf-rating-stars{color:#f59e0b;letter-spacing:1px}.qf-rating-tag{padding:.1rem .5rem;border-radius:999px;background:#4b5563;color:#fff;font-size:.72rem;font-weight:700}.qf-rating-tag.is-excellent{background:#15803d}.qf-rating-tag.is-good{background:#4d7c0f}.qf-rating-tag.is-average{background:#b45309}.qf-rating-tag.is-poor{background:#b91c1c}.qf-rating-tag.is-top{background:#6d28d9}
