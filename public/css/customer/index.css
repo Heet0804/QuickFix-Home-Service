@@ -5837,3 +5837,4 @@ dialog.qffp{max-width:calc(100% - 2rem)}
 #page-bookings[data-qf-booking-detail] .bkitem{padding:1rem;border-radius:16px}
 #page-bookings[data-qf-booking-detail] .bkitem>.bkico{width:46px;height:46px;font-size:1.2rem}
 }
+.qf-pay-qr img,.qf-pay-qr canvas{margin:0 auto;background:#fff;padding:10px;border-radius:8px}
