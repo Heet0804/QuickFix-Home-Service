@@ -32,7 +32,7 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/></noscript>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <script src="/js/common/theme.js?v=theme-browser-scheme-2" data-page="customer"></script>
-<link rel="stylesheet" href="/css/customer/index.css?v=rating-1">
+<link rel="stylesheet" href="/css/customer/index.css?v=qfm-1">
 <link rel="stylesheet" href="/css/common/theme.css?v=map-layer-1">
 </head>
 <body class="qf-guest">
@@ -739,7 +739,14 @@
   <div class="qf-static-font-size-color-3">
     Describe the issue in your own language. Your description will be translated into the professional's preferred language.
   </div>
-</div> <div class="fg"><label class="flabel" for="qfProblemPhotos">Photos of the problem (optional, up to 3)</label><input class="finput" type="file" id="qfProblemPhotos" accept="image/jpeg,image/png,image/webp" multiple onchange="qfPickPhotos(this)"/><div class="qf-static-font-size-color-3">Helps professionals quote accurately. Avoid faces and documents.</div><div class="qf-static-font-size-color-3" id="qfPhotoInfo" role="status"></div></div> <div class="fg"><label class="flabel" for="qfProblemVideo">Video of the problem (optional, max 1 minute, 50 MB)</label><input class="finput" type="file" id="qfProblemVideo" accept="video/mp4,video/webm,video/quicktime" onchange="qfPickVideo(this)"/><div class="qf-static-font-size-color-3">One short video helps explain sound or movement.</div><div class="qf-static-font-size-color-3" id="qfVideoInfo" role="status"></div></div>
+</div> <div class="fg"><span class="flabel">Add photos or video (optional)</span>
+<div class="qfm-grid">
+<label class="qfm-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg><strong>Photos</strong><small>Up to 3</small><input class="qfm-input" type="file" id="qfProblemPhotos" aria-label="Photos of the problem" accept="image/jpeg,image/png,image/webp" multiple onchange="qfPickPhotos(this)"/></label>
+<label class="qfm-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/></svg><strong>Video</strong><small>Max 1 min, 50 MB</small><input class="qfm-input" type="file" id="qfProblemVideo" aria-label="Video of the problem" accept="video/mp4,video/webm,video/quicktime" onchange="qfPickVideo(this)"/></label>
+</div>
+<div class="qf-static-font-size-color-3">Helps professionals quote accurately. Avoid faces and documents.</div>
+<div class="qfm-note" id="qfPhotoInfo" role="status"></div>
+<div class="qfm-note" id="qfVideoInfo" role="status"></div></div>
         <div class="fg">
           <label class="flabel" for="bkRecurrence">
             Repeat this booking
