@@ -2934,11 +2934,11 @@ async function qfSubmitWorkload(event){
   event.preventDefault();
   if(qfWorkloadBusy||!qfWorkloadBooking||!W?.id) return;
   const form=document.getElementById('qfWorkloadForm');
-  if(!form.reportValidity()) return;
+  
   const id=qfWorkloadBooking, uid=W.id;
   const extra=Number(document.getElementById('qfWorkloadExtra').value);
   const reason=document.getElementById('qfWorkloadReason').value.trim();
-  if(!Number.isSafeInteger(extra)||extra<1||extra>100000||reason.length<10||reason.length>500){document.getElementById('qfWorkloadError').textContent='Enter a valid price and details.';return;}
+  if(!Number.isSafeInteger(extra)||extra<1||extra>100000||reason.length<10||reason.length>500){document.getElementById('qfWorkloadError').textContent='Enter a valid price and at least 10 characters of details.';return;}
   qfWorkloadBusy=true;
   const btn=document.getElementById('qfWorkloadSend');btn.disabled=true;
   try{

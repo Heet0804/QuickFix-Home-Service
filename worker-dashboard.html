@@ -19,7 +19,7 @@
 <script defer src="/assets/vendor/leaflet-1.9.4/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <script src="/js/common/theme.js?v=theme-browser-scheme-2" data-page="worker"></script>
-<link rel="stylesheet" href="/css/worker/dashboard.css?v=ui-1">
+<link rel="stylesheet" href="/css/worker/dashboard.css?v=ui-6">
 <link rel="stylesheet" href="/css/common/theme.css?v=map-layer-1">
 <style>
 .qf-skip-link {
@@ -416,7 +416,7 @@
 </div>
 
 <dialog id="qfWorkloadDialog" class="modal" aria-labelledby="qfWorkloadTitle">
-  <form id="qfWorkloadForm" onsubmit="qfSubmitWorkload(event)">
+  <form novalidate id="qfWorkloadForm" onsubmit="qfSubmitWorkload(event)">
     <h3 id="qfWorkloadTitle">Post final price</h3>
     <p>Enter the actual service price after checking the job. The customer must approve it.</p>
     <label for="qfWorkloadExtra">Final service price (Rs.), without visiting fee</label>
@@ -571,6 +571,6 @@
 <script defer src="/js/common/dialog.js"></script>
 <script defer src="/js/common/maps.js?v=directions-4"></script>
 <script defer src="/js/common/nav.js"></script>
-<script defer src="/js/worker/dashboard.js?v=pay-2"></script>
+<script defer src="/js/worker/dashboard.js?v=ui-6"></script>
 </body>
 </html>
