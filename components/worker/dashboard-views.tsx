@@ -259,6 +259,21 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
     </>;
 }
 
+function requestNotice(r:ServiceRequest,quote?:Quote){
+    if(!quote)return ['alert','New',Number(r.preference_fee||0)>0?
+        'A returning customer requested you':
+        'New request: send your quote'];
+    if(quote.status==='countered')return ['alert','Counter',
+        'Customer offered '+money(quote.customer_offer)+': reply now'];
+    if(quote.status==='agreed')return ['good','Agreed',
+        'Price agreed at '+money(quote.agreed_amount)+': awaiting checkout'];
+    if(quote.status==='quoted')return ['wait','Quoted',
+        'You quoted '+money(quote.amount)+': waiting for customer'];
+    if(quote.status==='withdrawn')return ['alert','Withdrawn',
+        'Quote withdrawn: you can send a new one'];
+    return ['wait','Update','Quotation '+quote.status];
+}
+
 function RequestCard({r,quote,pricing,multiple,flow}:{
     flow:WorkerQuotationFlow;
     r:ServiceRequest;
@@ -410,28 +425,24 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
             </div>))}
     </div>;
 
+    const [tone,label,note]=requestNotice(r,quote);
+
     return <div className="job-card qreq-card"
         data-request-id={r.id}>
-        {qfSvgText((multiple?
-            <details className="qreq-collapse">
-                <summary className="qreq-summary">
-                    <span className="qreq-sum-main">{qfSvgText((r.category))}</span>
-
-                    <span className="qreq-sum-meta">
-                        <span>{qfSvgText("📍 ")}{qfSvgText((distance))}</span>
-                        <span>{qfSvgText("📅 ")}{qfSvgText((r.scheduled_date||'—'))}{qfSvgText(" · 🕒 ")}{qfSvgText((shortTime(r.scheduled_time)||'—'))}
-                        </span>
-                    </span>
-
-                    <span className="qreq-sum-status">
-                        {qfSvgText((!quote?'Needs quote':
-                        quote.status==='agreed'?'✓ Price agreed':
-                        quote.status==='countered'?'💬 Counter offer':
-                        'Quoted · '+money(quote.amount)))}
-                    </span>
-                </summary>
-                {qfSvgText((content))}
-            </details>:content))}
+        <details className="qreq-collapse">
+            <summary className="qf-rq-sum">
+                <span className="qf-rq-ico"><svg className="ic" aria-hidden="true"><use href="#i-wrench"/></svg></span>
+                <span className="qf-rq-info">
+                    <span className="qf-rq-title">{qfSvgText((r.category))}{r.is_emergency&&<span className="badge bdg-emerg">Emergency</span>}</span>
+                    <span className="qf-rq-desc">{r.description_original||''}</span>
+                    <span className="qf-rq-meta">{distance} &middot; {r.scheduled_date||'-'} &middot; {shortTime(r.scheduled_time)||'-'}</span>
+                </span>
+                <span className="qf-rq-status">{label}</span>
+                <span className={'qf-rq-note '+tone}><span className="qf-rq-dot"></span>{note}</span>
+                <span className="qf-rq-more"></span>
+            </summary>
+            {qfSvgText((content))}
+        </details>
     </div>;
 }
 
