@@ -2156,7 +2156,8 @@ body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-of
 #qfWorkloadDialog .qb-fields input{margin:0}
 
 /* rq-1 */
-.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
-.tabs::after{width:calc(100% / 6)}
-.tabs:has(.tab:nth-child(6).on){--active-tab:5}
+#main.qf-requests-active > :not(#quotationRequestsSection){display:none!important}
+.qf-requests-back{min-height:44px;margin-bottom:1rem;padding:8px 16px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:999px;font-weight:600;cursor:pointer}
+.nl[aria-current="page"]{color:var(--brand)}
+.nl .tab-count{background:var(--border);color:var(--text2)}
 #jobGrid[hidden],#quotationRequestsSection[hidden],.sec-hdr[hidden]{display:none}
