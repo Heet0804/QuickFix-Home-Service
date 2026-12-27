@@ -913,6 +913,22 @@ function updateWorkerTranslationDisplay(requestId){
 /* Presentation-only: which incoming request cards are expanded (survives auto-refresh). */
 const _expandedQuotationRequests=new Set();
 
+function qfRequestNotice(r,quote){
+  const rs=v=>'\u20B9'+Number(v);
+  if(!quote) return ['alert','New',Number(r.preference_fee)>0
+    ?'A returning customer requested you'
+    :'New request: send your quote'];
+  if(quote.status==='countered') return ['alert','Counter',
+    'Customer offered '+rs(quote.customer_offer)+': reply now'];
+  if(quote.status==='agreed') return ['good','Agreed',
+    'Price agreed at '+rs(quote.agreed_amount)+': awaiting checkout'];
+  if(quote.status==='quoted') return ['wait','Quoted',
+    'You quoted '+rs(quote.amount)+': waiting for customer'];
+  if(quote.status==='withdrawn') return ['alert','Withdrawn',
+    'Quote withdrawn: you can send a new one'];
+  return ['wait','Update','Quotation '+quote.status];
+}
+
 function renderQuotationRequests(){
   const grid=document.getElementById('quotationRequestGrid');
   if(!grid) return;
@@ -951,7 +967,7 @@ function renderQuotationRequests(){
     });
 
   // Compact expandable cards are used only when several requests are present.
-  const collapsible=quotationRequests.length>1;
+  const collapsible=true;
 
   grid.querySelectorAll('.qreq-collapse')
     .forEach(details=>{
@@ -992,32 +1008,16 @@ function renderQuotationRequests(){
           <details class="qreq-collapse"
             data-request-id="${escHtml(r.id)}"
             ${_expandedQuotationRequests.has(r.id)?'open':''}>
-            <summary class="qreq-summary">
-              <span class="qreq-sum-main">
-                ${escHtml(r.category)}
-                ${r.is_emergency
-                  ? '<span class="badge bdg-emerg">🚨 Emergency</span>'
-                  : ''}
+            <summary class="qf-rq-sum">
+              <span class="qf-rq-ico"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg></span>
+              <span class="qf-rq-info">
+                <span class="qf-rq-title">${escHtml(r.category)}${r.is_emergency?' <span class="badge bdg-emerg">Emergency</span>':''}</span>
+                <span class="qf-rq-desc">${escHtml(r.description_original||'')}</span>
+                <span class="qf-rq-meta">${r.distance_km!=null&&Number.isFinite(Number(r.distance_km))?Number(r.distance_km).toFixed(1)+' km':'Distance unavailable'} &middot; ${escHtml(r.scheduled_date||'-')} &middot; ${escHtml(qfShortTime(r.scheduled_time)||'-')}</span>
               </span>
-              <span class="qreq-sum-meta">
-                <span>📍 ${
-                  r.distance_km!=null &&
-                  Number.isFinite(Number(r.distance_km))
-                    ? Number(r.distance_km).toFixed(1)+' km'
-                    : 'Distance unavailable'
-                }</span>
-                <span>📅 ${escHtml(r.scheduled_date||'—')}
-                  · 🕒 ${escHtml(qfShortTime(r.scheduled_time)||'—')}</span>
-              </span>
-              <span class="qreq-sum-status">${
-                !quote
-                  ? 'Needs quote'
-                  : quote.status==='agreed'
-                    ? '✓ Price agreed'
-                    : quote.status==='countered'
-                      ? '💬 Counter offer'
-                      : 'Quoted · ₹'+Number(quote.amount)
-              }</span>
+              <span class="qf-rq-status">${escHtml(qfRequestNotice(r,quote)[1])}</span>
+              <span class="qf-rq-note ${qfRequestNotice(r,quote)[0]}"><span class="qf-rq-dot"></span>${escHtml(qfRequestNotice(r,quote)[2])}</span>
+              <span class="qf-rq-more"></span>
             </summary>
         `:''}
         <div class="qreq-body">

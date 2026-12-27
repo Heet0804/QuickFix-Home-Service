@@ -2161,3 +2161,29 @@ body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-of
 .nl[aria-current="page"]{color:var(--brand)}
 .nl .tab-count{background:var(--border);color:var(--text2)}
 #jobGrid[hidden],#quotationRequestsSection[hidden],.sec-hdr[hidden]{display:none}
+
+/* rq-cards */
+#quotationRequestGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:1rem;align-items:start;max-width:none}
+#quotationRequestGrid>:not(.qreq-card){grid-column:1/-1}
+#quotationRequestGrid>.qreq-card,#quotationRequestGrid>.qreq-card:only-child,#quotationRequestGrid>.qreq-card:has(>.qreq-collapse[open]){grid-column:auto;width:100%;max-width:none;justify-self:stretch}
+.qf-rq-sum{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:.65rem .75rem;padding:.9rem;list-style:none;cursor:pointer}
+.qf-rq-sum::-webkit-details-marker{display:none}
+.qf-rq-ico{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;background:var(--hover-surface);color:var(--brand)}
+.qf-rq-ico .ic{width:20px;height:20px}
+.qf-rq-info{display:flex;flex-direction:column;gap:.2rem;min-width:0}
+.qf-rq-title{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;font-size:.95rem;font-weight:700}
+.qf-rq-desc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.82rem;color:var(--text)}
+.qf-rq-meta{font-size:.73rem;color:var(--text2)}
+.qf-rq-status{padding:3px 10px;border:1px solid var(--border);border-radius:999px;font-size:.7rem;font-weight:700;white-space:nowrap}
+.qf-rq-note{grid-column:1/-1;display:flex;align-items:center;gap:.55rem;padding:.55rem .7rem;border-radius:10px;border:1px solid var(--border);font-size:.78rem;font-weight:600;color:var(--text2)}
+.qf-rq-dot{flex:none;width:8px;height:8px;border-radius:50%;background:currentColor}
+.qf-rq-note.alert{color:var(--brand);border-color:var(--brand);background:var(--hover-surface)}
+.qf-rq-note.good{color:#16a34a;border-color:#16a34a}
+.qf-rq-note.alert .qf-rq-dot{animation:qfRqPulse 1.4s ease-in-out infinite}
+@keyframes qfRqPulse{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.qf-rq-note.alert .qf-rq-dot{animation:none}}
+.qf-rq-more{grid-column:1/-1;text-align:right;font-size:.75rem;font-weight:700;color:var(--brand)}
+.qf-rq-more::after{content:"View details \25BE"}
+.qreq-collapse[open] .qf-rq-more::after{content:"Hide details \25B4"}
+.qreq-collapse[open]>.qf-rq-sum{border-bottom:1px solid var(--border)}
+.qreq-collapse .qreq-body>.job-name,.qreq-collapse .qreq-body>.qreq-meta{display:none}
