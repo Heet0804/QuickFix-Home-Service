@@ -435,7 +435,7 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
                 <span className="qf-rq-info">
                     <span className="qf-rq-title">{qfSvgText((r.category))}{r.is_emergency&&<span className="badge bdg-emerg">Emergency</span>}</span>
                     <span className="qf-rq-desc">{r.description_original||''}</span>
-                    <span className="qf-rq-meta">{distance} &middot; {r.scheduled_date||'-'} &middot; {shortTime(r.scheduled_time)||'-'}</span>
+                    <span className="qf-rq-meta"><span>{distance}</span><span>{r.scheduled_date||'-'}</span><span>{shortTime(r.scheduled_time)||'-'}</span>{quote&&<span className="price">{money(quote.status==='agreed'?quote.agreed_amount:quote.amount)}</span>}</span>
                 </span>
                 <span className="qf-rq-status">{label}</span>
                 <span className={'qf-rq-note '+tone}><span className="qf-rq-dot"></span>{note}</span>

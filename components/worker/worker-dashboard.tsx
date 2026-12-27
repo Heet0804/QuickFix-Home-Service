@@ -814,6 +814,11 @@ export default function WorkerDashboard(){
       </div>
     </div>
 
+    <div className="qf-rq-tabs">
+      {[['all','All'],['alert','Needs reply'],['wait','Waiting'],['good','Agreed']].map(([f,label])=>
+        <button type="button" key={f} data-f={f} onClick={e=>{const s=e.currentTarget.closest('section');if(s)s.dataset.filter=f}}>{label}</button>)}
+    </div>
+    <p className="qf-rq-none">No requests in this tab.</p>
     <div className="job-grid" id="quotationRequestGrid"><RequestList requests={requests} quotes={quotes} effective={effective} emergency={emergency} pricing={pricing} flow={flow}/></div></section>
   <div className="sec-hdr">
     <div>
