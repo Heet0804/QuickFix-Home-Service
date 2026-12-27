@@ -4594,7 +4594,7 @@ body.qf-home-emergency .ebar{
 
 /* Preserve compact GPay presentation when QR is visible. */
 
-#payModal > .modal:has(#pGpay.sel) {
+#payModal > .modal:has(#qfx.sel) {
     max-width:440px !important;
 }
 
@@ -4602,25 +4602,25 @@ body.qf-home-emergency .ebar{
 
 @media (min-height:660px) {
 
-    #payModal > .modal:not(:has(#pGpay.sel)) {
+    #payModal > .modal:not(:has(#qfx.sel)) {
         max-width:390px !important;
         padding:24px;
         gap:15px;
     }
 
-    #payModal > .modal:not(:has(#pGpay.sel))
+    #payModal > .modal:not(:has(#qfx.sel))
     .payopt {
         min-height:124px;
         padding:16px 10px;
     }
 
-    #payModal > .modal:not(:has(#pGpay.sel))
+    #payModal > .modal:not(:has(#qfx.sel))
     .payopt .poi {
         font-size:32px;
         margin-bottom:8px;
     }
 
-    #payModal > .modal:not(:has(#pGpay.sel))
+    #payModal > .modal:not(:has(#qfx.sel))
     .demo-note {
         padding:13px;
     }
@@ -4631,37 +4631,37 @@ body.qf-home-emergency .ebar{
 @media (min-width:375px) and (min-height:480px)
        and (max-height:659px) {
 
-    #payModal > .modal:not(:has(#pGpay.sel)) {
+    #payModal > .modal:not(:has(#qfx.sel)) {
         max-width:390px !important;
         padding:15px;
         gap:10px;
     }
 
-    #payModal > .modal:not(:has(#pGpay.sel))
+    #payModal > .modal:not(:has(#qfx.sel))
     .payopt {
         min-height:98px;
         padding:10px 7px;
     }
 
-    #payModal > .modal:not(:has(#pGpay.sel))
+    #payModal > .modal:not(:has(#qfx.sel))
     .payopt .poi {
         font-size:26px;
         margin-bottom:6px;
     }
 
-    #payModal > .modal:not(:has(#pGpay.sel))
+    #payModal > .modal:not(:has(#qfx.sel))
     .demo-note {
         padding:10px;
         line-height:1.35;
     }
 
-    #payModal > .modal:not(:has(#pGpay.sel))
+    #payModal > .modal:not(:has(#qfx.sel))
     #cashSection > div:first-child {
         padding:10px !important;
         margin-bottom:10px !important;
     }
 
-    #payModal > .modal:not(:has(#pGpay.sel))
+    #payModal > .modal:not(:has(#qfx.sel))
     .btn {
         min-height:44px;
     }
@@ -4672,12 +4672,12 @@ body.qf-home-emergency .ebar{
 @media (min-width:375px) and (min-height:560px)
        and (max-height:659px) {
 
-    #payModal > .modal:not(:has(#pGpay.sel)) {
+    #payModal > .modal:not(:has(#qfx.sel)) {
         padding:19px;
         gap:12px;
     }
 
-    #payModal > .modal:not(:has(#pGpay.sel))
+    #payModal > .modal:not(:has(#qfx.sel))
     .payopt {
         min-height:112px;
     }
@@ -4688,7 +4688,7 @@ body.qf-home-emergency .ebar{
 @media (min-width:500px) and (max-height:480px) {
 
     #payModal > .modal,
-    #payModal > .modal:has(#pGpay.sel) {
+    #payModal > .modal:has(#qfx.sel) {
         max-width:650px !important;
     }
 
