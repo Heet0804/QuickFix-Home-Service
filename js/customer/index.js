@@ -2656,7 +2656,7 @@ async function qfRebookProfessional(bookingId){
   }
 }
 
-async function openBookingForRole(catId,preference=null){
+async function openBookingForRole(catId,preference=null){ qfPickPhotos(null);
 
   if(!CONSTANTS.SERVICE_CATEGORIES.includes(catId)){
     showToast('Please select a valid service category.');
@@ -2750,7 +2750,7 @@ async function openBookingForRole(catId,preference=null){
 }
 
 /* ── BOOKING PAGE ─────────────────────────────────────────── */
-async function openBooking(id){
+async function openBooking(id){ qfPickPhotos(null);
   const w=await DB.workerById(id); if(!w) return;
   return openBookingForRole(w.role);
 }
@@ -3914,14 +3914,14 @@ async function _submitServiceRequest(){
       );
     }
 
-    clearBookingDraft(request.workerRole,draftUserId);
+    const failedPhotos=await qfUploadRequestPhotos(result.id,Array.from(document.getElementById("qfProblemPhotos")?.files||[])); qfPickPhotos(null); clearBookingDraft(request.workerRole,draftUserId);
 
     if(_bookingDraftCategory===request.workerRole){
       _bookingDraftCategory=null;
     }
 
     pendBk=null;
-    showToast('✅ Request submitted successfully!');
+    showToast('✅ Request submitted successfully!'); if(failedPhotos) showToast("Request submitted, but some photos did not upload.");
     document.getElementById('bkNotes').value='';
     qfSyncUtensilFields(request.workerRole,true);
     goPage('requests');

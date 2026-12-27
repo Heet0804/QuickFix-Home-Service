@@ -1006,7 +1006,7 @@ function renderQuotationRequests(){
               }</span>
             </summary>
         `:''}
-        <div class="qreq-body">
+        <div class="qreq-body"> <button type="button" class="btn bo" data-photos="${escHtml(r.id)}" onclick="qfShowRequestPhotos(this.dataset.photos)">View problem photos</button>
 
           <div class="job-name">
             ${escHtml(r.category)}
