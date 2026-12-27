@@ -2103,7 +2103,7 @@ function renderWorkerNegotiationHistory(events,forceScroll=false){
 }
 
 let _dismissedJobIds=new Set();
-let curTab='requests';
+let curTab='pending';
 let pendAcceptId=null;
 let pendRejectId=null;
 let pendOtpId=null;
@@ -2288,9 +2288,10 @@ function showAchievementUnlockPopup(row){
   await loadBookings(true);
 
   switchTab(
-    'requests',
-    document.querySelector('.tab[data-tab="requests"]')
+    'pending',
+    document.querySelector('.tab[data-tab="pending"]')
   );
+  qfSyncRequestsView();
 
   tickClock();
   setInterval(tickClock,CONSTANTS.CLOCK_TICK_INTERVAL_MS);
@@ -2843,11 +2844,6 @@ function switchTab(tab,btn){
   curTab=tab;
   document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
   if(btn)btn.classList.add('on');
-  const isReq=tab==='requests';
-  document.getElementById('quotationRequestsSection').hidden=!isReq;
-  document.getElementById('secTitle').closest('.sec-hdr').hidden=isReq;
-  document.getElementById('jobGrid').hidden=isReq;
-  if(isReq) return;
   document.getElementById('secTitle').textContent=TAB_META[tab].title;
   document.getElementById('secSub').textContent=TAB_META[tab].sub;
   renderJobs();
@@ -5422,6 +5418,7 @@ function qfObservationLabel(data){
 }
 function qfOpenLeaveManagement(){
   if(!W?.id) return;
+  if(location.hash==='#requests') qfShowRequests(false);
   const d=document.getElementById('qfLeavePage');
   const today=qfLeaveToday();
   const from=document.getElementById('qfLeaveFrom');
@@ -5688,3 +5685,24 @@ function qfFpRows(r,c){
     sum.textContent='\u20B9'+n;
   });
 })();
+
+function qfSyncRequestsView(){
+  const open=location.hash==='#requests';
+  const leave=document.getElementById('qfLeavePage');
+  if(open && !leave.hidden) qfCloseLeaveManagement();
+  const show=open && leave.hidden;
+  const nav=document.getElementById('qfRequestsNav');
+  document.getElementById('quotationRequestsSection').hidden=!show;
+  document.getElementById('main').classList.toggle('qf-requests-active',show);
+  if(show) nav.setAttribute('aria-current','page');
+  else nav.removeAttribute('aria-current');
+}
+function qfShowRequests(open){
+  if((location.hash==='#requests')!==open){
+    history.pushState(null,'',location.pathname+location.search+(open?'#requests':''));
+  }
+  qfSyncRequestsView();
+  window.scrollTo(0,0);
+}
+window.addEventListener('popstate',qfSyncRequestsView);
+window.addEventListener('hashchange',qfSyncRequestsView);

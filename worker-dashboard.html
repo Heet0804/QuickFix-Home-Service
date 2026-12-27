@@ -19,7 +19,7 @@
 <script defer src="/assets/vendor/leaflet-1.9.4/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <script src="/js/common/theme.js?v=theme-browser-scheme-2" data-page="worker"></script>
-<link rel="stylesheet" href="/css/worker/dashboard.css?v=rq-1">
+<link rel="stylesheet" href="/css/worker/dashboard.css?v=rq-2">
 <link rel="stylesheet" href="/css/common/theme.css?v=map-layer-1">
 <style>
 .qf-skip-link {
@@ -100,6 +100,7 @@
         </div>
         <button class="nav-close" onclick="toggleMenu()" aria-label="Close menu"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
+      <button class="nl" id="qfRequestsNav" type="button" onclick="qfShowRequests(true)"><svg class="ic" aria-hidden="true"><use href="#i-inbox"/></svg>Service Requests <span class="tab-count" id="cntQuotationRequests">0</span></button>
       <button class="nl" onclick="window.location.href='/worker-profile.html'"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>My Profile</button>
       <button class="nl" onclick="openAchievements()"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Achievements</button>
       <button class="nl" onclick="openCalendar()"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Calendar</button>
@@ -288,15 +289,15 @@
 
   <!-- TABS -->
   <div class="tabs">
-    <button class="tab on" data-tab="requests" onclick="switchTab('requests',this)"><svg class="ic" aria-hidden="true"><use href="#i-inbox"/></svg><span class="tab-lbl">Requests</span> <span class="tab-count" id="cntQuotationRequests">0</span></button>
-    <button class="tab" data-tab="pending" onclick="switchTab('pending',this)"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span class="tab-lbl">Pending</span> <span class="tab-count" id="cntPending">0</span></button>
+    <button class="tab on" data-tab="pending" onclick="switchTab('pending',this)"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span class="tab-lbl">Pending</span> <span class="tab-count" id="cntPending">0</span></button>
     <button class="tab" data-tab="accepted" onclick="switchTab('accepted',this)"><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg><span class="tab-lbl">Accepted</span> <span class="tab-count" id="cntAccepted">0</span></button>
     <button class="tab" data-tab="arrived" onclick="switchTab('arrived',this)"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span class="tab-lbl">Arrived</span> <span class="tab-count" id="cntArrived">0</span></button>
     <button class="tab" data-tab="completed" onclick="switchTab('completed',this)"><svg class="ic" aria-hidden="true"><use href="#i-check-c"/></svg><span class="tab-lbl">Completed</span> <span class="tab-count" id="cntCompleted">0</span></button>
     <button class="tab" data-tab="cancelled" onclick="switchTab('cancelled',this)"><svg class="ic" aria-hidden="true"><use href="#i-x-c"/></svg><span class="tab-lbl">Cancelled</span> <span class="tab-count" id="cntCancelled">0</span></button>
   </div>
 
-  <section id="quotationRequestsSection" class="quote-req-section">
+  <section id="quotationRequestsSection" class="quote-req-section" hidden>
+    <button type="button" class="qf-requests-back" onclick="qfShowRequests(false)">&larr; Back to Dashboard</button>
     <div class="sec-hdr">
       <div>
         <div class="sec-title">
@@ -310,14 +311,14 @@
 
     <div class="job-grid" id="quotationRequestGrid"><div class="qf-sk-set" data-qf-skeleton role="status" aria-label="Loading job requests"><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div></div></div>
   </section>
-  <div class="sec-hdr" hidden>
+  <div class="sec-hdr">
     <div>
       <div class="sec-title" id="secTitle">Pending Requests</div>
       <div class="sec-sub" id="secSub">New job requests waiting for your response</div>
     </div>
   </div>
 
-  <div class="job-grid" id="jobGrid" hidden><div class="qf-sk-set" data-qf-skeleton role="status" aria-label="Loading jobs"><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div></div></div>
+  <div class="job-grid" id="jobGrid"><div class="qf-sk-set" data-qf-skeleton role="status" aria-label="Loading jobs"><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div></div></div>
 
 </main>
 
@@ -571,6 +572,6 @@
 <script defer src="/js/common/dialog.js"></script>
 <script defer src="/js/common/maps.js?v=directions-4"></script>
 <script defer src="/js/common/nav.js"></script>
-<script defer src="/js/common/request-photos.js?v=qfv-1"></script> <script defer src="/js/worker/dashboard.js?v=rq-1"></script>
+<script defer src="/js/common/request-photos.js?v=qfv-1"></script> <script defer src="/js/worker/dashboard.js?v=rq-2"></script>
 </body>
 </html>
