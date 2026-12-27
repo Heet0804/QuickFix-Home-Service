@@ -32,7 +32,7 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/></noscript>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <script src="/js/common/theme.js?v=theme-browser-scheme-2" data-page="customer"></script>
-<link rel="stylesheet" href="/css/customer/index.css?v=ui-1">
+<link rel="stylesheet" href="/css/customer/index.css?v=ui-2">
 <link rel="stylesheet" href="/css/common/theme.css?v=map-layer-1">
 </head>
 <body class="qf-guest">
@@ -953,7 +953,7 @@
     </div>
     <div id="cashSection" style="display:none">
       <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:1rem;margin-bottom:1rem;text-align:left;border:1px solid var(--border)">
-        <div style="font-size:.82rem;color:var(--text2);line-height:1.6"><svg class="qf-svg-icon" data-qf-icon="cash" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="5.5" width="20" height="13" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M5 9h1m12 6h1"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128181;</span> Simulated cash amount: <strong id="cashAmt"></strong>. No money is collected.<br/>Professional only starts after you confirm arrival with OTP.</div>
+        <div style="font-size:.82rem;color:var(--text2);line-height:1.6"><svg class="qf-svg-icon" data-qf-icon="cash" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="5.5" width="20" height="13" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M5 9h1m12 6h1"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#128181;</span> <span id="cashLbl">Simulated cash amount:</span> <strong id="cashAmt"></strong>. No money is collected.<br/>Professional only starts after you confirm arrival with OTP.</div>
       </div>
       <button class="btn bt bfull blg" onclick="onCashConfirm()">✔ Confirm &amp; Find Professional</button>
     </div>
@@ -1544,6 +1544,6 @@
 <script defer src="/js/common/toast.js"></script>
 <script defer src="/js/common/dialog.js?v=checkout-spacing-1"></script>
 <script defer src="/js/common/maps.js"></script>
-<script defer src="/js/customer/index.js?v=ui-1"></script>
+<script defer src="/js/customer/index.js?v=ui-2"></script>
 <script defer src="/js/common/legal.js"></script></body>
 </html>
