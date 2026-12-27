@@ -2902,6 +2902,9 @@ function bookingEarningLabel(b){
 }
 
 let qfWorkloadBooking=null,qfWorkloadBusy=false;
+function qfPayPending(b){
+  return b.status==='Arrived'&&b.payment_method==='gpay'&&!b.pass_used&&b.pass_id==null&&b.workload_revision?.state==='approved'&&Number(b.price)>0&&!b.qf_paid_at;
+}
 function qfNeedsFinalPrice(b){
   return b.status==='Arrived'&&!b.pass_used&&b.pass_id==null&&['cash','gpay'].includes(b.payment_method)&&b.worker_share_snapshot!=null&&b.workload_multiplier_snapshot!=null&&b.workload_revision?.state!=='approved';
 }
@@ -2912,7 +2915,7 @@ function qfWorkerWorkloadPanel(b){
   if(r){
     const pending=r.state==='pending'&&b.status==='Arrived';
     const cancel=pending?'<button class="jbtn jbtn-reject" onclick="qfWithdrawWorkload('+key+','+escHtml(JSON.stringify(r.id))+')">Withdraw revision</button>':'';
-    html='<div class="job-notes"><strong>Final price: '+escHtml(r.state)+'</strong><p>'+escHtml(r.reason)+'</p><p>Earlier estimate: ₹'+Number(r.old_price)+' · Final total: ₹'+Number(r.new_price)+'</p>'+(r.visit_charge?'<p><strong>Collect \u20b9'+Number(r.visit_charge)+' visit charge from the customer.</strong></p>':'')+cancel+'</div>';
+    html='<div class="job-notes"><strong>Final price: '+escHtml(r.state)+'</strong><p>'+escHtml(r.reason)+'</p><p>Earlier estimate: ₹'+Number(r.old_price)+' · Final total: ₹'+Number(r.new_price)+'</p>'+(r.visit_charge?'<p><strong>'+(b.payment_method==='gpay'?'Visit charge paid via GPay: ':'Collect visit charge: ')+'\u20b9'+Number(r.visit_charge)+'</strong></p>':'')+(r.state==='approved'&&b.payment_method==='gpay'?'<p><strong>Payment: '+(b.qf_paid_at?'Paid':'Pending')+'</strong></p>':'')+cancel+'</div>';
   }
   if(qfNeedsFinalPrice(b)&&r?.state!=='pending') html+='<div class="job-acts"><button class="jbtn jbtn-accept" onclick="qfOpenWorkload('+key+')">Post final price</button></div>';
   return html;
@@ -2988,7 +2991,7 @@ function renderJobCard(b){
        Only Completion OTP remains. */
     actions=`
       <div class="job-acts">
-        ${qfNeedsFinalPrice(b)?'<span>'+(b.workload_revision?.state==='pending'?'Waiting for customer approval.':'Post the final price to unlock completion.')+'</span>':`<button class="jbtn jbtn-complete" onclick="openOtpModal('completion',${escHtml(JSON.stringify(b.id))})">✅ Verify Completion OTP</button>`}
+        ${qfPayPending(b)?'<span>Waiting for customer payment.</span>':qfNeedsFinalPrice(b)?'<span>'+(b.workload_revision?.state==='pending'?'Waiting for customer approval.':'Post the final price to unlock completion.')+'</span>':`<button class="jbtn jbtn-complete" onclick="openOtpModal('completion',${escHtml(JSON.stringify(b.id))})">✅ Verify Completion OTP</button>`}
       </div>`;
   }
 

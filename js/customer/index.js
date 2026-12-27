@@ -1673,7 +1673,7 @@ async function refreshCustomerBookings(force=false){
     updateTrackingMaps(all);
 
     const snapshot=all.map(
-      b=>JSON.stringify([b.id,b.status,shouldReveal(b),b.price,b.arrival_otp,b.completion_otp,b.workload_revision,b.arrival_photo_url,b.completion_photo_url])
+      b=>JSON.stringify([b.id,b.status,shouldReveal(b),b.price,b.arrival_otp,b.completion_otp,b.workload_revision,b.qf_paid_at,b.arrival_photo_url,b.completion_photo_url])
     ).join('|');
 
     if(window._bookingSnapshot!==snapshot){
@@ -3962,11 +3962,9 @@ function selectPay(m){
   paymentMethod=m;
   qfSyncPaymentChoice(m);
   if(m==='gpay'){
-    document.getElementById('gpaySection').style.display='';
-    document.getElementById('cashSection').style.display='none';
-    document.getElementById('gpayOk').classList.remove('on');
-    drawQR(pendBk.price);
-    startPoll();
+    stopPoll();
+    closeModal('payModal');
+    startBroadcast();
   } else {
     document.getElementById('gpaySection').style.display='none';
     document.getElementById('cashSection').style.display='';
@@ -4341,9 +4339,7 @@ async function onAccepted(){
       <div class="mrow">
         <span class="ml">Payment</span>
         <span class="mv">
-          ${paymentMethod === 'gpay'
-            ? '📱 GPay (Paid)'
-            : '💵 Cash on Arrival'}
+          ${paymentMethod === 'gpay' ? 'GPay - Yet to be paid' : paymentMethod === 'cash' ? 'Cash - Yet to be paid' : escHtml(String(paymentMethod||''))}
         </span>
       </div>
 
@@ -6451,15 +6447,14 @@ function showQuotationResult(checkout,result,method,outcome){
     add(
       'Payment method',
       ({
-        cash:'Cash on Arrival',
-        gpay:'GPay - Already paid (demo)',
+        cash:'Cash - Yet to be paid',gpay:'GPay - Yet to be paid',
         'Service Pass':'QuickPass',
         QuickCoins:'QuickCoins'
       })[payment]??payment
     );
 
     add(
-      'Total payable',
+      'Estimated total',
       money(result.final_price??booking?.price)??'See My Bookings'
     );
   }
@@ -7865,7 +7860,7 @@ function qfCustomerWorkloadPanel(b){
     '<div class="qf-price-body"><p>'+escHtml(r.reason)+'</p>'+
     '<div class="qf-price-row"><span>Earlier estimate</span><span>\u20b9'+Number(r.old_price)+'</span></div>'+
     '<div class="qf-price-row total"><span>Final total</span><span>\u20b9'+Number(r.new_price)+'</span></div>'+
-    (r.visit_charge?'<div class="qf-price-row total"><span>Visit charge to pay</span><span>\u20b9'+Number(r.visit_charge)+'</span></div>':'')+
+    (r.visit_charge?'<div class="qf-price-row total"><span>'+(b.paymentMethod==='gpay'?'Visit charge (paid)':'Visit charge to pay')+'</span><span>\u20b9'+Number(r.visit_charge)+'</span></div>':'')+
     (pending?'<div class="bkacts"><button class="btn bp" onclick="qfRespondWorkload('+key+','+id+',true)">Review & approve</button><button class="btn bd" onclick="qfRespondWorkload('+key+','+id+',false)">Decline</button></div>':'')+'</div></details>';
 }
 async function qfRespondWorkload(id,revision,approve){
@@ -7884,7 +7879,7 @@ async function qfRespondWorkload(id,revision,approve){
     const {error:rpcError}=await sb.rpc('qf_workload_revision',{p_booking_id:id,p_action:approve?'approve':'decline',p_revision_id:revision});
     if(rpcError) throw rpcError;
     const saved=approve||await qfSaveCancelReason(id,uid,choice.reason);
-    if(CURRENT_SESSION?.user?.id===uid){showToast(approve?'Final price approved.':'Booking cancelled. Please pay the Rs 50 visit charge to the professional.'+(saved?'':' Your reason could not be saved.'));await renderBookings();}
+    if(CURRENT_SESSION?.user?.id===uid){showToast(approve?'Final price approved.':(b.payment_method==='gpay'?'Booking cancelled. Rs 50 visit charge paid via GPay.':'Booking cancelled. Please pay the Rs 50 visit charge to the professional.')+(saved?'':' Your reason could not be saved.'));await renderBookings();}
   }catch(e){showToast(e.message||'Unable to update revision.');}
   finally{qfWorkloadActions.delete(id);}
 }
@@ -8072,7 +8067,7 @@ async function renderBookings(){
  b.status===CONSTANTS.BOOKING_STATUS.COMPLETED
   || ([CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.CONFIRMED,CONSTANTS.BOOKING_STATUS.WORKER_ON_WAY,CONSTANTS.BOOKING_STATUS.ARRIVED,CONSTANTS.BOOKING_STATUS.SCHEDULED].includes(b.status)&&rev);
     const rf=b.isAdvance?revealAt(b.time):null;
-    const payLabel=b.paymentMethod==='gpay'?'📱 GPay (Paid)':'💵 Cash on Arrival';
+    const paidDone=b.status===CONSTANTS.BOOKING_STATUS.COMPLETED||!!b.qf_paid_at;const payLabel=b.paymentMethod==='gpay'?(paidDone?'GPay (Paid)':'GPay (Yet to be paid)'):b.paymentMethod==='cash'?(paidDone?'Cash (Paid)':'Cash (Yet to be paid)'):escHtml(String(b.paymentMethod||''));
     /* Once the worker has physically arrived (Arrival OTP verified),
        there's nothing left to call about before the job starts — hide
        the Call Worker action but keep showing who the worker is. */
@@ -8096,6 +8091,9 @@ async function renderBookings(){
     const otpHtml=show?(()=>{
       /* Sequential OTP: never show both at once.
          arrival_otp is nulled after verification; completion_otp only exists after Arrived. */
+      if(qfAwaitingPay(b)){
+        return '<div class="cbox">Work done? Pay to see your completion OTP.<div class="bkacts"><button class="btn bp" onclick="qfPayBooking('+escHtml(JSON.stringify(String(b.id)))+')">Pay &#8377;'+Number(b.price)+'</button></div></div>';
+      }
       if(b.status===CONSTANTS.BOOKING_STATUS.ARRIVED&&b.completion_otp&&b.workload_revision?.state!=='pending'){
         return `<div class="otppair qf-static-grid-template-columns">
           <div class="otpbox c2"><div class="otplbl">Completion OTP</div><div class="otpcode c2">${escHtml(b.completion_otp)}</div><div class="qf-static-font-size-color-32">Share this OTP with the professional after the service is completed.</div></div></div>`;
@@ -9426,6 +9424,53 @@ window.addEventListener('focus',()=>{
   if(isActivePage('bookings')&&qfBookingDetailId!==null)void renderBookings();
 });
 
+function qfPayQR(d,amount,done){
+  if(!(amount>0)) return done();
+  d.querySelector('.qffp-body').innerHTML='<h2>Pay with Google Pay</h2><div class="qrwrap qf-pay-qr"><div id="qffpQr"></div></div><p class="qffp-note" id="qffpWait"></p><div class="qffp-acts"><button type="button" class="btn bo">Cancel payment</button></div>';
+  d.querySelector('button').onclick=()=>d.close();
+  qfDemoQR('qffpQr','INR '+amount,'Service Booking');
+  const wait=d.querySelector('#qffpWait');
+  let left=10;
+  wait.textContent='Confirming payment in '+left+'s';
+  const timer=setInterval(()=>{
+    wait.textContent='Confirming payment in '+(--left)+'s';
+    if(left>0) return;
+    clearInterval(timer);
+    done();
+  },1000);
+  d.addEventListener('close',()=>clearInterval(timer));
+}
+
+function qfAwaitingPay(b){
+  return b.status==='Arrived'&&b.payment_method==='gpay'&&!b.pass_used&&b.pass_id==null&&b.workload_revision?.state==='approved'&&Number(b.price)>0&&!b.qf_paid_at;
+}
+
+async function qfPayBooking(id){
+  const uid=CURRENT_SESSION?.user?.id;
+  if(!uid||qfWorkloadActions.has(id)) return;
+  qfWorkloadActions.add(id);
+  try{
+    const {data:b,error}=await sb.from('bookings').select('price').eq('id',id).eq('user_id',uid).single();
+    if(error) throw error;
+    const d=document.createElement('dialog');
+    d.className='qffp';
+    d.innerHTML='<div class="qffp-body"></div>';
+    const paid=await new Promise(resolve=>{
+      let ok=false;
+      d.addEventListener('close',()=>{d.remove();resolve(ok);});
+      document.body.appendChild(d);
+      d.showModal();
+      qfPayQR(d,Number(b.price),()=>{ok=true;d.close();});
+    });
+    if(!paid||CURRENT_SESSION?.user?.id!==uid) return;
+    const {error:payError}=await sb.rpc('qf_pay_booking',{p_booking_id:id});
+    if(payError) throw payError;
+    showToast('Payment successful. Completion OTP is ready.');
+    await renderBookings();
+  }catch(e){showToast(e.message||'Unable to complete payment.');}
+  finally{qfWorkloadActions.delete(id);}
+}
+
 function qfFinalPriceDialog(b,r,approve){
   return new Promise(resolve=>{
     const d=document.createElement('dialog');
@@ -9433,9 +9478,9 @@ function qfFinalPriceDialog(b,r,approve){
     d.className='qffp';
     d.innerHTML='<div class="qffp-body"><h2>Final price</h2><p class="qffp-note">'+escHtml(r.reason)+'</p>'+
       row('Earlier estimate','\u20b9'+Number(r.old_price))+row('Final total','\u20b9'+Number(r.new_price),' total')+
-      row('Payment',b.payment_method==='gpay'?'Simulated GPay (no real payment)':'Cash')+
+      row('Payment',b.payment_method==='gpay'?'GPay (pay after work)':'Cash')+
       '<div data-ok><div class="qffp-acts"><button type="button" class="btn bo" data-close>Close</button><button type="button" class="btn bp" data-approve>Approve</button></div><button type="button" class="qffp-link" data-open>Too expensive? Cancel service</button></div>'+
-      '<div class="qffp-cancel" data-no><p class="qffp-note">You will pay a &#8377;50 visit charge to the professional.</p><label for="qffpReason">Why are you cancelling?</label><textarea id="qffpReason" maxlength="500" placeholder="For example: the price is higher than I expected"></textarea><div class="qffp-acts"><button type="button" class="btn bo" data-close>Keep booking</button><button type="button" class="btn bd" data-cancel disabled>Cancel service</button></div></div></div>';
+      '<div class="qffp-cancel" data-no><p class="qffp-note">You will pay a &#8377;50 visit charge '+(b.payment_method==='gpay'?'with Google Pay':'to the professional')+'.</p><label for="qffpReason">Why are you cancelling?</label><textarea id="qffpReason" maxlength="500" placeholder="For example: the price is higher than I expected"></textarea><div class="qffp-acts"><button type="button" class="btn bo" data-close>Keep booking</button><button type="button" class="btn bd" data-cancel disabled>Cancel service</button></div></div></div>';
     const q=s=>d.querySelector(s);
     let result=null;
     const mode=ok=>{q('[data-ok]').hidden=!ok;q('[data-no]').hidden=ok;if(!ok)q('textarea').focus();};
@@ -9444,7 +9489,7 @@ function qfFinalPriceDialog(b,r,approve){
     q('[data-approve]').onclick=()=>{result={approve:true};d.close();};
     q('[data-open]').onclick=()=>mode(false);
     q('textarea').oninput=e=>{q('[data-cancel]').disabled=e.target.value.trim().length<5;};
-    q('[data-cancel]').onclick=()=>{result={approve:false,reason:q('textarea').value.trim()};d.close();};
+    q('[data-cancel]').onclick=()=>{const reason=q('textarea').value.trim();const go=()=>{result={approve:false,reason};d.close();};if(b.payment_method==='gpay')qfPayQR(d,50,go);else go();};
     document.body.appendChild(d);
     d.showModal();
     mode(approve);
