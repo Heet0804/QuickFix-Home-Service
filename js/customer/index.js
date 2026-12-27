@@ -3914,7 +3914,12 @@ async function _submitServiceRequest(){
       );
     }
 
-    const failedPhotos=await qfUploadRequestPhotos(result.id,Array.from(document.getElementById("qfProblemPhotos")?.files||[])); qfPickPhotos(null); clearBookingDraft(request.workerRole,draftUserId);
+    const failedPhotos=await qfUploadRequestPhotos(result.id,Array.from(document.getElementById("qfProblemPhotos")?.files||[])); 
+    const video=document.getElementById("qfProblemVideo")?.files?.[0];
+    if(video) showToast("Uploading video, please wait...");
+    const failedVideo=await qfUploadRequestVideo(result.id,video);
+    if(failedVideo) showToast("Request submitted, but the video did not upload.");
+    qfPickPhotos(null); clearBookingDraft(request.workerRole,draftUserId);
 
     if(_bookingDraftCategory===request.workerRole){
       _bookingDraftCategory=null;

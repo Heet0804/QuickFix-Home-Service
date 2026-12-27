@@ -1049,7 +1049,7 @@ function renderQuotationRequests(){
             </div>
             <button type="button" class="qfp-btn" data-photos="${escHtml(r.id)}" onclick="qfShowRequestPhotos(this.dataset.photos)">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-              View problem photos
+              View photos &amp; video
             </button>
           </div>
 

@@ -2131,3 +2131,7 @@ body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-of
 .qfp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.6rem;padding:1rem}
 .qfp-grid img{display:block;width:100%;height:220px;object-fit:cover;border-radius:10px;background:var(--surface2)}
 .qfp-grid a:only-child img{height:auto;max-height:62vh;object-fit:contain}
+/* qfv-1: problem video */
+.qfp-grid video{grid-column:1/-1;display:block;width:100%;max-height:62vh;border-radius:10px;background:#000}
+.qfp-grid a:only-of-type{grid-column:1/-1}
+.qfp-grid a:only-of-type img{height:auto;max-height:62vh;object-fit:contain}
