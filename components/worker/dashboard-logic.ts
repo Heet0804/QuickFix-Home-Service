@@ -34,6 +34,7 @@ export type Booking={
     date?:string;
     time?:string;
     review_rating?:number;
+    qf_paid_at?:string|null;
     workload_revision?:{
         id?:string;
         state:string;

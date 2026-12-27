@@ -195,8 +195,10 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
                     <div className="job-notes">
                         <strong>Final price: {qfSvgText((b.workload_revision.state))}</strong>
                         <p>{qfSvgText((b.workload_revision.reason))}</p>
+                        {b.workload_revision.state==='approved'&&b.payment_method==='gpay'&&
+                            <p><strong>Payment: {b.qf_paid_at?'Paid':'Pending'}</strong></p>}
                         {Boolean(b.workload_revision.visit_charge)&&
-                            <p><strong>Collect {money(b.workload_revision.visit_charge)} visit charge from the customer.</strong></p>}
+                            <p><strong>{b.payment_method==='gpay'?'Visit charge paid via GPay: ':'Collect visit charge: '}{money(b.workload_revision.visit_charge)}</strong></p>}
                         <p>
                             Earlier estimate: {qfSvgText((money(b.workload_revision.old_price)))}
                             {qfSvgText((' · Final total: '))}
@@ -245,7 +247,7 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
 
                 {qfSvgText((b.status==='Arrived'&&
                     <div className="job-acts">
-                        {qfSvgText((canComplete(b)?<button disabled={actions.busy} onClick={()=>actions.open("completion",b)} className="jbtn jbtn-complete">{qfSvgText("✅ Verify Completion OTP")}</button>:<span>{b.workload_revision?.state==='pending'?'Waiting for customer approval.':'Post the final price to unlock completion.'}</span>))}
+                        {qfSvgText((canComplete(b)?<button disabled={actions.busy} onClick={()=>actions.open("completion",b)} className="jbtn jbtn-complete">{qfSvgText("✅ Verify Completion OTP")}</button>:<span>{b.workload_revision?.state==='pending'?'Waiting for customer approval.':b.workload_revision?.state==='approved'?'Waiting for customer payment.':'Post the final price to unlock completion.'}</span>))}
                     </div>))}
                 {qfSvgText((b.status==='Accepted'&&<CustomerTrack booking={b} userId={workerId}/>))}
             </div>;

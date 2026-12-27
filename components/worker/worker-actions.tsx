@@ -1151,7 +1151,7 @@ export function WorkerActionDialogs({
     </>;
 }
 
-function qfTick(state){
+function qfTick(state?:string){
     document.querySelector('.qf-tick-bg')?.remove();
     if(state==='off')return;
     const wait=state==='wait',fail=state==='fail';

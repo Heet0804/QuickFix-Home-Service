@@ -18,6 +18,7 @@ import {formatTime,type Preference} from './booking-logic';
 import {money} from './quotation-logic';
 
 import BookingTracking from './booking-tracking';
+import {DemoQR} from './quotation-flow';
 
 import {
     canCancel,
@@ -66,8 +67,48 @@ const bookingColumns=[
     'reviewed_at','worker_live_lat','worker_live_lng',
     'worker_last_seen','customer_lat','customer_lng',
     'area_id','arrival_photo_url','completion_photo_url',
-    'preference_fee','pass_used','workload_revision'
+    'preference_fee','pass_used','workload_revision','qf_paid_at'
 ].join(',');
+
+function PayNow({booking}:{booking:Booking}){
+    const [left,setLeft]=useState(0);
+    const [busy,setBusy]=useState(false);
+    const [error,setError]=useState('');
+
+    useEffect(()=>{
+        if(!left)return;
+        const timer=setTimeout(()=>{
+            if(left===1)void pay();
+            setLeft(left-1);
+        },1000);
+        return ()=>clearTimeout(timer);
+    },[left]);
+
+    async function pay(){
+        setBusy(true);
+        const result=await getBrowserClient().rpc('qf_pay_booking',{p_booking_id:booking.id});
+        if(result.error){setError(result.error.message);setBusy(false);}
+    }
+
+    return <div className="cbox">
+        Work done? Pay to see your completion OTP.
+        <div className="bkacts">
+            <button type="button" className="btn bp" disabled={busy||left>0}
+                onClick={()=>{setError('');setLeft(10);}}>
+                {busy?'Payment successful':'Pay '+money(Number(booking.price))}
+            </button>
+        </div>
+        {error&&<p>{error}</p>}
+        {left>0&&createPortal(<div className="overlay on">
+            <div className="modal qffp-body" style={{maxWidth:420}}>
+                <h2>Pay with Google Pay</h2>
+                <div className="qrwrap qf-pay-qr"><DemoQR amount={Number(booking.price)}/></div>
+                <p className="qffp-note">Confirming payment in {left}s</p>
+                <button type="button" className="btn bo" onClick={()=>setLeft(0)}>Cancel payment</button>
+            </div>
+        </div>,document.body)}
+    </div>;
+}
 
 async function verifyUser(userId:string){
     const response=await getBrowserClient().auth.getUser();
@@ -479,6 +520,9 @@ function BookingDetail({
                         Preferred professional fee: {qfSvgText((money(Number(booking.preference_fee))))}
                     </div>))}
 
+                {booking.status==='Arrived'&&booking.payment_method==='gpay'&&!booking.pass_used&&revision?.state==='approved'&&Number(booking.price)>0&&!booking.qf_paid_at&&
+                    <PayNow booking={booking}/>}
+
                 {booking.status==='Arrived'&&!code&&!revision&&
                     <div className="cbox">Completion OTP will appear after you approve the final price.</div>}
 
@@ -503,7 +547,7 @@ function BookingDetail({
                             </div>
                             {Boolean(revision.visit_charge)&&
                                 <div className="qf-price-row total">
-                                    <span>Visit charge to pay</span>
+                                    <span>{booking.payment_method==='gpay'?'Visit charge (paid)':'Visit charge to pay'}</span>
                                     <span>{money(Number(revision.visit_charge))}</span>
                                 </div>}
                             {revision.state==='pending'&&booking.status==='Arrived'&&
@@ -527,10 +571,10 @@ function BookingDetail({
                         marginTop:'.3rem'
                     }}>
                         {qfSvgText((booking.pass_used?'QuickPass':
-                            booking.payment_method==='gpay'?'📱 GPay (Paid)':
+                            booking.payment_method==='gpay'?(booking.status==='Completed'||booking.qf_paid_at?'GPay (Paid)':'GPay (Yet to be paid)'):
                             (booking.payment_method==='QuickCoins'||
                                 (booking.price===0&&Number(booking.coins_redeemed)>0))?'QuickCoins':
-                            '💵 Cash on Arrival'))}
+                            (booking.status==='Completed'?'Cash (Paid)':'Cash (Yet to be paid)')))}
                     </div>))}
 
                 <BookingPhotos booking={booking} userId={userId}/>
@@ -649,6 +693,20 @@ export default function BookingsPage({
     const [comment,setComment]=useState('');
     const [reason,setReason]=useState('poor_quality');
     const [description,setDescription]=useState('');
+    const [qr,setQr]=useState<{amount:number;left:number}|null>(null);
+
+    useEffect(()=>{
+        if(!qr)return;
+        const timer=setTimeout(()=>{
+            if(qr.left>1){
+                setQr({...qr,left:qr.left-1});
+            }else{
+                setQr(null);
+                void submit();
+            }
+        },1000);
+        return ()=>clearTimeout(timer);
+    },[qr]);
     const [busy,setBusy]=useState(false);
 
     const [thanks,setThanks]=useState<'good'|'bad'|'dispute'|null>(null);
@@ -948,7 +1006,7 @@ export default function BookingsPage({
     }
 
     function close(){
-        if(!actionLock.current)setPending(null);
+        if(!actionLock.current){setQr(null);setPending(null);}
     }
 
     async function liveBooking(id:string){
@@ -1098,7 +1156,7 @@ export default function BookingsPage({
 
                     notify(action==='approve'
                         ?'Final price approved.'
-                        :'Booking cancelled. Please pay the Rs 50 visit charge to the professional.');
+                        :(booking.payment_method==='gpay'?'Booking cancelled. Rs 50 visit charge paid via GPay.':'Booking cancelled. Please pay the Rs 50 visit charge to the professional.'));
                     if(action==='decline'){
                         const live=await liveBooking(booking.id).catch(()=>null);
                         const saved=live&&await sb.from('disputes').insert({
@@ -1108,7 +1166,7 @@ export default function BookingsPage({
                             reason:'overcharge',
                             description:'Cancelled after final price: '+description.trim()
                         });
-                        if(!saved||saved.error)notify('Booking cancelled, but your reason could not be saved. Please pay the Rs 50 visit charge.');
+                        if(!saved||saved.error)notify('Booking cancelled, but your reason could not be saved.');
                     }
                 }
 
@@ -1458,7 +1516,14 @@ export default function BookingsPage({
                             disabled={busy}
                             onChange={event=>setDescription(event.currentTarget.value)}/>
                     </div>
-                </>:['approve','decline'].includes(pending.action)?<>
+                </>:qr?<div className="qffp-body">
+                    <h2 id="bookingActionTitle">Pay with Google Pay</h2>
+                    <div className="qrwrap qf-pay-qr"><DemoQR amount={qr.amount}/></div>
+                    <p className="qffp-note">Confirming payment in {qr.left}s</p>
+                    <div className="qffp-acts">
+                        <button type="button" className="btn bo" onClick={close}>Cancel payment</button>
+                    </div>
+                </div>:['approve','decline'].includes(pending.action)?<>
                     <div className="qffp-body">
                         <h2 id="bookingActionTitle">Final price</h2>
                         <p className="qffp-note">{pending.booking?.workload_revision?.reason}</p>
@@ -1472,7 +1537,7 @@ export default function BookingsPage({
                         </div>
                         <div className="qffp-row">
                             <span>Payment</span>
-                            <span>{pending.booking?.payment_method==='gpay'?'Simulated GPay (no real payment)':'Cash'}</span>
+                            <span>{pending.booking?.payment_method==='gpay'?'GPay (pay after work)':'Cash'}</span>
                         </div>
                         {pending.action==='approve'?<>
                             <div className="qffp-acts">
@@ -1481,14 +1546,14 @@ export default function BookingsPage({
                             </div>
                             <button type="button" className="qffp-link" disabled={busy} onClick={()=>setPending({...pending,action:'decline'})}>Too expensive? Cancel service</button>
                         </>:<div className="qffp-cancel">
-                            <p className="qffp-note">You will pay a &#8377;50 visit charge to the professional.</p>
+                            <p className="qffp-note">You will pay a &#8377;50 visit charge {pending.booking?.payment_method==='gpay'?'with Google Pay':'to the professional'}.</p>
                             <label htmlFor="qffpReason">Why are you cancelling?</label>
                             <textarea id="qffpReason" autoFocus maxLength={500} disabled={busy} value={description}
                                 placeholder="For example: the price is higher than I expected"
                                 onChange={event=>setDescription(event.currentTarget.value)}/>
                             <div className="qffp-acts">
                                 <button type="button" className="btn bo" disabled={busy} onClick={close}>Keep booking</button>
-                                <button type="button" className="btn bd" disabled={busy||description.trim().length<5} onClick={()=>void submit()}>{busy?'Please wait\u2026':'Cancel service'}</button>
+                                <button type="button" className="btn bd" disabled={busy||description.trim().length<5} onClick={()=>{if(pending.booking?.payment_method==='gpay')setQr({amount:50,left:10});else void submit();}}>{busy?'Please wait\u2026':'Cancel service'}</button>
                             </div>
                         </div>}
                     </div></>:<>
@@ -1507,7 +1572,7 @@ export default function BookingsPage({
                         pending.action==='cancel'?
                             <p>Cancel this booking?</p>:
                         pending.action==='decline'?
-                            <p>Decline this final price? Your booking will be cancelled and you will pay a Rs 50 visit charge to the professional.</p>:
+                            <p>Decline this final price? Your booking will be cancelled and you will pay a Rs 50 visit charge {pending.booking?.payment_method==='gpay'?'with Google Pay':'to the professional'}.</p>:
                         pending.action==='rebook-fallback'?
                             <p>Your previous professional is currently unavailable.
                                 Start a normal request instead?</p>:

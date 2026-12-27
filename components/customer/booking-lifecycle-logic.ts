@@ -24,6 +24,7 @@ export type Booking={
     notes:string|null;
     price:number|null;
     payment_method:string|null;
+    qf_paid_at?:string|null;
     coins_redeemed?:number;
     status:string;
     w_status:string|null;

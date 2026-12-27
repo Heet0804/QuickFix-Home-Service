@@ -32,7 +32,7 @@ export function canComplete(b:Booking){
         b.workload_multiplier_snapshot==null;
     return b.status==='Arrived'&&
         b.workload_revision?.state!=='pending'&&
-        (exempt||b.workload_revision?.state==='approved');
+        (exempt||(b.workload_revision?.state==='approved'&&(b.payment_method!=='gpay'||!!b.qf_paid_at)));
 }
 
 export function validGPS(
