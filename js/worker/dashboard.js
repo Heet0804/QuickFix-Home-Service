@@ -1013,7 +1013,7 @@ function renderQuotationRequests(){
               <span class="qf-rq-info">
                 <span class="qf-rq-title">${escHtml(r.category)}${r.is_emergency?' <span class="badge bdg-emerg">Emergency</span>':''}</span>
                 <span class="qf-rq-desc">${escHtml(r.description_original||'')}</span>
-                <span class="qf-rq-meta">${r.distance_km!=null&&Number.isFinite(Number(r.distance_km))?Number(r.distance_km).toFixed(1)+' km':'Distance unavailable'} &middot; ${escHtml(r.scheduled_date||'-')} &middot; ${escHtml(qfShortTime(r.scheduled_time)||'-')}</span>
+                <span class="qf-rq-meta"><span>${r.distance_km!=null&&Number.isFinite(Number(r.distance_km))?Number(r.distance_km).toFixed(1)+' km':'Distance unavailable'}</span><span>${escHtml(r.scheduled_date||'-')}</span><span>${escHtml(qfShortTime(r.scheduled_time)||'-')}</span>${quote?'<span class="price">\u20B9'+Number(quote.status==='agreed'?quote.agreed_amount:quote.amount)+'</span>':''}</span>
               </span>
               <span class="qf-rq-status">${escHtml(qfRequestNotice(r,quote)[1])}</span>
               <span class="qf-rq-note ${qfRequestNotice(r,quote)[0]}"><span class="qf-rq-dot"></span>${escHtml(qfRequestNotice(r,quote)[2])}</span>
