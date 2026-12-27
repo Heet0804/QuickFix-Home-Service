@@ -48,6 +48,7 @@ export type Achievement={
 };
 
 export const tabMeta:Record<Tab,[string,string]>={
+    requests:['Incoming Service Requests','Review customer problems and submit your quotations.'],
     pending:[
         'Pending Requests',
         'New job requests waiting for your response'
@@ -71,6 +72,7 @@ export const tabMeta:Record<Tab,[string,string]>={
 };
 
 const emptyMessages:Record<Tab,[string,string,string]>={
+    requests:['inbox','No requests','New service requests will show up here.'],
     pending:[
         'bell','No pending requests',
         'New job requests will show up here as soon as they come in.'

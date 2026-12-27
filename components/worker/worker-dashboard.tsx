@@ -108,7 +108,7 @@ export default function WorkerDashboard(){
     const [clock,setClock]=useState('--:-- --');
     const [now,setNow]=useState(0);
 
-    const [tab,setTab]=useState<Tab>('pending');
+    const [tab,setTab]=useState<Tab>('requests');
 
     const [menu,setMenu]=useState(false);
     const [mobile,setMobile]=useState(false);
@@ -766,12 +766,22 @@ export default function WorkerDashboard(){
   </div>
 
   
-  <section id="quotationRequestsSection" className="quote-req-section">
+
+  
+  <div className="tabs">
+    <button className={"tab"+(tab==="requests"?" on":"")} data-tab="requests" onClick={()=>setTab("requests")}><svg className="ic" aria-hidden="true"><use href="#i-inbox"/></svg><span className="tab-lbl">Requests</span> <span className="tab-count" id="cntQuotationRequests">{qfSvgText((requests.length))}</span></button>
+    <button className={"tab"+(tab==="pending"?" on":"")} data-tab="pending" onClick={()=>setTab("pending")}><svg className="ic" aria-hidden="true"><use href="#i-bell"/></svg><span className="tab-lbl">Pending</span> <span className="tab-count" id="cntPending">{qfSvgText((byTab("pending").length))}</span></button>
+    <button className={"tab"+(tab==="accepted"?" on":"")} data-tab="accepted" onClick={()=>setTab("accepted")}><svg className="ic" aria-hidden="true"><use href="#i-car"/></svg><span className="tab-lbl">Accepted</span> <span className="tab-count" id="cntAccepted">{qfSvgText((byTab("accepted").length))}</span></button>
+    <button className={"tab"+(tab==="arrived"?" on":"")} data-tab="arrived" onClick={()=>setTab("arrived")}><svg className="ic" aria-hidden="true"><use href="#i-pin"/></svg><span className="tab-lbl">Arrived</span> <span className="tab-count" id="cntArrived">{qfSvgText((byTab("arrived").length))}</span></button>
+    <button className={"tab"+(tab==="completed"?" on":"")} data-tab="completed" onClick={()=>setTab("completed")}><svg className="ic" aria-hidden="true"><use href="#i-check-c"/></svg><span className="tab-lbl">Completed</span> <span className="tab-count" id="cntCompleted">{qfSvgText((byTab("completed").length))}</span></button>
+    <button className={"tab"+(tab==="cancelled"?" on":"")} data-tab="cancelled" onClick={()=>setTab("cancelled")}><svg className="ic" aria-hidden="true"><use href="#i-x-c"/></svg><span className="tab-lbl">Cancelled</span> <span className="tab-count" id="cntCancelled">{qfSvgText((byTab("cancelled").length))}</span></button>
+  </div>
+
+  <section id="quotationRequestsSection" className="quote-req-section" hidden={tab!=='requests'}>
     <div className="sec-hdr">
       <div>
         <div className="sec-title">
           <svg className="ic" aria-hidden="true"><use href="#i-inbox"/></svg>Incoming Service Requests
-          <span className="tab-count" id="cntQuotationRequests">{qfSvgText((requests.length))}</span>
         </div>
         <div className="sec-sub">
           Review customer problems and submit your quotations.
@@ -780,24 +790,14 @@ export default function WorkerDashboard(){
     </div>
 
     <div className="job-grid" id="quotationRequestGrid"><RequestList requests={requests} quotes={quotes} effective={effective} emergency={emergency} pricing={pricing} flow={flow}/></div></section>
-
-  
-  <div className="tabs">
-    <button className={"tab"+(tab==="pending"?" on":"")} data-tab="pending" onClick={()=>setTab("pending")}><svg className="ic" aria-hidden="true"><use href="#i-bell"/></svg><span className="tab-lbl">Pending</span> <span className="tab-count" id="cntPending">{qfSvgText((byTab("pending").length))}</span></button>
-    <button className={"tab"+(tab==="accepted"?" on":"")} data-tab="accepted" onClick={()=>setTab("accepted")}><svg className="ic" aria-hidden="true"><use href="#i-car"/></svg><span className="tab-lbl">Accepted</span> <span className="tab-count" id="cntAccepted">{qfSvgText((byTab("accepted").length))}</span></button>
-    <button className={"tab"+(tab==="arrived"?" on":"")} data-tab="arrived" onClick={()=>setTab("arrived")}><svg className="ic" aria-hidden="true"><use href="#i-pin"/></svg><span className="tab-lbl">Arrived</span> <span className="tab-count" id="cntArrived">{qfSvgText((byTab("arrived").length))}</span></button>
-    <button className={"tab"+(tab==="completed"?" on":"")} data-tab="completed" onClick={()=>setTab("completed")}><svg className="ic" aria-hidden="true"><use href="#i-check-c"/></svg><span className="tab-lbl">Completed</span> <span className="tab-count" id="cntCompleted">{qfSvgText((byTab("completed").length))}</span></button>
-    <button className={"tab"+(tab==="cancelled"?" on":"")} data-tab="cancelled" onClick={()=>setTab("cancelled")}><svg className="ic" aria-hidden="true"><use href="#i-x-c"/></svg><span className="tab-lbl">Cancelled</span> <span className="tab-count" id="cntCancelled">{qfSvgText((byTab("cancelled").length))}</span></button>
-  </div>
-
-  <div className="sec-hdr">
+  <div className="sec-hdr" hidden={tab==='requests'}>
     <div>
       <div className="sec-title" id="secTitle">{qfSvgText((tabMeta[tab][0]))}</div>
       <div className="sec-sub" id="secSub">{qfSvgText((tabMeta[tab][1]))}</div>
     </div>
   </div>
 
-  <div className="job-grid" id="jobGrid"><JobList jobs={byTab(tab)} tab={tab} pricing={pricing} actions={actions} workerId={w.id}/></div></main>
+  <div className="job-grid" id="jobGrid" hidden={tab==='requests'}><JobList jobs={byTab(tab)} tab={tab} pricing={pricing} actions={actions} workerId={w.id}/></div></main>
 
     <WorkerActionDialogs actions={actions}/>
     <NegotiationDialog flow={flow} requests={requests} skill={w.skill}/>

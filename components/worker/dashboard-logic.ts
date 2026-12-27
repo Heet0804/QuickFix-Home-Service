@@ -1,6 +1,6 @@
 
 export type Tab=
-    'pending'|'accepted'|'arrived'|'completed'|'cancelled';
+    'requests'|'pending'|'accepted'|'arrived'|'completed'|'cancelled';
 
 export type Booking={
     id:string;
@@ -105,6 +105,7 @@ export function jobsByTab(
     bookings:Booking[],
     available:Booking[]
 ):Booking[]{
+    if(tab==='requests')return [];
     if(tab==='pending')return available;
 
     if(tab==='cancelled'){
