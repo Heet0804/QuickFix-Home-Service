@@ -2214,3 +2214,7 @@ body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-of
 /* rq-nohl */
 #quotationRequestGrid .qreq-card::before{display:none}
 #quotationRequestGrid .qreq-card:hover{border-color:var(--border);box-shadow:var(--sh0)}
+
+/* rq-softhl */
+#quotationRequestGrid .qreq-card{border-color:color-mix(in srgb,var(--brand) 22%,var(--border))}
+#quotationRequestGrid .qreq-card:hover{border-color:color-mix(in srgb,var(--brand) 38%,var(--border))}
