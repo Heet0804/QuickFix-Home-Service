@@ -2210,3 +2210,7 @@ body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-of
 .qf-rq-more{display:flex;padding-top:.75rem;border-top:1px solid var(--border);text-align:left}
 .qf-rq-more::after{display:flex;align-items:center;justify-content:center;min-height:40px;min-width:11rem;padding:0 1rem;border:1px solid var(--border);border-radius:999px;background:var(--surface2);color:var(--text);font-size:.8rem}
 @media(max-width:600px){.qf-rq-sum{padding:.9rem 1rem}.qf-rq-more::after{width:100%}}
+
+/* rq-nohl */
+#quotationRequestGrid .qreq-card::before{display:none}
+#quotationRequestGrid .qreq-card:hover{border-color:var(--border);box-shadow:var(--sh0)}
