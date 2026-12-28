@@ -371,6 +371,15 @@
     <h3><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg>Verify Arrival OTP</h3>
     <p>Ask the customer for the 6-digit Arrival OTP and enter it below.</p>
     <input type="text" class="modal-otp-input" id="arrivalOtpInput" maxlength="6" placeholder="······" inputmode="numeric"/>
+    <div class="photo-card">
+      <div class="photo-card-hdr">
+        <span class="photo-card-title">Before video</span>
+        <span class="photo-card-tag">Optional</span>
+      </div>
+      <p class="photo-card-sub">MP4, MOV or WebM. Max 1 minute, 50 MB.</p>
+      <input type="file" class="qf-wvideo" id="arrivalVideoInput" accept="video/mp4,video/webm,video/quicktime" capture="environment" aria-label="Before video"/>
+      <div class="photo-card-sub" id="arrivalVideoNote" role="status"></div>
+    </div>
     <div class="photo-card" id="arrivalPhotoCard">
       <div class="photo-card-hdr">
         <span class="photo-card-title"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>Before photo · site condition on arrival</span>
@@ -400,6 +409,15 @@
     <h3><svg class="ic" aria-hidden="true"><use href="#i-check-c"/></svg>Verify Completion OTP</h3>
     <p>Ask the customer for the 6-digit Completion OTP and enter it below.</p>
     <input type="text" class="modal-otp-input" id="completionOtpInput" maxlength="6" placeholder="······" inputmode="numeric"/>
+    <div class="photo-card">
+      <div class="photo-card-hdr">
+        <span class="photo-card-title">After video</span>
+        <span class="photo-card-tag">Optional</span>
+      </div>
+      <p class="photo-card-sub">MP4, MOV or WebM. Max 1 minute, 50 MB.</p>
+      <input type="file" class="qf-wvideo" id="completionVideoInput" accept="video/mp4,video/webm,video/quicktime" capture="environment" aria-label="After video"/>
+      <div class="photo-card-sub" id="completionVideoNote" role="status"></div>
+    </div>
     <div class="photo-card" id="completionPhotoCard">
       <div class="photo-card-hdr">
         <span class="photo-card-title"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>After photo · completed work</span>
@@ -579,6 +597,6 @@
 <script defer src="/js/common/dialog.js"></script>
 <script defer src="/js/common/maps.js?v=directions-4"></script>
 <script defer src="/js/common/nav.js"></script>
-<script defer src="/js/common/request-photos.js?v=qfv-1"></script> <script defer src="/js/worker/dashboard.js?v=rq-8"></script>
+<script defer src="/js/common/request-photos.js?v=qfv-1"></script> <script defer src="/js/worker/dashboard.js?v=qf-wvideo-1"></script>
 </body>
 </html>
