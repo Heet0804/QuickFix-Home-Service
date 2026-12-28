@@ -7,6 +7,7 @@ import {useEffect,useRef,useState} from 'react';
 import {BreakdownFields,sumParts,type Parts} from './quote-breakdown';
 import {getBrowserClient} from '../../lib/supabase';
 import {CONSTANTS} from '../../lib/constants';
+import {qfVideoProblem} from '../../lib/request-photos';
 
 import {
     emergencyHours,money,earningLabel
@@ -650,7 +651,33 @@ export function useWorkerActions(
         if(updateError)throw updateError;
     }
 
+    async function uploadVideo(
+        workerId:string,
+        bookingId:string,
+        kind:'arrival'|'completion',
+        file:File
+    ){
+        const invalid=await qfVideoProblem(file);
+
+        if(invalid)throw Error(invalid);
+
+        const ext=({
+            'video/mp4':'mp4',
+            'video/webm':'webm',
+            'video/quicktime':'mov'
+        } as Record<string,string>)[file.type];
+
+        const sb=await verifiedClient(workerId);
+
+        const {error}=await sb.storage
+            .from('booking-videos')
+            .upload(bookingId+'/'+kind+'.'+ext,file,{contentType:file.type});
+
+        if(error)throw error;
+    }
+
     async function execute(input:{
+        video?:File|null;
         otp?:string;
         photo?:File|null;
         extra?:string;
@@ -821,6 +848,17 @@ export function useWorkerActions(
                         }
                     }
 
+                    if(input.video){
+                        try{
+                            notify('Uploading video, please wait...');
+                            await uploadVideo(
+                                w.id,id,kind,input.video
+                            );
+                        }catch{
+                            warning+=' Video upload failed.';
+                        }
+                    }
+
                     if(kind==='completion'){
                         if(!emergencyHours(new Date())){
                             try{
@@ -894,6 +932,8 @@ function ActionForm({actions}:{actions:WorkerActions}){
     const [extra,setExtra]=useState('');
     const [reason,setReason]=useState('');
     const [photoError,setPhotoError]=useState('');
+    const [video,setVideo]=useState<File|null>(null);
+    const [videoNote,setVideoNote]=useState('');
 
     const dialog=actions.dialog;
     const booking=actions.booking;
@@ -965,7 +1005,7 @@ function ActionForm({actions}:{actions:WorkerActions}){
                 e.preventDefault();
 
                 void actions.execute({
-                    otp,photo,extra,reason,parts
+                    otp,photo,video,extra,reason,parts
                 });
             }}>
 
@@ -990,6 +1030,40 @@ function ActionForm({actions}:{actions:WorkerActions}){
                         e.currentTarget.value.replace(/\D/g,'').slice(0,6)
                     )}
                 />
+
+                <div className="photo-card">
+                    <div className="photo-card-hdr">
+                        <span className="photo-card-title">
+                            {kind==='arrival'?'Before video':'After video'}
+                        </span>
+                        <span className="photo-card-tag">Optional</span>
+                    </div>
+                    <p className="photo-card-sub">
+                        MP4, MOV or WebM. Max 1 minute, 50 MB.
+                    </p>
+                    <input
+                        type="file"
+                        id={kind+'VideoInput'}
+                        className="qf-wvideo"
+                        accept="video/mp4,video/webm,video/quicktime"
+                        capture="environment"
+                        aria-label={kind==='arrival'?'Before video':'After video'}
+                        disabled={actions.busy}
+                        onChange={async e=>{
+                            const input=e.currentTarget;
+                            const file=input.files?.[0]||null;
+                            setVideo(null);
+                            setVideoNote(file?'Checking video...':'');
+                            if(!file)return;
+                            const problem=await qfVideoProblem(file);
+                            if(input.files?.[0]!==file)return;
+                            if(problem)input.value='';
+                            else setVideo(file);
+                            setVideoNote(problem||'Video selected');
+                        }}
+                    />
+                    <div className="photo-card-sub" role="status">{videoNote}</div>
+                </div>
 
                 <div className="photo-card" id={kind+'PhotoCard'}>
                     <div className="photo-card-hdr">

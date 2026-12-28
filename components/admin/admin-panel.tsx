@@ -8,6 +8,7 @@ import {authorizeAdmin,resolveRole} from '../../lib/auth';
 import {dashboardPath} from '../../lib/routes';
 import {ThemeToggle} from '../theme-provider';
 import {adminShell,AdminIcon,type RenderNode} from './admin-shell';
+import AdminMedia from './admin-media';
 
 type Row=Record<string,unknown>;
 type Data=Record<string,Row[]>;
@@ -31,7 +32,7 @@ const tags=(r:Row)=>Array.isArray(r.tags)?r.tags.map(String):[];
 const negative=['late','rude','unprofessional','poor_quality','overcharged','untidy'];
 const disputeLabels:Record<string,string>={poor_quality:'Poor quality of work',incomplete:'Job left incomplete',damage:'Property damage',overcharge:'Overcharged',behavior:'Professional behavior',other:'Other'};
 const tagLabels:Record<string,string>={well_mannered:'Well-mannered',punctual:'Punctual',professional:'Professional',well_spoken:'Well-spoken',skilled:'Skilled work',clean_work:'Clean & tidy',good_value:'Good value',friendly:'Friendly',late:'Late',rude:'Rude',unprofessional:'Unprofessional',poor_quality:'Poor quality work',overcharged:'Overcharged',untidy:'Left a mess',other:'Other'};
-const titles:Record<string,string>={campaigns:'Campaigns',passes:'User Passes',analytics:'Analytics',users:'Users',workers:'Professionals',banned:'Banned Professionals',emergency:'Emergency Monitoring',leaves:'Leave Requests',reviews:'Reviews',disputes:'Disputes',pricing:'Services & Prices'};
+const titles:Record<string,string>={campaigns:'Campaigns',passes:'User Passes',analytics:'Analytics',users:'Users',workers:'Professionals',banned:'Banned Professionals',emergency:'Emergency Monitoring',media:'Photos & Videos',leaves:'Leave Requests',reviews:'Reviews',disputes:'Disputes',pricing:'Services & Prices'};
 const labels:Record<string,string>={clear:'Clear',review:'Pending Review',confirmed:'Confirmed',dismissed:'Dismissed',active:'In Progress',excluded:'Excluded',none:'No disciplinary action',warning:'Warning',ban_12h:'12-hour suspension',ban_72h_final_warning:'72-hour suspension + final warning',emergency_revoked:'Emergency eligibility revoked'};
 const emStatus=(r:Row,records:Row[])=>r.status==='active'?'active':r.status!=='completed'||r.tracking_complete!==true||r.availability_percentage==null?'excluded':str(records.find(x=>x.shift_id===r.id)??{},'decision',r.potential_violation===true?'review':'clear');
 const valid=(s:string)=>['clear','review','confirmed','dismissed'].includes(s);
@@ -201,6 +202,8 @@ async function authCheck(initialSessionPresent?:boolean){const run=++authRun.cur
  if(id==='hbg'){props.className=cls+(menu?' active':'');props['aria-expanded']=menu}
  if(id==='navOverlay')props.className=cls+(menu?' on':'');
  if(p['data-tab']){const on=p['data-tab']===tab;props.className='tab'+(on?' on':'');props['aria-current']=on?'page':undefined}
+ if(p['data-tab']==='banned')return <div key={String(p.key)} style={{display:'contents'}}><button type="button" className={'tab'+(tab==='media'?' on':'')} data-tab="media" aria-current={tab==='media'?'page':undefined} onClick={()=>switchTab('media')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM10 9l5 3-5 3z"/></svg><span>Photos &amp; Videos</span></button>{createElement(tag,{...props,key:'banned',onClick:()=>switchTab('banned')},...children)}</div>;
+ if(id==='tab-leaves'&&tab==='media')return <div key={String(p.key)} id="tab-media" className="tabpane on">{gate==='authorized'&&<AdminMedia key={uid}/>}</div>;
  if(id==='tab-leaves')return <div key={String(p.key)} id={id} className={'tabpane'+(tab==='leaves'?' on':'')}>{gate==='authorized'&&tab==='leaves'&&<AdminLeaveRequests key={uid} uid={uid} workers={a('workers')}/>}</div>;
  if(id.startsWith('tab-'))props.className='tabpane'+(id==='tab-'+tab?' on':'');
  if(id==='adminCreateCampaign')props.hidden=tab!=='campaigns';
