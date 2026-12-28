@@ -2021,3 +2021,15 @@ tbody tr:hover td{
 .em-heading:has(+ .em-panel > #qfLeaveFilter) > p {
     margin-top: 0;
 }
+
+
+/* qf-media-1 */
+.qfm-list{display:grid;gap:.6rem}
+.qfm-row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;padding:.8rem 1rem;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.qfm-row small{display:block;opacity:.75;margin-top:.2rem}
+.qfm-dialog{width:min(720px,94vw);max-height:88vh;overflow:auto;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);padding:1rem;margin:auto}
+.qfm-dialog::backdrop{background:rgba(0,0,0,.6)}
+.qfm-head{display:flex;justify-content:space-between;align-items:center;gap:1rem}
+.qfm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.7rem;margin:.6rem 0 1.1rem}
+.qfm-grid figure{margin:0}
+.qfm-grid img,.qfm-grid video{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:10px;background:#000}
