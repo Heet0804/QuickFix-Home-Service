@@ -865,6 +865,7 @@ function switchAdminTab(name){
     workers:'Professionals',
     banned:'Banned Professionals',
     emergency:'Emergency Monitoring',
+    media:'Photos & Videos',
     leaves:'Leave Requests',
     reviews:'Reviews',
     disputes:'Disputes',
@@ -914,6 +915,8 @@ function switchAdminTab(name){
   if(window.matchMedia('(max-width:900px)').matches){
     closeAdminNav();
   }
+
+  if(name==='media') void qfLoadAdminMedia();
 
   if(name==='leaves') void qfLoadAdminLeaves();
 

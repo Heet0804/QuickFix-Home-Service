@@ -3211,11 +3211,13 @@ function openOtpModal(mode,id){
   if(mode==='arrival'){
     document.getElementById('arrivalOtpInput').value='';
     document.getElementById('arrivalPhotoInput').value='';
+    qfResetWorkerVideo('arrival');
     _photoCardRender('arrival');
     document.getElementById('arrivalOtpModal').classList.add('on');
   }else{
     document.getElementById('completionOtpInput').value='';
     document.getElementById('completionPhotoInput').value='';
+    qfResetWorkerVideo('completion');
     _photoCardRender('completion');
     document.getElementById('completionOtpModal').classList.add('on');
   }
@@ -3312,6 +3314,7 @@ async function submitArrivalOtp() {
   }
 
   closeModal('arrivalOtpModal');
+  const arrivalVideo=document.getElementById('arrivalVideoInput')?.files[0];
   qfTick('','Arrival confirmed');
   showToast('✅ Arrival confirmed!');
 
@@ -3360,6 +3363,8 @@ async function submitArrivalOtp() {
      tear down the Track Customer map for this booking now. */
   _destroyCustomerTrackMap(b.id);
 
+  await qfUploadWorkerVideo(b.id,'arrival',arrivalVideo);
+
   await loadBookings();
   switchTab('arrived', document.querySelector('.tab[data-tab="arrived"]'));
 }
@@ -3407,6 +3412,7 @@ async function submitCompletionOtp(){
   }
 
   closeModal('completionOtpModal');
+  const completionVideo=document.getElementById('completionVideoInput')?.files[0];
   input.value = '';
   qfTick();
 
@@ -3454,6 +3460,8 @@ async function submitCompletionOtp(){
   /* Restore normal availability without overriding
      emergency shift preferences. */
   await setWorkerAvailability(true);
+
+  await qfUploadWorkerVideo(b.id,'completion',completionVideo);
 
   window.QFSound?.feedback('success');
   showToast('🏁 Job completed successfully!');
@@ -5710,3 +5718,43 @@ function qfShowRequests(open){
 }
 window.addEventListener('popstate',qfSyncRequestsView);
 window.addEventListener('hashchange',qfSyncRequestsView);
+
+
+/* qf-wvideo-1 : worker before / after video */
+function qfResetWorkerVideo(kind){
+  const input=document.getElementById(kind+'VideoInput');
+  const note=document.getElementById(kind+'VideoNote');
+  if(input) input.value='';
+  if(note) note.textContent='';
+}
+
+async function qfUploadWorkerVideo(bookingId,kind,file){
+  if(!file) return;
+  try{
+    const problem=await qfVideoProblem(file);
+    if(problem){ showToast(problem); return; }
+    showToast('Uploading video, please wait...');
+    const path=bookingId+'/'+kind+'.'+QF_VIDEO_TYPES[file.type];
+    const {error}=await sb.storage.from('booking-videos').upload(path,file,{contentType:file.type});
+    if(error) throw error;
+    showToast('Video uploaded.');
+  }catch(e){
+    console.error(kind+' video upload:',e);
+    showToast('Job updated, but video upload failed.');
+  }
+}
+
+['arrival','completion'].forEach(kind=>{
+  const input=document.getElementById(kind+'VideoInput');
+  const note=document.getElementById(kind+'VideoNote');
+  if(!input||!note) return;
+  input.addEventListener('change',async()=>{
+    const file=input.files[0];
+    note.textContent=file?'Checking video...':'';
+    if(!file) return;
+    const problem=await qfVideoProblem(file);
+    if(input.files[0]!==file) return;
+    if(problem) input.value='';
+    note.textContent=problem||'Video selected';
+  });
+});
