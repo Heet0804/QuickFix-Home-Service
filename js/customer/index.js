@@ -9522,6 +9522,6 @@ function qfFpRows(r,c){
     const fees=Number(r.old_price)-(Object.values(q).reduce((t,v)=>t+Number(v),0)-off);
     h+=head('Initial quote')+list(q)+(off?row('Negotiation discount',-off):'')+(fees?row('Fees and discounts',fees):'');
   }
-  const surcharge=Number(r.new_price)-Number(r.old_price)-Number(r.extra);
-  return h+head('Final work charges')+list(r.breakdown)+(surcharge?row('Emergency/price adjustment',surcharge):'');
+  const surcharge=Number(r.new_price)-Number(r.extra);
+  return h+head('Final work charges')+list(r.breakdown)+(surcharge?row('Fees and discounts',surcharge):'');
 }
