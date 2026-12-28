@@ -16,7 +16,7 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet"/></noscript>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <script src="/js/common/theme.js?v=theme-browser-scheme-2" data-page="admin"></script>
-<link rel="stylesheet" href="/css/admin/admin.css?v=final-auth-motion-1">
+<link rel="stylesheet" href="/css/admin/admin.css?v=qf-media-1">
 <link rel="stylesheet" href="/css/common/theme.css?v=svg-icons-1">
 
 <style>
@@ -178,6 +178,12 @@
             <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-7 7a2.1 2.1 0 0 1-3-3l7-7a6 6 0 0 1 7.9-7.9z"/>
           </svg>
           <span>Professionals</span>
+        </button>
+
+        <button class="tab" data-tab="media"
+                onclick="switchAdminTab('media')">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM10 9l5 3-5 3z"/></svg>
+          <span>Photos &amp; Videos</span>
         </button>
 
         <button class="tab" data-tab="banned"
@@ -406,6 +412,11 @@
           <div class="empty-title">No professionals yet</div>
         </div>
       </div>
+    </div>
+
+    <!-- MEDIA TAB -->
+    <div class="tabpane" id="tab-media">
+      <div id="qfMediaList" class="qfm-list"></div>
     </div>
 
     <!-- LEAVE REQUESTS TAB -->
@@ -822,7 +833,8 @@
 <script defer src="/js/common/constants.js?v=task3-emergency-1"></script>
 <script defer src="/js/common/utils.js?v=road-route-icon-4"></script>
 <script defer src="/js/common/dialog.js"></script>
-<script defer src="/js/admin/admin.js?v=admin-entry-1"></script>
+<script defer src="/js/admin/media.js?v=qf-media-1"></script>
+<script defer src="/js/admin/admin.js?v=qf-media-1"></script>
 
 
 <!-- QUICKFIX_LOGIN_STATUS_MODAL_V1 -->
