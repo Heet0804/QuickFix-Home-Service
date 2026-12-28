@@ -1034,6 +1034,7 @@ function ActionForm({actions}:{actions:WorkerActions}){
                 <div className="photo-card">
                     <div className="photo-card-hdr">
                         <span className="photo-card-title">
+                            <svg className="ic" aria-hidden="true"><use href="#i-camera"/></svg>
                             {kind==='arrival'?'Before video':'After video'}
                         </span>
                         <span className="photo-card-tag">Optional</span>
@@ -1044,7 +1045,7 @@ function ActionForm({actions}:{actions:WorkerActions}){
                     <input
                         type="file"
                         id={kind+'VideoInput'}
-                        className="qf-wvideo"
+                        className="photo-input"
                         accept="video/mp4,video/webm,video/quicktime"
                         capture="environment"
                         aria-label={kind==='arrival'?'Before video':'After video'}
@@ -1062,7 +1063,13 @@ function ActionForm({actions}:{actions:WorkerActions}){
                             setVideoNote(problem||'Video selected');
                         }}
                     />
-                    <div className="photo-card-sub" role="status">{videoNote}</div>
+                    <label className="photo-drop" htmlFor={kind+'VideoInput'}>
+                        <span className="photo-drop-ico" aria-hidden="true"><svg className="ic" aria-hidden="true"><use href="#i-camera"/></svg></span>
+                        <span className="photo-drop-text">
+                            <span className="photo-drop-main">{kind==='arrival'?'Tap to add a before video':'Tap to add an after video'}</span>
+                            <span className="photo-drop-sub" role="status">{videoNote}</span>
+                        </span>
+                    </label>
                 </div>
 
                 <div className="photo-card" id={kind+'PhotoCard'}>

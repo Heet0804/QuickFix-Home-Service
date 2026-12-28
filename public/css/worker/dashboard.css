@@ -2238,3 +2238,6 @@ body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-of
 /* qf-wvideo-1 */
 #arrivalOtpModal .modal,#completionOtpModal .modal,#arrivalModal .modal,#completionModal .modal{max-height:calc(100vh - 2rem);max-height:calc(100dvh - 2rem);overflow-y:auto}
 .qf-wvideo{display:block;width:100%;font-size:.8rem;color:var(--text2);margin-bottom:.4rem}
+
+/* qf-vbox-1 */
+.photo-drop-sub:empty::before{content:'Opens your camera'}
