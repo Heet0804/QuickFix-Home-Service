@@ -2387,7 +2387,7 @@ async function loadBookingMoney(){
   if(!el)return;
 
   const run=++bookingMoneyRun;
-  el.innerHTML='<tr><td colspan="7">Loading completed bookings…</td></tr>';
+  el.innerHTML='<tr><td colspan="6">Loading completed bookings…</td></tr>';
 
   try{
     const rows=[];
@@ -2419,14 +2419,13 @@ async function loadBookingMoney(){
       '</td><td>'+money(r.paid)+
       '</td><td>'+money(r.earned)+
       '</td><td>'+money(r.passEarned)+
-      '</td><td>'+money(r.paid-r.cashEarned)+
       '</td><td>'+r.unknown+
       '</td></tr>'
     ).join('');
 
   }catch(e){
     if(run===bookingMoneyRun){
-      el.innerHTML='<tr><td colspan="7">Booking report unavailable. Reopen Analytics to retry.</td></tr>';
+      el.innerHTML='<tr><td colspan="6">Booking report unavailable. Reopen Analytics to retry.</td></tr>';
     }
   }
 }
