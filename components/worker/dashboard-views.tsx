@@ -200,7 +200,10 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
                         <p>{qfSvgText((b.workload_revision.reason))}</p>
                         {b.workload_revision.state==='approved'&&b.payment_method==='gpay'&&
                             <p><strong>Payment: {b.qf_paid_at?'Paid':'Pending'}</strong></p>}
-                        <FinalRows r={b.workload_revision} cls="qb-row" box="qb-view qb-block"/>
+                        {Boolean((b.workload_revision as any).breakdown)&&<details className="qf-fp-drop">
+                            <summary>Price breakdown</summary>
+                            <FinalRows r={b.workload_revision} cls="qb-row" box="qb-view qb-block"/>
+                        </details>}
                         {Boolean(b.workload_revision.visit_charge)&&
                             <p><strong>{b.payment_method==='gpay'?'Visit charge paid via GPay: ':'Collect visit charge: '}{money(b.workload_revision.visit_charge)}</strong></p>}
                         <p className="qf-fp-totals">
