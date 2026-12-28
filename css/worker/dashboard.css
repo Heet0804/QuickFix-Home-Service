@@ -2227,3 +2227,6 @@ body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-of
 
 /* qf final price dropdown */
 .job-card:not(.qreq-card)>.job-notes>details.qf-fp-drop{grid-column:1/-1;width:100%;text-align:left}.qf-fp-drop>summary{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:44px;padding:0 1.1rem;border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;list-style:none;font-weight:700;color:var(--text)}.qf-fp-drop>summary::-webkit-details-marker{display:none}.qf-fp-drop>summary::after{content:'\25BE'}.qf-fp-drop[open]>summary::after{content:'\25B4'}.qf-fp-drop>.qb-view.qb-block{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem 2rem;align-items:start;margin:.4rem 0 0;padding:.9rem 1.1rem}@media(min-width:601px){.qf-fp-drop>.qb-view.qb-block{grid-template-columns:repeat(2,minmax(0,1fr))}.qf-fp-drop>.qb-view>.qb-col+.qb-col{border-left:1px solid var(--border);padding-left:2rem}.qf-fp-drop>.qb-view>.qb-col:only-child{grid-column:1/-1}}
+
+/* qf job card softhl */
+.job-card:not(.qreq-card){border-color:color-mix(in srgb,var(--brand) 22%,var(--border))}.job-card:not(.qreq-card):hover{border-color:color-mix(in srgb,var(--brand) 38%,var(--border));box-shadow:var(--sh0)}.job-card:not(.qreq-card):not(.urgent)::before{display:none}
