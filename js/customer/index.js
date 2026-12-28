@@ -1788,12 +1788,23 @@ function goPage(id,fromHistory=false){
 /* Fires a background notification on the same "observed transition"
    pattern already used for QuickCoins/pass-consumption — never on
    first sighting, only on an actual change witnessed this session. */
+function qfOtpTick(){
+  if(document.hidden){document.addEventListener('visibilitychange',qfOtpTick,{once:true});return;}
+  document.querySelector('.qf-tick-bg')?.remove();
+  const d=document.createElement('div');
+  d.className='qf-tick-bg';
+  d.setAttribute('role','status');
+  d.innerHTML='<div class="qf-tick-card"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" transform="rotate(-90 50 50)"/><path d="M30 50L44 64L72 36" pathLength="1"/></svg><strong>OTP verified</strong></div>';
+  document.body.appendChild(d);
+  setTimeout(()=>d.remove(),2000);
+}
 const _notifLastStatus = new Map();
 function _checkNotifiableTransitions(all){
   all.forEach(b=>{
     const prev = _notifLastStatus.get(b.id);
     if(prev===undefined){ _notifLastStatus.set(b.id, b.status); return; }
     if(prev!==b.status){
+      if(b.status===CONSTANTS.BOOKING_STATUS.ARRIVED) qfOtpTick();
       if(b.status===CONSTANTS.BOOKING_STATUS.ACCEPTED){
         playNotifySound('customer:booking:'+CURRENT_SESSION?.user?.id+':'+b.id+':accepted');
         notifyIfBackground('Professional Assigned! 🔧', `A ${b.workerRole} has accepted your booking.`);
