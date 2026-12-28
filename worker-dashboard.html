@@ -19,7 +19,7 @@
 <script defer src="/assets/vendor/leaflet-1.9.4/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <script src="/js/common/theme.js?v=theme-browser-scheme-2" data-page="worker"></script>
-<link rel="stylesheet" href="/css/worker/dashboard.css?v=rq-11">
+<link rel="stylesheet" href="/css/worker/dashboard.css?v=qf-vbox-1">
 <link rel="stylesheet" href="/css/common/theme.css?v=map-layer-1">
 <style>
 .qf-skip-link {
@@ -373,12 +373,18 @@
     <input type="text" class="modal-otp-input" id="arrivalOtpInput" maxlength="6" placeholder="······" inputmode="numeric"/>
     <div class="photo-card">
       <div class="photo-card-hdr">
-        <span class="photo-card-title">Before video</span>
+        <span class="photo-card-title"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>Before video</span>
         <span class="photo-card-tag">Optional</span>
       </div>
       <p class="photo-card-sub">MP4, MOV or WebM. Max 1 minute, 50 MB.</p>
-      <input type="file" class="qf-wvideo" id="arrivalVideoInput" accept="video/mp4,video/webm,video/quicktime" capture="environment" aria-label="Before video"/>
-      <div class="photo-card-sub" id="arrivalVideoNote" role="status"></div>
+      <input type="file" class="photo-input" id="arrivalVideoInput" accept="video/mp4,video/webm,video/quicktime" capture="environment" aria-label="Before video"/>
+      <label class="photo-drop" for="arrivalVideoInput">
+        <span class="photo-drop-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg></span>
+        <span class="photo-drop-text">
+          <span class="photo-drop-main">Tap to add a before video</span>
+          <span class="photo-drop-sub" id="arrivalVideoNote" role="status"></span>
+        </span>
+      </label>
     </div>
     <div class="photo-card" id="arrivalPhotoCard">
       <div class="photo-card-hdr">
@@ -411,12 +417,18 @@
     <input type="text" class="modal-otp-input" id="completionOtpInput" maxlength="6" placeholder="······" inputmode="numeric"/>
     <div class="photo-card">
       <div class="photo-card-hdr">
-        <span class="photo-card-title">After video</span>
+        <span class="photo-card-title"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>After video</span>
         <span class="photo-card-tag">Optional</span>
       </div>
       <p class="photo-card-sub">MP4, MOV or WebM. Max 1 minute, 50 MB.</p>
-      <input type="file" class="qf-wvideo" id="completionVideoInput" accept="video/mp4,video/webm,video/quicktime" capture="environment" aria-label="After video"/>
-      <div class="photo-card-sub" id="completionVideoNote" role="status"></div>
+      <input type="file" class="photo-input" id="completionVideoInput" accept="video/mp4,video/webm,video/quicktime" capture="environment" aria-label="After video"/>
+      <label class="photo-drop" for="completionVideoInput">
+        <span class="photo-drop-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg></span>
+        <span class="photo-drop-text">
+          <span class="photo-drop-main">Tap to add an after video</span>
+          <span class="photo-drop-sub" id="completionVideoNote" role="status"></span>
+        </span>
+      </label>
     </div>
     <div class="photo-card" id="completionPhotoCard">
       <div class="photo-card-hdr">
