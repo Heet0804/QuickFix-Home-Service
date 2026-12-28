@@ -2230,3 +2230,6 @@ body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-of
 
 /* qf job card softhl */
 .job-card:not(.qreq-card){border-color:color-mix(in srgb,var(--brand) 22%,var(--border))}.job-card:not(.qreq-card):hover{border-color:color-mix(in srgb,var(--brand) 38%,var(--border));box-shadow:var(--sh0)}.job-card:not(.qreq-card):not(.urgent)::before{display:none}
+
+/* qf job card softhl 2 */
+.job-card:not(.qreq-card){border-color:color-mix(in srgb,var(--brand) 45%,var(--border))}.job-card:not(.qreq-card):hover{border-color:color-mix(in srgb,var(--brand) 65%,var(--border));box-shadow:var(--sh1)}
