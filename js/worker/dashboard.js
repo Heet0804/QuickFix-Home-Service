@@ -2946,7 +2946,7 @@ function qfWorkerWorkloadPanel(b){
   if(r){
     const pending=r.state==='pending'&&b.status==='Arrived';
     const cancel=pending?'<button class="jbtn jbtn-reject" onclick="qfWithdrawWorkload('+key+','+escHtml(JSON.stringify(r.id))+')">Withdraw revision</button>':'';
-    html='<div class="job-notes"><strong>Final price: '+escHtml(r.state)+'</strong><p>'+escHtml(r.reason)+'</p><p>Earlier estimate: ₹'+Number(r.old_price)+' · Final total: ₹'+Number(r.new_price)+'</p>'+(r.breakdown?'<div class="qb-view qb-block">'+qfFpRows(r,'qb-row')+'</div>':'')+(r.visit_charge?'<p><strong>'+(b.payment_method==='gpay'?'Visit charge paid via GPay: ':'Collect visit charge: ')+'\u20b9'+Number(r.visit_charge)+'</strong></p>':'')+(r.state==='approved'&&b.payment_method==='gpay'?'<p><strong>Payment: '+(b.qf_paid_at?'Paid':'Pending')+'</strong></p>':'')+cancel+'</div>';
+    html='<div class="job-notes"><strong>Final price: '+escHtml(r.state)+'</strong><p>'+escHtml(r.reason)+'</p>'+(r.breakdown?'<div class="qb-view qb-block">'+qfFpRows(r,'qb-row')+'</div>':'')+'<p class="qf-fp-totals"><span>Earlier estimate: &#8377;'+Number(r.old_price)+'</span><span>Final total: &#8377;'+Number(r.new_price)+'</span></p>'+(r.visit_charge?'<p><strong>'+(b.payment_method==='gpay'?'Visit charge paid via GPay: ':'Collect visit charge: ')+'\u20b9'+Number(r.visit_charge)+'</strong></p>':'')+(r.state==='approved'&&b.payment_method==='gpay'?'<p><strong>Payment: '+(b.qf_paid_at?'Paid':'Pending')+'</strong></p>':'')+cancel+'</div>';
   }
   if(qfNeedsFinalPrice(b)&&r?.state!=='pending') html+='<div class="job-acts"><button class="jbtn jbtn-accept" onclick="qfOpenWorkload('+key+')">Post final price</button></div>';
   return html;
