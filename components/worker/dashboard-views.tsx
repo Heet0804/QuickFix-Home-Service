@@ -203,10 +203,9 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
                         <FinalRows r={b.workload_revision} cls="qb-row" box="qb-view qb-block"/>
                         {Boolean(b.workload_revision.visit_charge)&&
                             <p><strong>{b.payment_method==='gpay'?'Visit charge paid via GPay: ':'Collect visit charge: '}{money(b.workload_revision.visit_charge)}</strong></p>}
-                        <p>
-                            Earlier estimate: {qfSvgText((money(b.workload_revision.old_price)))}
-                            {qfSvgText((' · Final total: '))}
-                            {qfSvgText((money(b.workload_revision.new_price)))}
+                        <p className="qf-fp-totals">
+                            <span>Earlier estimate: {qfSvgText((money(b.workload_revision.old_price)))}</span>
+                            <span>Final total: {qfSvgText((money(b.workload_revision.new_price)))}</span>
                         </p>
                     </div>))}
 

@@ -2221,3 +2221,6 @@ body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-of
 
 /* qf final price columns */
 .job-card:not(.qreq-card)>.job-notes>.qb-view.qb-block{grid-column:1/-1;box-sizing:border-box;width:100%;text-align:left;display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem 2rem;align-items:start;padding:.9rem 1.1rem}@media(min-width:601px){.job-notes>.qb-view.qb-block>.qb-col+.qb-col{border-left:1px solid var(--border);padding-left:2rem}.job-card:not(.qreq-card)>.job-notes>.qb-view.qb-block{grid-template-columns:repeat(2,minmax(0,1fr))}.job-card:not(.qreq-card)>.job-notes>.qb-view.qb-block>.qb-col:only-child{grid-column:1/-1}}
+
+/* qf final price totals */
+.job-card:not(.qreq-card)>.job-notes>p.qf-fp-totals{grid-column:1/-1;box-sizing:border-box;width:100%;margin:0;padding:0 calc(1.1rem + 1px);display:flex;justify-content:space-between;gap:1rem;text-align:left}@media(min-width:601px){.job-card:not(.qreq-card)>.job-notes>p.qf-fp-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:2rem}.job-notes>p.qf-fp-totals>span+span{padding-left:calc(2rem + 1px)}}
