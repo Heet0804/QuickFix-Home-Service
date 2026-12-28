@@ -2218,3 +2218,6 @@ body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-of
 /* rq-softhl */
 #quotationRequestGrid .qreq-card{border-color:color-mix(in srgb,var(--brand) 22%,var(--border))}
 #quotationRequestGrid .qreq-card:hover{border-color:color-mix(in srgb,var(--brand) 38%,var(--border))}
+
+/* qf final price columns */
+.job-card:not(.qreq-card)>.job-notes>.qb-view.qb-block{grid-column:1/-1;box-sizing:border-box;width:100%;text-align:left;display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem 2rem;align-items:start;padding:.9rem 1.1rem}@media(min-width:601px){.job-notes>.qb-view.qb-block>.qb-col+.qb-col{border-left:1px solid var(--border);padding-left:2rem}.job-card:not(.qreq-card)>.job-notes>.qb-view.qb-block{grid-template-columns:repeat(2,minmax(0,1fr))}.job-card:not(.qreq-card)>.job-notes>.qb-view.qb-block>.qb-col:only-child{grid-column:1/-1}}

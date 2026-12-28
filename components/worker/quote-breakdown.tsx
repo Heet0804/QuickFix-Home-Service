@@ -72,16 +72,19 @@ export function FinalRows({r,cls,box}:{r?:FinalRev|null;cls:string;box?:string})
  const q=r.quote_breakdown;
  const off=Number(r.quote_discount)||0;
  const fees=q?Number(r.old_price)-(sumParts(q)-off):0;
- const surcharge=Number(r.new_price)-Number(r.old_price)-Number(r.extra);
+ const surcharge=Number(r.new_price)-Number(r.extra);
+ const col=(c:any)=>box?<div className="qb-col">{c}</div>:<>{c}</>;
  return <div className={box}>
-  {q&&<>
+  {q&&col(<>
    <div className={cls}><strong>Initial quote</strong></div>
    {list(q)}
    {off!==0&&row('Negotiation discount',-off)}
    {fees!==0&&row('Fees and discounts',fees)}
-  </>}
+  </>)}
+  {col(<>
   <div className={cls}><strong>Final work charges</strong></div>
   {list(r.breakdown)}
-  {surcharge!==0&&row('Emergency/price adjustment',surcharge)}
+  {surcharge!==0&&row('Fees and discounts',surcharge)}
+  </>)}
  </div>;
 }
