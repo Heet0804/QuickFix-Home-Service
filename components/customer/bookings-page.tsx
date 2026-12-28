@@ -59,6 +59,19 @@ type Pending={
     category?:string;
 };
 
+const arrivalSeen=new Map<string,string>();
+
+function qfOtpTick(){
+  if(document.hidden){document.addEventListener('visibilitychange',qfOtpTick,{once:true});return;}
+  document.querySelector('.qf-tick-bg')?.remove();
+  const d=document.createElement('div');
+  d.className='qf-tick-bg';
+  d.setAttribute('role','status');
+  d.innerHTML='<div class="qf-tick-card"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" transform="rotate(-90 50 50)"/><path d="M30 50L44 64L72 36" pathLength="1"/></svg><strong>OTP verified</strong></div>';
+  document.body.appendChild(d);
+  setTimeout(()=>d.remove(),2000);
+}
+
 const bookingColumns=[
     'id','user_id','worker_id','worker_role','worker_emoji',
     'service','date','time','address','notes','price',
@@ -898,6 +911,12 @@ export default function BookingsPage({
                 await verifyUser(userId);
 
                 if(active){
+                    for(const row of rows){
+                        const key=String(row.id);
+                        const prev=arrivalSeen.get(key);
+                        if(prev&&prev!==row.status&&row.status==='Arrived')qfOtpTick();
+                        arrivalSeen.set(key,String(row.status));
+                    }
                     setSnapshot({rows,profiles,otps});
                     setError('');
                 }
