@@ -5620,7 +5620,8 @@ function qfObservationLabel(data){
 }
 function qfOpenLeaveManagement(){
   if(!W?.id) return;
-  if(location.hash==='#requests') qfShowRequests(false);
+  const dialog=document.getElementById('qfLeaveDialog');
+  if(dialog.open) return;
   const d=document.getElementById('qfLeavePage');
   const today=qfLeaveToday();
   const from=document.getElementById('qfLeaveFrom');
@@ -5630,11 +5631,10 @@ function qfOpenLeaveManagement(){
   if(!to.value || to.value<from.value) to.value=from.value;
   to.min=from.value;
   d.hidden=false;
-  document.getElementById('main').classList.add('qf-leave-active');
-  document.getElementById('qfLeaveNav').setAttribute('aria-current','page');
+  document.getElementById('qfLeaveNav').setAttribute('aria-expanded','true');
   document.getElementById('navRight').classList.remove('open');
   document.getElementById('navOverlay').classList.remove('on');
-  window.scrollTo(0,0);
+  dialog.showModal();
   document.getElementById('qfLeaveTitle').focus({preventScroll:true});
   void qfLoadLeaves();
 }
@@ -5648,12 +5648,16 @@ function qfCloseLeaveManagement(){
   qfLeaveRevision++;
   const page=document.getElementById('qfLeavePage');
   const main=document.getElementById('main');
+  const dialog=document.getElementById('qfLeaveDialog');
+  if(dialog.open) dialog.close();
   page.hidden=true;
-  main.classList.remove('qf-leave-active');
-  document.getElementById('qfLeaveNav').removeAttribute('aria-current');
-  window.scrollTo(0,0);
+  document.getElementById('qfLeaveNav').setAttribute('aria-expanded','false');
   main.focus({preventScroll:true});
 }
+document.getElementById('qfLeaveDialog').addEventListener('cancel',event=>{
+  event.preventDefault();
+  qfCloseLeaveManagement();
+});
 async function qfLoadLeaves(){
   const uid=W?.id;
   if(!uid) return;
@@ -5890,9 +5894,7 @@ function qfFpRows(r,c){
 
 function qfSyncRequestsView(){
   const open=location.hash==='#requests';
-  const leave=document.getElementById('qfLeavePage');
-  if(open && !leave.hidden) qfCloseLeaveManagement();
-  const show=open && leave.hidden;
+  const show=open;
   const nav=document.getElementById('qfRequestsNav');
   document.getElementById('quotationRequestsSection').hidden=!show;
   document.getElementById('main').classList.toggle('qf-requests-active',show);
