@@ -2929,7 +2929,11 @@ function statusBadge(status){
 }
 
 function bookingEarningLabel(b){
-  if(b.workload_revision?.visit_charge) return '\u20b9'+Number(b.workload_revision.visit_charge);
+  if(b.status==='Cancelled'||b.status==='Rejected'){
+    const r=b.workload_revision;
+    if(r?.compensation_status==='pending_review') return 'Under review';
+    return '\u20b9'+Number(r?.visit_charge||0);
+  }
   if(b.status==='Pending' && b.worker_share_snapshot==null){
     if(!quotationPricing || b.base_price==null) return 'Not available';
     return '₹'+Math.round(Number(b.base_price)*quotationPricing.legacyShare);
@@ -2952,12 +2956,44 @@ function qfWorkerWorkloadPanel(b){
   let html='';
   if(r){
     const pending=r.state==='pending'&&b.status==='Arrived';
+    const cancelled=b.status==='Cancelled';
+    const validPrices=Number.isFinite(Number(r.old_price))&&Number.isFinite(Number(r.new_price))&&r.old_price!=null&&r.new_price!=null;
     const cancel=pending?'<button class="jbtn jbtn-reject" onclick="qfWithdrawWorkload('+key+','+escHtml(JSON.stringify(r.id))+')">Withdraw revision</button>':'';
-    html='<div class="job-notes"><strong>Price adjustment: '+escHtml(r.state)+'</strong><p>'+escHtml(r.reason)+'</p>'+(r.breakdown?'<details class="qf-fp-drop" data-key="fp:'+escHtml(String(b.id))+'" ontoggle="qfQbToggle(this)"'+(qfQbOpen.has('fp:'+b.id)?' open':'')+'><summary>Price breakdown</summary><div class="qb-view qb-block">'+qfFpRows(r,'qb-row')+'</div></details>':'')+'<p class="qf-fp-totals"><span>Earlier estimate: &#8377;'+Number(r.old_price)+'</span><span>Final total: &#8377;'+Number(r.new_price)+'</span></p>'+(r.visit_charge?'<p><strong>'+(b.payment_method==='gpay'?'Visit charge paid via GPay: ':'Collect visit charge: ')+'\u20b9'+Number(r.visit_charge)+'</strong></p>':'')+(r.state==='approved'&&b.payment_method==='gpay'?'<p><strong>Payment: '+(b.qf_paid_at?'Paid':'Pending')+'</strong></p>':'')+cancel+'</div>';
+    let compensation='';
+    if(cancelled){
+      if(r.compensation_status==='pending_review'){
+        compensation='<p><strong>Rs 50 compensation on hold for admin review.</strong></p>';
+      }else if(r.compensation_status==='fraud'||r.compensation_status==='not_applicable'){
+        compensation='<p><strong>Compensation: &#8377;0</strong></p>';
+      }else if(Number(r.visit_charge)===50){
+        compensation='<p><strong>'+(r.visit_paid_at?'Compensation acknowledged: &#8377;50':'Visit compensation due: &#8377;50')+'</strong></p>';
+        if(b.payment_method==='cash'&&!r.visit_paid_at&&r.compensation_status==='eligible'){
+          compensation+='<button class="jbtn jbtn-accept" onclick="qfAcknowledgeVisitCharge('+key+')">Confirm cash received</button>';
+        }
+      }
+    }
+    html='<div class="job-notes"><strong>Price adjustment: '+escHtml(r.state||'')+'</strong><p>'+escHtml(r.reason||'')+'</p>'+
+      (r.breakdown?'<details class="qf-fp-drop" data-key="fp:'+escHtml(String(b.id))+'" ontoggle="qfQbToggle(this)"'+(qfQbOpen.has('fp:'+b.id)?' open':'')+'><summary>Price breakdown</summary><div class="qb-view qb-block">'+qfFpRows(r,'qb-row')+'</div></details>':'')+
+      (validPrices?'<p class="qf-fp-totals"><span>Earlier estimate: &#8377;'+Number(r.old_price)+'</span><span>Revised total: &#8377;'+Number(r.new_price)+'</span></p>':'')+
+      compensation+
+      (r.state==='approved'&&b.payment_method==='gpay'&&!cancelled?'<p><strong>Payment: '+(b.qf_paid_at?'Paid':'Pending')+'</strong></p>':'')+
+      cancel+'</div>';
   }
   if(qfCanAdjustPrice(b)) html+='<div class="job-acts"><button class="jbtn jbtn-accept" onclick="qfOpenWorkload('+key+')">Adjust Price</button></div>';
   return html;
+}
 
+async function qfAcknowledgeVisitCharge(id){
+  if(qfWorkloadBusy) return;
+  if(!await showConfirm('Confirm that you have received Rs 50 in cash?',{title:'Confirm compensation',okText:'Confirm'})) return;
+  qfWorkloadBusy=true;
+  try{
+    const {error}=await sb.rpc('qf_confirm_visit_charge',{p_booking_id:String(id)});
+    if(error) throw error;
+    showToast('Cash compensation acknowledged.');
+    await loadBookings();
+  }catch(e){showToast(e.message||'Unable to confirm compensation.');}
+  finally{qfWorkloadBusy=false;}
 }
 function qfOpenWorkload(id){
   if(qfWorkloadBusy) return;
@@ -2965,6 +3001,12 @@ function qfOpenWorkload(id){
   if(!b||!qfCanAdjustPrice(b)) return;
   qfWorkloadBooking=String(id);
   document.getElementById('qfWorkloadForm').reset();
+  const evidenceInput=document.getElementById('qfWorkloadEvidence');
+  const evidenceLabel=document.getElementById('qfWorkloadEvidenceLabel');
+  evidenceLabel.textContent='Tap to add supporting photo';
+  evidenceInput.onchange=()=>{
+    evidenceLabel.textContent=evidenceInput.files?.[0]?.name||'Tap to add supporting photo';
+  };
   document.getElementById('qfWorkloadError').textContent='';
   document.getElementById('qfWorkloadDialog').showModal();
 }
@@ -2980,7 +3022,18 @@ async function qfSubmitWorkload(event){
   qfWorkloadBusy=true;
   const btn=document.getElementById('qfWorkloadSend');btn.disabled=true;
   try{
-    const {data:revision,error}=await sb.rpc('qf_propose_final_itemized',{p_booking_id:id,p_breakdown:qfQbRead('fp'),p_reason:reason});
+    let evidencePath=null;
+    const evidence=document.getElementById('qfWorkloadEvidence')?.files?.[0];
+    if(evidence){
+      if(!['image/jpeg','image/png'].includes(evidence.type)||evidence.size>5242880){
+        throw Error('Select a JPG or PNG photo of maximum 5 MB.');
+      }
+      const ext=evidence.type==='image/png'?'png':'jpg';
+      evidencePath=uid+'/'+id+'/'+crypto.randomUUID()+'.'+ext;
+      const uploaded=await sb.storage.from('qf-price-evidence').upload(evidencePath,evidence,{contentType:evidence.type,upsert:false});
+      if(uploaded.error) throw uploaded.error;
+    }
+    const {data:revision,error}=await sb.rpc('qf_propose_price_adjustment',{p_booking_id:id,p_breakdown:qfQbRead('fp'),p_reason:reason,p_evidence_path:evidencePath});
     if(error) throw error;
     if(W?.id===uid){document.getElementById('qfWorkloadDialog').close();showToast(revision?.state==='approved'?'Price updated successfully. No customer approval required.':'Price increase sent for customer approval.');await loadBookings();}
   }catch(e){document.getElementById('qfWorkloadError').textContent=e.message||'Could not submit revision.';}
@@ -3030,6 +3083,7 @@ function renderJobCard(b){
     actions=`
       <div class="job-acts">
         ${b.workload_revision?.state==='pending'?'<span>Waiting for customer approval.</span>':qfPayPending(b)?'<span>Waiting for customer payment.</span>':`<button class="jbtn jbtn-complete" onclick="openOtpModal('completion',${escHtml(JSON.stringify(b.id))})">✅ Verify Completion OTP</button>`}
+        ${!b.qf_paid_at?`<button class="jbtn jbtn-reject" onclick="promptCancelAccepted(${escHtml(JSON.stringify(b.id))})">Cancel Booking</button>`:''}
       </div>`;
   }
 

@@ -7867,13 +7867,67 @@ function qfCustomerWorkloadPanel(b){
   const key=escHtml(JSON.stringify(String(b.id)));
   const id=escHtml(JSON.stringify(r.id));
   const pending=r.state==='pending'&&b.status==='Arrived';
-  const state=r.state==='pending'?'':'<span class="qf-price-state">'+escHtml(r.automatic_approval&&Number(r.new_price)<Number(r.old_price)?'Price reduced':r.state)+'</span>';
-  return '<details class="qf-price" data-qf-price="'+escHtml(String(b.id))+'"><summary><span>Price adjustment'+state+'</span><strong>\u20b9'+Number(r.visit_charge||r.new_price)+'</strong></summary>'+
-    '<div class="qf-price-body"><p>'+escHtml(r.reason)+'</p>'+
-    qfFpRows(r,'qf-price-row')+'<div class="qf-price-row"><span>Earlier estimate</span><span>\u20b9'+Number(r.old_price)+'</span></div>'+
-    '<div class="qf-price-row total"><span>Final total</span><span>\u20b9'+Number(r.new_price)+'</span></div>'+
-    (r.visit_charge?'<div class="qf-price-row total"><span>'+(b.paymentMethod==='gpay'?'Visit charge (paid)':'Visit charge to pay')+'</span><span>\u20b9'+Number(r.visit_charge)+'</span></div>':'')+
+  const cancelled=b.status==='Cancelled';
+  const state=r.state==='pending'?'':'<span class="qf-price-state">'+escHtml(r.automatic_approval&&Number(r.new_price)<Number(r.old_price)?'Price reduced':r.state||'')+'</span>';
+  const evidence=r.evidence_path?'<div class="bkacts"><button class="btn bo" onclick="qfViewPriceEvidence('+escHtml(JSON.stringify(r.evidence_path))+')">View supporting photo</button></div>':'';
+  const validPrices=r.old_price!=null&&r.new_price!=null;
+  let compensation='';
+  if(cancelled){
+    if(r.compensation_status==='pending_review'){
+      compensation='<div class="cbox">Visit charge under admin review. No payment required right now.</div>';
+    }else if(r.compensation_status==='fraud'||r.compensation_status==='not_applicable'){
+      compensation='<div class="cbox">Cancellation charge: &#8377;0</div>';
+    }else if(Number(r.visit_charge)===50){
+      compensation='<div class="qf-price-row total"><span>'+(r.visit_paid_at?'Visit charge acknowledged':'Visit charge due')+'</span><span>&#8377;50</span></div>';
+      if(!r.visit_paid_at&&r.compensation_status==='eligible'&&(b.payment_method||b.paymentMethod)==='gpay'){
+        compensation+='<div class="bkacts"><button class="btn bp" onclick="qfPayVisitCharge('+key+')">Pay &#8377;50</button></div>';
+      }else if(!r.visit_paid_at&&(b.payment_method||b.paymentMethod)==='cash'){
+        compensation+='<p>Please pay the Rs 50 visit charge to the professional.</p>';
+      }
+    }
+  }
+  return '<details class="qf-price" data-qf-price="'+escHtml(String(b.id))+'"><summary><span>Price adjustment'+state+'</span><strong>&#8377;'+Number(cancelled?(r.visit_charge||0):(r.new_price||0))+'</strong></summary>'+
+    '<div class="qf-price-body"><p>'+escHtml(r.reason||'')+'</p>'+
+    evidence+qfFpRows(r,'qf-price-row')+
+    (validPrices?'<div class="qf-price-row"><span>Earlier estimate</span><span>&#8377;'+Number(r.old_price)+'</span></div><div class="qf-price-row total"><span>Revised total</span><span>&#8377;'+Number(r.new_price)+'</span></div>':'')+
+    compensation+
     (pending?'<div class="bkacts"><button class="btn bp" onclick="qfRespondWorkload('+key+','+id+',true)">Review & approve</button><button class="btn bd" onclick="qfRespondWorkload('+key+','+id+',false)">Decline</button></div>':'')+'</div></details>';
+}
+
+async function qfViewPriceEvidence(path){
+  try{
+    const {data,error}=await sb.storage.from('qf-price-evidence').createSignedUrl(path,300);
+    if(error||!data?.signedUrl) throw error||Error('Photo unavailable.');
+    openPhotoLightbox(data.signedUrl);
+  }catch(e){showToast(e.message||'Unable to open photo.');}
+}
+
+async function qfPayVisitCharge(id){
+  const uid=CURRENT_SESSION?.user?.id;
+  if(!uid||qfWorkloadActions.has(id)) return;
+  qfWorkloadActions.add(id);
+  try{
+    const {data:b,error}=await sb.from('bookings').select('status,payment_method,workload_revision').eq('id',id).eq('user_id',uid).single();
+    if(error) throw error;
+    const r=b.workload_revision;
+    if(b.status!=='Cancelled'||b.payment_method!=='gpay'||r?.compensation_status!=='eligible'||Number(r.visit_charge)!==50||r.visit_paid_at) throw Error('No visit charge is payable.');
+    const d=document.createElement('dialog');
+    d.className='qffp';
+    d.innerHTML='<div class="qffp-body"></div>';
+    const paid=await new Promise(resolve=>{
+      let ok=false;
+      d.addEventListener('close',()=>{d.remove();resolve(ok);});
+      document.body.appendChild(d);
+      d.showModal();
+      qfPayQR(d,50,()=>{ok=true;d.close();});
+    });
+    if(!paid||CURRENT_SESSION?.user?.id!==uid) return;
+    const result=await sb.rpc('qf_confirm_visit_charge',{p_booking_id:String(id)});
+    if(result.error) throw result.error;
+    showToast('Simulated visit charge payment confirmed.');
+    await renderBookings();
+  }catch(e){showToast(e.message||'Unable to confirm visit charge.');}
+  finally{qfWorkloadActions.delete(id);}
 }
 async function qfRespondWorkload(id,revision,approve){
   const uid=CURRENT_SESSION?.user?.id;
@@ -7888,10 +7942,12 @@ async function qfRespondWorkload(id,revision,approve){
     const choice=await qfFinalPriceDialog(b,r,approve);
     if(!choice||CURRENT_SESSION?.user?.id!==uid) return;
     approve=choice.approve;
-    const {error:rpcError}=await sb.rpc('qf_workload_revision',{p_booking_id:id,p_action:approve?'approve':'decline',p_revision_id:revision,p_reason:approve?null:choice.reason});
+    const {data:result,error:rpcError}=await sb.rpc('qf_workload_revision',{p_booking_id:id,p_action:approve?'approve':'decline',p_revision_id:revision,p_reason:approve?null:choice.reason});
     if(rpcError) throw rpcError;
-    const saved=approve||await qfSaveCancelReason(id,uid,choice.reason);
-    if(CURRENT_SESSION?.user?.id===uid){showToast(approve?'Final price approved.':(b.payment_method==='gpay'?'Booking cancelled. Rs 50 visit charge paid via GPay.':'Booking cancelled. Please pay the Rs 50 visit charge to the professional.')+(saved?'':' Your reason could not be saved.'));await renderBookings();}
+    if(CURRENT_SESSION?.user?.id===uid){
+      showToast(approve?'Price increase approved.':result?.compensation_status==='pending_review'?'Booking cancelled. Visit charge under admin review.':'Booking cancelled. Rs 50 visit charge due.');
+      await renderBookings();
+    }
   }catch(e){showToast(e.message||'Unable to update revision.');}
   finally{qfWorkloadActions.delete(id);}
 }
@@ -8123,10 +8179,10 @@ async function renderBookings(){
     const schedNote=b.status===CONSTANTS.BOOKING_STATUS.SCHEDULED&&!rev?`<div class="qf-static-font-size-color-33">📅 Scheduled for ${fmt12(b.time)} · Professional assigned</div>`:'';
     const trackBtn='';
     const compBtn='';
-    const canCancel=[CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.CONFIRMED,CONSTANTS.BOOKING_STATUS.SCHEDULED].includes(b.status)&&!rev;
-const cancelBtn=canCancel
-  ?`<div><button class="btn bd qf-static-font-size-padding-4" onclick="cancelBk(${escHtml(JSON.stringify(b.id))})">❌ Cancel</button><div class="qf-static-font-size-color-34">Free cancellation up to 10 min before</div></div>`
-  :([CONSTANTS.BOOKING_STATUS.CONFIRMED,CONSTANTS.BOOKING_STATUS.SCHEDULED].includes(b.status)&&rev)?`<div class="qf-static-font-size-color-35">🔒 Cancellation locked — professional is on the way</div>`:'' ;
+    const canCancel=['Pending','Scheduled','Confirmed','Accepted','Worker on Way'].includes(b.status)&&!b.arrived_at&&!b.qf_paid_at;
+    const cancelBtn=canCancel
+      ?`<div><button class="btn bd qf-static-font-size-padding-4" onclick="cancelBk(${escHtml(JSON.stringify(b.id))})">Cancel</button><div class="qf-static-font-size-color-34">Free cancellation before Arrival OTP</div></div>`
+      :'';
     const favouriteBtn=b.status===CONSTANTS.BOOKING_STATUS.COMPLETED && b.worker_id
       ? qfFavouriteHeart(b.id,favouriteRows?.some(f=>f.worker_id===b.worker_id)===true,favouriteRows===null)
       : '';
@@ -8157,7 +8213,7 @@ const cancelBtn=canCancel
             ? `<span>${escHtml(b.workerRole)}</span>`
             : ''}
           <span>${fmtDate(b.date)} · ${fmt12(b.time)}</span>
-          <span class="bk-price">₹${escHtml(b.price)}</span>
+          <span class="bk-price">₹${escHtml(b.status==='Cancelled'?Number(b.workload_revision?.visit_charge||0):b.price)}</span>
         </div>
         ${schedNote}
         ${contactHtml||otpHtml?`
@@ -9492,7 +9548,7 @@ function qfFinalPriceDialog(b,r,approve){
       qfFpRows(r,'qffp-row')+row('Earlier estimate','\u20b9'+Number(r.old_price))+row('Final total','\u20b9'+Number(r.new_price),' total')+
       row('Payment',b.payment_method==='gpay'?'GPay (pay after work)':'Cash')+
       '<div data-ok><div class="qffp-acts"><button type="button" class="btn bo" data-close>Close</button><button type="button" class="btn bp" data-approve>Approve</button></div><button type="button" class="qffp-link" data-open>Too expensive? Cancel service</button></div>'+
-      '<div class="qffp-cancel" data-no><p class="qffp-note">You will pay a &#8377;50 visit charge '+(b.payment_method==='gpay'?'with Google Pay':'to the professional')+'.</p><label for="qffpReason">Why are you cancelling?</label><textarea id="qffpReason" maxlength="500" placeholder="For example: the price is higher than I expected"></textarea><div class="qffp-acts"><button type="button" class="btn bo" data-close>Keep booking</button><button type="button" class="btn bd" data-cancel disabled>Cancel service</button></div></div></div>';
+      '<div class="qffp-cancel" data-no><p class="qffp-note">A genuine cancellation after arrival has a &#8377;50 visit charge. Suspicious cases will be reviewed before any charge is due.</p><label for="qffpReason">Why are you cancelling?</label><textarea id="qffpReason" maxlength="500" placeholder="For example: the price is higher than I expected"></textarea><div class="qffp-acts"><button type="button" class="btn bo" data-close>Keep booking</button><button type="button" class="btn bd" data-cancel disabled>Cancel service</button></div></div></div>';
     const q=s=>d.querySelector(s);
     let result=null;
     const mode=ok=>{q('[data-ok]').hidden=!ok;q('[data-no]').hidden=ok;if(!ok)q('textarea').focus();};
@@ -9501,7 +9557,7 @@ function qfFinalPriceDialog(b,r,approve){
     q('[data-approve]').onclick=()=>{result={approve:true};d.close();};
     q('[data-open]').onclick=()=>mode(false);
     q('textarea').oninput=e=>{q('[data-cancel]').disabled=e.target.value.trim().length<5;};
-    q('[data-cancel]').onclick=()=>{const reason=q('textarea').value.trim();const go=()=>{result={approve:false,reason};d.close();};if(b.payment_method==='gpay')qfPayQR(d,50,go);else go();};
+    q('[data-cancel]').onclick=()=>{const reason=q('textarea').value.trim();if(reason.length<5)return;result={approve:false,reason};d.close();};
     document.body.appendChild(d);
     d.showModal();
     mode(approve);

@@ -461,6 +461,16 @@
     <input id="qfWorkloadExtra" class="negotiation-input" type="number" min="1" max="100000" step="1" required>
     <label for="qfWorkloadReason">What did you find?</label>
     <textarea id="qfWorkloadReason" class="negotiation-input" minlength="10" maxlength="500" rows="3" required></textarea>
+    <div class="photo-card">
+      <div class="photo-card-hdr">
+        <span class="photo-card-title">Supporting photo</span>
+      </div>
+      <p class="photo-card-sub">Required for unusual price increases. JPG or PNG, maximum 5 MB.</p>
+      <input type="file" id="qfWorkloadEvidence" class="photo-input" accept="image/jpeg,image/png" capture="environment">
+      <label class="photo-drop" for="qfWorkloadEvidence">
+        <span id="qfWorkloadEvidenceLabel">Tap to add supporting photo</span>
+      </label>
+    </div>
     <p id="qfWorkloadError" role="alert"></p>
     <div class="modal-acts">
       <button type="button" class="mbtn-secondary" onclick="document.getElementById('qfWorkloadDialog').close()">Cancel</button>

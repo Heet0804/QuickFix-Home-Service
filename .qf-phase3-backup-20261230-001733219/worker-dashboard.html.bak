@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="color-scheme" content="dark light only">
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>QuickFix — Professional Dashboard</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Manage job requests, track earnings, and monitor your performance as a QuickFix service professional.">
+<link rel="icon" type="image/x-icon" href="/favicon.ico?v=3"/>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23A45D1B%22%2F%3E%3Ccircle%20cx%3D%2231%22%20cy%3D%2230%22%20r%3D%2216%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%227%22%2F%3E%3Cpath%20d%3D%22M33%2035L46%2048%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E"/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<noscript><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet"/></noscript>
+<link rel="stylesheet" href="/assets/vendor/leaflet-1.9.4/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" media="print" onload="this.media='all'"/>
+<noscript><link rel="stylesheet" href="/assets/vendor/leaflet-1.9.4/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous"/></noscript>
+<script defer src="/assets/vendor/leaflet-1.9.4/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
+<script src="/js/common/theme.js?v=theme-browser-scheme-2" data-page="worker"></script>
+<link rel="stylesheet" href="/css/worker/dashboard.css?v=qf-vbox-1">
+<link rel="stylesheet" href="/css/common/theme.css?v=map-layer-1">
+<style>
+.qf-skip-link {
+    position: fixed;
+    top: -100px;
+    left: 12px;
+    z-index: 999999;
+    padding: 12px 18px;
+    background: #fff;
+    color: #111;
+    border: 2px solid #111;
+    border-radius: 6px;
+    font-weight: 600;
+}
+.qf-skip-link:focus {
+    top: 12px;
+}
+</style>
+</head>
+<body data-qf-access-pending>
+<a class="qf-skip-link" href="#main">Skip to main content</a>
+
+<div id="qfAccessStatus" role="status" aria-live="polite">
+  <p id="qfAccessMessage">Checking access…</p>
+
+  <button
+    type="button"
+    id="qfAccessRetry"
+    hidden
+    onclick="window.location.reload()">
+    Retry
+  </button>
+</div>
+
+<nav>
+  <div class="navi">
+    <button class="hbg" onclick="toggleMenu()" aria-label="Open menu" aria-expanded="false" aria-controls="navRight"><span></span><span></span><span></span></button>
+    <a class="logo" href="#">
+      <div class="lmark">Q</div>
+      <span class="ltxt">Quick<span>Fix</span> <small class="logo-role">PROFESSIONAL</small></span>
+    </a>
+    <div class="nav-overlay" id="navOverlay" onclick="toggleMenu()"></div>
+    <div class="nav-right" id="navRight">
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <defs>
+          <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+          <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
+          <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4.5h8v5a4 4 0 0 1-8 0v-5Z"/><path d="M8 6.5H5v1.5a3 3 0 0 0 3 3M16 6.5h3v1.5a3 3 0 0 1-3 3"/><path d="M12 13.5V17M10 17h4M8.5 20h7"/></symbol>
+          <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 3v3M16 3v3"/></symbol>
+          <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H9"/><path d="M16 8l4 4-4 4M20 12H9.5"/></symbol>
+          <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+          <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol>
+          <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8L12 3.5Z"/></symbol>
+          <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+          <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5V20h14v-7.5M12 8.5V20"/><path d="M12 8.5C10 8.5 8 8 8 6.2 8 4.9 9 4 10.2 4 11.5 4 12 6 12 8.5Zm0 0c2 0 4-.5 4-2.3C16 4.9 15 4 13.8 4 12.5 4 12 6 12 8.5Z"/></symbol>
+          <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><path d="M4 7.5V17a2 2 0 0 0 2 2h12.5a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 18.5 8H6.5A2.5 2.5 0 0 1 4 7.5Z"/><circle cx="16" cy="13.5" r="1"/></symbol>
+          <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 20v-7M12 20V6M17 20v-10"/></symbol>
+          <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+          <symbol id="i-call" viewBox="0 0 24 24"><path d="M5 4.5h3.5l1.6 4-2.2 1.4a11 11 0 0 0 5.2 5.2l1.4-2.2 4 1.6V18a2 2 0 0 1-2 2A15 15 0 0 1 3 6.5a2 2 0 0 1 2-2Z"/></symbol>
+          <symbol id="i-building" viewBox="0 0 24 24"><rect x="5" y="3.5" width="9" height="17" rx="1.5"/><path d="M14 9.5h3.5A1.5 1.5 0 0 1 19 11v9.5M9 8h1M9 12h1M9 16h1M3.5 20.5h17"/></symbol>
+          <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15L6 16.5Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+          <symbol id="i-car" viewBox="0 0 24 24"><path d="M4 17h16v-4l-1.9-5.2a2 2 0 0 0-1.9-1.3H7.8a2 2 0 0 0-1.9 1.3L4 13v4Z"/><path d="M5.5 17v2.5M18.5 17v2.5M4 13h16M7.5 15h.01M16.5 15h.01"/></symbol>
+          <symbol id="i-check-c" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.5 2.5 4.5-5"/></symbol>
+          <symbol id="i-x-c" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
+          <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M7 3.5h10M7 20.5h10M8 3.5v3.5a4 4 0 0 0 1.6 3.2L12 12l-2.4 1.8A4 4 0 0 0 8 17v3.5M16 3.5v3.5a4 4 0 0 1-1.6 3.2L12 12l2.4 1.8A4 4 0 0 1 16 17v3.5"/></symbol>
+          <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.2-2h5.6L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-9Z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+          <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9a1.5 1.5 0 0 1-1.5 1.5h-8L7 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5Z"/></symbol>
+          <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+          <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3.5 13.5 6 5.5h12l2.5 8v5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-5Z"/><path d="M3.5 13.5h5l1 2.5h5l1-2.5h5"/></symbol>
+          <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></symbol>
+        </defs>
+      </svg>
+      <div class="nav-profile">
+        <div class="nav-av"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg></div>
+        <div class="nav-who">
+          <div class="nav-name" id="navName">—</div>
+          <div class="nav-role">Professional</div>
+        </div>
+        <button class="nav-close" onclick="toggleMenu()" aria-label="Close menu"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <button class="nl" id="qfRequestsNav" type="button" onclick="qfShowRequests(true)"><svg class="ic" aria-hidden="true"><use href="#i-inbox"/></svg>Service Requests <span class="tab-count" id="cntQuotationRequests">0</span></button>
+      <button class="nl" onclick="window.location.href='/worker-profile.html'"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>My Profile</button>
+      <button class="nl" onclick="openAchievements()"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Achievements</button>
+      <button class="nl" onclick="openCalendar()"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Calendar</button>
+      <button class="nl" id="qfLeaveNav" type="button" onclick="qfOpenLeaveManagement()"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Leave Management</button>
+      <button class="nl nl-signout" onclick="logout()"><svg class="ic" aria-hidden="true"><use href="#i-out"/></svg>Logout</button>
+    </div>
+    <div class="nav-tools">
+      <button type="button" class="qf-theme-btn theme-toggle" data-theme-toggle aria-label="Switch theme"></button>
+      <div class="clock" id="istClock"><div class="cdot"></div><span class="ctm" id="istTime">--:-- --</span><span class="ctz">IST</span></div>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap" id="main" tabindex="-1">
+<section id="qfLeavePage" class="qf-leave-page"
+         aria-labelledby="qfLeaveTitle" hidden>
+
+  <header class="qf-leave-header">
+    <h1 id="qfLeaveTitle" tabindex="-1">Leave Management</h1>
+    <button type="button" class="qf-leave-back"
+            onclick="qfCloseLeaveManagement()">
+      Back to Dashboard
+    </button>
+  </header>
+
+  <section class="qf-leave-card qf-leave-form"
+           aria-labelledby="qfLeaveFormTitle">
+    <h2 id="qfLeaveFormTitle">Request Leave</h2>
+
+    <form id="qfLeaveForm" onsubmit="qfSubmitLeave(event)">
+      <p class="es-dialog-note">
+        Both dates are inclusive. Approved leave covers
+        the full selected dates.
+      </p>
+
+      <div class="qf-leave-dates">
+        <div>
+          <label for="qfLeaveFrom">From Date</label>
+          <input class="qreq-input" id="qfLeaveFrom"
+                 type="date" required>
+        </div>
+        <div>
+          <label for="qfLeaveTo">To Date</label>
+          <input class="qreq-input" id="qfLeaveTo"
+                 type="date" required>
+        </div>
+      </div>
+
+      <label for="qfLeaveReason">Reason</label>
+      <textarea class="qreq-input" id="qfLeaveReason"
+                rows="4" maxlength="1000" required></textarea>
+
+      <div class="modal-acts">
+        <button type="submit" class="mbtn-primary"
+                id="qfLeaveSend">Submit Request</button>
+      </div>
+    </form>
+
+    <p id="qfLeaveMessage" role="status"
+       class="es-dialog-note"></p>
+  </section>
+
+  <section class="qf-leave-card qf-leave-observation"
+           aria-label="Emergency observation">
+    <h2>Emergency Observation</h2>
+    <div class="es-detail-row">
+      <span>Observation progress</span>
+      <strong id="qfLeaveObservation">Loading...</strong>
+    </div>
+  </section>
+
+  <section class="qf-leave-card qf-leave-history"
+           aria-labelledby="qfLeaveHistoryTitle">
+    <div class="qf-leave-card-header">
+      <h2 id="qfLeaveHistoryTitle">Leave History</h2>
+      <button type="button" class="cal-nav-btn"
+              aria-label="Refresh leave history"
+              onclick="qfLoadLeaves()">Refresh</button>
+    </div>
+    <div id="qfLeaveHistory" aria-live="polite"></div>
+  </section>
+</section>
+
+
+  <!-- WORKER PROFILE CARD -->
+  <div class="profile-card">
+    <div class="pc-av"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg></div>
+    <div class="pc-info">
+      <div class="pc-name" id="pcName">—</div>
+      <div class="pc-meta">
+        <span class="pc-skill" id="pcSkill">—</span>
+        <span class="pc-radius" id="pcPhone">—</span>
+        <span class="pc-radius" id="pcRadius">—</span>
+        <span class="pc-radius" id="pcArea">—</span>
+      </div>
+    </div>
+
+    <button type="button"
+            id="emergencyStanding"
+            class="emergency-standing"
+            onclick="openEmergencyStanding()"
+            hidden>
+      <span class="emergency-standing-label">
+        Emergency Standing
+      </span>
+      <strong id="emergencyStandingText">—</strong>
+    </button>
+
+    <div class="pc-toggles">
+      <div class="avail-wrap">
+        <span class="avail-lbl"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Emergency</span>
+        <label class="emerg-toggle">
+          <input type="checkbox" id="emergToggle" onchange="toggleEmergency()"/>
+          <div class="emerg-track"><div class="emerg-knob"></div></div>
+        </label>
+      </div>
+      <div class="avail-wrap">
+        <span class="avail-lbl">Status</span>
+        <label class="avail-toggle">
+          <input type="checkbox" id="availToggle" onchange="toggleAvailability()"/>
+          <div class="avail-track"><div class="avail-knob"></div></div>
+        </label>
+        <span class="avail-status off" id="availStatusTxt">Offline</span>
+      </div>
+    </div>
+    <div class="pc-stats">
+      <div class="pc-stat"><strong id="statRating">—</strong><span><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg>Rating</span></div>
+      <div class="pc-stat"><strong id="statTotalJobs">—</strong><span>Total Jobs</span></div>
+      <div class="pc-stat"><strong id="statEarnings">—</strong><span>Earnings</span></div>
+      <div class="pc-stat"><strong id="statStreak">—</strong><span><svg class="ic" aria-hidden="true"><use href="#i-flame"/></svg>Positive Streak</span></div>
+      <div class="pc-stat"><strong id="statBonus">—</strong><span><svg class="ic" aria-hidden="true"><use href="#i-gift"/></svg>Bonus Earned</span></div>
+    </div>
+  </div>
+
+  <!-- PERFORMANCE GRID -->
+  <div class="perf-grid">
+    <div class="perf-card"><strong id="pAccepted">—</strong><span>Accepted Jobs</span></div>
+    <div class="perf-card good"><strong id="pCompleted">—</strong><span>Completed Jobs</span></div>
+    <div class="perf-card bad"><strong id="pCancelled">—</strong><span>Cancelled Jobs</span></div>
+    <div class="perf-card bad"><strong id="pNoShow">—</strong><span>No-Show Count</span></div>
+    <div class="perf-card" id="pReliabilityCard"><strong id="pReliability">—</strong><span>Reliability Score</span></div>
+    <div class="perf-card" id="pCompletionCard"><strong id="pCompletion">—</strong><span>Completion Rate</span></div>
+    <div class="perf-card" id="pActivityCard"><strong id="pActivity">—</strong><span>Activity Score</span></div>
+    <div class="perf-card" id="pWorkerScoreCard"><strong id="pWorkerScore">—</strong><span>Professional Score</span></div>
+  </div>
+
+  <!-- WORKER RANK + RELIABILITY STATUS -->
+  <div class="worker-status-row">
+    <span id="workerRankBadge" class="rank-badge rank-new">— Unranked</span>
+    <span id="reliabilityPill" class="rel-pill">—</span>
+  </div>
+
+  <!-- CANCELLATION WARNING (informational only) -->
+  <div id="cancelWarnBanner" class="cancel-warn-banner"></div>
+
+  <!-- EARNINGS DASHBOARD -->
+  <div class="section-hdr"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg>Earnings</div>
+  <div class="earn-grid">
+    <div class="earn-card"><strong id="earnToday">₹0</strong><span>Today</span></div>
+    <div class="earn-card"><strong id="earnWeek">₹0</strong><span>This Week</span></div>
+    <div class="earn-card"><strong id="earnMonth">₹0</strong><span>This Month</span></div>
+  </div>
+
+  <!-- ACCEPTANCE RATE -->
+  <div class="section-hdr"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>Acceptance Rate</div>
+  <div class="accept-row">
+    <div class="accept-card"><strong id="arAccepted">—</strong><span>Accepted Jobs</span></div>
+    <div class="accept-card"><strong id="arRejected">—</strong><span>Rejected Jobs</span></div>
+    <div class="accept-card"><strong id="arRate" class="accept-rate-val">—%</strong><span>Acceptance Rate</span></div>
+  </div>
+
+  <!-- BOOKING TIMELINE -->
+  <div class="section-hdr"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Upcoming Bookings</div>
+  <div class="timeline-wrap" id="bookingTimeline">
+    <div class="tl-empty">Loading…</div>
+  </div>
+
+  <!-- OFFLINE BANNER -->
+  <div class="offline-banner" id="offlineBanner">
+    <div class="obi"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg></div>
+    <h3>You're currently Offline</h3>
+    <p>Go online to start receiving job requests in your area.</p>
+  </div>
+
+  <!-- INCOMING QUOTATION REQUESTS -->
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab on" data-tab="pending" onclick="switchTab('pending',this)"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span class="tab-lbl">Pending</span> <span class="tab-count" id="cntPending">0</span></button>
+    <button class="tab" data-tab="accepted" onclick="switchTab('accepted',this)"><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg><span class="tab-lbl">Accepted</span> <span class="tab-count" id="cntAccepted">0</span></button>
+    <button class="tab" data-tab="arrived" onclick="switchTab('arrived',this)"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span class="tab-lbl">Arrived</span> <span class="tab-count" id="cntArrived">0</span></button>
+    <button class="tab" data-tab="completed" onclick="switchTab('completed',this)"><svg class="ic" aria-hidden="true"><use href="#i-check-c"/></svg><span class="tab-lbl">Completed</span> <span class="tab-count" id="cntCompleted">0</span></button>
+    <button class="tab" data-tab="cancelled" onclick="switchTab('cancelled',this)"><svg class="ic" aria-hidden="true"><use href="#i-x-c"/></svg><span class="tab-lbl">Cancelled</span> <span class="tab-count" id="cntCancelled">0</span></button>
+  </div>
+
+  <section id="quotationRequestsSection" class="quote-req-section" hidden>
+    <button type="button" class="qf-requests-back" onclick="qfShowRequests(false)">&larr; Back to Dashboard</button>
+    <div class="sec-hdr">
+      <div>
+        <div class="sec-title">
+          <svg class="ic" aria-hidden="true"><use href="#i-inbox"/></svg>Incoming Service Requests
+        </div>
+        <div class="sec-sub">
+          Review customer problems and submit your quotations.
+        </div>
+      </div>
+    </div>
+
+    <div class="qf-rq-tabs">
+      <button type="button" data-f="all" onclick="this.closest('section').dataset.filter='all'">All</button>
+      <button type="button" data-f="alert" onclick="this.closest('section').dataset.filter='alert'">Needs reply</button>
+      <button type="button" data-f="wait" onclick="this.closest('section').dataset.filter='wait'">Waiting</button>
+      <button type="button" data-f="good" onclick="this.closest('section').dataset.filter='good'">Agreed</button>
+    </div>
+    <p class="qf-rq-none">No requests in this tab.</p>
+    <div class="job-grid" id="quotationRequestGrid"><div class="qf-sk-set" data-qf-skeleton role="status" aria-label="Loading job requests"><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div></div></div>
+  </section>
+  <div class="sec-hdr">
+    <div>
+      <div class="sec-title" id="secTitle">Pending Requests</div>
+      <div class="sec-sub" id="secSub">New job requests waiting for your response</div>
+    </div>
+  </div>
+
+  <div class="job-grid" id="jobGrid"><div class="qf-sk-set" data-qf-skeleton role="status" aria-label="Loading jobs"><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><div class="qf-sk-card" aria-hidden="true"><div class="qf-sk-head"><span class="qf-sk-avatar"></span><div><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div><span class="qf-sk-line " aria-hidden="true"></span><span class="qf-sk-line qf-sk-medium" aria-hidden="true"></span><div class="qf-sk-foot"><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span><span class="qf-sk-line qf-sk-short" aria-hidden="true"></span></div></div></div></div>
+
+</main>
+
+<!-- ACCEPT CONFIRM MODAL -->
+<div class="modal-bg" id="acceptModal">
+  <div class="modal">
+    <h3>Accept this job?</h3>
+    <p id="acceptModalDesc"></p>
+    <div class="modal-acts">
+      <button class="mbtn-secondary" onclick="closeModal('acceptModal')">Cancel</button>
+      <button class="mbtn-primary" onclick="confirmAccept()">Accept Job</button>
+    </div>
+  </div>
+</div>
+
+<!-- REJECT CONFIRM MODAL -->
+<div class="modal-bg" id="rejectModal">
+  <div class="modal">
+    <h3>Reject this job?</h3>
+    <p>This booking will be marked as rejected. The customer will need to be reassigned.</p>
+    <div class="modal-acts">
+      <button class="mbtn-secondary" onclick="closeModal('rejectModal')">Cancel</button>
+      <button class="mbtn-primary mbtn-danger" onclick="confirmReject()">Reject Job</button>
+    </div>
+  </div>
+</div>
+
+<!-- CANCEL ACCEPTED BOOKING CONFIRM MODAL -->
+<div class="modal-bg" id="cancelAcceptedModal">
+  <div class="modal">
+    <h3>Cancel this booking?</h3>
+    <p>Frequent cancellations reduce your reliability score.</p>
+    <div class="modal-acts">
+      <button class="mbtn-secondary" onclick="closeModal('cancelAcceptedModal')">Keep Booking</button>
+      <button class="mbtn-primary mbtn-danger" onclick="confirmCancelAccepted()">Cancel Booking</button>
+    </div>
+  </div>
+</div>
+
+<!-- ARRIVAL OTP MODAL -->
+<div class="modal-bg" id="arrivalOtpModal">
+  <div class="modal">
+    <h3><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg>Verify Arrival OTP</h3>
+    <p>Ask the customer for the 6-digit Arrival OTP and enter it below.</p>
+    <input type="text" class="modal-otp-input" id="arrivalOtpInput" maxlength="6" placeholder="······" inputmode="numeric"/>
+    <div class="photo-card">
+      <div class="photo-card-hdr">
+        <span class="photo-card-title"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>Before video</span>
+        <span class="photo-card-tag">Optional</span>
+      </div>
+      <p class="photo-card-sub">MP4, MOV or WebM. Max 1 minute, 50 MB.</p>
+      <input type="file" class="photo-input" id="arrivalVideoInput" accept="video/mp4,video/webm,video/quicktime" capture="environment" aria-label="Before video"/>
+      <label class="photo-drop" for="arrivalVideoInput">
+        <span class="photo-drop-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg></span>
+        <span class="photo-drop-text">
+          <span class="photo-drop-main">Tap to add a before video</span>
+          <span class="photo-drop-sub" id="arrivalVideoNote" role="status"></span>
+        </span>
+      </label>
+    </div>
+    <div class="photo-card" id="arrivalPhotoCard">
+      <div class="photo-card-hdr">
+        <span class="photo-card-title"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>Before photo · site condition on arrival</span>
+        <span class="photo-card-tag">Recommended</span>
+      </div>
+      <p class="photo-card-sub">Optional, but customers see this photo on their booking. JPG, JPEG or PNG · Max 5MB.</p>
+      <input type="file" class="photo-input" id="arrivalPhotoInput" accept="image/jpeg,image/png" capture="environment"/>
+      <label class="photo-drop" for="arrivalPhotoInput" id="arrivalPhotoDrop">
+        <span class="photo-drop-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg></span>
+        <span class="photo-drop-text">
+          <span class="photo-drop-main" id="arrivalPhotoMain" data-default="Tap to add a before photo">Tap to add a before photo</span>
+          <span class="photo-drop-sub" id="arrivalPhotoSub" data-default="Opens your camera · JPG or PNG">Opens your camera · JPG or PNG</span>
+        </span>
+        <img class="photo-drop-thumb" id="arrivalPhotoThumb" alt="Selected photo preview" hidden>
+      </label>
+    </div>
+    <div class="modal-acts">
+      <button class="mbtn-secondary" onclick="closeModal('arrivalOtpModal')">Cancel</button>
+      <button class="mbtn-primary" onclick="submitArrivalOtp()">Verify</button>
+    </div>
+  </div>
+</div>
+
+<!-- COMPLETION OTP MODAL -->
+<div class="modal-bg" id="completionOtpModal">
+  <div class="modal">
+    <h3><svg class="ic" aria-hidden="true"><use href="#i-check-c"/></svg>Verify Completion OTP</h3>
+    <p>Ask the customer for the 6-digit Completion OTP and enter it below.</p>
+    <input type="text" class="modal-otp-input" id="completionOtpInput" maxlength="6" placeholder="······" inputmode="numeric"/>
+    <div class="photo-card">
+      <div class="photo-card-hdr">
+        <span class="photo-card-title"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>After video</span>
+        <span class="photo-card-tag">Optional</span>
+      </div>
+      <p class="photo-card-sub">MP4, MOV or WebM. Max 1 minute, 50 MB.</p>
+      <input type="file" class="photo-input" id="completionVideoInput" accept="video/mp4,video/webm,video/quicktime" capture="environment" aria-label="After video"/>
+      <label class="photo-drop" for="completionVideoInput">
+        <span class="photo-drop-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg></span>
+        <span class="photo-drop-text">
+          <span class="photo-drop-main">Tap to add an after video</span>
+          <span class="photo-drop-sub" id="completionVideoNote" role="status"></span>
+        </span>
+      </label>
+    </div>
+    <div class="photo-card" id="completionPhotoCard">
+      <div class="photo-card-hdr">
+        <span class="photo-card-title"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>After photo · completed work</span>
+        <span class="photo-card-tag">Recommended</span>
+      </div>
+      <p class="photo-card-sub">Optional, but customers see this photo on their booking. JPG, JPEG or PNG · Max 5MB.</p>
+      <input type="file" class="photo-input" id="completionPhotoInput" accept="image/jpeg,image/png" capture="environment"/>
+      <label class="photo-drop" for="completionPhotoInput" id="completionPhotoDrop">
+        <span class="photo-drop-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg></span>
+        <span class="photo-drop-text">
+          <span class="photo-drop-main" id="completionPhotoMain" data-default="Tap to add an after photo">Tap to add an after photo</span>
+          <span class="photo-drop-sub" id="completionPhotoSub" data-default="Opens your camera · JPG or PNG">Opens your camera · JPG or PNG</span>
+        </span>
+        <img class="photo-drop-thumb" id="completionPhotoThumb" alt="Selected photo preview" hidden>
+      </label>
+    </div>
+    <div class="modal-acts">
+      <button class="mbtn-secondary" onclick="closeModal('completionOtpModal')">Cancel</button>
+      <button class="mbtn-primary" onclick="submitCompletionOtp()">Verify</button>
+    </div>
+  </div>
+</div>
+
+<dialog id="qfWorkloadDialog" class="modal" aria-labelledby="qfWorkloadTitle">
+  <form novalidate id="qfWorkloadForm" onsubmit="qfSubmitWorkload(event)">
+    <h3 id="qfWorkloadTitle">Adjust Price</h3>
+    <p>Enter the new total service price. Reductions apply automatically. Increases require customer approval.</p>
+    <label for="qfWorkloadExtra">Updated service price (Rs.), without visiting fee</label>
+    <input id="qfWorkloadExtra" class="negotiation-input" type="number" min="1" max="100000" step="1" required>
+    <label for="qfWorkloadReason">What did you find?</label>
+    <textarea id="qfWorkloadReason" class="negotiation-input" minlength="10" maxlength="500" rows="3" required></textarea>
+    <p id="qfWorkloadError" role="alert"></p>
+    <div class="modal-acts">
+      <button type="button" class="mbtn-secondary" onclick="document.getElementById('qfWorkloadDialog').close()">Cancel</button>
+      <button type="submit" class="mbtn-primary" id="qfWorkloadSend">Submit Adjustment</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ACHIEVEMENTS MODAL -->
+<div class="modal-bg" id="achievementsModal">
+  <div class="modal">
+    <div class="ach-modal-hdr">
+      <h3><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>My Achievements</h3>
+      <button aria-label="Close" onclick="closeModal('achievementsModal')" class="cal-close-btn">×</button>
+    </div>
+    <div id="achievementsBody"></div>
+  </div>
+</div>
+
+
+
+<!-- BOOKING CALENDAR MODAL -->
+<div class="modal-bg" id="calendarModal">
+  <div class="modal cal-modal-box">
+    <div class="cal-hdr">
+      <h3><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Booking Calendar</h3>
+      <button aria-label="Close calendar" class="cal-close-btn" onclick="closeModal('calendarModal')">×</button>
+    </div>
+    <div class="cal-nav">
+      <button aria-label="Previous month" class="cal-nav-btn" onclick="calChangeMonth(-1)">‹</button>
+      <span class="cal-month-lbl" id="calMonthLabel">—</span>
+      <button aria-label="Next month" class="cal-nav-btn" onclick="calChangeMonth(1)">›</button>
+    </div>
+    <div class="cal-weekdays">
+      <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-list-title" id="calListTitle">Select a date</div>
+    <div class="cal-booking-list" id="calBookingList"></div>
+  </div>
+</div>
+
+<!-- BAN LOGOUT MODAL (shown instead of alert() when admin bans this worker) -->
+<div class="modal-bg" id="banLogoutModal">
+  <div class="modal">
+    <div class="ban-cross-wrap">
+      <svg class="ban-cross-svg" viewBox="0 0 52 52">
+        <circle class="ban-cross-circle" cx="26" cy="26" r="24" fill="none"/>
+        <path class="ban-cross-line1" fill="none" d="M17 17l18 18"/>
+        <path class="ban-cross-line2" fill="none" d="M35 17l-18 18"/>
+      </svg>
+    </div>
+    <h3 class="ban-title">Account Suspended</h3>
+    <p id="banLogoutMsg" class="ban-msg"></p>
+    <button onclick="_confirmBanLogoutRedirect()" class="modal-solo-btn modal-solo-btn-danger">OK</button>
+  </div>
+</div>
+
+<!-- ACHIEVEMENT UNLOCK POPUP (Phase 5 / PART 7) -->
+<div class="modal-bg" id="achievementUnlockModal">
+  <div class="modal">
+    <div id="unlockIco" class="unlock-ico"><svg class="qf-svg-icon" data-qf-icon="trophy" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 3h10v5a5 5 0 0 1-10 0V3ZM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4M12 13v5m-4 3h8m-6-3h4"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#127942;</span></div>
+    <h3 id="unlockTitle" class="unlock-title">—</h3>
+    <p id="unlockDesc" class="unlock-desc">—</p>
+    <p id="unlockDate" class="unlock-date">—</p>
+    <button onclick="closeModal('achievementUnlockModal')" class="modal-solo-btn modal-solo-btn-teal">Dismiss</button>
+  </div>
+</div>
+
+<!-- WORKER NEGOTIATION MODAL -->
+<div class="modal-bg" id="workerNegotiationModal">
+  <div class="modal negotiation-modal negotiation-chat"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="workerNegotiationTitle">
+    <div class="negotiation-header">
+      <div class="negotiation-header-info">
+        <h3 id="workerNegotiationTitle">
+          <svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>Price Negotiation
+        </h3>
+
+        <p id="workerNegotiationCategory">
+          Service Request
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="cal-close-btn"
+        aria-label="Close negotiation"
+        onclick="closeModal('workerNegotiationModal')">
+        ×
+      </button>
+    </div>
+
+    <div class="negotiation-chat-status">
+      <span id="workerNegotiationRound">
+        Round 0 / 3
+      </span>
+
+      <span id="workerNegotiationStatus">
+        Awaiting response
+      </span>
+    </div>
+
+    <div
+      class="negotiation-history"
+      id="workerNegotiationHistory"
+      role="log"
+      aria-live="polite">
+    </div>
+
+    <div
+      class="negotiation-actions"
+      id="workerNegotiationActions">
+    </div>
+
+    <p class="negotiation-privacy-note">
+      <svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Private negotiation · Base prices exclude
+      applicable emergency and preferred professional charges.
+    </p>
+  </div>
+</div>
+
+<div class="toast" id="toast" aria-hidden="true"></div>
+
+<div
+  class="qf-sr-only"
+  id="qfToastStatus"
+  role="status"
+  aria-atomic="true"
+></div>
+
+<div
+  class="qf-sr-only"
+  id="qfToastAlert"
+  role="alert"
+  aria-atomic="true"
+></div>
+
+<script defer src="/js/common/supabase.js?v=console-perf-1"></script>
+<script defer src="/js/common/config.js"></script>
+<script defer src="/js/common/constants.js?v=task3-emergency-1"></script>
+<script defer src="/js/common/utils.js?v=road-route-icon-4"></script>
+<script defer src="/js/common/toast.js"></script>
+<script defer src="/js/common/dialog.js"></script>
+<script defer src="/js/common/maps.js?v=directions-4"></script>
+<script defer src="/js/common/nav.js"></script>
+<script defer src="/js/common/request-photos.js?v=qfv-1"></script> <script defer src="/js/worker/dashboard.js?v=qf-wvideo-1"></script>
+</body>
+</html>
