@@ -2622,6 +2622,7 @@ function tagScoreCard(id,val){
    ════════════════════════════════════════════════════════════ */
 let qfInitialJobsState='loading';
 async function loadBookings(skipWorkerRefresh=false){
+  if(W?.id) void qfPhase5WorkerNotices();
   if(!W||!W.id)return;
 
   startWorkerNegotiationSounds();
@@ -5944,3 +5945,87 @@ async function qfUploadWorkerVideo(bookingId,kind,file){
     note.textContent=problem||'Video selected';
   });
 });
+
+/* QuickFix Phase 5 - professional disciplinary notices */
+let qfPhase5NoticeBusy = false;
+let qfPhase5NoticeLast = 0;
+let qfPhase5NoticeOwner = '';
+
+async function qfPhase5WorkerNotices(force=false){
+  const workerId = W?.id;
+  if(!workerId || qfPhase5NoticeBusy) return;
+
+  if(qfPhase5NoticeOwner!==workerId){
+    qfPhase5NoticeOwner=workerId;
+    qfPhase5NoticeLast=0;
+    document.getElementById('qfPhase5Notices')?.remove();
+  }
+
+  if(!force && Date.now()-qfPhase5NoticeLast<30000) return;
+
+  const anchor = document.getElementById('cancelWarnBanner');
+  if(!anchor) return;
+
+  qfPhase5NoticeBusy=true;
+  qfPhase5NoticeLast=Date.now();
+
+  try{
+    const {data,error}=await sb.from('qf_worker_job_watch_notices')
+      .select('id,notice_type,message,suspension_until,created_at')
+      .eq('worker_id',workerId)
+      .is('acknowledged_at',null)
+      .order('created_at',{ascending:false})
+      .limit(20);
+
+    if(error) throw error;
+    if(W?.id!==workerId) return;
+
+    let panel=document.getElementById('qfPhase5Notices');
+
+    if(!panel){
+      panel=document.createElement('section');
+      panel.id='qfPhase5Notices';
+      panel.setAttribute('aria-label','Professional notices');
+      anchor.after(panel);
+    }
+
+    panel.replaceChildren();
+
+    for(const n of data||[]){
+      const card=document.createElement('div');
+      card.className='cancel-warn-banner cancel-warn-severe';
+      card.style.display='flex';
+      card.style.flexWrap='wrap';
+
+      const msg=document.createElement('span');
+      msg.textContent=(n.notice_type==='suspension'?'Suspension: ':'Warning: ')+n.message+
+        (n.suspension_until?' Until '+new Date(n.suspension_until).toLocaleString('en-IN'):'');
+
+      const ack=document.createElement('button');
+      ack.type='button';
+      ack.className='mbtn-secondary';
+      ack.textContent='Acknowledge';
+
+      ack.addEventListener('click',async()=>{
+        ack.disabled=true;
+
+        try{
+          const {data,error}=await sb.rpc('qf_acknowledge_job_watch_notice',{p_notice_id:n.id});
+          if(error) throw error;
+          if(data?.success===false) throw Error(data.message || 'Acknowledgement failed.');
+          card.remove();
+        }catch(e){
+          showToast(e.message || 'Could not acknowledge notice.');
+          ack.disabled=false;
+        }
+      });
+
+      card.append(msg,ack);
+      panel.append(card);
+    }
+  }catch(e){
+    console.warn('Job Watch notices:',e.message);
+  }finally{
+    qfPhase5NoticeBusy=false;
+  }
+}

@@ -916,6 +916,7 @@ function switchAdminTab(name){
     closeAdminNav();
   }
 
+  if(name==='disputes') void qfPhase5JobWatch();
   if(name==='media') void qfLoadAdminMedia();
 
   if(name==='leaves') void qfLoadAdminLeaves();
@@ -3545,4 +3546,330 @@ async function qfEmergencyObservationForShift(id){
   const {data,error}=await sb.rpc('qf_admin_emergency_review_queue').eq('shift_id',id);
   if(error) throw error;
   return (data||[]).find(r=>r.shift_id===id)||null;
+}
+
+/* QuickFix Phase 5 - Admin Job Watch */
+async function qfPhase5JobWatch(){
+  const host = document.getElementById('tab-disputes');
+  if(!host) return;
+
+  let panel = document.getElementById('qfPhase5Watch');
+  if(panel){
+    if(typeof panel.refreshJobWatch === 'function') await panel.refreshJobWatch();
+    return;
+  }
+
+  const el = (tag,text,cls) => {
+    const n = document.createElement(tag);
+    if(text != null) n.textContent = String(text);
+    if(cls) n.className = cls;
+    return n;
+  };
+
+  const button = (text,handler,cls='btn bo bs') => {
+    const b = el('button',text,cls);
+    b.type = 'button';
+    b.addEventListener('click',handler);
+    return b;
+  };
+
+  const select = options => {
+    const s = document.createElement('select');
+    for(const [value,label] of options){
+      const o = el('option',label);
+      o.value = value;
+      s.append(o);
+    }
+    return s;
+  };
+
+  const shown = v => v == null || v === '' ? 'Not available' : String(v);
+  const money = v => v == null ? 'Not available' : 'INR '+Number(v).toLocaleString('en-IN');
+  const report = v => v === true ? 'Yes' : v === false ? 'No' : 'Awaiting response';
+  const when = v => v ? new Date(v).toLocaleString('en-IN') : 'Not available';
+
+  panel = el('section');
+  panel.id = 'qfPhase5Watch';
+  panel.style.marginTop = '24px';
+  panel.append(el('h3','Job Watch','sec-title'));
+
+  const controls = el('div',null,'actionrow');
+  controls.style.flexWrap = 'wrap';
+  const filter = select([
+    ['all','All cases'],
+    ['open','Open investigations'],
+    ['closed','Closed investigations'],
+    ['pending_compensation','Pending compensation'],
+    ['fraud','Confirmed fraud']
+  ]);
+  filter.setAttribute('aria-label','Filter Job Watch cases');
+
+  let offset = 0, total = 0, loading = false;
+  const limit = 20;
+  const status = el('p');
+  status.setAttribute('role','status');
+  const wrap = el('div',null,'tablewrap');
+  const table = el('table');
+  const head = el('thead');
+  const hr = el('tr');
+
+  for(const label of ['Booking / parties','Quotation','Investigation','Details / actions']){
+    hr.append(el('th',label));
+  }
+
+  head.append(hr);
+  const body = el('tbody');
+  table.append(head,body);
+  wrap.append(table);
+
+  const previous = button('Previous',()=>{
+    offset = Math.max(0,offset-limit);
+    void load();
+  });
+
+  const next = button('Next',()=>{
+    if(offset+limit<total){offset+=limit;void load();}
+  });
+
+  const refresh = button('Refresh',()=>void load());
+
+  previous.disabled = true;
+  next.disabled = true;
+  controls.append(filter,refresh,previous,next);
+  panel.append(controls,status,wrap);
+  host.append(panel);
+
+  filter.addEventListener('change',()=>{
+    offset = 0;
+    void load();
+  });
+
+  function detail(parent,label,value){
+    const p = el('p');
+    p.append(el('strong',label+': '),document.createTextNode(shown(value)));
+    parent.append(p);
+  }
+
+  function cell(row,...nodes){
+    const td = el('td');
+    td.append(...nodes);
+    row.append(td);
+    return td;
+  }
+
+  function renderCase(r){
+    const tr = el('tr');
+
+    cell(tr,el('strong',r.service || 'Service'),
+      el('p','Professional: '+shown(r.worker_name)),
+      el('p','Customer: '+shown(r.customer_name)),
+      el('p',when(r.created_at)));
+
+    cell(tr,el('p','Original: '+money(r.original_price)),
+      el('p','Revised: '+money(r.revised_price)),
+      el('p','Increase: '+money(r.price_increase)));
+
+    const investigation = String(r.investigation_status || 'not_required');
+    const badgeClass = investigation === 'closed' ? 'badge-active' : 'badge-inactive';
+
+    cell(tr,el('span',investigation.replaceAll('_',' ').toUpperCase(),'badge '+badgeClass),
+      el('p','Compensation: '+shown(r.compensation_status)),
+      el('p',money(r.compensation_amount)));
+
+    const details = el('details');
+    details.append(el('summary','View case'));
+
+    detail(details,'Booking ID',r.booking_id);
+    detail(details,'Event',r.event_type);
+    detail(details,'Customer reason',r.customer_reason);
+    detail(details,'Professional reason',r.worker_reason);
+    detail(details,'Customer reports work completed',report(r.customer_reported_completed));
+    detail(details,'Customer follow-up',r.customer_followup_reason);
+    detail(details,'Professional reports work completed',report(r.worker_reported_completed));
+    detail(details,'Professional follow-up',r.worker_followup_reason);
+    detail(details,'Risk flags',r.risk_flags ? JSON.stringify(r.risk_flags) : 'None');
+    detail(details,'Professional cases in last 30 days',r.worker_cases_last_30_days);
+    detail(details,'Same customer-professional cases in last 30 days',r.pair_cases_last_30_days);
+    detail(details,'Compensation paid',when(r.compensation_paid_at));
+    detail(details,'Decision',r.case_decision);
+    detail(details,'Disciplinary action',r.disciplinary_action);
+    detail(details,'Suspension until',when(r.suspension_until));
+    detail(details,'Admin note',r.admin_note);
+
+    if(r.evidence_path){
+      const evidenceStatus = el('p');
+      details.append(button('View supporting photo',async()=>{
+        evidenceStatus.textContent = 'Loading evidence...';
+        try{
+          const {data,error} = await sb.storage
+            .from('qf-price-evidence')
+            .createSignedUrl(r.evidence_path,120);
+          if(error) throw error;
+          const link = el('a','Open supporting photo');
+          link.href = data.signedUrl;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          evidenceStatus.replaceChildren(link);
+        }catch(e){
+          evidenceStatus.textContent = e.message || 'Could not load evidence.';
+        }
+      }),evidenceStatus);
+    }
+
+    if(investigation !== 'closed' && !r.case_decision){
+      const form = el('form');
+      form.style.marginTop = '12px';
+
+      function field(label,input){
+        const group = el('div',null,'fg');
+        const l = el('label',label);
+        l.append(input);
+        group.append(l);
+        form.append(group);
+        return group;
+      }
+
+      const decision = select([
+        ['','Select decision'],
+        ['genuine','Genuine cancellation'],
+        ['fraud','Confirmed fraud'],
+        ['inconclusive','Insufficient evidence']
+      ]);
+      decision.required = true;
+      field('Investigation decision',decision);
+
+      const note = el('textarea');
+      note.required = true;
+      note.minLength = 5;
+      note.maxLength = 1000;
+      note.rows = 3;
+      field('Admin note',note);
+
+      const action = select([
+        ['none','No disciplinary action'],
+        ['warning','Warning'],
+        ['suspension','Temporary suspension']
+      ]);
+      const actionGroup = field('Disciplinary action',action);
+
+      const hours = el('input');
+      hours.type = 'number';
+      hours.min = '1';
+      hours.max = '168';
+      hours.step = '1';
+      hours.value = '24';
+      const hoursGroup = field('Suspension hours (1-168)',hours);
+
+      const notice = el('textarea');
+      notice.minLength = 5;
+      notice.maxLength = 500;
+      notice.rows = 2;
+      const noticeGroup = field('Message to professional',notice);
+
+      function sync(){
+        const fraud = decision.value === 'fraud';
+        actionGroup.hidden = !fraud;
+        if(!fraud) action.value = 'none';
+        hoursGroup.hidden = action.value !== 'suspension';
+        hours.required = action.value === 'suspension';
+        noticeGroup.hidden = action.value === 'none';
+        notice.required = action.value !== 'none';
+      }
+
+      decision.addEventListener('change',sync);
+      action.addEventListener('change',sync);
+      sync();
+
+      const feedback = el('p');
+      feedback.setAttribute('role','status');
+      const submit = el('button','Resolve investigation','btn bt bs');
+      submit.type = 'submit';
+      form.append(submit,feedback);
+
+      form.addEventListener('submit',async e=>{
+        e.preventDefault();
+
+        if(!form.reportValidity()) return;
+        if(!window.confirm('Record this investigation decision and apply the selected action?')) return;
+
+        submit.disabled = true;
+
+        try{
+          const {data,error} = await sb.rpc('qf_resolve_job_watch',{
+            p_booking_id:r.booking_id,
+            p_decision:decision.value,
+            p_admin_note:note.value.trim(),
+            p_action:action.value,
+            p_suspend_hours:action.value==='suspension' ? Number(hours.value) : null,
+            p_worker_notice:action.value==='none' ? null : notice.value.trim()
+          });
+
+          if(error) throw error;
+          if(data?.success===false) throw Error(data.message || data.error || 'Resolution failed.');
+
+          feedback.textContent = 'Investigation resolved.';
+          try{await loadWorkersFull();renderWorkersTable();}catch(_){}
+          await load();
+        }catch(e){
+          feedback.textContent = e.message || 'Could not resolve investigation.';
+        }finally{
+          submit.disabled = false;
+        }
+      });
+
+      details.append(form);
+    }
+
+    cell(tr,details);
+    return tr;
+  }
+
+  async function load(){
+    if(loading) return;
+    loading = true;
+    filter.disabled = refresh.disabled = previous.disabled = next.disabled = true;
+    status.textContent = 'Loading Job Watch...';
+
+    try{
+      const {data,error} = await sb.rpc('qf_admin_job_watch',{
+        p_filter:filter.value,
+        p_limit:limit,
+        p_offset:offset
+      });
+
+      if(error) throw error;
+      if(data?.success===false) throw Error(data.message || 'Access denied.');
+
+      const records = Array.isArray(data?.records) ? data.records : [];
+      total = Number(data?.total || 0);
+
+      if(!records.length && offset>0){
+        offset = Math.max(0,Math.floor((Math.max(0,total-1))/limit)*limit);
+      }
+
+      body.replaceChildren(...records.map(renderCase));
+
+      if(!records.length){
+        const tr = el('tr');
+        const td = el('td','No matching Job Watch cases.');
+        td.colSpan = 4;
+        tr.append(td);
+        body.append(tr);
+      }
+
+      status.textContent = records.length+' shown / '+total+' cases';
+    }catch(e){
+      body.replaceChildren();
+      status.textContent = e.message || 'Could not load Job Watch.';
+      total = 0;
+    }finally{
+      loading = false;
+      filter.disabled = refresh.disabled = false;
+      previous.disabled = offset<=0;
+      next.disabled = offset+limit>=total;
+    }
+  }
+
+  panel.refreshJobWatch = load;
+  await load();
 }
