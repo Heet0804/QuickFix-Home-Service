@@ -792,7 +792,7 @@ async function loadPricing(){
     if(set.data && set.data.length){
       const m={}; set.data.forEach(r=>{ m[r.key]=Number(r.value); });
       qfQuoteWorkerShares={normal:m.worker_share_normal??0.85,emergency:m.worker_share_emergency??0.80};
-      QF_VISIT_FEE=m.visit_fee??100;
+      QF_VISIT_FEE=100;
       PRICING = {
         emerg:  m.emergency_multiplier ?? PRICING.emerg,
         small:  m.size_small_mult ?? PRICING.small,
@@ -5959,17 +5959,26 @@ async function loadCustomerQuotationRoute(quoteId,btn){
   }
 }
 
-// Quote display allocation only: 2% of adjusted service price,
-// capped at the current gross QuickFix share after worker rounding.
-// Not an additional charge or a separate stored booking fee.
+// Progressive QuickFix commission included in the quoted price.
+// No additional platform fee is charged.
 function qfQuoteBase(amount,isEmergency){
-  return calcBase(amount,0,1,isEmergency,'standard')+calcBase(QF_VISIT_FEE,0,1,isEmergency,'standard');
+  return calcBase(amount,0,1,isEmergency,'standard')+QF_VISIT_FEE;
 }
 
 function qfQuoteIncludedFee(base,isEmergency){
   const share=isEmergency?qfQuoteWorkerShares.emergency:qfQuoteWorkerShares.normal;
   if(!Number.isFinite(base)||base<0||!Number.isFinite(share)||share<0||share>1) return null;
-  return Math.max(0,base-_rnd(base*share));
+  const service=Math.max(0,base-QF_VISIT_FEE);
+  const first=Math.min(service,200);
+  const second=Math.min(Math.max(service-200,0),300);
+  const remaining=Math.max(service-500,0);
+  const earnings=_rnd(
+    first*(isEmergency?0.85:0.90)+
+    second*(isEmergency?0.85:0.87)+
+    remaining*(isEmergency?0.80:0.85)+
+    QF_VISIT_FEE*share
+  );
+  return Math.max(0,base-earnings);
 }
 function qfQuotePriceMoney(value){
   return Number.isFinite(value)&&value>=0
@@ -7858,8 +7867,8 @@ function qfCustomerWorkloadPanel(b){
   const key=escHtml(JSON.stringify(String(b.id)));
   const id=escHtml(JSON.stringify(r.id));
   const pending=r.state==='pending'&&b.status==='Arrived';
-  const state=r.state==='pending'?'':'<span class="qf-price-state">'+escHtml(r.state)+'</span>';
-  return '<details class="qf-price" data-qf-price="'+escHtml(String(b.id))+'"><summary><span>Final price'+state+'</span><strong>\u20b9'+Number(r.visit_charge||r.new_price)+'</strong></summary>'+
+  const state=r.state==='pending'?'':'<span class="qf-price-state">'+escHtml(r.automatic_approval&&Number(r.new_price)<Number(r.old_price)?'Price reduced':r.state)+'</span>';
+  return '<details class="qf-price" data-qf-price="'+escHtml(String(b.id))+'"><summary><span>Price adjustment'+state+'</span><strong>\u20b9'+Number(r.visit_charge||r.new_price)+'</strong></summary>'+
     '<div class="qf-price-body"><p>'+escHtml(r.reason)+'</p>'+
     qfFpRows(r,'qf-price-row')+'<div class="qf-price-row"><span>Earlier estimate</span><span>\u20b9'+Number(r.old_price)+'</span></div>'+
     '<div class="qf-price-row total"><span>Final total</span><span>\u20b9'+Number(r.new_price)+'</span></div>'+
@@ -7879,7 +7888,7 @@ async function qfRespondWorkload(id,revision,approve){
     const choice=await qfFinalPriceDialog(b,r,approve);
     if(!choice||CURRENT_SESSION?.user?.id!==uid) return;
     approve=choice.approve;
-    const {error:rpcError}=await sb.rpc('qf_workload_revision',{p_booking_id:id,p_action:approve?'approve':'decline',p_revision_id:revision});
+    const {error:rpcError}=await sb.rpc('qf_workload_revision',{p_booking_id:id,p_action:approve?'approve':'decline',p_revision_id:revision,p_reason:approve?null:choice.reason});
     if(rpcError) throw rpcError;
     const saved=approve||await qfSaveCancelReason(id,uid,choice.reason);
     if(CURRENT_SESSION?.user?.id===uid){showToast(approve?'Final price approved.':(b.payment_method==='gpay'?'Booking cancelled. Rs 50 visit charge paid via GPay.':'Booking cancelled. Please pay the Rs 50 visit charge to the professional.')+(saved?'':' Your reason could not be saved.'));await renderBookings();}
@@ -8102,7 +8111,7 @@ async function renderBookings(){
           <div class="otpbox c2"><div class="otplbl">Completion OTP</div><div class="otpcode c2">${escHtml(b.completion_otp)}</div><div class="qf-static-font-size-color-32">Share this OTP with the professional after the service is completed.</div></div></div>`;
       }
             if(b.status===CONSTANTS.BOOKING_STATUS.ARRIVED&&!b.completion_otp&&!b.workload_revision){
-        return '<div class="cbox">Completion OTP will appear after you approve the final price.</div>';
+        return '<div class="cbox">Completion OTP will appear when the booking is ready for completion.</div>';
       }
       if([CONSTANTS.BOOKING_STATUS.ACCEPTED,CONSTANTS.BOOKING_STATUS.CONFIRMED,CONSTANTS.BOOKING_STATUS.WORKER_ON_WAY].includes(b.status)&&b.arrival_otp){
         return `<div class="otppair qf-static-grid-template-columns">
@@ -9445,7 +9454,7 @@ function qfPayQR(d,amount,done){
 }
 
 function qfAwaitingPay(b){
-  return b.status==='Arrived'&&b.payment_method==='gpay'&&!b.pass_used&&b.pass_id==null&&b.workload_revision?.state==='approved'&&Number(b.price)>0&&!b.qf_paid_at;
+  return b.status==='Arrived'&&b.payment_method==='gpay'&&!b.pass_used&&b.pass_id==null&&b.workload_revision?.state!=='pending'&&Number(b.price)>0&&!b.qf_paid_at;
 }
 
 async function qfPayBooking(id){
@@ -9479,7 +9488,7 @@ function qfFinalPriceDialog(b,r,approve){
     const d=document.createElement('dialog');
     const row=(label,value,cls)=>'<div class="qffp-row'+(cls||'')+'"><span>'+label+'</span><span>'+value+'</span></div>';
     d.className='qffp';
-    d.innerHTML='<div class="qffp-body"><h2>Final price</h2><p class="qffp-note">'+escHtml(r.reason)+'</p>'+
+    d.innerHTML='<div class="qffp-body"><h2>Price Adjustment</h2><p class="qffp-note">'+escHtml(r.reason)+'</p>'+
       qfFpRows(r,'qffp-row')+row('Earlier estimate','\u20b9'+Number(r.old_price))+row('Final total','\u20b9'+Number(r.new_price),' total')+
       row('Payment',b.payment_method==='gpay'?'GPay (pay after work)':'Cash')+
       '<div data-ok><div class="qffp-acts"><button type="button" class="btn bo" data-close>Close</button><button type="button" class="btn bp" data-approve>Approve</button></div><button type="button" class="qffp-link" data-open>Too expensive? Cancel service</button></div>'+

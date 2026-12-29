@@ -635,7 +635,7 @@ async function loadQuotationPricing(){
 
     const normalShare=settings.worker_share_normal ?? 0.85;
     const emergencyShare=settings.worker_share_emergency ?? 0.80;
-    const visitFee=settings.visit_fee ?? 100;
+    const visitFee=100;
     const legacyShare=settings.worker_share ?? 0.80;
     const emergency=settings.emergency_multiplier;
 
@@ -667,11 +667,18 @@ function calculateQuotationEarnings(amount,isEmergency,preferenceFee=0){
   ) return null;
 
   const multiplier=isEmergency?quotationPricing.emergency:1;
-  const base=Math.round(value*multiplier)+Math.round(quotationPricing.visitFee*multiplier);
-
-  const share=isEmergency?quotationPricing.emergencyShare:quotationPricing.normalShare;
   const round=n=>Math.round(Math.round(n*1e6)/1e6);
-  return round(base*share)+round(Number(preferenceFee||0)*0.30);
+  const service=round(value*multiplier);
+  const first=Math.min(service,200);
+  const second=Math.min(Math.max(service-200,0),300);
+  const remaining=Math.max(service-500,0);
+  const share=isEmergency?quotationPricing.emergencyShare:quotationPricing.normalShare;
+  return round(
+    first*(isEmergency?0.85:0.90)+
+    second*(isEmergency?0.85:0.87)+
+    remaining*(isEmergency?0.80:0.85)+
+    quotationPricing.visitFee*share
+  )+round(Number(preferenceFee||0)*0.30);
 }
 
 function qfShortTime(t){
@@ -681,11 +688,11 @@ function qfShortTime(t){
 function quotationEarningsNote(amount,isEmergency,preferenceFee=0){
   if(calculateQuotationEarnings(amount,isEmergency,preferenceFee)===null) return '';
   const rate=isEmergency?quotationPricing.emergency:1;
-  const fee=Math.round(quotationPricing.visitFee*rate);
+  const fee=quotationPricing.visitFee;
   const total=Math.round(Number(amount)*rate)+fee;
-  const share=Math.round((isEmergency?quotationPricing.emergencyShare:quotationPricing.normalShare)*100);
+  const earning=calculateQuotationEarnings(amount,isEmergency,0);
   const bonus=Math.round(Number(preferenceFee||0)*0.30);
-  return 'You get '+share+'% of \u20B9'+total+' (quote + \u20B9'+fee+' visiting fee'+(rate!==1?', emergency rate applied':'')+')'+(bonus?' + \u20B9'+bonus+' returning customer bonus':'')+'.';
+  return 'You get \u20B9'+earning+' from \u20B9'+total+' (progressive commission + \u20B9'+fee+' visiting fee'+(rate!==1?', emergency rate applied to service':'')+')'+(bonus?' + \u20B9'+bonus+' returning customer bonus':'')+'.';
 }
 
 function formatQuotationEarnings(amount,isEmergency,preferenceFee=0){
@@ -1070,7 +1077,7 @@ function renderQuotationRequests(){
           ${r.is_emergency ? `
             <p class="qreq-emerg">
               ${quotationPricing
-                ? `Emergency pricing: ${quotationPricing.emergency}× base price · Earnings: ${Math.round(quotationPricing.emergencyShare*100)}% of quote + visiting fee, after the multiplier.`
+                ? `Emergency pricing: ${quotationPricing.emergency}× base price · Earnings: Progressive commission on the service amount; fixed visiting fee.`
                 : 'Emergency pricing applies.'}
             </p>
           ` : ''}
@@ -2934,10 +2941,10 @@ function bookingEarningLabel(b){
 
 let qfWorkloadBooking=null,qfWorkloadBusy=false;
 function qfPayPending(b){
-  return b.status==='Arrived'&&b.payment_method==='gpay'&&!b.pass_used&&b.pass_id==null&&b.workload_revision?.state==='approved'&&Number(b.price)>0&&!b.qf_paid_at;
+  return b.status==='Arrived'&&b.payment_method==='gpay'&&!b.pass_used&&b.pass_id==null&&b.workload_revision?.state!=='pending'&&Number(b.price)>0&&!b.qf_paid_at;
 }
-function qfNeedsFinalPrice(b){
-  return b.status==='Arrived'&&!b.pass_used&&b.pass_id==null&&['cash','gpay'].includes(b.payment_method)&&b.worker_share_snapshot!=null&&b.workload_multiplier_snapshot!=null&&b.workload_revision?.state!=='approved';
+function qfCanAdjustPrice(b){
+  return b.status==='Arrived'&&!b.pass_used&&b.pass_id==null&&['cash','gpay'].includes(b.payment_method)&&b.worker_share_snapshot!=null&&b.workload_multiplier_snapshot!=null&&!b.qf_paid_at&&!['pending','approved'].includes(b.workload_revision?.state);
 }
 function qfWorkerWorkloadPanel(b){
   const r=b.workload_revision;
@@ -2946,16 +2953,16 @@ function qfWorkerWorkloadPanel(b){
   if(r){
     const pending=r.state==='pending'&&b.status==='Arrived';
     const cancel=pending?'<button class="jbtn jbtn-reject" onclick="qfWithdrawWorkload('+key+','+escHtml(JSON.stringify(r.id))+')">Withdraw revision</button>':'';
-    html='<div class="job-notes"><strong>Final price: '+escHtml(r.state)+'</strong><p>'+escHtml(r.reason)+'</p>'+(r.breakdown?'<details class="qf-fp-drop" data-key="fp:'+escHtml(String(b.id))+'" ontoggle="qfQbToggle(this)"'+(qfQbOpen.has('fp:'+b.id)?' open':'')+'><summary>Price breakdown</summary><div class="qb-view qb-block">'+qfFpRows(r,'qb-row')+'</div></details>':'')+'<p class="qf-fp-totals"><span>Earlier estimate: &#8377;'+Number(r.old_price)+'</span><span>Final total: &#8377;'+Number(r.new_price)+'</span></p>'+(r.visit_charge?'<p><strong>'+(b.payment_method==='gpay'?'Visit charge paid via GPay: ':'Collect visit charge: ')+'\u20b9'+Number(r.visit_charge)+'</strong></p>':'')+(r.state==='approved'&&b.payment_method==='gpay'?'<p><strong>Payment: '+(b.qf_paid_at?'Paid':'Pending')+'</strong></p>':'')+cancel+'</div>';
+    html='<div class="job-notes"><strong>Price adjustment: '+escHtml(r.state)+'</strong><p>'+escHtml(r.reason)+'</p>'+(r.breakdown?'<details class="qf-fp-drop" data-key="fp:'+escHtml(String(b.id))+'" ontoggle="qfQbToggle(this)"'+(qfQbOpen.has('fp:'+b.id)?' open':'')+'><summary>Price breakdown</summary><div class="qb-view qb-block">'+qfFpRows(r,'qb-row')+'</div></details>':'')+'<p class="qf-fp-totals"><span>Earlier estimate: &#8377;'+Number(r.old_price)+'</span><span>Final total: &#8377;'+Number(r.new_price)+'</span></p>'+(r.visit_charge?'<p><strong>'+(b.payment_method==='gpay'?'Visit charge paid via GPay: ':'Collect visit charge: ')+'\u20b9'+Number(r.visit_charge)+'</strong></p>':'')+(r.state==='approved'&&b.payment_method==='gpay'?'<p><strong>Payment: '+(b.qf_paid_at?'Paid':'Pending')+'</strong></p>':'')+cancel+'</div>';
   }
-  if(qfNeedsFinalPrice(b)&&r?.state!=='pending') html+='<div class="job-acts"><button class="jbtn jbtn-accept" onclick="qfOpenWorkload('+key+')">Post final price</button></div>';
+  if(qfCanAdjustPrice(b)) html+='<div class="job-acts"><button class="jbtn jbtn-accept" onclick="qfOpenWorkload('+key+')">Adjust Price</button></div>';
   return html;
 
 }
 function qfOpenWorkload(id){
   if(qfWorkloadBusy) return;
   const b=bookings.find(x=>String(x.id)===String(id));
-  if(!b||!qfNeedsFinalPrice(b)||b.workload_revision?.state==='pending') return;
+  if(!b||!qfCanAdjustPrice(b)) return;
   qfWorkloadBooking=String(id);
   document.getElementById('qfWorkloadForm').reset();
   document.getElementById('qfWorkloadError').textContent='';
@@ -2973,9 +2980,9 @@ async function qfSubmitWorkload(event){
   qfWorkloadBusy=true;
   const btn=document.getElementById('qfWorkloadSend');btn.disabled=true;
   try{
-    const {error}=await sb.rpc('qf_propose_final_itemized',{p_booking_id:id,p_breakdown:qfQbRead('fp'),p_reason:reason});
+    const {data:revision,error}=await sb.rpc('qf_propose_final_itemized',{p_booking_id:id,p_breakdown:qfQbRead('fp'),p_reason:reason});
     if(error) throw error;
-    if(W?.id===uid){document.getElementById('qfWorkloadDialog').close();showToast('Final price sent for customer approval.');await loadBookings();}
+    if(W?.id===uid){document.getElementById('qfWorkloadDialog').close();showToast(revision?.state==='approved'?'Price updated successfully. No customer approval required.':'Price increase sent for customer approval.');await loadBookings();}
   }catch(e){document.getElementById('qfWorkloadError').textContent=e.message||'Could not submit revision.';}
   finally{qfWorkloadBusy=false;btn.disabled=false;}
 }
@@ -3022,7 +3029,7 @@ function renderJobCard(b){
        Only Completion OTP remains. */
     actions=`
       <div class="job-acts">
-        ${qfPayPending(b)?'<span>Waiting for customer payment.</span>':qfNeedsFinalPrice(b)?'<span>'+(b.workload_revision?.state==='pending'?'Waiting for customer approval.':'Post the final price to unlock completion.')+'</span>':`<button class="jbtn jbtn-complete" onclick="openOtpModal('completion',${escHtml(JSON.stringify(b.id))})">✅ Verify Completion OTP</button>`}
+        ${b.workload_revision?.state==='pending'?'<span>Waiting for customer approval.</span>':qfPayPending(b)?'<span>Waiting for customer payment.</span>':`<button class="jbtn jbtn-complete" onclick="openOtpModal('completion',${escHtml(JSON.stringify(b.id))})">✅ Verify Completion OTP</button>`}
       </div>`;
   }
 
