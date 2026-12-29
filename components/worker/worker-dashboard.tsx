@@ -759,6 +759,7 @@ export default function WorkerDashboard(){
   </div>
 
   
+  <QfPhase5WorkerNotices key={w.id} workerId={w.id}/>
   <div id="cancelWarnBanner" className={"cancel-warn-banner "+(cancelled>3?"cancel-warn-severe":"cancel-warn-mild")} style={{display:cancelled?"flex":"none"}}>{qfSvgText((cancelled>3?"🚫 Too many cancellations may affect future bookings.":"⚠ Frequent cancellations reduce your reliability score."))}</div>
 
   
@@ -930,4 +931,105 @@ export default function WorkerDashboard(){
             </div>
         </div>))}
     </>;
+}
+
+/* QuickFix Phase 5 - professional disciplinary notices */
+type QfPhase5WorkerNotice={
+ id:string;
+ notice_type:string;
+ message:string;
+ suspension_until:string|null;
+ created_at:string;
+};
+
+function QfPhase5WorkerNotices({workerId}:{workerId:string}){
+ const [notices,setNotices]=useState<QfPhase5WorkerNotice[]>([]);
+ const [pending,setPending]=useState<string[]>([]);
+ const [error,setError]=useState('');
+ const acknowledged=useRef(new Set<string>());
+
+ useEffect(()=>{
+   let current=true;
+   let loading=false;
+
+   async function load(){
+     if(loading)return;
+     loading=true;
+
+     try{
+       const {data,error}=await getBrowserClient()
+         .from('qf_worker_job_watch_notices')
+         .select('id,notice_type,message,suspension_until,created_at')
+         .eq('worker_id',workerId)
+         .is('acknowledged_at',null)
+         .order('created_at',{ascending:false})
+         .limit(20);
+
+       if(error)throw error;
+
+       if(current){
+         setNotices((data||[]).filter(n=>!acknowledged.current.has(n.id)));
+         setError('');
+       }
+     }catch(e){
+       if(current)console.warn('Job Watch notices:',e);
+     }finally{
+       loading=false;
+     }
+   }
+
+   void load();
+   const timer=window.setInterval(()=>void load(),30000);
+
+   return()=>{
+     current=false;
+     window.clearInterval(timer);
+   };
+ },[workerId]);
+
+ async function acknowledge(id:string){
+   if(pending.includes(id))return;
+
+   setPending(v=>[...v,id]);
+   setError('');
+
+   try{
+     const {data,error}=await getBrowserClient().rpc('qf_acknowledge_job_watch_notice',{
+       p_notice_id:id
+     });
+
+     if(error)throw error;
+     if(data?.success===false)throw Error(data.message||'Acknowledgement failed.');
+
+     acknowledged.current.add(id);
+     setNotices(v=>v.filter(n=>n.id!==id));
+   }catch(e){
+     setError(e&&typeof e==='object'&&'message' in e
+       ?String(e.message):'Could not acknowledge notice.');
+   }finally{
+     setPending(v=>v.filter(x=>x!==id));
+   }
+ }
+
+ if(!notices.length)return null;
+
+ return <section aria-label="Professional notices">
+   {notices.map(n=><div key={n.id}
+     className="cancel-warn-banner cancel-warn-severe"
+     style={{display:'flex',flexWrap:'wrap'}}>
+
+     <span>
+       {n.notice_type==='suspension'?'Suspension: ':'Warning: '}
+       {n.message}
+       {n.suspension_until?' Until '+new Date(n.suspension_until).toLocaleString('en-IN'):''}
+     </span>
+
+     <button type="button" className="mbtn-secondary"
+       disabled={pending.includes(n.id)}
+       onClick={()=>void acknowledge(n.id)}>
+       {pending.includes(n.id)?'Saving...':'Acknowledge'}
+     </button>
+   </div>)}
+   {error&&<p role="alert">{error}</p>}
+ </section>;
 }

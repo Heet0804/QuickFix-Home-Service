@@ -226,10 +226,324 @@ async function authCheck(initialSessionPresent?:boolean){const run=++authRun.cur
  if(id==='emEmpty')children=[<div key="title" className="empty-title">{qfSvgText((emLoading?'Loading emergency shifts...':emError?'Could not load emergency shifts':'No tracked shifts match your filters'))}</div>,<div key="sub" className="empty-sub">{qfSvgText((emError?'Please check your connection or admin permissions.':'Try another date or adjust your filters.'))}</div>];
  if(cls==='verify-result-wrap')children=[<svg key={result.title} className={'verify-result-svg verify-result-'+(result.ok?'approve':'reject')} viewBox="0 0 52 52"><circle className="verify-result-circle" cx="26" cy="26" r="24" fill="none"/><path className="verify-result-mark" d={result.ok?'M14 27l7 7 16-16':'M17 17l18 18M35 17L17 35'}/></svg>];
  delete props.qf_price_group;delete props.qf_review_header;
+ if(id==='tab-disputes'&&tab==='disputes'&&gate==='authorized'){
+   children=[...children,<QfPhase5JobWatch key={'job-watch-'+uid}/>];
+ }
  if(id in slots)children=[slots[id]];
  return createElement(tag,props,...qfSvgTreeChildren(tag, props, children));
  };
  const discRecord=discipline?.records.find(r=>r.shift_id===shift.id);
  const discState=discipline?.state??{};
  return <>{qfSvgText((adminShell(render)))}{qfSvgText((confirmBox&&<div className="qfd-bg" style={{display:'flex'}} role="dialog" aria-modal="true"><div className="qfd"><h3>{qfSvgText((confirmBox.title))}</h3><p>{qfSvgText((confirmBox.message))}</p><div className="qfd-acts"><button className="qfd-btn" onClick={()=>{confirmBox.fn(false);setConfirmBox(null)}}>Cancel</button><button className={'qfd-btn qfd-ok'+(confirmBox.danger?' qfd-danger':'')} onClick={()=>{confirmBox.fn(true);setConfirmBox(null)}}>{qfSvgText((confirmBox.ok))}</button></div></div></div>))}{qfSvgText((gate==='authorized'&&modal==='discipline'&&discipline&&report&&<dialog className="em-disciplinary-dialog" ref={el=>{if(el&&!el.open)el.showModal()}} onClose={()=>setModal('')}><div className="em-disc-header"><div><h3>Disciplinary Details</h3><p>{qfSvgText((str(w,'name','Professional')))}</p></div><button className="em-disc-close" onClick={()=>setModal('')} aria-label="Close">×</button></div>{qfSvgText(([['Active violations',num(discState,'active_violations')+' / 4'],['Clean shifts',num(discState,'clean_shifts')+' / 30'],['Pending reviews',num(discState,'pending_reviews')],['Action on next violation',labels[str(discState,'next_action')]??'—'],['Emergency eligibility',discState.emergency_revoked?'Revoked':'Not revoked'],...(discState.currently_banned?[['Account suspension ends',date(discState.banned_until,true)]]:[])].map(([k,v])=><div key={k} className="em-disc-row"><span>{qfSvgText((k))}</span><strong>{qfSvgText((v))}</strong></div>)))}{qfSvgText((state==='review'&&!discRecord&&<section className="em-disc-review"><h4>Review selected shift</h4><div className="em-disc-row"><span>Observation</span><strong>{observationLabel(discipline.observation,true)}</strong></div><p>Unavailable: <strong>{qfSvgText((duration(shift.unavailable_seconds)))}</strong> · Allowed: 6 hours</p><p>Confirmation is available only after the required observation period and leave checks. The database determines the final action.</p><label htmlFor="emDiscReason">Review reason</label><textarea id="emDiscReason" rows={3} maxLength={1000} value={reason} onChange={e=>setReason(e.target.value)}/><div className="em-disc-actions"><button className="btn bo" disabled={busy} onClick={()=>void disciplineAction('dismissed')}>Dismiss</button>{qfSvgText((discipline.observation.review_eligible===true&&!discState.emergency_revoked&&<button className="btn bo" disabled={busy} onClick={()=>void disciplineAction('confirmed')}>Confirm Violation</button>))}</div></section>))}{qfSvgText((discRecord&&<section className="em-disc-review"><h4>Selected shift decision</h4><p>{qfSvgText((labels[str(discRecord,'decision')]))} · {qfSvgText((labels[str(discRecord,'action_taken')]))}</p><p>{qfSvgText((str(discRecord,'review_reason')))}</p></section>))}{qfSvgText((discState.emergency_revoked===true&&<section className="em-disc-review"><h4>Emergency reinstatement</h4>{qfSvgText((num(discState,'pending_reviews')===0?<><label htmlFor="emReinstateReason">Reinstatement reason</label><textarea id="emReinstateReason" rows={3} maxLength={1000} value={reason} onChange={e=>setReason(e.target.value)}/><button className="btn bo" disabled={busy} onClick={()=>void disciplineAction('reinstate')}>Reinstate Emergency Eligibility</button></>:<p>Resolve all pending reviews before reinstating emergency eligibility.</p>))}</section>))}<details className="em-disc-history"><summary>Disciplinary History</summary>{qfSvgText((discipline.records.length?discipline.records.map(r=><div key={String(r.id)} className="em-disc-history-item"><strong>{qfSvgText((labels[str(r,'action_taken')]))}</strong><span>{qfSvgText((emTime(r.reviewed_at)))} · {qfSvgText((str(r,'decision')))}</span><p>{qfSvgText((str(r,'review_reason')))}</p></div>):<p>No disciplinary records.</p>))}{qfSvgText((discipline.history.map(r=><div key={String(r.id)} className="em-disc-history-item"><strong>Emergency eligibility reinstated</strong><span>{qfSvgText((emTime(r.reinstated_at)))}</span><p>{qfSvgText((str(r,'reason')))}</p></div>)))}</details><p className="em-disc-message" role="status">{qfSvgText((error))}</p></dialog>))}</>;
+}
+
+/* QuickFix Phase 5 - Admin Job Watch */
+type QfPhase5Case = {
+ id:string;
+ booking_id:string;
+ worker_name?:string;
+ customer_name?:string;
+ service?:string;
+ event_type?:string;
+ original_price?:number|null;
+ revised_price?:number|null;
+ price_increase?:number|null;
+ customer_reason?:string|null;
+ worker_reason?:string|null;
+ customer_reported_completed?:boolean|null;
+ worker_reported_completed?:boolean|null;
+ customer_followup_reason?:string|null;
+ worker_followup_reason?:string|null;
+ evidence_path?:string|null;
+ risk_flags?:unknown;
+ compensation_status?:string;
+ compensation_amount?:number|null;
+ compensation_paid_at?:string|null;
+ investigation_status?:string;
+ case_decision?:string|null;
+ disciplinary_action?:string|null;
+ suspension_until?:string|null;
+ admin_note?:string|null;
+ worker_cases_last_30_days?:number;
+ pair_cases_last_30_days?:number;
+ created_at?:string;
+};
+
+const qfP5Shown=(v:unknown)=>v==null||v===''?'Not available':String(v);
+const qfP5Money=(v:number|null|undefined)=>v==null?'Not available':'INR '+Number(v).toLocaleString('en-IN');
+const qfP5Reported=(v:boolean|null|undefined)=>v===true?'Yes':v===false?'No':'Awaiting response';
+const qfP5When=(v:string|null|undefined)=>v?new Date(v).toLocaleString('en-IN'):'Not available';
+
+function QfPhase5CaseDetails({record:r,onResolved}:{record:QfPhase5Case;onResolved:()=>void}){
+ const [decision,setDecision]=useState('');
+ const [discipline,setDiscipline]=useState('none');
+ const [note,setNote]=useState('');
+ const [notice,setNotice]=useState('');
+ const [hours,setHours]=useState('24');
+ const [busy,setBusy]=useState(false);
+ const [feedback,setFeedback]=useState('');
+ const [evidence,setEvidence]=useState('');
+ const [evidenceError,setEvidenceError]=useState('');
+ const [evidenceBusy,setEvidenceBusy]=useState(false);
+
+ async function openEvidence(){
+   if(!r.evidence_path||evidenceBusy)return;
+   setEvidenceBusy(true);
+   setEvidenceError('');
+   setEvidence('');
+   try{
+     const {data,error}=await getBrowserClient().storage
+       .from('qf-price-evidence')
+       .createSignedUrl(r.evidence_path,120);
+     if(error)throw error;
+     if(!data?.signedUrl)throw Error('Evidence is unavailable.');
+     setEvidence(data.signedUrl);
+   }catch(e){
+     setEvidenceError(errorText(e));
+   }finally{
+     setEvidenceBusy(false);
+   }
+ }
+
+ async function resolve(e:FormEvent<HTMLFormElement>){
+   e.preventDefault();
+   if(busy)return;
+   if(!window.confirm('Record this investigation decision and apply the selected action?'))return;
+   setBusy(true);
+   setFeedback('');
+
+   try{
+     const {data,error}=await getBrowserClient().rpc('qf_resolve_job_watch',{
+       p_booking_id:r.booking_id,
+       p_decision:decision,
+       p_admin_note:note.trim(),
+       p_action:discipline,
+       p_suspend_hours:discipline==='suspension'?Number(hours):null,
+       p_worker_notice:discipline==='none'?null:notice.trim()
+     });
+
+     if(error)throw error;
+     if(data?.success===false)throw Error(data.message||data.error||'Resolution failed.');
+
+     setFeedback('Investigation resolved.');
+     onResolved();
+   }catch(e){
+     setFeedback(errorText(e));
+   }finally{
+     setBusy(false);
+   }
+ }
+
+ const details:[string,unknown][]=[
+   ['Booking ID',r.booking_id],
+   ['Event',r.event_type],
+   ['Customer reason',r.customer_reason],
+   ['Professional reason',r.worker_reason],
+   ['Customer reports work completed',qfP5Reported(r.customer_reported_completed)],
+   ['Customer follow-up',r.customer_followup_reason],
+   ['Professional reports work completed',qfP5Reported(r.worker_reported_completed)],
+   ['Professional follow-up',r.worker_followup_reason],
+   ['Risk flags',r.risk_flags?JSON.stringify(r.risk_flags):'None'],
+   ['Professional cases in last 30 days',r.worker_cases_last_30_days],
+   ['Same customer-professional cases in last 30 days',r.pair_cases_last_30_days],
+   ['Compensation paid',qfP5When(r.compensation_paid_at)],
+   ['Decision',r.case_decision],
+   ['Disciplinary action',r.disciplinary_action],
+   ['Suspension until',qfP5When(r.suspension_until)],
+   ['Admin note',r.admin_note]
+ ];
+
+ return <details>
+   <summary>View case</summary>
+
+   {details.map(([label,value])=>
+     <p key={label}><strong>{label}: </strong>{qfP5Shown(value)}</p>
+   )}
+
+   {r.evidence_path&&<>
+     <button type="button" className="btn bo bs" disabled={evidenceBusy}
+       onClick={()=>void openEvidence()}>
+       {evidenceBusy?'Loading evidence...':'View supporting photo'}
+     </button>
+     {evidence&&<p><a href={evidence} target="_blank" rel="noopener noreferrer">
+       Open supporting photo
+     </a></p>}
+     {evidenceError&&<p role="alert">{evidenceError}</p>}
+   </>}
+
+   {r.investigation_status!=='closed'&&!r.case_decision&&
+     <form onSubmit={resolve} style={{marginTop:12}}>
+       <div className="fg">
+         <label>Investigation decision
+           <select required value={decision} onChange={e=>{
+             setDecision(e.target.value);
+             if(e.target.value!=='fraud')setDiscipline('none');
+           }}>
+             <option value="">Select decision</option>
+             <option value="genuine">Genuine cancellation</option>
+             <option value="fraud">Confirmed fraud</option>
+             <option value="inconclusive">Insufficient evidence</option>
+           </select>
+         </label>
+       </div>
+
+       <div className="fg">
+         <label>Admin note
+           <textarea required minLength={5} maxLength={1000} rows={3}
+             value={note} onChange={e=>setNote(e.target.value)}/>
+         </label>
+       </div>
+
+       {decision==='fraud'&&<div className="fg">
+         <label>Disciplinary action
+           <select value={discipline} onChange={e=>setDiscipline(e.target.value)}>
+             <option value="none">No disciplinary action</option>
+             <option value="warning">Warning</option>
+             <option value="suspension">Temporary suspension</option>
+           </select>
+         </label>
+       </div>}
+
+       {discipline==='suspension'&&<div className="fg">
+         <label>Suspension hours (1-168)
+           <input type="number" required min={1} max={168} step={1}
+             value={hours} onChange={e=>setHours(e.target.value)}/>
+         </label>
+       </div>}
+
+       {discipline!=='none'&&<div className="fg">
+         <label>Message to professional
+           <textarea required minLength={5} maxLength={500} rows={2}
+             value={notice} onChange={e=>setNotice(e.target.value)}/>
+         </label>
+       </div>}
+
+       <button type="submit" className="btn bt bs" disabled={busy}>
+         {busy?'Resolving...':'Resolve investigation'}
+       </button>
+       <p role="status">{feedback}</p>
+     </form>
+   }
+ </details>;
+}
+
+function QfPhase5JobWatch(){
+ const [filter,setFilter]=useState('all');
+ const [offset,setOffset]=useState(0);
+ const [revision,setRevision]=useState(0);
+ const [records,setRecords]=useState<QfPhase5Case[]>([]);
+ const [total,setTotal]=useState(0);
+ const [loading,setLoading]=useState(true);
+ const [error,setError]=useState('');
+ const limit=20;
+
+ useEffect(()=>{
+   let current=true;
+
+   async function load(){
+     setLoading(true);
+     setError('');
+
+     try{
+       const {data,error}=await getBrowserClient().rpc('qf_admin_job_watch',{
+         p_filter:filter,
+         p_limit:limit,
+         p_offset:offset
+       });
+
+       if(error)throw error;
+       if(data?.success===false)throw Error(data.message||'Access denied.');
+       if(!current)return;
+
+       const rows=Array.isArray(data?.records)?data.records as QfPhase5Case[]:[];
+       const count=Number(data?.total||0);
+
+       setRecords(rows);
+       setTotal(count);
+
+       if(!rows.length&&offset>0){
+         setOffset(Math.max(0,Math.floor(Math.max(0,count-1)/limit)*limit));
+       }
+     }catch(e){
+       if(current){
+         setError(errorText(e));
+         setRecords([]);
+         setTotal(0);
+       }
+     }finally{
+       if(current)setLoading(false);
+     }
+   }
+
+   void load();
+   return()=>{current=false};
+ },[filter,offset,revision]);
+
+ return <section style={{marginTop:24}} aria-label="Job Watch">
+   <h3 className="sec-title">Job Watch</h3>
+
+   <div className="actionrow" style={{flexWrap:'wrap'}}>
+     <select aria-label="Filter Job Watch cases" value={filter} disabled={loading}
+       onChange={e=>{setOffset(0);setFilter(e.target.value)}}>
+       <option value="all">All cases</option>
+       <option value="open">Open investigations</option>
+       <option value="closed">Closed investigations</option>
+       <option value="pending_compensation">Pending compensation</option>
+       <option value="fraud">Confirmed fraud</option>
+     </select>
+
+     <button type="button" className="btn bo bs" disabled={loading}
+       onClick={()=>setRevision(v=>v+1)}>Refresh</button>
+
+     <button type="button" className="btn bo bs" disabled={loading||offset===0}
+       onClick={()=>setOffset(v=>Math.max(0,v-limit))}>Previous</button>
+
+     <button type="button" className="btn bo bs" disabled={loading||offset+limit>=total}
+       onClick={()=>setOffset(v=>v+limit)}>Next</button>
+   </div>
+
+   <p role="status">{loading?'Loading Job Watch...':error||`${records.length} shown / ${total} cases`}</p>
+
+   <div className="tablewrap">
+     <table>
+       <thead><tr>
+         <th>Booking / parties</th>
+         <th>Quotation</th>
+         <th>Investigation</th>
+         <th>Details / actions</th>
+       </tr></thead>
+       <tbody>
+         {!loading&&!error&&!records.length&&
+           <tr><td colSpan={4}>No matching Job Watch cases.</td></tr>}
+
+         {!loading&&!error&&records.map(r=><tr key={r.id||r.booking_id}>
+           <td>
+             <strong>{r.service||'Service'}</strong>
+             <p>Professional: {qfP5Shown(r.worker_name)}</p>
+             <p>Customer: {qfP5Shown(r.customer_name)}</p>
+             <p>{qfP5When(r.created_at)}</p>
+           </td>
+
+           <td>
+             <p>Original: {qfP5Money(r.original_price)}</p>
+             <p>Revised: {qfP5Money(r.revised_price)}</p>
+             <p>Increase: {qfP5Money(r.price_increase)}</p>
+           </td>
+
+           <td>
+             <span className={'badge '+(r.investigation_status==='closed'?'badge-active':'badge-inactive')}>
+               {(r.investigation_status||'not_required').replace(/_/g,' ').toUpperCase()}
+             </span>
+             <p>Compensation: {qfP5Shown(r.compensation_status)}</p>
+             <p>{qfP5Money(r.compensation_amount)}</p>
+           </td>
+
+           <td>
+             <QfPhase5CaseDetails record={r} onResolved={()=>setRevision(v=>v+1)}/>
+           </td>
+         </tr>)}
+       </tbody>
+     </table>
+   </div>
+ </section>;
 }
