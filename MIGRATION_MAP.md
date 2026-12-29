@@ -1,4 +1,40 @@
-# QuickFix Migration Source Map
+# QuickFix Next.js Migration Source Map
+
+## Current Migration Status - 30 December 2026
+
+The Next.js App Router implementation is present across the customer, professional and administrator applications.
+
+| Area | Current source | Implementation status |
+|---|---|---|
+| Landing | app/landing/, components/landing/ | Implemented |
+| Authentication | app/auth/, components/auth/ | Implemented |
+| Customer | app/customer/, components/customer/ | Implemented |
+| Customer compatibility route | app/index/ | Redirects to /customer |
+| Professional dashboard | app/professional/dashboard/, components/worker/ | Implemented |
+| Professional profile | app/professional/profile/ | Implemented |
+| Administrator | app/admin/, components/admin/ | Implemented |
+| Media review | components/admin/admin-media.tsx | Implemented |
+| Optional price adjustment | Customer bookings and worker actions | Implemented |
+| Job Watch and follow-ups | Admin panel and shared follow-up component | Implemented |
+| Warranty | components/qf-warranty.tsx | Implemented |
+| Loyalty checkout | components/customer/quotation-flow.tsx | Implemented |
+| Loyalty Quick Wallet | components/customer/customer-extras.tsx | Implemented |
+| Legal routes | app/privacy/, terms/, refund-policy/, professional-agreement/, contact/, about/ | Frontend implemented |
+
+## Remaining Migration Verification
+
+- Authenticated role and booking parity.
+- Responsive and visual parity.
+- Current Supabase migration reconciliation.
+- Next.js production typecheck/build.
+- Final deployment verification and release sign-off.
+
+See [Current Release Status](docs/RELEASE_STATUS.md) and [Final Verification](docs/VERIFICATION.md).
+
+## Historical Migration Inventory
+
+The following original source-map entries and migration checkpoints are preserved as development history. Their earlier PARTIAL/PENDING labels describe those historical checkpoints, not present implementation status.
+
 
 Baseline: e6c6dff136218c5f2a78dda2a93d2a1ad605d4cb
 

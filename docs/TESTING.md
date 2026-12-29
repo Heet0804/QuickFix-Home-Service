@@ -1,118 +1,85 @@
-# Testing Strategy - QuickFix
+# Final Testing Strategy - QuickFix
 
 ## Objective
 
-Verify complete application behavior across public, customer and professional workflows.
+Verify both frontend implementations against the shared backend before project closure.
 
-Positive-path testing alone is insufficient.
+Use test accounts, fictional locations and safe sample media. Do not use real payments or destructive production database tests.
 
-## Environment
+## Functional Test Matrix
 
-Use isolated test accounts, fictional addresses, sample documents and an approved disposable backend wherever practical.
+| ID | Scenario | Expected result |
+|---|---|---|
+| T01 | Public pages and legal navigation | Correct accessible destinations |
+| T02 | Login, registration, recovery | Correct account context |
+| T03 | Direct admin/customer/worker URLs | Correct role protection and routing |
+| T04 | Normal and emergency scheduling | Correct category and shift restrictions |
+| T05 | Worker goes online from new location | Current GPS used for eligibility and routing |
+| T06 | Directions and stale location | Accurate route or clear fallback |
+| T07 | Customer problem media | Authorized upload and retrieval |
+| T08 | Itemized quotations and ratings | Correct price breakdown and worker information |
+| T09 | Negotiation and stale quote | Correct limit and duplicate protection |
+| T10 | Initial checkout | Visiting fee, benefits and total match backend |
+| T11 | Progressive normal/emergency pricing | All slab boundaries and amounts match |
+| T12 | Completion without revision | Allowed when other conditions are met |
+| T13 | Reduced price | Automatically applied with recalculated earnings |
+| T14 | Increased price | Approval required |
+| T15 | Pending increase | Completion blocked |
+| T16 | Customer rejects increase | Booking cancelled |
+| T17 | Pre-arrival cancellation | No visit compensation |
+| T18 | Genuine eligible post-arrival rejection | INR 50 compensation available |
+| T19 | Suspicious increase | Evidence required; cancellation review |
+| T20 | Worker cancellation | No visit compensation |
+| T21 | Independent follow-ups | Own answers accepted; contradictions flagged |
+| T22 | Job Watch | Admin evidence, decisions and history |
+| T23 | Disciplinary action | Authorized warning/suspension and notice |
+| T24 | Arrival/completion OTP | Incorrect, repeated and unauthorized codes rejected |
+| T25 | Simulated GPay | Outstanding state and payment/completion ordering |
+| T26 | Worker service media | Before/after upload and authorized admin review |
+| T27 | Warranty submission | Eligible within 168 hours; duplicate and expired blocked |
+| T28 | Warranty resolution | Admin approval, worker response and customer confirmation |
+| T29 | Unsuccessful rework | Returns to administrator review |
+| T30 | Loyalty milestones | Rewards at 5, 10, 20, 30 and later milestones |
+| T31 | Loyalty checkout | Commission cap, worker earnings unchanged |
+| T32 | Loyalty cancellation | Reserved credit restored |
+| T33 | Discounted price reduction | Excess loyalty returned |
+| T34 | Concurrent checkout | No double redemption; stale preview rejected |
+| T35 | QuickCoins and QuickPass | Existing benefits remain correct |
+| T36 | Cross-account requests and storage | Unauthorized access denied |
+| T37 | Mobile/tablet/desktop | No broken modal or layout |
+| T38 | Themes, keyboard and accessibility | Consistent accessible behavior |
+| T39 | Offline, provider or timeout errors | Recoverable and accurate status |
+| T40 | Build and deployment | Correct release commit and compatible backend |
 
-Use multiple customer and professional identities for ownership and concurrency testing.
+## Pricing Boundary Tests
 
-## Testing Matrix
+Test service amounts of 160, 200, 201, 400, 500, 501 and 700 for both normal and emergency modes.
 
-| ID | Module | Required test scenarios |
-| --- | --- | --- |
-| T01 | Public pages | Navigation, links, categories, search, 404 and guest restrictions |
-| T02 | Authentication | Empty fields, incorrect passwords, duplicate registration, recovery and expired sessions |
-| T03 | Authorization | Wrong roles, guest access and cross-account access |
-| T04 | Registration | Required documents, invalid experience, radius and category |
-| T05 | Request creation | Missing values, invalid schedules, denied location and duplicate submission |
-| T06 | Matching | Wrong service, unavailable worker, outside radius and unverified worker |
-| T07 | Quotations | Multiple offers, invalid prices, stale amounts, expiration and negotiation limits |
-| T08 | Checkout | Unsupported payment method, stale price, double clicks and concurrent confirmation |
-| T09 | Booking lifecycle | Valid and invalid state transitions |
-| T10 | OTP | Incorrect, repeated, unauthorized and out-of-order verification |
-| T11 | Cancellation | Allowed and rejected cancellation scenarios |
-| T12 | History | Expired requests and protection of active or unrated bookings |
-| T13 | Recurrence | Weekly/monthly generation, duplicates and emergency rejection |
-| T14 | Emergency | Shift boundaries, overnight dates and category restrictions |
-| T15 | QuickCoins | Balance, redemption, invalid amounts and duplicate rewards |
-| T16 | QuickPass | Activation, eligibility, reservation and consumption |
-| T17 | Reviews | Invalid ratings, duplicate reviews and unauthorized submissions |
-| T18 | Maps | Permission denial, stale location and provider errors |
-| T20 | Storage | File validation, private access and signed URL permissions |
-| T21 | Responsive UI | Narrow mobile, tablet and desktop layouts |
-| T22 | Accessibility | Keyboard, focus, labels, contrast and reduced motion |
-| T23 | Network failures | Offline operations, retries, reconnects and timeout behavior |
-| T24 | Notifications | Duplicate sounds, missing notifications and error feedback |
-| T25 | Deployment | Routes, HTTPS, headers, metadata and recovery URLs |
+See [Current Release Status](RELEASE_STATUS.md) for expected progressive shares and reference amounts.
 
-## Automated Testing
+## Reported Checks
 
-Use browser automation such as Playwright for reproducible authenticated workflows and independent browser contexts.
+- Pricing computations and completion eligibility checks passed.
+- Fraud detection, RLS and independent follow-up checks passed.
+- Admin Job Watch permission and RPC checks passed.
+- Warranty backend checks: 32/32 reported passed.
+- Loyalty backend checks: 38/38 reported passed.
 
-Every test must assert the expected state, not simply confirm that a button was clicked.
+These are reported phase-level checks, not a comprehensive live end-to-end result.
 
-Public URL-only scanners cannot establish complete authenticated or database-level coverage.
+## Release Evidence
 
-## Performance Testing
+For each test record:
 
-- Run Lighthouse across public and authenticated routes.
-- Test throttled mobile networks.
-- Measure loading, responsiveness and layout stability.
-- Compare repeated measurements.
-- Inspect slow requests and database operations before optimization.
-
-## Load Testing
-
-Use authorized staging and increase concurrency gradually.
-
-Record response times, p95 latency, errors and service limits.
-
-A test of concurrent static HTML requests does not prove that the backend can handle the same number of simultaneous booking workflows.
-
-## Security Testing
-
-Review database permissions, RLS, RPC validation and file access.
-
-Run repository secret scanning and document findings without including secret values.
-
-## Device Testing
-
-Use representative Android, iOS, tablet and desktop browser configurations.
-
-Emulated device testing supplements real-device testing; it does not replace it.
-
-## Reporting Format
-
-For every test record:
-
-- Test ID and environment.
-- Application commit and deployment.
-- Setup and account role.
+- Edition, commit and deployment.
+- Backend environment and account role.
 - Reproduction steps.
-- Expected and actual behavior.
-- Pass, fail or blocked result.
-- Severity and supporting evidence.
-- Recommended fix and regression result.
+- Expected/actual result.
+- Pass, fail or blocked.
+- Evidence, severity and regression outcome.
 
-## Recorded Status
+Retest critical workflows after each verified fix.
 
-All 14 JavaScript files passed reported syntax validation after the UI/UX corrections.
+## Performance
 
-Previous public audits, load checks and secret scans are historical evidence. Repeat relevant checks after changes.
-
-Full independent end-to-end sign-off remains pending.
-
-Documentation refreshed on 19 December 2026 against the current repository snapshot.
-
-**Database boundary:** The repository contains the B8 synchronized application-definition snapshot and subsequent security updates. It is not a production migration or a complete disaster-recovery backup. Fresh installation and live verification remain separate requirements.
-
-## Latest Recorded Test Results
-
-| Test | Recorded result |
-| --- | --- |
-| Automated regression | 164/164 passed |
-| Responsive skeleton checks | 160/160 passed |
-| Skeleton loading transitions | Mocked checks passed |
-| Light/dark and reduced motion | Passed |
-| Gitleaks historical findings | 13/13 classified as public anon |
-| Production Autocannon | Inconclusive |
-| Latest CLI Lighthouse | Blocked by HTTP 403 |
-| Final live manual testing | Pending |
-
-Offline and mocked checks do not establish complete live workflow coverage.
+Repeat relevant browser performance and authorized staging load tests. Historical blocked or inconclusive audits are not successful release measurements.

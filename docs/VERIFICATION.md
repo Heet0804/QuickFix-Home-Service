@@ -1,91 +1,64 @@
-# Release Verification Checklist - QuickFix
+# Final Release Verification Checklist - QuickFix
 
-## Recorded Implementation Checks
+## Recorded Implementation
 
-- [x] Phase 18.30 hardening changes applied.
-- [x] Thirty-one follow-up UI/UX corrections applied.
-- [x] All 14 JavaScript files passed reported syntax checks.
-- [x] Git diff validation passed in the reported local run.
+- [x] Progressive commission and fixed visiting fee.
+- [x] Optional price adjustment.
+- [x] Cancellation fraud mitigation.
+- [x] Independent follow-up workflow.
+- [x] Admin Job Watch and discipline.
+- [x] Seven-day rework warranty.
+- [x] Milestone loyalty rewards.
+- [x] Customer and professional frontend integrations in both editions.
+- [x] Reported individual Supabase backend checks.
 
-These checks do not constitute functional end-to-end sign-off.
+Checked items indicate implementation/reported checks, not final live sign-off.
 
-## Public Application
+## Source and Backend
 
-- [ ] Landing page and category navigation.
-- [ ] Partial search and unknown search handling.
-- [ ] Mobile navigation and accessible controls.
-- [ ] Authentication links and not-found handling.
-- [ ] Light and dark themes.
+- [ ] Reconcile missing recent SQL migration definitions.
+- [ ] Verify exact source commits for both editions.
+- [ ] Run all applicable Vanilla JavaScript syntax checks.
+- [ ] Run Next.js typecheck.
+- [ ] Run Next.js production build.
+- [ ] Verify live RPC signatures, grants, triggers and storage policies.
 
-## Customer
+## Authenticated Testing
 
-- [ ] Registration, login and recovery.
-- [ ] Normal and emergency requests.
-- [ ] Multiple quotations and negotiation.
-- [ ] Simulated checkout.
-- [ ] Booking tracking and cancellation.
-- [ ] Arrival and completion verification.
-- [ ] Reviews, rewards and passes.
-- [ ] Booking history and recurrence.
+- [ ] Complete normal booking without final quotation.
+- [ ] Complete emergency booking.
+- [ ] Verify itemized price reduction and automatic approval.
+- [ ] Approve an increased quotation and complete payment.
+- [ ] Reject an increase and verify cancellation.
+- [ ] Test genuine/suspicious cancellation compensation.
+- [ ] Complete independent follow-up and administrator investigation.
+- [ ] Verify warning, suspension and professional acknowledgment.
+- [ ] Submit, approve and resolve a warranty claim.
+- [ ] Test expired, duplicate and unresolved warranty claims.
+- [ ] Unlock loyalty and redeem a capped discount.
+- [ ] Test loyalty restoration following cancellation/reduction.
+- [ ] Test QuickCoins, QuickPass, reviews and recurrence.
 
-## Professional
+## Security and UI
 
-- [ ] Registration and verification.
-- [ ] Availability and emergency eligibility.
-- [ ] Quotation submission and negotiation.
-- [ ] Assigned booking lifecycle.
-- [ ] Profile, earnings and statistics.
-- [ ] Restrictions and unauthorized access rejection.
+- [ ] Test guest and wrong-role deep links.
+- [ ] Test unauthorized RPC, data and media access.
+- [ ] Verify OTP attempts and payment ordering.
+- [ ] Check mobile/tablet/desktop dialogs and layouts.
+- [ ] Check light/dark appearance and accessibility.
+- [ ] Review current secret scan and security headers.
+- [ ] Validate legal page links and content review status.
 
-## Negative and Security Cases
+## Deployment
 
-- [ ] Guest and wrong-role access denied.
-- [ ] Cross-account access denied.
-- [ ] Invalid or stale quotations rejected.
-- [ ] Duplicate checkout prevented.
-- [ ] Invalid payment methods rejected.
-- [ ] Incorrect and replayed OTPs rejected.
-- [ ] Duplicate reviews and rewards prevented.
-- [ ] Pass activation and consumption protected.
-- [ ] Private documents and booking photos protected.
-- [ ] Invalid recurrence and duplicate generation rejected.
-
-## Performance and Compatibility
-
-- [ ] Current mobile and desktop performance measured.
-- [ ] Representative device matrix tested.
-- [ ] Slow-network and offline behavior tested.
-- [ ] Keyboard, focus and accessibility verified.
-- [ ] Authorized load-test results reviewed.
-- [ ] Secret-scan findings reviewed.
-- [ ] No unresolved critical defects.
-
-## Final Deployment
-
-- [ ] Documentation reviewed against current source.
-- [ ] Actual screenshots added in documentation Part 2.
-- [ ] Database snapshot reconciled with current definitions.
-- [ ] Deployment commit verified.
-- [ ] Independent regression report completed.
-- [ ] Final release approval recorded.
+- [ ] Deploy intended release commit.
+- [ ] Verify production routes and HTTPS.
+- [ ] Repeat critical workflows on intended deployment.
+- [ ] Confirm no unresolved critical defects.
+- [ ] Record final evidence and release approval.
 
 ## Sign-Off
 
-Status: Final independent verification pending.
+Status: Pending final independent verification.
 
-Record the tester, date, source commit, deployment, backend version, evidence and unresolved issues before approving the release.
-
-Documentation refreshed on 19 December 2026 against the current repository snapshot.
-
-**Database boundary:** The repository contains the B8 synchronized application-definition snapshot and subsequent security updates. It is not a production migration or a complete disaster-recovery backup. Fresh installation and live verification remain separate requirements.
-
-## Final Stabilization Verification
-
-- [x] B8 repository SQL synchronization recorded.
-- [x] Administrator MFA enforcement present in repository SQL.
-- [x] Automated regression: 164/164 reported passed.
-- [x] Responsive skeleton checks: 160/160 reported passed.
-- [x] Gitleaks findings classified without exposing credentials.
-- [ ] Successful production load-capacity verification.
-- [ ] Successful latest production Lighthouse CLI audit.
-- [ ] Final manual end-to-end functional sign-off.
+Record tester, date, both source commits, backend migration state, deployment references and unresolved issues before release closure.

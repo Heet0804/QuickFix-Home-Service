@@ -1,5 +1,58 @@
 # Changelog - QuickFix
 
+## 30 December 2026 - Pricing, Protection and Loyalty Implementation
+
+### Phase 1
+
+- Added progressive normal/emergency commission slabs.
+- Fixed visiting fee at INR 100.
+- Applied the emergency multiplier to service amount rather than the visiting fee.
+
+### Phase 2
+
+- Removed mandatory final quotation.
+- Enabled automatic price reductions and customer-approved increases.
+- Connected cancellation and completion eligibility to the revised workflow.
+
+### Phase 3
+
+- Added unusual quotation detection, evidence and visiting compensation.
+- Added cancellation risk records.
+
+### Phase 4
+
+- Added independent cancellation follow-ups.
+- Flagged contradictory responses for administrator review.
+
+### Phase 5
+
+- Added Job Watch review, investigation history and resolution.
+- Connected warnings, suspensions and professional notices.
+
+### Phase 6
+
+- Added seven-day rework warranty eligibility.
+- Connected customer claims, administrator review, professional response and customer confirmation.
+
+### Phase 7
+
+- Replaced random loyalty discounts with fixed milestones.
+- Connected commission-capped redemption and Quick Wallet.
+- Preserved unused rewards and released credit on cancellation or qualifying price reduction.
+
+### Documentation and Project Status
+
+- Updated README, requirements, architecture, API and database documentation.
+- Updated deployment, security, user guide and testing references.
+- Added the current release status and final verification checklist.
+- Distinguished implemented features from completed live verification.
+- Documented missing recent SQL migration files and future-scope items.
+
+Both frontend versions contain the current feature implementations. Final live testing, migration reconciliation, production build/deployment verification and release sign-off are pending.
+
+## Historical Development Record
+
+
 Project milestones are identified using phase numbers rather than fabricated semantic versions.
 
 ## Phase 18.31 - Documentation Modernization, Part 1
