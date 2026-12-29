@@ -4,6 +4,7 @@ import { qfSvgText, qfSvgTreeChildren } from "@/lib/original-svg-icons";
 
 import {createElement,useState,useEffect,useRef,type ReactNode,type ChangeEvent,type FormEvent} from 'react';
 import {getBrowserClient} from '../../lib/supabase';
+import QfWarrantyPanel from '../qf-warranty';
 import {authorizeAdmin,resolveRole} from '../../lib/auth';
 import {dashboardPath} from '../../lib/routes';
 import {ThemeToggle} from '../theme-provider';
@@ -228,6 +229,9 @@ async function authCheck(initialSessionPresent?:boolean){const run=++authRun.cur
  delete props.qf_price_group;delete props.qf_review_header;
  if(id==='tab-disputes'&&tab==='disputes'&&gate==='authorized'){
    children=[...children,<QfPhase5JobWatch key={'job-watch-'+uid}/>];
+ }
+ if(id==='tab-disputes'&&tab==='disputes'&&gate==='authorized'){
+   children=[...children,<QfWarrantyPanel key={'warranty-'+uid} role="admin" userId={uid}/>];
  }
  if(id in slots)children=[slots[id]];
  return createElement(tag,props,...qfSvgTreeChildren(tag, props, children));

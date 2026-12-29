@@ -10,6 +10,7 @@ import {ThemeToggle} from '../theme-provider';
 import {useWorkerActions,WorkerActionDialogs} from './worker-actions';
 import {useWorkerQuotations,NegotiationDialog,useWorkerAchievements,AchievementsDialog,UnlockDialog,useWorkerSounds} from './worker-extras';
 import {getBrowserClient} from '../../lib/supabase';
+import QfWarrantyPanel from '../qf-warranty';
 import {resolveRole} from '../../lib/auth';
 import {dashboardPath} from '../../lib/routes';
 import {getIST} from '../../lib/utils';
@@ -760,6 +761,7 @@ export default function WorkerDashboard(){
 
   
   <QfPhase5WorkerNotices key={w.id} workerId={w.id}/>
+  <QfWarrantyPanel key={'warranty-'+w.id} role="worker" userId={w.id}/>
   <div id="cancelWarnBanner" className={"cancel-warn-banner "+(cancelled>3?"cancel-warn-severe":"cancel-warn-mild")} style={{display:cancelled?"flex":"none"}}>{qfSvgText((cancelled>3?"🚫 Too many cancellations may affect future bookings.":"⚠ Frequent cancellations reduce your reliability score."))}</div>
 
   

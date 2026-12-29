@@ -14,6 +14,7 @@ import {
 import {createPortal} from 'react-dom';
 
 import {getBrowserClient} from '../../lib/supabase';
+import QfWarrantyPanel from '../qf-warranty';
 import config from '../../lib/supabase-public.json';
 
 import {formatTime,type Preference} from './booking-logic';
@@ -564,7 +565,7 @@ function BookingDetail({
 
                                 <div className="otp-note">
                                     {qfSvgText((code.kind==='completion'
-                                        ?'Share this OTP with the professional after the service is completed.'
+                                        ?'Share this OTP only after the service is completed. Complete through QuickFix to receive 7-day rework protection for eligible service issues.'
                                         :'Share with professional on arrival'))}
                                 </div>
                             </div>
@@ -1379,6 +1380,7 @@ export default function BookingsPage({
                 <h2>Booking Details</h2>
             </div>
 
+            <QfWarrantyPanel key={'warranty-'+userId} role="customer" userId={userId}/>
             <div id="bkList">
                 {qfSvgText((error?
                     <div className="empty">
