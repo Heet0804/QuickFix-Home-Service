@@ -455,16 +455,16 @@
 
 <dialog id="qfWorkloadDialog" class="modal" aria-labelledby="qfWorkloadTitle">
   <form novalidate id="qfWorkloadForm" onsubmit="qfSubmitWorkload(event)">
-    <h3 id="qfWorkloadTitle">Post final price</h3>
-    <p>Enter the actual service price after checking the job. The customer must approve it.</p>
-    <label for="qfWorkloadExtra">Final service price (Rs.), without visiting fee</label>
+    <h3 id="qfWorkloadTitle">Adjust Price</h3>
+    <p>Enter the new total service price. Reductions apply automatically. Increases require customer approval.</p>
+    <label for="qfWorkloadExtra">Updated service price (Rs.), without visiting fee</label>
     <input id="qfWorkloadExtra" class="negotiation-input" type="number" min="1" max="100000" step="1" required>
     <label for="qfWorkloadReason">What did you find?</label>
     <textarea id="qfWorkloadReason" class="negotiation-input" minlength="10" maxlength="500" rows="3" required></textarea>
     <p id="qfWorkloadError" role="alert"></p>
     <div class="modal-acts">
       <button type="button" class="mbtn-secondary" onclick="document.getElementById('qfWorkloadDialog').close()">Cancel</button>
-      <button type="submit" class="mbtn-primary" id="qfWorkloadSend">Send to customer</button>
+      <button type="submit" class="mbtn-primary" id="qfWorkloadSend">Submit Adjustment</button>
     </div>
   </form>
 </dialog>
