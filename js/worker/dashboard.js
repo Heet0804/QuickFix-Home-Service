@@ -2979,8 +2979,133 @@ function qfWorkerWorkloadPanel(b){
       (r.state==='approved'&&b.payment_method==='gpay'&&!cancelled?'<p><strong>Payment: '+(b.qf_paid_at?'Paid':'Pending')+'</strong></p>':'')+
       cancel+'</div>';
   }
+  if(b.status==='Cancelled'&&r?.compensation_status){
+    html+='<div class="job-acts"><button class="jbtn jbtn-accept" onclick="qfWorkerJobFollowup('+key+')">Confirm service outcome</button></div>';
+  }
   if(qfCanAdjustPrice(b)) html+='<div class="job-acts"><button class="jbtn jbtn-accept" onclick="qfOpenWorkload('+key+')">Adjust Price</button></div>';
   return html;
+}
+
+const qfWorkerFollowupBusy=new Set();
+
+async function qfWorkerJobFollowup(id){
+  id=String(id);
+  if(!W?.id||qfWorkerFollowupBusy.has(id)) return;
+
+  qfWorkerFollowupBusy.add(id);
+  const uid=W.id;
+
+  try{
+    const {data:current,error}=await sb.rpc(
+      'qf_my_job_watch_followup',
+      {p_booking_id:id}
+    );
+
+    if(error) throw error;
+
+    if(!current?.available){
+      showToast('No follow-up required for this booking.');
+      qfWorkerFollowupBusy.delete(id);
+      return;
+    }
+
+    if(current.submitted){
+      showToast('Your response has already been submitted.');
+      qfWorkerFollowupBusy.delete(id);
+      return;
+    }
+
+    const d=document.createElement('dialog');
+    d.className='modal';
+
+    d.innerHTML=`
+      <form>
+        <h3>Service Follow-up</h3>
+        <p>Was the service completed despite the cancellation?</p>
+
+        <label for="qfWorkerOutcome">Service outcome</label>
+        <select id="qfWorkerOutcome" class="negotiation-input" required>
+          <option value="">Select an answer</option>
+          <option value="yes">Yes, service was completed</option>
+          <option value="no">No, service was not completed</option>
+        </select>
+
+        <label for="qfWorkerFollowupReason">Explain what happened</label>
+        <textarea id="qfWorkerFollowupReason"
+          class="negotiation-input"
+          minlength="5"
+          maxlength="500"
+          rows="3"
+          required></textarea>
+
+        <p>Your response is private and will only be reviewed by authorized admins.</p>
+        <p data-error role="alert"></p>
+
+        <div class="modal-acts">
+          <button type="button" class="mbtn-secondary" data-close>Close</button>
+          <button type="submit" class="mbtn-primary">Submit Response</button>
+        </div>
+      </form>`;
+
+    const form=d.querySelector('form');
+    const submit=d.querySelector('[type="submit"]');
+    const close=d.querySelector('[data-close]');
+
+    close.onclick=()=>d.close();
+
+    d.addEventListener('close',()=>{
+      d.remove();
+      qfWorkerFollowupBusy.delete(id);
+    });
+
+    form.onsubmit=async e=>{
+      e.preventDefault();
+
+      const outcome=d.querySelector('select').value;
+      const reason=d.querySelector('textarea').value.trim();
+
+      if(!['yes','no'].includes(outcome)||reason.length<5||reason.length>500){
+        d.querySelector('[data-error]').textContent='Select an outcome and enter a valid explanation.';
+        return;
+      }
+
+      if(W?.id!==uid){d.close();return;}
+
+      submit.disabled=true;
+      close.disabled=true;
+
+      try{
+        const result=await sb.rpc(
+          'qf_submit_job_watch_followup',
+          {
+            p_booking_id:id,
+            p_service_completed:outcome==='yes',
+            p_reason:reason
+          }
+        );
+
+        if(result.error||!result.data?.success)
+          throw result.error||Error('Unable to submit response.');
+
+        d.close();
+        showToast('Your private response has been submitted.');
+        await loadBookings();
+
+      }catch(e){
+        d.querySelector('[data-error]').textContent=e.message||'Unable to submit response.';
+      }finally{
+        submit.disabled=false;
+        close.disabled=false;
+      }
+    };
+
+    document.body.appendChild(d);
+    d.showModal();
+
+  }catch(e){
+    qfWorkerFollowupBusy.delete(id);
+    showToast(e.message||'Unable to open follow-up.');
+  }
 }
 
 async function qfAcknowledgeVisitCharge(id){

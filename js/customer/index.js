@@ -7886,12 +7886,137 @@ function qfCustomerWorkloadPanel(b){
       }
     }
   }
+  if(cancelled&&r.compensation_status){
+    compensation+='<div class="bkacts"><button class="btn bo" onclick="qfCustomerJobFollowup('+key+')">Confirm service outcome</button></div>';
+  }
   return '<details class="qf-price" data-qf-price="'+escHtml(String(b.id))+'"><summary><span>Price adjustment'+state+'</span><strong>&#8377;'+Number(cancelled?(r.visit_charge||0):(r.new_price||0))+'</strong></summary>'+
     '<div class="qf-price-body"><p>'+escHtml(r.reason||'')+'</p>'+
     evidence+qfFpRows(r,'qf-price-row')+
     (validPrices?'<div class="qf-price-row"><span>Earlier estimate</span><span>&#8377;'+Number(r.old_price)+'</span></div><div class="qf-price-row total"><span>Revised total</span><span>&#8377;'+Number(r.new_price)+'</span></div>':'')+
     compensation+
     (pending?'<div class="bkacts"><button class="btn bp" onclick="qfRespondWorkload('+key+','+id+',true)">Review & approve</button><button class="btn bd" onclick="qfRespondWorkload('+key+','+id+',false)">Decline</button></div>':'')+'</div></details>';
+}
+
+const qfCustomerFollowupBusy=new Set();
+
+async function qfCustomerJobFollowup(id){
+  id=String(id);
+  const uid=CURRENT_SESSION?.user?.id;
+
+  if(!uid||qfCustomerFollowupBusy.has(id)) return;
+
+  qfCustomerFollowupBusy.add(id);
+
+  try{
+    const {data:current,error}=await sb.rpc(
+      'qf_my_job_watch_followup',
+      {p_booking_id:id}
+    );
+
+    if(error) throw error;
+
+    if(!current?.available){
+      showToast('No follow-up required for this booking.');
+      qfCustomerFollowupBusy.delete(id);
+      return;
+    }
+
+    if(current.submitted){
+      showToast('Your response has already been submitted.');
+      qfCustomerFollowupBusy.delete(id);
+      return;
+    }
+
+    const d=document.createElement('dialog');
+    d.className='qffp';
+
+    d.innerHTML=`
+      <form class="qffp-body">
+        <h2>Service Follow-up</h2>
+        <p class="qffp-note">Was your service completed despite the cancellation?</p>
+
+        <label for="qfCustomerOutcome">Service outcome</label>
+        <select id="qfCustomerOutcome" class="negotiation-input" required>
+          <option value="">Select an answer</option>
+          <option value="yes">Yes, service was completed</option>
+          <option value="no">No, service was not completed</option>
+        </select>
+
+        <label for="qfCustomerFollowupReason">Explain what happened</label>
+        <textarea id="qfCustomerFollowupReason"
+          minlength="5"
+          maxlength="500"
+          rows="3"
+          required></textarea>
+
+        <p class="qffp-note">Your response is private and will only be reviewed by authorized admins.</p>
+        <p data-error role="alert"></p>
+
+        <div class="qffp-acts">
+          <button type="button" class="btn bo" data-close>Close</button>
+          <button type="submit" class="btn bp">Submit Response</button>
+        </div>
+      </form>`;
+
+    const form=d.querySelector('form');
+    const submit=d.querySelector('[type="submit"]');
+    const close=d.querySelector('[data-close]');
+
+    close.onclick=()=>d.close();
+
+    d.addEventListener('close',()=>{
+      d.remove();
+      qfCustomerFollowupBusy.delete(id);
+    });
+
+    form.onsubmit=async e=>{
+      e.preventDefault();
+
+      const outcome=d.querySelector('select').value;
+      const reason=d.querySelector('textarea').value.trim();
+
+      if(!['yes','no'].includes(outcome)||reason.length<5||reason.length>500){
+        d.querySelector('[data-error]').textContent='Select an outcome and enter a valid explanation.';
+        return;
+      }
+
+      if(CURRENT_SESSION?.user?.id!==uid){d.close();return;}
+
+      submit.disabled=true;
+      close.disabled=true;
+
+      try{
+        const result=await sb.rpc(
+          'qf_submit_job_watch_followup',
+          {
+            p_booking_id:id,
+            p_service_completed:outcome==='yes',
+            p_reason:reason
+          }
+        );
+
+        if(result.error||!result.data?.success)
+          throw result.error||Error('Unable to submit response.');
+
+        d.close();
+        showToast('Your private response has been submitted.');
+        await renderBookings();
+
+      }catch(e){
+        d.querySelector('[data-error]').textContent=e.message||'Unable to submit response.';
+      }finally{
+        submit.disabled=false;
+        close.disabled=false;
+      }
+    };
+
+    document.body.appendChild(d);
+    d.showModal();
+
+  }catch(e){
+    qfCustomerFollowupBusy.delete(id);
+    showToast(e.message||'Unable to open follow-up.');
+  }
 }
 
 async function qfViewPriceEvidence(path){
