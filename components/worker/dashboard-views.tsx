@@ -4,6 +4,7 @@ import { qfSvgText } from "@/lib/original-svg-icons";
 
 
 import {useState} from 'react';
+import JobWatchFollowup from '../job-watch-followup';
 import {RequestTranslation,type WorkerQuotationFlow} from './worker-extras';
 import {validQuote} from './worker-extra-logic';
 import {BreakdownFields,BreakdownView,FinalRows,savedParts,sumParts,type Parts} from './quote-breakdown';
@@ -247,6 +248,9 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
                             <span>Final total: {qfSvgText((money(b.workload_revision.new_price)))}</span>
                         </p>
                     </div>))}
+
+                {b.status==='Cancelled'&&b.workload_revision?.compensation_status&&
+                    <JobWatchFollowup bookingId={b.id} role="worker"/>}
 
                 {qfSvgText((canReportWorkload(b)&&
                     <div className="job-acts">

@@ -1,6 +1,7 @@
 
 'use client';
 import {FinalRows} from '../worker/quote-breakdown';
+import JobWatchFollowup from '../job-watch-followup';
 import { qfSvgText } from "@/lib/original-svg-icons";
 
 
@@ -615,6 +616,9 @@ function BookingDetail({
                                 <PayNow booking={booking} visit/>}
                             {booking.status==='Cancelled'&&booking.payment_method==='cash'&&revision.compensation_status==='eligible'&&!revision.visit_paid_at&&
                                 <p>Please pay the Rs 50 visit charge to the professional.</p>}
+                            {booking.status==='Cancelled'&&revision.compensation_status&&
+                                <JobWatchFollowup bookingId={booking.id} role="customer"/>}
+
                             {revision.state==='pending'&&booking.status==='Arrived'&&
                                 <div className="bkacts">
                                     <button type="button" className="btn bp"
