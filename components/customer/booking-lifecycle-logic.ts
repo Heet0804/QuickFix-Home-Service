@@ -9,6 +9,9 @@ export type Revision={
     old_price:number;
     new_price:number;
     visit_charge?:number;
+    visit_paid_at?:string|null;
+    compensation_status?:string;
+    evidence_path?:string|null;
 };
 
 export type Booking={
@@ -107,9 +110,8 @@ export function canCancel(
     booking:Pick<Booking,'status'|'is_advance'|'date'|'time'>,
     now=Date.now()
 ){
-    return ['Accepted','Confirmed','Scheduled']
-        .includes(booking.status)&&
-        !revealBooking(booking,now);
+    return ['Pending','Accepted','Confirmed','Scheduled','Worker on Way']
+        .includes(booking.status);
 }
 
 export function matchesTab(status:string,tab:BookingTab){

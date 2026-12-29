@@ -745,8 +745,8 @@ export function useWorkerActions(
             return;
         }
 
-        if(kind==='cancel'&&b.status!=='Accepted'){
-            setError('Booking is no longer accepted.');
+        if(kind==='cancel'&&(!['Accepted','Worker on Way','Arrived'].includes(b.status)||!!b.qf_paid_at)){
+            setError('Booking cannot be cancelled.');
             return;
         }
 
@@ -768,11 +768,35 @@ export function useWorkerActions(
             }
 
             if(kind==='workload'||kind==='withdraw'){
+                let evidencePath:string|null=null;
+
+                if(kind==='workload'&&input.photo){
+                    const file=input.photo;
+                    const invalid=imageError(file);
+                    if(invalid)throw Error(invalid);
+
+                    if(!['image/jpeg','image/png'].includes(file.type)||file.size>5242880)
+                        throw Error('Select a JPG or PNG photo of maximum 5 MB.');
+
+                    const ext=file.type==='image/png'?'png':'jpg';
+                    evidencePath=w.id+'/'+id+'/'+crypto.randomUUID()+'.'+ext;
+
+                    const uploaded=await sb.storage
+                        .from('qf-price-evidence')
+                        .upload(evidencePath,file,{
+                            contentType:file.type,
+                            upsert:false
+                        });
+
+                    if(uploaded.error)throw uploaded.error;
+                }
+
                 const args=kind==='workload'?
                     {
                         p_booking_id:id,
                         p_breakdown:input.parts,
-                        p_reason:String(input.reason||'').trim()
+                        p_reason:String(input.reason||'').trim(),
+                        p_evidence_path:evidencePath
                     }:{
                         p_booking_id:id,
                         p_action:'withdraw',
@@ -780,7 +804,7 @@ export function useWorkerActions(
                     };
 
                 const {data:revision,error}=await sb.rpc(
-                    kind==='workload'?'qf_propose_final_itemized':'qf_workload_revision',args
+                    kind==='workload'?'qf_propose_price_adjustment':'qf_workload_revision',args
                 );
 
                 if(error)throw error;
@@ -1181,6 +1205,33 @@ function ActionForm({actions}:{actions:WorkerActions}){
                     value={reason}
                     onChange={e=>setReason(e.currentTarget.value)}
                 />
+
+                <div className="photo-card">
+                    <div className="photo-card-hdr">
+                        <span className="photo-card-title">Supporting photo</span>
+                    </div>
+                    <p className="photo-card-sub">
+                        Required for unusual price increases. JPG or PNG, maximum 5 MB.
+                    </p>
+                    <input type="file"
+                        id="qfPriceEvidence"
+                        className="photo-input"
+                        accept="image/jpeg,image/png"
+                        capture="environment"
+                        disabled={actions.busy}
+                        onChange={e=>{
+                            const file=e.currentTarget.files?.[0]||null;
+                            const invalid=file?imageError(file):null;
+                            setPhotoError(invalid||'');
+                            setPhoto(invalid?null:file);
+                            if(invalid)e.currentTarget.value='';
+                        }}/>
+                    <label className="photo-drop" htmlFor="qfPriceEvidence">
+                        {photo?photo.name:'Tap to add supporting photo'}
+                    </label>
+                    {preview&&<img className="photo-drop-thumb" src={preview} alt="Supporting photo"/>}
+                    {photoError&&<p role="alert">{photoError}</p>}
+                </div>
             </>))}
 
             {qfSvgText((actions.error&&

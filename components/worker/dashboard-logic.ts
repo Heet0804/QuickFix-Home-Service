@@ -42,6 +42,9 @@ export type Booking={
         old_price?:number;
         new_price?:number;
         visit_charge?:number;
+        visit_paid_at?:string|null;
+        compensation_status?:string;
+        evidence_path?:string|null;
         resolved_at?:string;
     }|null;
 };
@@ -198,7 +201,11 @@ export function earningsSummary(
 }
 
 export function earningLabel(b:Booking,p:Pricing|null){
-    if(b.workload_revision?.visit_charge)return money(b.workload_revision.visit_charge);
+    if(b.status==='Cancelled'||b.status==='Rejected'){
+        if(b.workload_revision?.compensation_status==='pending_review')
+            return 'Under review';
+        return money(Number(b.workload_revision?.visit_charge||0));
+    }
 
     if(b.status==='Pending'&&b.worker_share_snapshot==null){
         if(!p||b.base_price==null)return 'Not available';

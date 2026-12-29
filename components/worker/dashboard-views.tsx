@@ -120,6 +120,36 @@ function Empty({icon,title,description}:{
     </div>;
 }
 
+function VisitReceipt({booking}:{booking:Booking}){
+    const [busy,setBusy]=useState(false);
+    const [acknowledged,setAcknowledged]=useState(false);
+    const [error,setError]=useState('');
+
+    async function confirm(){
+        if(busy||acknowledged)return;
+        setBusy(true);
+        setError('');
+        try{
+            const result=await getBrowserClient().rpc('qf_confirm_visit_charge',{
+                p_booking_id:booking.id
+            });
+            if(result.error)throw result.error;
+            setAcknowledged(true);
+        }catch(e){
+            setError(e instanceof Error?e.message:'Unable to confirm compensation.');
+        }finally{setBusy(false);}
+    }
+
+    return <div className="job-acts">
+        <button className="jbtn jbtn-accept"
+            disabled={busy||acknowledged}
+            onClick={()=>void confirm()}>
+            {acknowledged?'Cash acknowledged':'Confirm Rs 50 cash received'}
+        </button>
+        {error&&<p role="alert">{error}</p>}
+    </div>;
+}
+
 export function JobList({jobs,tab,pricing,actions,workerId}:{
     workerId:string;
     jobs:Booking[];
@@ -204,8 +234,14 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
                             <summary>Price breakdown</summary>
                             <FinalRows r={b.workload_revision} cls="qb-row" box="qb-view qb-block"/>
                         </details>}
-                        {Boolean(b.workload_revision.visit_charge)&&
-                            <p><strong>{b.payment_method==='gpay'?'Visit charge paid via GPay: ':'Collect visit charge: '}{money(b.workload_revision.visit_charge)}</strong></p>}
+                        {b.workload_revision.compensation_status==='pending_review'&&
+                            <p><strong>Rs 50 compensation on hold for admin review.</strong></p>}
+                        {['fraud','not_applicable'].includes(b.workload_revision.compensation_status||'')&&
+                            <p><strong>Compensation: Rs 0</strong></p>}
+                        {Number(b.workload_revision.visit_charge)===50&&
+                            <p><strong>{b.workload_revision.visit_paid_at?'Compensation acknowledged: ':'Compensation due: '}{money(50)}</strong></p>}
+                        {b.payment_method==='cash'&&b.workload_revision.compensation_status==='eligible'&&!b.workload_revision.visit_paid_at&&
+                            <VisitReceipt booking={b}/>}
                         <p className="qf-fp-totals">
                             <span>Earlier estimate: {qfSvgText((money(b.workload_revision.old_price)))}</span>
                             <span>Final total: {qfSvgText((money(b.workload_revision.new_price)))}</span>
@@ -255,6 +291,14 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
                     <div className="job-acts">
                         {qfSvgText((canComplete(b)?<button disabled={actions.busy} onClick={()=>actions.open("completion",b)} className="jbtn jbtn-complete">{qfSvgText("✅ Verify Completion OTP")}</button>:<span>{b.workload_revision?.state==='pending'?'Waiting for customer approval.':'Waiting for customer payment.'}</span>))}
                     </div>))}
+                {b.status==='Arrived'&&!b.qf_paid_at&&
+                    <div className="job-acts">
+                        <button disabled={actions.busy}
+                            className="jbtn jbtn-reject"
+                            onClick={()=>actions.open('cancel',b)}>
+                            Cancel Booking
+                        </button>
+                    </div>}
                 {qfSvgText((b.status==='Accepted'&&<CustomerTrack booking={b} userId={workerId}/>))}
             </div>;
         })))}
