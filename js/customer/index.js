@@ -2311,6 +2311,7 @@ async function openQuickWallet(){
   if(!requireCustomer()) return;
 
   document.getElementById('walletModal').classList.add('on');
+  void qfLoadLoyaltyWallet();
 
   const {data:{session}}=await sb.auth.getSession();
   if(!session?.user) return;
@@ -4289,7 +4290,7 @@ async function onAccepted(){
     document.getElementById('confDet').innerHTML = `
       ${Number(bk.milestone_discount||0) > 0 ? `
         <div class="qf-static-background-border-2">
-          🎉 Surprise! You got a loyalty discount of ₹${escHtml(bk.milestone_discount)} on this booking.
+          🎉 Loyalty discount applied: ₹${escHtml(bk.milestone_discount)} on this booking.
         </div>` : ''}
       <div class="mrow">
         <span class="ml">Service</span>
@@ -6491,14 +6492,15 @@ async function confirmQuotationBooking(method){
   stopPoll();
   try{
     const {data:result,error}=await sb.rpc(
-      'confirm_quote_booking',
+      'qf_confirm_quote_booking_loyalty',
       {
         p_quote_id:checkout.quoteId,
         p_expected_amount:checkout.agreedAmount,
-        p_payment_method:method,
-        p_expected_total:checkout.price,
+        p_payment_method:method==='QuickCoins'?'cash':method,
+        p_expected_total:checkout.expectedTotalBeforeLoyalty,
         p_pass_id:checkout.passId||null,
-        p_coins_redeemed:checkout.coinsRedeemed||0
+        p_coins_redeemed:checkout.coinsRedeemed||0,
+        p_expected_loyalty:checkout.loyaltyDiscount||0
       }
     );
 
@@ -6545,11 +6547,20 @@ async function confirmQuotationBooking(method){
   }catch(err){
     console.error('[QuickFix] Confirm quotation booking:',err);
 
+    const staleLoyalty=String(err?.message||'').includes(
+      'Loyalty discount has changed'
+    );
+
     closeModal('payModal');
     pendingQuotationCheckout=null;
     pendBk=null;
 
     if(CURRENT_SESSION?.user?.id!==checkout.userId) return;
+
+    if(staleLoyalty&&!confirmedResult){
+      showToast('Loyalty balance changed. Please reopen checkout to review the updated amount.');
+      return;
+    }
 
     if(confirmedResult){
       try{
@@ -6822,6 +6833,44 @@ async function openQuotationCheckout(quoteId,btn){
 
     if(!prepared) return;
     if(CURRENT_SESSION?.user?.id!==userId) return;
+    const {data:loyaltyPreview,error:loyaltyError}=await sb.rpc(
+      'qf_loyalty_preview',{
+        p_quote_id:prepared.quoteId,
+        p_pass_id:prepared.passId||null,
+        p_coins_redeemed:prepared.coinsRedeemed||0
+      }
+    );
+
+    if(loyaltyError) throw loyaltyError;
+
+    if(loyaltyPreview?.success!==true){
+      throw new Error('Unable to verify loyalty discount.');
+    }
+
+    if(CURRENT_SESSION?.user?.id!==userId) return;
+
+    const expectedBeforeLoyalty=Number(loyaltyPreview.expected_total_before_loyalty);
+    const loyaltyDiscount=Number(loyaltyPreview.loyalty_discount);
+    const finalPrice=Number(loyaltyPreview.final_price);
+
+    if(
+      !Number.isSafeInteger(expectedBeforeLoyalty) ||
+      !Number.isSafeInteger(loyaltyDiscount) ||
+      !Number.isSafeInteger(finalPrice) ||
+      loyaltyDiscount<0 ||
+      finalPrice<0 ||
+      expectedBeforeLoyalty!==Number(prepared.price) ||
+      finalPrice!==expectedBeforeLoyalty-loyaltyDiscount
+    ){
+      throw new Error('Checkout pricing changed. Please reopen checkout.');
+    }
+
+    prepared.expectedTotalBeforeLoyalty=expectedBeforeLoyalty;
+    prepared.loyaltyDiscount=loyaltyDiscount;
+    prepared.loyaltyBalance=Number(loyaltyPreview.loyalty_balance||0);
+    prepared.remainingLoyaltyBalance=Number(loyaltyPreview.remaining_balance||0);
+    prepared.price=finalPrice;
+
     const summary=[
       'Professional: '+prepared.workerName,
       'Agreed price: ₹'+prepared.agreedAmount
@@ -6857,6 +6906,15 @@ async function openQuotationCheckout(quoteId,btn){
     summary.push(
       'Total payable: ₹'+prepared.price
     );
+
+    if(prepared.loyaltyDiscount>0){
+      summary.splice(
+        summary.length-1,
+        0,
+        'Loyalty Discount: -\u20B9'+prepared.loyaltyDiscount,
+        'Remaining loyalty balance: \u20B9'+prepared.remainingLoyaltyBalance
+      );
+    }
 
     const finalConfirmed=await showConfirm(
       summary.join('\n'),
@@ -8351,7 +8409,14 @@ async function renderBookings(){
         `:''}
         ${Number(b.preference_fee||0)>0?`<div class="qf-static-font-size-color-32">Preferred professional fee: ₹${Number(b.preference_fee)}</div>`: ''}
         ${qfCustomerWorkloadPanel(b)}
-        ${payHtml}${photosHtml}
+        ${payHtml}
+        ${Number(b.milestone_discount||0)>0&&!['Cancelled','Rejected'].includes(b.status)
+          ? '<div class="qf-static-font-size-color-32">Loyalty Discount: -\u20B9'+Number(b.milestone_discount)+'</div>'
+          : ''}
+        ${b.workload_revision?.state==='approved'&&Number(b.workload_revision?.loyalty_credit_released||0)>0&&!['Cancelled','Rejected'].includes(b.status)
+          ? '<div class="qf-static-font-size-color-32">Loyalty credit returned: \u20B9'+Number(b.workload_revision.loyalty_credit_released)+'</div>'
+          : ''}
+        ${photosHtml}
         <div class="bk-action-row">
           <div class="bkacts">${trackBtn}${compBtn}${cancelBtn}${bookAgainBtn}${rateBtn}${disputeBtn}</div>
 
@@ -9717,4 +9782,84 @@ function qfFpRows(r,c){
   }
   const surcharge=Number(r.new_price)-Number(r.extra);
   return h+head('Final work charges')+list(r.breakdown)+(surcharge?row('Fees and discounts',surcharge):'');
+}
+
+/* QuickFix Phase 7 - Loyalty balance in existing Quick Wallet */
+async function qfLoadLoyaltyWallet(){
+  const panel=document.getElementById('qfLoyaltyWallet');
+  const userId=CURRENT_SESSION?.user?.id;
+
+  if(!panel||!userId)return;
+
+  panel.replaceChildren();
+
+  const title=document.createElement('strong');
+  title.textContent='Loyalty Rewards';
+
+  const status=document.createElement('p');
+  status.setAttribute('role','status');
+  status.textContent='Loading loyalty balance...';
+
+  panel.append(title,status);
+
+  try{
+    const {data,error}=await sb.rpc('qf_loyalty_status');
+
+    if(error)throw error;
+    if(data?.success!==true)throw new Error('Loyalty balance unavailable.');
+
+    if(CURRENT_SESSION?.user?.id!==userId)return;
+
+    const money=value=>'\u20B9'+Number(value||0).toLocaleString('en-IN');
+
+    const addRow=(label,value)=>{
+      const row=document.createElement('div');
+      row.className='qf-static-padding';
+
+      const heading=document.createElement('div');
+      heading.className='qf-static-font-size-font-weight-4';
+      heading.textContent=label;
+
+      const amount=document.createElement('div');
+      amount.className='qf-static-font-size-font-weight-5';
+      amount.textContent=value;
+
+      row.append(heading,amount);
+      panel.append(row);
+    };
+
+    status.remove();
+
+    addRow('Available loyalty balance',money(data.available));
+    addRow('Lifetime loyalty rewards',money(data.total_earned));
+    addRow('Loyalty discounts used',money(data.total_used));
+    addRow('Reserved for active bookings',money(data.reserved));
+
+    const milestone=document.createElement('p');
+    milestone.textContent=Number(data.bookings_remaining)+
+      ' more completed booking(s) to unlock '+
+      money(data.next_reward)+
+      ' at '+Number(data.next_milestone)+' completed bookings.';
+
+    const progress=document.createElement('progress');
+    progress.max=Math.max(1,Number(data.next_milestone)||1);
+    progress.value=Math.min(
+      progress.max,
+      Math.max(0,Number(data.completed_bookings)||0)
+    );
+    progress.setAttribute('aria-label','Progress toward next loyalty reward');
+
+    const note=document.createElement('p');
+    note.className='qf-static-font-size-color-16';
+    note.textContent='Loyalty discounts automatically apply to eligible cash or GPay quotations. Unused rewards remain available for future bookings. Visiting fees are excluded.';
+
+    panel.append(progress,milestone,note);
+
+  }catch(e){
+
+    if(CURRENT_SESSION?.user?.id!==userId)return;
+
+    status.textContent=e.message||'Could not load loyalty rewards. Reopen Quick Wallet to retry.';
+
+  }
 }
