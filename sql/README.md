@@ -1,3 +1,7 @@
+> **Current SQL baseline (2026-12-30):** See [LIVE_SNAPSHOT_README.md](LIVE_SNAPSHOT_README.md) for the reconciled database snapshot, installation instructions and current object counts. Older snapshot statistics below are historical. Fresh disposable database installation testing remains pending. Never run installation scripts on production.
+
+<!-- QF-LIVE-SNAPSHOT-2026-12-30 -->
+
 > Current release warning (30 December 2026):
 >
 > This directory contains the historical B8 definition snapshot and earlier migrations.
