@@ -121,7 +121,7 @@ export default function WorkerDashboard(){
         const sync=()=>{
             const open=window.location.hash==='#requests';
             setRequestsOpen(open);
-            if(open)setLeaveOpen(false);
+
         };
         sync();
         window.addEventListener('popstate',sync);
@@ -664,7 +664,7 @@ export default function WorkerDashboard(){
       <button className="nl" onClick={()=>window.location.assign("/professional/profile")}><svg className="ic" aria-hidden="true"><use href="#i-user"/></svg>My Profile</button>
       <button className="nl" onClick={()=>{setMenu(false);setModal("achievements")}}><svg className="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Achievements</button>
       <button className="nl" onClick={()=>{setMenu(false);setMonth(new Date());setSelected(dateKey(new Date()));setModal("calendar")}}><svg className="ic" aria-hidden="true"><use href="#i-cal"/></svg>Calendar</button>
-      <button type="button" className="nl" id="qfLeaveNav" aria-current={leaveOpen?"page":undefined} onClick={()=>{setMenu(false);setModal("");showRequests(false);setLeaveOpen(true)}}><svg className="ic" aria-hidden="true"><use href="#i-cal"/></svg>Leave Management</button>
+      <button type="button" className="nl" id="qfLeaveNav" aria-haspopup="dialog" aria-expanded={leaveOpen} onClick={()=>{setMenu(false);setModal("");setLeaveOpen(true)}}><svg className="ic" aria-hidden="true"><use href="#i-cal"/></svg>Leave Management</button>
       <button className="nl nl-signout" onClick={()=>{setMenu(false);setModal("logout")}}><svg className="ic" aria-hidden="true"><use href="#i-out"/></svg>Logout</button>
     </div>
     <div className="nav-tools">
@@ -674,23 +674,9 @@ export default function WorkerDashboard(){
   </div>
 </nav>
 
-<main className={'wrap'+(leaveOpen?' qf-leave-active':'')+(requestsOpen?' qf-requests-active':'')}
+<main className={'wrap'+(requestsOpen?' qf-requests-active':'')}
       id="main" tabIndex={-1}>
-  {leaveOpen&&
-    <WorkerLeavePage
-      key={w.id}
-      uid={w.id}
-      close={()=>{
-        setLeaveOpen(false);
-        requestAnimationFrame(()=>{
-          window.scrollTo(0,0);
-          document.getElementById('main')?.focus({
-            preventScroll:true
-          });
-        });
-      }}
-    />
-  }
+
 
   
   <div className="profile-card">
@@ -831,6 +817,21 @@ export default function WorkerDashboard(){
   </div>
 
   <div className="job-grid" id="jobGrid"><JobList jobs={byTab(tab)} tab={tab} pricing={pricing} actions={actions} workerId={w.id}/></div></main>
+
+  {leaveOpen&&
+    <WorkerLeavePage
+      key={w.id}
+      uid={w.id}
+      close={()=>{
+        setLeaveOpen(false);
+        requestAnimationFrame(()=>{
+          document.getElementById('main')?.focus({
+            preventScroll:true
+          });
+        });
+      }}
+    />
+  }
 
     <WorkerActionDialogs actions={actions}/>
     <NegotiationDialog flow={flow} requests={requests} skill={w.skill}/>

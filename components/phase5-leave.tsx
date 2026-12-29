@@ -211,21 +211,32 @@ export function WorkerLeavePage({
  }
 
   useEffect(()=>{
-   window.scrollTo(0,0);
+   const dialog=document.getElementById('qfLeaveDialog') as HTMLDialogElement|null;
+   if(dialog&&!dialog.open) dialog.showModal();
    document.getElementById('qfLeaveTitle')?.focus({
       preventScroll:true
    });
+   return ()=>{
+     if(dialog?.open) dialog.close();
+   };
  },[]);
 
- return <section id="qfLeavePage"
-                 className="qf-leave-page"
-                 aria-labelledby="qfLeaveTitle">
+ return <dialog id="qfLeaveDialog"
+                className="modal"
+                aria-labelledby="qfLeaveTitle"
+                onCancel={event=>{
+                  event.preventDefault();
+                  if(!busy) close();
+                }}>
+ <section id="qfLeavePage"
+          className="qf-leave-page"
+          aria-labelledby="qfLeaveTitle">
 
    <header className="qf-leave-header">
      <h1 id="qfLeaveTitle" tabIndex={-1}>Leave Management</h1>
      <button type="button" className="qf-leave-back"
              disabled={busy} onClick={close}>
-       Back to Dashboard
+       Close
      </button>
    </header>
 
@@ -339,7 +350,8 @@ export function WorkerLeavePage({
        }
      </div>
    </section>
- </section>;
+ </section>
+ </dialog>;
 }
 
 export function AdminLeaveRequests({

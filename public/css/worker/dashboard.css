@@ -216,8 +216,8 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .jbtn-reject:hover{background:var(--danger-light)}
 .jbtn-arrive{background:var(--brand);color:#fff}
 .jbtn-arrive:hover{background:var(--hover-brand)}
-.jbtn-complete{background:#1d4ed8;color:#fff}
-.jbtn-complete:hover{background:#1e3a8a}
+.jbtn-complete{background:var(--brand);color:#fff}
+.jbtn-complete:hover{background:var(--hover-brand)}
 .bdg-size{background:var(--hover-surface);color:var(--brand)}
 
 /* price block stays tidy on the right */
@@ -1901,9 +1901,7 @@ body .tabs > button.tab:active {
 body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-offset:-2px;}
 
 /* QF LEAVE FULL PAGE V1 */
-#main.qf-leave-active > :not(#qfLeavePage){
-  display:none !important;
-}
+
 #qfLeavePage[hidden]{
   display:none !important;
 }
@@ -2139,8 +2137,38 @@ body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-of
 .qreq-card .worker-quotation-summary>.qb-view{grid-column:1/-1;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.5rem}
 .qreq-card .worker-quotation-summary>.qb-view>.qb-block{margin:0}
 .qreq-card .worker-quotation-summary>.jbtn{grid-column:1/-1;height:auto}
-.qreq-card .qreq-earnings{flex-wrap:wrap}
-.qreq-card .qreq-earn-note{display:block;grid-column:1/-1;flex-basis:100%;width:100%;margin:.25rem 0 0;font-size:.74rem;font-weight:500;line-height:1.4;color:var(--text2)}
+.qreq-card .qreq-earnings{
+  flex-direction:column;
+  flex-wrap:nowrap;
+  align-items:flex-start;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+.qreq-card .worker-quotation-summary>.qreq-earnings{
+  grid-column:1/-1;
+  width:100%;
+  height:auto;
+  min-height:44px;
+}
+.qreq-card .qreq-earn-note{
+  display:block;
+  grid-column:1/-1;
+  flex:0 1 auto;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  margin:.35rem 0 0;
+  font-size:.74rem;
+  font-weight:500;
+  line-height:1.5;
+  color:var(--text2);
+  text-align:left;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  box-sizing:border-box;
+}
 
 /* fb-1 */
 .qb-drop{grid-column:1/-1;align-self:start;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0 .7rem}
@@ -2241,3 +2269,62 @@ body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-of
 
 /* qf-vbox-1 */
 .photo-drop-sub:empty::before{content:'Opens your camera'}
+
+/* Leave Management modal */
+#qfLeaveDialog{
+  position:fixed;
+  inset:0;
+  margin:auto;
+  width:calc(100% - 2rem);
+  max-width:620px;
+  max-height:calc(100vh - 2rem);
+  max-height:calc(100dvh - 2rem);
+  padding:1.25rem;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  box-sizing:border-box;
+  background:var(--surface);
+  color:var(--text);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  box-shadow:var(--sh2);
+}
+#qfLeaveDialog::backdrop{
+  background:rgba(20,12,4,.5);
+}
+body:has(#qfLeaveDialog[open]){
+  overflow:hidden;
+}
+#qfLeaveDialog #qfLeavePage{
+  grid-template-columns:minmax(0,1fr);
+  gap:.85rem;
+  width:100%;
+  max-width:none;
+  margin:0;
+}
+#qfLeaveDialog #qfLeavePage .qf-leave-form,
+#qfLeaveDialog #qfLeavePage .qf-leave-observation,
+#qfLeaveDialog #qfLeavePage .qf-leave-history{
+  grid-column:auto;
+  grid-row:auto;
+}
+#qfLeaveDialog #qfLeavePage .qf-leave-header{
+  flex-wrap:nowrap;
+  gap:.75rem;
+}
+#qfLeaveDialog #qfLeavePage h1{
+  font-size:1.2rem;
+}
+#qfLeaveDialog .qf-leave-back{
+  flex-shrink:0;
+}
+@media(max-width:480px){
+  #qfLeaveDialog{
+    width:calc(100% - 1.25rem);
+    padding:1rem;
+    max-height:calc(100dvh - 1.25rem);
+  }
+  #qfLeaveDialog #qfLeavePage .qf-leave-card{
+    padding:.85rem;
+  }
+}
