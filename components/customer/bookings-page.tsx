@@ -81,7 +81,7 @@ const bookingColumns=[
     'reviewed_at','worker_live_lat','worker_live_lng',
     'worker_last_seen','customer_lat','customer_lng',
     'area_id','arrival_photo_url','completion_photo_url',
-    'preference_fee','pass_used','workload_revision','qf_paid_at'
+    'preference_fee','pass_used','pass_id','workload_revision','qf_paid_at'
 ].join(',');
 
 function PayNow({booking}:{booking:Booking}){
@@ -534,18 +534,18 @@ function BookingDetail({
                         Preferred professional fee: {qfSvgText((money(Number(booking.preference_fee))))}
                     </div>))}
 
-                {booking.status==='Arrived'&&booking.payment_method==='gpay'&&!booking.pass_used&&revision?.state==='approved'&&Number(booking.price)>0&&!booking.qf_paid_at&&
+                {booking.status==='Arrived'&&booking.payment_method==='gpay'&&!booking.pass_used&&booking.pass_id==null&&revision?.state!=='pending'&&Number(booking.price)>0&&!booking.qf_paid_at&&
                     <PayNow booking={booking}/>}
 
-                {booking.status==='Arrived'&&!code&&!revision&&
-                    <div className="cbox">Completion OTP will appear after you approve the final price.</div>}
+                {booking.status==='Arrived'&&!code&&!revision&&booking.payment_method!=='gpay'&&
+                    <div className="cbox">Completion OTP will appear when the booking is ready for completion.</div>}
 
                 {revision&&
                     <details className="qf-price" key={revision.id}>
                         <summary>
-                            <span>Final price
+                            <span>Price adjustment
                                 {revision.state!=='pending'&&
-                                    <span className="qf-price-state">{revision.state}</span>}
+                                    <span className="qf-price-state">{revision.state==='approved'&&Number(revision.new_price)<Number(revision.old_price)?'Price reduced':revision.state}</span>}
                             </span>
                             <strong>{money(Number(revision.visit_charge||revision.new_price))}</strong>
                         </summary>
@@ -1169,7 +1169,8 @@ export default function BookingsPage({
                         'qf_workload_revision',{
                             p_booking_id:booking.id,
                             p_action:action,
-                            p_revision_id:revision.id
+                            p_revision_id:revision.id,
+                            p_reason:action==='decline'?description.trim():null
                         }
                     );
 
@@ -1546,7 +1547,7 @@ export default function BookingsPage({
                     </div>
                 </div>:['approve','decline'].includes(pending.action)?<>
                     <div className="qffp-body">
-                        <h2 id="bookingActionTitle">Final price</h2>
+                        <h2 id="bookingActionTitle">Price Adjustment</h2>
                         <p className="qffp-note">{pending.booking?.workload_revision?.reason}</p>
                         <FinalRows r={pending.booking?.workload_revision} cls="qffp-row"/>
                         <div className="qffp-row">

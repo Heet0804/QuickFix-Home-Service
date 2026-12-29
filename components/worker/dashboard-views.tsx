@@ -196,7 +196,7 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
 
                 {qfSvgText((b.workload_revision&&
                     <div className="job-notes">
-                        <strong>Final price: {qfSvgText((b.workload_revision.state))}</strong>
+                        <strong>Price adjustment: {qfSvgText((b.workload_revision.state))}</strong>
                         <p>{qfSvgText((b.workload_revision.reason))}</p>
                         {b.workload_revision.state==='approved'&&b.payment_method==='gpay'&&
                             <p><strong>Payment: {b.qf_paid_at?'Paid':'Pending'}</strong></p>}
@@ -219,7 +219,7 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
                             className="jbtn jbtn-accept"
                             onClick={()=>actions.open('workload',b)}
                         >
-                            Post final price
+                            Adjust Price
                         </button>
                     </div>))}
 
@@ -230,7 +230,7 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
                             className="jbtn jbtn-reject"
                             onClick={()=>actions.open('withdraw',b)}
                         >
-                            Withdraw final price
+                            Withdraw Price Adjustment
                         </button>
                     </div>))}
 
@@ -253,7 +253,7 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
 
                 {qfSvgText((b.status==='Arrived'&&
                     <div className="job-acts">
-                        {qfSvgText((canComplete(b)?<button disabled={actions.busy} onClick={()=>actions.open("completion",b)} className="jbtn jbtn-complete">{qfSvgText("✅ Verify Completion OTP")}</button>:<span>{b.workload_revision?.state==='pending'?'Waiting for customer approval.':b.workload_revision?.state==='approved'?'Waiting for customer payment.':'Post the final price to unlock completion.'}</span>))}
+                        {qfSvgText((canComplete(b)?<button disabled={actions.busy} onClick={()=>actions.open("completion",b)} className="jbtn jbtn-complete">{qfSvgText("✅ Verify Completion OTP")}</button>:<span>{b.workload_revision?.state==='pending'?'Waiting for customer approval.':'Waiting for customer payment.'}</span>))}
                     </div>))}
                 {qfSvgText((b.status==='Accepted'&&<CustomerTrack booking={b} userId={workerId}/>))}
             </div>;
@@ -347,9 +347,7 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
             <p className="qreq-emerg">
                 {qfSvgText((pricing?
                     'Emergency pricing: '+pricing.emergency+
-                    '× base price · Earnings: '+
-                    Math.round(pricing.emergencyShare*100)+
-                    '% of quote + visiting fee, after the multiplier.':
+                    '× service price · Progressive commission; fixed visiting fee.':
                     'Emergency pricing applies.'))}
             </p>))}
 

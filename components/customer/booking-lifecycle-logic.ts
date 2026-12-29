@@ -48,6 +48,7 @@ export type Booking={
     completion_photo_url:string|null;
     preference_fee:number|null;
     pass_used:boolean;
+    pass_id?:number|null;
     workload_revision:Revision|null;
 };
 

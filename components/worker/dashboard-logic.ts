@@ -64,7 +64,7 @@ export function getPricing(
     const p={
         normalShare:settings.worker_share_normal??0.85,
         emergencyShare:settings.worker_share_emergency??0.80,
-        visitFee:settings.visit_fee??100,
+        visitFee:100,
         legacyShare:settings.worker_share??0.80,
         emergency:settings.emergency_multiplier
     };
@@ -91,13 +91,19 @@ export function quotationEarning(
         return null;
 
     const rate=emergency?p.emergency:1;
-    const base=Math.round(value*rate)+Math.round(p.visitFee*rate);
-
+    const round=(n:number)=>Math.round(Math.round(n*1e6)/1e6);
+    const service=round(value*rate);
+    const first=Math.min(service,200);
+    const second=Math.min(Math.max(service-200,0),300);
+    const remaining=Math.max(service-500,0);
     const share=emergency?p.emergencyShare:p.normalShare;
 
-    const round=(n:number)=>Math.round(Math.round(n*1e6)/1e6);
-
-    return round(base*share)+round(Number(preferenceFee||0)*0.30);
+    return round(
+        first*(emergency?0.85:0.90)+
+        second*(emergency?0.85:0.87)+
+        remaining*(emergency?0.80:0.85)+
+        p.visitFee*share
+    )+round(Number(preferenceFee||0)*0.30);
 }
 
 export function jobsByTab(
@@ -216,12 +222,12 @@ export function quotationEarningNote(
     if(!p||quotationEarning(amount,emergency,preferenceFee,p)===null)return '';
 
     const rate=emergency?p.emergency:1;
-    const fee=Math.round(p.visitFee*rate);
+    const fee=p.visitFee;
     const total=Math.round(Number(amount)*rate)+fee;
-    const share=Math.round((emergency?p.emergencyShare:p.normalShare)*100);
+    const earning=quotationEarning(amount,emergency,0,p);
     const bonus=Math.round(Number(preferenceFee||0)*0.30);
 
-    return 'You get '+share+'% of \u20B9'+total+' (quote + \u20B9'+fee+' visiting fee'+
-        (rate!==1?', emergency rate applied':'')+')'+
+    return 'You get \u20B9'+earning+' from \u20B9'+total+' (progressive commission + \u20B9'+fee+' visiting fee'+
+        (rate!==1?', emergency rate applied to service':'')+')'+
         (bonus?' + \u20B9'+bonus+' returning customer bonus':'')+'.';
 }

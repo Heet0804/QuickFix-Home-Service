@@ -318,7 +318,7 @@ async function prepareCheckout(
         request.is_emergency,
         multiplier,
         Number(request.preference_fee || 0),
-        setting('visit_fee', 100)
+        100
     );
 
     const passId = await eligiblePass(userId,request);

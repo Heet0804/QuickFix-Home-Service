@@ -64,7 +64,7 @@ export function calculateQuote(
 
     const rate = emergency ? multiplier : 1;
     const scaled = (n:number) => Math.round(Math.round(n * rate * 1e6) / 1e6);
-    const base = scaled(agreed) + scaled(visitFee);
+    const base = scaled(agreed) + visitFee;
 
     return {
         base,

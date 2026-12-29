@@ -87,7 +87,7 @@ type QfStat={worker_id:string;rating:number|null;review_count:number|null;comple
     );
 
     const rate=request.is_emergency?snapshot.multiplier:1;
-    const base=round(amount*rate)+round(snapshot.visitFee*rate);
+    const base=round(amount*rate)+snapshot.visitFee;
 
     const preference=Number(request.preference_fee||0);
     const total=base+preference;
@@ -96,8 +96,17 @@ type QfStat={worker_id:string;rating:number|null;review_count:number|null;comple
         ?snapshot.emergencyShare
         :snapshot.normalShare;
 
+    const service=Math.max(0,base-snapshot.visitFee);
+    const first=Math.min(service,200);
+    const second=Math.min(Math.max(service-200,0),300);
+    const remaining=Math.max(service-500,0);
     const fee=share!==null&&share>=0&&share<=1
-        ?Math.max(0,base-round(base*share))
+        ?Math.max(0,base-round(
+            first*(request.is_emergency?0.85:0.90)+
+            second*(request.is_emergency?0.85:0.87)+
+            remaining*(request.is_emergency?0.80:0.85)+
+            snapshot.visitFee*share
+        ))
         :0;
 
     const status=quote.status==='agreed'
@@ -493,7 +502,7 @@ export default function RequestsPage({
                 setSnapshot({
                     requests,expired,quotes,workers,distances, stats,
                     multiplier:values.emergency_multiplier??1.5,
-                    visitFee:values.visit_fee??100,
+                    visitFee:100,
                     normalShare:settings.data?.length
                         ?values.worker_share_normal??.85
                         :null,

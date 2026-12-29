@@ -22,6 +22,7 @@ export function canReportWorkload(b:Booking){
         ['cash','gpay'].includes(b.payment_method||'')&&
         b.worker_share_snapshot!=null&&
         b.workload_multiplier_snapshot!=null&&
+        !b.qf_paid_at&&
         !['pending','approved'].includes(b.workload_revision?.state||'');
 }
 
@@ -32,7 +33,7 @@ export function canComplete(b:Booking){
         b.workload_multiplier_snapshot==null;
     return b.status==='Arrived'&&
         b.workload_revision?.state!=='pending'&&
-        (exempt||(b.workload_revision?.state==='approved'&&(b.payment_method!=='gpay'||!!b.qf_paid_at)));
+        (exempt||b.payment_method!=='gpay'||Number(b.price)===0||!!b.qf_paid_at);
 }
 
 export function validGPS(

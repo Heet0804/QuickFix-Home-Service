@@ -779,7 +779,7 @@ export function useWorkerActions(
                         p_revision_id:b.workload_revision?.id
                     };
 
-                const {error}=await sb.rpc(
+                const {data:revision,error}=await sb.rpc(
                     kind==='workload'?'qf_propose_final_itemized':'qf_workload_revision',args
                 );
 
@@ -788,8 +788,10 @@ export function useWorkerActions(
                 committed=true;
 
                 notify(kind==='workload'?
-                    'Final price sent for customer approval.':
-                    'Final price withdrawn.');
+                    (revision?.state==='approved'
+                        ?'Price updated successfully. No customer approval required.'
+                        :'Price increase sent for customer approval.'):
+                    'Price adjustment withdrawn.');
 
             }else{
                 const rpc={
@@ -960,8 +962,8 @@ function ActionForm({actions}:{actions:WorkerActions}){
         cancel:'Cancel this booking?',
         arrival:'Verify Arrival OTP',
         completion:'Verify Completion OTP',
-        workload:'Post final price',
-        withdraw:'Withdraw final price'
+        workload:'Adjust Price',
+        withdraw:'Withdraw Price Adjustment'
     };
 
     const messages:Record<Kind,string>={
@@ -975,7 +977,7 @@ function ActionForm({actions}:{actions:WorkerActions}){
         arrival:'Ask the customer for the 6-digit Arrival OTP and enter it below.',
         completion:'Ask the customer for the 6-digit Completion OTP and enter it below.',
 
-        workload:'Enter the actual service price after checking the job. The customer must approve it.',
+        workload:'Enter the new total service price. Reductions apply automatically. Increases require customer approval.',
         withdraw:'Withdraw this final price? You can post a new one.'
     };
 
@@ -985,7 +987,7 @@ function ActionForm({actions}:{actions:WorkerActions}){
         cancel:'Cancel Booking',
         arrival:'Verify',
         completion:'Verify',
-        workload:'Send to customer',
+        workload:'Submit Adjustment',
         withdraw:'Withdraw'
     };
 
