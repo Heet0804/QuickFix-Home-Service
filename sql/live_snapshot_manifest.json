@@ -1,0 +1,108 @@
+{
+  "export_date_ist": "2026-12-30",
+  "source_sha256": "43b1eb6f663178b6334686ac2243557b07baf36a9d400c06d89d53c74a76aa1f",
+  "metadata_counts": {
+    "01_TABLES": 36,
+    "02_COLUMNS": 420,
+    "03_CONSTRAINTS": 193,
+    "04_INDEXES": 83,
+    "05_SEQUENCES": 9,
+    "06_FUNCTIONS": 177,
+    "07_TRIGGERS": 51,
+    "08_PUBLIC_POLICIES": 68,
+    "09_STORAGE_POLICIES": 17,
+    "10_STORAGE_BUCKETS": 7,
+    "11_TABLE_GRANTS": 666,
+    "12_COLUMN_GRANTS": 22,
+    "13_FUNCTION_GRANTS": 466,
+    "14_REALTIME": 7,
+    "15_EXTENSIONS": 6,
+    "16_BUSINESS_SETTINGS": 10,
+    "18_DEFAULT_PRIVILEGES": 6,
+    "19_SCHEMA_SECURITY": 1
+  },
+  "total_metadata_rows": 2245,
+  "verification": "Static metadata reconciliation only; no fresh Supabase execution performed",
+  "legacy_auth_hook": "Carried forward from existing repo; outside public metadata export",
+  "platform_default_privileges": {
+    "postgres.public.S": {
+      "acl": "{postgres=rwU/postgres,anon=rwU/postgres,authenticated=rwU/postgres,service_role=rwU/postgres}",
+      "role": "postgres",
+      "schema": "public",
+      "object_type": "S"
+    },
+    "postgres.public.f": {
+      "acl": "{postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "role": "postgres",
+      "schema": "public",
+      "object_type": "f"
+    },
+    "postgres.public.r": {
+      "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+      "role": "postgres",
+      "schema": "public",
+      "object_type": "r"
+    },
+    "supabase_admin.public.S": {
+      "acl": "{postgres=rwU/supabase_admin,anon=rwU/supabase_admin,authenticated=rwU/supabase_admin,service_role=rwU/supabase_admin}",
+      "role": "supabase_admin",
+      "schema": "public",
+      "object_type": "S"
+    },
+    "supabase_admin.public.f": {
+      "acl": "{postgres=X/supabase_admin,anon=X/supabase_admin,authenticated=X/supabase_admin,service_role=X/supabase_admin}",
+      "role": "supabase_admin",
+      "schema": "public",
+      "object_type": "f"
+    },
+    "supabase_admin.public.r": {
+      "acl": "{postgres=arwdDxtm/supabase_admin,anon=arwdDxtm/supabase_admin,authenticated=arwdDxtm/supabase_admin,service_role=arwdDxtm/supabase_admin}",
+      "role": "supabase_admin",
+      "schema": "public",
+      "object_type": "r"
+    }
+  },
+  "platform_schema_security": {
+    "public": {
+      "acl": "{pg_database_owner=UC/pg_database_owner,=U/pg_database_owner,postgres=U/pg_database_owner,anon=U/pg_database_owner,authenticated=U/pg_database_owner,service_role=U/pg_database_owner}",
+      "owner": "pg_database_owner",
+      "anon_create": false,
+      "authenticated_create": false
+    }
+  },
+  "extension_prerequisites": {
+    "pg_cron": {
+      "schema": "pg_catalog",
+      "version": "1.6.4"
+    },
+    "pg_stat_statements": {
+      "schema": "extensions",
+      "version": "1.11"
+    },
+    "pgcrypto": {
+      "schema": "extensions",
+      "version": "1.3"
+    },
+    "plpgsql": {
+      "schema": "pg_catalog",
+      "version": "1.0"
+    },
+    "supabase_vault": {
+      "schema": "vault",
+      "version": "0.3.1"
+    },
+    "uuid-ossp": {
+      "schema": "extensions",
+      "version": "1.1"
+    }
+  },
+  "files": {
+    "functions.sql": "9e445f3e8b305b137fc4bacdabae9e26f1f67cb13676ef4087a0e01c64ec0793",
+    "indexes.sql": "547acfb65385a763b5a77f52b9a6c63984f5e15ffdd19daef623dda697775695",
+    "migrations.sql": "ccb1f9e36778ab5fa739a57de6964aa87c99ac414193d3fdafab669c658f48cd",
+    "policies.sql": "d1eb2b9c4215a391b47aaaeb9cc2f1950aafe0bd2c67ffd9d7da8865bdef2dd9",
+    "schema.sql": "02a77517eef2bbdd492d953f263398b657f5ab3f22bd20f09acf93bdf7481ed5",
+    "storage.sql": "92ef8ded4f1fd3362e38837aea157eaa44aba64c0d73bbc553328107906d017b",
+    "verify_snapshot.sql": "9580758e5d34de16bd2b8d94a531be97ac24d95812da6234f2fdc8ae64b6441e"
+  }
+}
