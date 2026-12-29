@@ -1,70 +1,55 @@
 # Product Requirements Document - QuickFix
 
-## Product Overview
+## Product
 
-QuickFix is a home-services marketplace in which customers request work and eligible professionals compete through quotations.
+QuickFix is a quotation-first marketplace for customers seeking home services and eligible professionals offering those services.
 
-The primary workflow is request, quotation, negotiation, checkout, assignment, service completion and review.
+Both Vanilla HTML and Next.js frontends share the Supabase backend and the same business rules.
 
-## Target Users
+## Objectives
 
-- Customers exploring home-service booking.
-- Professionals managing service requests and assigned jobs.
-
-## Product Goals
-
-- Simplify service discovery and request creation.
-- Make professional pricing and negotiation transparent.
-- Provide clear booking progress and service verification.
-- Support professional availability, earnings and feedback.
-- Deliver a consistent responsive experience.
+- Transparent service pricing and professional earnings.
+- Informed selection through ratings and itemized quotations.
+- Convenient booking, tracking and service verification.
+- Reduced incentive for off-platform dealings.
+- Customer support through warranty and loyalty rewards.
+- Consistent responsive UI and role-based security.
 
 ## Functional Scope
 
-| Module | Requirements |
-| --- | --- |
-| Authentication | Registration, login, recovery, session restoration and role routing |
-| Service discovery | Twelve categories, partial search and category-specific requests |
-| Matching | Category, area, distance, verification and availability |
-| Quotations | Submission, comparison, counter-offers, acceptance and decline |
-| Checkout | Server-validated amounts and simulated payment |
-| Service lifecycle | Assignment, tracking, arrival, completion and cancellation |
+| Domain | Requirement |
+|---|---|
+| Authentication | Customer/professional accounts, recovery, role routing, admin MFA |
+| Marketplace | Twelve categories, requests, ratings, quotations and negotiation |
+| Media | Optional problem photos/videos and before/after service evidence |
+| Location | Current professional GPS, radius matching, live tracking and directions |
 | Scheduling | Normal, emergency and eligible recurring requests |
-| Rewards | QuickCoins, QuickPass and applicable discounts |
-| Feedback | Structured reviews, ratings and achievements |
-| Professional tools | Profile, verification, availability, jobs and statistics |
+| Pricing | Fixed visiting fee and progressive commission slabs |
+| Completion | Arrival OTP, optional price adjustment, simulated payment and completion OTP |
+| Cancellation | State-dependent eligibility and visiting compensation |
+| Moderation | Job Watch, evidence, independent follow-ups, decisions and notices |
+| Warranty | Seven-day claim submission and approved rework resolution |
+| Rewards | QuickCoins, QuickPass and fixed loyalty milestones |
+| Legal content | Privacy, terms, refund/cancellation, professional agreement, contact and about pages |
+| Administration | Verification, disputes, pricing, media and investigations |
 
 ## Business Rules
 
-- Normal scheduling is available between 08:30 and 20:30 IST.
-- Emergency requests are limited to eligible Electrician, Plumber, Locksmith, Appliance Repair, Househelp and Cleaner professionals.
-- Negotiation is limited to three rounds.
-- The customer cannot decrease an existing negotiation offer.
-- The professional cannot increase a revised negotiation price.
-- Confirmed checkout is required before an agreed quote becomes a booking.
-- Recurring requests are restricted to eligible non-emergency services.
-- Reviews and rewards must be linked to authorized completed bookings.
-- Protected account fields must not be editable by unauthorized users.
+Authoritative pricing, price adjustments, cancellation, warranty and loyalty rules are documented in [Current Release Status](RELEASE_STATUS.md).
 
-## Non-Functional Goals
+Normal service hours are 08:30-20:30 IST. Supported emergency services operate outside normal hours subject to eligibility.
 
-Security, responsive design, accessibility, performance, reliable state management, understandable feedback and maintainable code.
+Negotiation is limited to the existing three-round process. The server validates role, state, amount, ownership and available benefits.
 
 ## Out of Scope
 
-- Real payment collection.
+- Real payment processing and professional settlement.
 - Commercial service dispatch.
-- Production security certification.
-- Additional features during final stabilization.
+- Guaranteed screen-off/background browser location tracking.
+- Formal legal or security certification.
 
-Success is measured using documented acceptance tests, independent negative-case testing and release verification, rather than a single automated audit score.
+## Acceptance
 
-See [SRS](SRS.md) and [Testing](TESTING.md).
+Both editions must pass the documented authenticated, negative-case, responsive and deployment checks before release closure.
 
-Documentation refreshed on 19 December 2026 against the current repository snapshot.
-
-**Database boundary:** The repository contains the B8 synchronized application-definition snapshot and subsequent security updates. It is not a production migration or a complete disaster-recovery backup. Fresh installation and live verification remain separate requirements.
-
-## Final Experience Refinements
-
-The application includes selective loading placeholders, responsive booking and payment summaries, and consistent success/error sounds. Administrator access requires additional authentication assurance.
+See [Testing](TESTING.md) and [Verification](VERIFICATION.md).

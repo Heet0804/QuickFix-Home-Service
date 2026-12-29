@@ -1,63 +1,75 @@
+# QuickFix - Smart Home Service Booking Platform
 
-# QuickFix — Smart Home Service Booking Platform
+![JavaScript](https://img.shields.io/badge/JavaScript-ES6+-yellow)
+![Supabase](https://img.shields.io/badge/Backend-Supabase-3FCF8E)
+![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-4169E1)
+![Vercel](https://img.shields.io/badge/Deployment-Vercel-black)
+![License](https://img.shields.io/badge/License-MIT-blue)
 
-QuickFix is a full-stack home service booking platform that connects customers with local service professionals through a quotation-based booking system.
+<!-- QF-RELEASE-DOCS-2026-12-30 -->
 
-Instead of relying on predefined service prices, QuickFix enables customers to receive quotations, compare professionals, negotiate prices and track their bookings — all within a single platform.
+**Current repository:** Vanilla HTML, CSS and JavaScript edition.
 
-**[QuickFix – Home Service Booking Platform](https://quickfix-phi-bice.vercel.app/)**
+QuickFix is a quotation-based home services marketplace connecting customers with eligible local professionals. Customers describe a problem, receive itemized quotations, compare professionals, negotiate prices, confirm bookings and track service completion.
 
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
-![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
-![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
+The platform has two frontend implementations sharing a Supabase backend:
 
-![QuickFix Customer Dashboard](assets/images/customer-dashboard.png)
+| Edition | Technology |
+|---|---|
+| QuickFix | HTML5, CSS3 and modular Vanilla JavaScript |
+| QuickFix Next.js | Next.js App Router, React and TypeScript |
 
-> QuickFix is an independent full-stack development project. Payments are simulated, real services are not dispatched, and marketing statistics are illustrative.
+## Project Status
 
-## About the Project
+Core feature implementation is complete across both editions. Final authenticated end-to-end testing, responsive verification, deployment verification and release sign-off remain pending.
 
-Finding a reliable home service professional often involves uncertain pricing, limited choices and a lack of transparency throughout the booking process.
+See [Current Release Status](docs/RELEASE_STATUS.md).
 
-QuickFix explores an alternative approach by allowing customers and professionals to communicate through structured quotations and price negotiations before confirming a service.
+This is an independent development project. Cash and GPay payments are simulated. Real services are not dispatched, actual payment settlement is not implemented and demonstration statistics are illustrative.
 
-The project brings together authentication, real-time communication, geolocation, booking management, database security and reward systems to demonstrate a complete home service marketplace experience.
+**Existing demo URL:** https://quickfix-phi-bice.vercel.app/
+
+The URL is documented as a deployment reference, not evidence of successful current release verification.
 
 ## Key Features
 
 ### Customer Experience
 
-- **Service Discovery** — Browse 12 home service categories and submit requests based on individual requirements.
-- **Quotation-Based Booking** — Receive quotations from eligible nearby professionals and choose a suitable offer.
-- **Price Negotiation** — Exchange counteroffers through a structured three-round negotiation system.
-- **Live Tracking** — Track professional arrival, estimated travel distance and arrival time.
-- **Secure Service Verification** — Confirm professional arrival using a booking-specific OTP.
-- **Booking Management** — View upcoming, completed and cancelled bookings.
-- **Recurring Services** — Schedule service requests at recurring intervals.
-- **Rewards and Passes** — Earn Quick Coins and access eligible benefits through QuickPass.
+- Browse 12 home service categories.
+- Submit normal, emergency and eligible recurring service requests.
+- Upload optional problem photos and videos.
+- Compare itemized quotations and professional ratings.
+- Negotiate through structured counteroffers.
+- Review visiting fees, discounts and payable amounts before checkout.
+- Track professional arrival and service progress.
+- Verify arrival and completion through booking-specific OTPs.
+- Review optional price adjustments.
+- Request support under the seven-day rework warranty.
+- Earn QuickCoins and automatic milestone-based loyalty discounts.
+- View bookings, favourites, QuickPass benefits and Quick Wallet.
 
 ### Professional Experience
 
-- Manage professional profiles, skills and experience.
-- Configure service coverage radius and availability.
-- Receive location-relevant service requests.
-- Submit quotations and negotiate service prices.
-- Manage assigned bookings and service progress.
-- Monitor earnings, ratings and performance.
-- Participate in eligible emergency service shifts.
-- Track achievements, bonuses and positive streaks.
+- Manage profiles, verification, radius and availability.
+- Capture current location when going online.
+- Receive relevant requests based on location and eligibility.
+- Submit labour, parts, material and other cost breakdowns.
+- Follow navigation directions to customer locations.
+- Reduce or increase the agreed price when actual work requires adjustment.
+- Upload before/after service photos and videos.
+- Monitor progressive earnings, reliability, ratings and achievements.
+- Respond to warranty requests and disciplinary notices.
 
-### Platform Capabilities
+### Administrator Experience
 
-- Real-time quotation and booking updates.
-- Responsive desktop, tablet and mobile layouts.
-- Light and dark appearance modes.
-- Multilingual service request translation.
-- Persistent authentication sessions.
-- Location-based service matching.
-- Simulated payment workflows.
+- MFA-protected administrator access.
+- User and professional management.
+- Verification, campaigns, reviews, disputes and pricing administration.
+- Customer and professional photo/video review.
+- Job Watch investigation and cancellation monitoring.
+- Investigation history, warnings and temporary suspensions.
+- Warranty review and coordination of approved rework.
+
 
 ## Application Screenshots
 
@@ -123,31 +135,53 @@ QuickFix supports an alternative dark appearance while maintaining consistent na
 
 *Screenshots contain demonstration data. Phone numbers, arrival codes and private map locations have been redacted where applicable.*
 
+
 ## How QuickFix Works
 
-The platform follows a quotation-driven service booking lifecycle.
+    Customer request
+        -> Professional quotations and negotiation
+        -> Agreed price and checkout
+        -> Professional travels to customer
+        -> Arrival OTP
+        -> Optional price adjustment
+        -> Simulated payment confirmation, where applicable
+        -> Completion OTP
+        -> Review, loyalty progress and warranty eligibility
 
-```mermaid
-flowchart TD
-    A[Select a Service] --> B[Describe Requirements]
-    B --> C[Choose Location and Schedule]
-    C --> D[Submit Service Request]
-    D --> E[Receive Quotations]
-    E --> F{Accept or Negotiate}
-    F -->|Negotiate| G[Exchange Counteroffers]
-    G --> F
-    F -->|Accept| H[Confirm Booking]
-    H --> I[Track Professional Arrival]
-    I --> J[OTP Verification]
-    J --> K[Service Completion]
-    K --> L[Review and Rewards]
-```
+A final quotation is no longer mandatory.
 
-The quotation and negotiation process takes place before booking confirmation, giving customers greater control over service selection and pricing.
+A lower service price is automatically accepted. An increased price requires customer approval. Rejecting an increase cancels the booking. Pending increases and unpaid applicable GPay amounts block completion.
+
+## Pricing and Professional Earnings
+
+Every standard quotation-based booking includes a fixed INR 100 visiting fee.
+
+The emergency multiplier applies to the service amount, not the fixed visiting fee.
+
+Worker and QuickFix service shares are progressive:
+
+| Service amount portion | Normal worker : QuickFix | Emergency worker : QuickFix |
+|---|---:|---:|
+| First INR 200 | 90 : 10 | 85 : 15 |
+| Next INR 300 | 87 : 13 | 85 : 15 |
+| Above INR 500 | 85 : 15 | 80 : 20 |
+
+The visiting fee is split 85:15 during normal hours and 80:20 during emergency hours. Eligible preferred-professional fees follow their existing separate rules.
+
+These are progressive slabs, not flat percentages applied to the entire booking.
+
+## Customer Protection and Rewards
+
+- Genuine eligible cancellation after arrival can provide INR 50 visiting compensation to the professional.
+- Suspicious increases and repeated cancellation patterns are reviewed through Job Watch.
+- Confirmed fraud can result in zero compensation, warnings or suspension.
+- Successfully completed eligible bookings receive seven-day rework protection.
+- Approved original-issue rework has no additional labour or visiting fee.
+- Loyalty rewards unlock at 5, 10, 20 and 30 completed bookings, then every additional 10 bookings.
+- Loyalty discounts are capped by available service commission and do not reduce worker earnings or the visiting fee.
+- QuickCoins and QuickPass remain separate benefits.
 
 ## Supported Services
-
-QuickFix currently supports 12 home service categories.
 
 | | | |
 |---|---|---|
@@ -156,248 +190,100 @@ QuickFix currently supports 12 home service categories.
 | Pest Control | Appliance Repair | Locksmith |
 | Packers & Movers | Househelp | Massage & Wellness |
 
-### Service Availability
-
-| Service Type | Operating Hours (IST) |
+| Service availability | Hours (IST) |
 |---|---|
-| Standard Services | 8:30 AM – 8:30 PM |
-| Emergency Services | 8:30 PM – 8:30 AM |
+| Normal | 08:30-20:30 |
+| Emergency | 20:30-08:30 |
 
-Emergency services include Electrician, Plumber, Locksmith, Appliance Repair, Househelp and Cleaner and depend on opted-in, eligible professional availability.
+Emergency services are limited to eligible opted-in professionals in the supported emergency categories.
 
-## Rewards and Benefits
-
-QuickFix incorporates customer loyalty mechanisms into the booking experience.
-
-**Quick Coins**
-
-Virtual reward points earned through eligible completed bookings. Customers can redeem accumulated points for discounts on future services.
-
-**QuickPass**
-
-Service passes that provide eligible booking benefits through integrated activation, reservation and consumption workflows.
-
-Both mechanisms operate within the simulated booking environment and have no real monetary value.
-
-## Technology Stack
+## Technology and Architecture
 
 | Component | Technology |
 |---|---|
-| Frontend | HTML5, CSS3, Vanilla JavaScript |
+| Frontends | Vanilla JavaScript; Next.js, React and TypeScript |
 | Backend | Supabase |
 | Database | PostgreSQL |
-| Authentication | Supabase Auth |
-| Real-Time Updates | Supabase Realtime |
-| File Storage | Supabase Storage |
-| Business Logic | PostgreSQL Functions and RPCs |
-| Server-Side Integrations | Supabase Edge Functions |
-| Database Security | Row Level Security (RLS) |
-| Maps | Leaflet, OpenStreetMap |
-| Routing and Geolocation | Geoapify |
+| Authentication | Supabase Auth, administrator MFA |
+| Authorization | RLS, database permissions and protected RPCs |
+| Realtime | Supabase Realtime |
+| Storage | Supabase Storage |
+| Maps | Leaflet and OpenStreetMap |
+| Routing | Geoapify |
 | Translation | Sarvam AI |
-| QR Code Generation | QRCode.js |
-| Deployment | Vercel |
-| Version Control | Git and GitHub |
+| Payments | Simulated cash and GPay |
+| Hosting | Vercel |
 
-The frontend is intentionally built without a JavaScript framework or build pipeline, keeping the application lightweight and straightforward to deploy.
+Business rules are enforced by the backend rather than trusting browser calculations.
 
-## System Architecture
+See [Architecture](docs/ARCHITECTURE.md), [Database](docs/DATABASE.md) and [API Reference](docs/API.md).
 
-QuickFix uses a modular frontend connected to a cloud-hosted backend. Authentication, persistent data, real-time communication and server-side business rules are handled through Supabase.
+## Local Development
 
-```mermaid
-flowchart TB
-    A[Customer Interface]
-    B[Professional Interface]
+This repository is the static Vanilla edition.
 
-    A --> C[Frontend Application]
-    B --> C
+Prerequisites: Git, a modern browser and Python or another local HTTP server.
 
-    C --> D[Supabase]
+From the project root:
 
-    D --> E[Authentication]
-    D --> F[PostgreSQL Database]
-    D --> G[Realtime]
-    D --> H[Storage]
-    D --> I[Edge Functions]
+    python -m http.server 5500
 
-    F --> J[Database Functions and RLS]
+Open:
 
-    C --> K[Maps and Routing]
-    I --> L[Translation Services]
-```
+    http://localhost:5500/landing.html
 
-### Architectural Approach
+No npm build is required for this edition.
 
-- Modular JavaScript separates customer, professional, authentication and shared functionality.
-- PostgreSQL functions enforce important booking and negotiation rules at the database level.
-- Supabase Realtime supports live application updates.
-- External integrations provide mapping, routing and translation capabilities.
-- Vercel delivers the frontend through static hosting.
+Configure an appropriate Supabase environment before authenticated integration testing. Never expose privileged credentials in frontend code.
 
-## Security and Privacy
+## Database and Deployment
 
-Security is incorporated across the authentication, application and database layers.
+The checked-in B8 SQL snapshot is historical. Recent implementation phases were applied through the Supabase SQL Editor and are not fully represented by the SQL files in these repository archives.
 
-The platform implements:
+The existing live project passed the reported individual backend checks. This does not establish fresh-install reproducibility or full application verification.
 
-- Role-based authentication and access protection.
-- PostgreSQL Row Level Security policies.
-- Restricted access to sensitive booking operations.
-- Protected booking lifecycle transitions.
-- OTP-based arrival verification.
-- Private file storage with signed access URLs.
-- Restricted identity disclosure before booking confirmation.
-- Input validation and duplicate operation protection.
-- Configured HTTP security headers.
+Reconcile and version the recent database migrations before final release sign-off.
 
-These mechanisms are designed to protect user information and maintain consistent booking behaviour. Independent security and end-to-end verification remain part of the release validation process.
-
-## Project Structure
-
-```text
-QuickFix/
-├── assets/
-│   ├── fonts/
-│   ├── icons/
-│   ├── images/
-│   └── logos/
-├── css/
-├── js/
-│   ├── auth/
-│   ├── common/
-│   ├── customer/
-│   ├── landing/
-│   └── worker/
-├── database/
-├── docs/
-├── sql/
-├── supabase/
-│   └── functions/
-├── landing.html
-├── index.html
-├── auth.html
-├── worker-dashboard.html
-├── worker-profile.html
-├── 404.html
-├── vercel.json
-├── README.md
-└── LICENSE
-```
-
-The structure above highlights the primary customer and professional application components.
-
-## Getting Started
-
-### Prerequisites
-
-- Git
-- A modern web browser
-- Python 3 or a local development server
-
-### Local Installation
-
-Clone the repository:
-
-```bash
-git clone https://github.com/Heet0804/QuickFix-Home-Service.git
-cd QuickFix-Home-Service
-```
-
-Start a local development server:
-
-```bash
-python -m http.server 5500
-```
-
-Open the application:
-
-```text
-http://localhost:5500/landing.html
-```
-
-Alternatively, use the Live Server extension in Visual Studio Code.
-
-No npm installation, package compilation or frontend build step is required.
-
-### Backend Configuration
-
-Running an independent instance requires a configured Supabase environment, database schema, authentication settings, storage policies and external integration credentials.
-
-**Database boundary:** The repository contains the B8 synchronized application-definition snapshot and subsequent security updates. It is not a production migration or a complete disaster-recovery backup. Fresh installation and live verification remain separate requirements.
-
-Refer to the [SQL Guide](sql/README.md) and [Deployment Guide](docs/DEPLOYMENT.md) for configuration details.
-
-Privileged database credentials and external service secrets must never be exposed in frontend code or committed to the repository.
-
-## Deployment
-
-QuickFix is hosted on Vercel with GitHub-integrated deployments.
-
-Changes pushed to the main branch trigger a new deployment, allowing the application to be updated without a separate frontend build process.
-
-The deployment includes HTTPS delivery, clean URL routing and configured security headers.
-
-**Live Application:** https://quickfix-phi-bice.vercel.app/
+See [SQL Snapshot Guide](sql/README.md) and [Deployment Guide](docs/DEPLOYMENT.md).
 
 ## Documentation
 
-Additional documentation covers the project requirements, implementation details, architecture and development processes.
-
-| Document | Description |
+| Document | Purpose |
 |---|---|
-| [Product Requirements](docs/PRD.md) | Product objectives and functional scope |
+| [Current Release Status](docs/RELEASE_STATUS.md) | Current implementation, pricing rules and remaining work |
+| [Product Requirements](docs/PRD.md) | Product scope and business requirements |
 | [Software Requirements](docs/SRS.md) | Functional and non-functional requirements |
-| [Architecture](docs/ARCHITECTURE.md) | System design and component relationships |
-| [Database](docs/DATABASE.md) | Database structure and relationships |
-| [API Reference](docs/API.md) | Database functions and integrations |
-| [Security](docs/SECURITY.md) | Security mechanisms and policies |
-| [Deployment](docs/DEPLOYMENT.md) | Hosting and environment configuration |
-| [User Guide](docs/USER_GUIDE.md) | Application usage and workflows |
-| [Testing](docs/TESTING.md) | Testing strategy and procedures |
-| [Verification](docs/VERIFICATION.md) | Functional verification processes |
-| [Roadmap](docs/ROADMAP.md) | Development milestones |
-| [Changelog](docs/CHANGELOG.md) | Project development history |
+| [Architecture](docs/ARCHITECTURE.md) | Both frontend implementations and shared backend |
+| [Database](docs/DATABASE.md) | Current data model and database limitations |
+| [API Reference](docs/API.md) | Current RPC contracts and historical reference |
+| [Security](docs/SECURITY.md) | Authorization, privacy and sensitive operations |
+| [Deployment](docs/DEPLOYMENT.md) | Local setup, hosting and release checks |
+| [User Guide](docs/USER_GUIDE.md) | Customer, professional and administrator workflows |
+| [Testing](docs/TESTING.md) | Final test approach and scenarios |
+| [Verification](docs/VERIFICATION.md) | Release acceptance checklist |
+| [Roadmap](docs/ROADMAP.md) | Completed implementation and remaining work |
+| [Changelog](docs/CHANGELOG.md) | Current and historical development milestones |
 
-## Project Status
+## Future Scope
 
-QuickFix is an independently developed and deployed full-stack application.
+Continuous background worker location tracking when a browser is suspended or device screen is off is outside the current release scope.
 
-The core customer and professional workflows have been implemented, including quotation management, negotiation, booking, location tracking, simulated payments and rewards.
-
-The project is currently undergoing final automated testing, authenticated end-to-end verification and release validation.
+Real payment processing, professional settlement, commercial operations and formal legal review also remain separate requirements.
 
 ## Developer
 
 **Heet Lakhani**
 
-Designed and developed as an independent full-stack software development project, with a focus on practical business workflows, database integrity, responsive interfaces and real-time application behaviour.
+Independent full-stack development project.
 
 [GitHub Profile](https://github.com/Heet0804)
 
 ## License
 
-This project is licensed under the MIT License.
-
-See the [LICENSE](LICENSE) file for details.
+MIT License. See [LICENSE](LICENSE).
 
 ---
 
-<p align="center">
-  <strong>QuickFix</strong><br>
-  Smart Home Service Booking Platform<br><br>
-  Copyright © 2026 Heet Lakhani
-</p>
+QuickFix - Smart Home Service Booking Platform
 
-## Latest Stabilization Summary
-
-- B8 synchronized database definitions and subsequent security updates.
-- Administrator MFA and restricted sensitive RPC access.
-- Responsive payment and booking summary presentation.
-- Unified success and error sounds.
-- Selective skeleton loading with light/dark and reduced-motion support.
-- Reported automated regression: 164/164 passed.
-- Responsive skeleton verification: 160/160 passed.
-- Git history scan: 687 commits; all 13 findings classified as one public anon JWT.
-
-Final live manual verification remains pending. Production load testing and the latest CLI Lighthouse audit did not produce valid performance measurements.
+Documentation updated: 30 December 2026.

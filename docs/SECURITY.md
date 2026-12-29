@@ -1,94 +1,56 @@
 # Security Documentation - QuickFix
 
-## Scope
+## Security Model
 
-QuickFix is a home service booking application. This document describes security design and reported hardening, not independent penetration-test certification.
+Supabase Auth establishes identity. RLS, database privileges and RPC authorization enforce ownership and roles independently of frontend visibility.
 
-## Authentication
+Administrator operations require authorized admin membership and verified MFA assurance.
 
-- Supabase Auth manages identity, sessions and password recovery.
-- Role routing verifies authorized account context.
-- Elevated privileges cannot be granted through public signup.
-- Hiding frontend controls is not a security boundary.
+## Protected Areas
 
-## Authorization
+| Domain | Protection |
+|---|---|
+| Bookings | Server-authorized creation, lifecycle, ownership and amount changes |
+| Quotations | Actor validation, itemized amounts, negotiation limits and stale-state checks |
+| Payments | Simulated acknowledgment and protected payment timestamp |
+| OTP | Private storage, attempt limits and authorized verification |
+| Rewards | Server-calculated entitlement and serialized benefit usage |
+| Job Watch | Restricted case data, independent replies and audit history |
+| Warranty | Booking ownership, eligibility, controlled action transitions |
+| Loyalty | Own-account balances, atomic checkout and commission caps |
+| Discipline | Administrator authorization, notices and suspension enforcement |
+| Media | File validation, ownership and signed access where applicable |
 
-Database grants, RLS and RPC authorization must enforce account ownership and role-specific access independently of frontend validation.
+Direct financial, reward, investigation and warranty mutation must not bypass authorized operations.
 
-## Protected Operations
+## Privacy and Credentials
 
-| Domain | Security requirement |
-| --- | --- |
-| Requests | Only authorized owners and eligible professionals may access relevant data |
-| Quotations | Validate actor, status, amount, round limits and ownership |
-| Bookings | Protect identity, financial fields and lifecycle transitions |
-| OTPs | Restrict reads, verification attempts and state changes |
-| Reviews | Require authorized completed booking ownership |
-| Rewards | Prevent direct wallet and reward manipulation |
-| Passes | Protect activation, reservation and consumption |
-| Workers | Prevent self-verification, unauthorized unbanning and statistic tampering |
-| Recurrence | Prevent unauthorized generation and duplicate requests |
-
-## Phase 18.30 Hardening
-
-Reported verification included:
-
-- Removal of email-based authorization policies.
-- Revocation of guest booking access.
-- Private booking photo storage.
-- Restricted arrival and completion verification.
-- Secure review operations.
-- Protected booking and payment validation.
-- Automatic pass-consumption safeguards.
-- Recurrence persistence and duplicate protection.
-
-Repeat these checks on the current deployment before release sign-off.
-
-## Secrets Management
-
-Public Supabase client configuration is distinct from privileged credentials.
-
-Never expose service-role keys, database passwords, provider secrets or session tokens in browser code, public documentation or logs.
-
-Store Geoapify and Sarvam credentials in protected Edge Function configuration.
+- Use fictional data and sample media for testing.
+- Never expose service-role keys, database passwords, provider secrets or session tokens.
+- Keep verification documents and sensitive evidence private.
+- Do not publish private contact details or GPS data.
+- Rotate any confirmed exposed privileged credential.
 
 ## Browser Security
 
-The deployment configuration includes response headers for MIME sniffing, frame protection, referrer handling and limited Content Security Policy coverage.
+Verify current CSP and other security headers. Keep production protections enabled during deployment checks.
 
-These headers do not independently establish comprehensive protection against every browser attack.
+Route guards improve navigation but are not sufficient authorization by themselves.
 
-## Data Privacy
+## Fraud Mitigation
 
-- Use fictional customer and professional information.
-- Keep verification documents and booking photos private.
-- Validate signed file access and ownership.
-- Never upload real identity or financial documents during testing.
-- Avoid including private contact information or location data in reports.
+Substantial price increases, cancellation patterns, evidence and contradictory independent follow-ups support administrator investigations.
 
-## Release Security Verification
+Risk flags indicate cases for review; they are not automatic proof of fraud.
 
-Test unauthorized access, cross-account isolation, protected financial state, invalid OTPs, duplicate submissions, file permissions and role escalation.
+Off-platform cash transactions cannot be observed or eliminated completely by a web application.
 
-Scan the repository and Git history for secrets. Rotate any confirmed compromised credential.
+## Verification Status
 
-See [Testing](TESTING.md) and [Verification](VERIFICATION.md).
+Individual backend eligibility, transition and permission tests were reported passing for Phases 1-7.
 
-Documentation refreshed on 19 December 2026 against the current repository snapshot.
+Independent live multi-role verification, coverage of all storage policies, current secret scanning and final security review remain pending.
 
-**Database boundary:** The repository contains the B8 synchronized application-definition snapshot and subsequent security updates. It is not a production migration or a complete disaster-recovery backup. Fresh installation and live verification remain separate requirements.
+Earlier automated and Git-history scans are historical evidence, not a current security certification.
 
-## December 2026 Security Updates
-
-- Administrator access requires MFA assurance level aal2.
-- Legacy email-based administrator fallback was removed.
-- Customer contact information is restricted through authorized RPC access.
-- Professional statistics use controlled RPC access.
-- Unnecessary anonymous RPC permissions were revoked.
-- Gitleaks scanned 687 commits and reported 13 JWT findings.
-- Local classification identified one unique JWT with the anon role across all findings.
-- No privileged JWT findings were identified in that scan.
-- JWT claims were decoded, not signature-verified.
-- Public anon configuration does not replace RLS or backend authorization.
-- Vercel returned HTTP 403 security challenges during automated testing.
-- These results are not a comprehensive security certification.
+Legal pages are implemented frontend content; formal legal compliance approval remains separate.

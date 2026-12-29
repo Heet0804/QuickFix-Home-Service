@@ -1,63 +1,93 @@
 # Database Documentation - QuickFix
 
-## Logical Data Model
+## Current Data Model
 
-QuickFix uses PostgreSQL through Supabase.
-
-| Domain | Tables in the checked-in snapshot |
-| --- | --- |
+| Domain | Main records |
+|---|---|
 | Accounts | users, workers, admins |
-| Configuration | areas, app_settings, service_catalog |
-| Marketplace | service_requests, quotes, quote_negotiation_history |
-| Translation | request_translations |
-| Bookings | bookings |
-| Verification | booking_private_otps, booking_otp_attempts |
+| Settings | app_settings, areas, service_catalog |
+| Requests and quotes | service_requests, quotes, quote_negotiation_history |
+| Booking lifecycle | bookings, booking_private_otps, booking_otp_attempts |
+| Benefits | users QuickCoins fields, campaigns, user_passes |
 | Feedback | reviews, disputes |
-| Moderation | worker_bans, emergency_disciplinary_records, emergency_reinstatement_history |
-| Emergency monitoring | emergency_activity_logs, emergency_shift_history |
-| Rewards | campaigns, user_passes |
-| Achievements | worker_achievements, worker_bonuses |
-| Historical catalog | service_catalog_old_backup |
+| Disciplinary records | worker_bans and emergency disciplinary data |
+| Job Watch | qf_job_watch |
+| Investigation audit | qf_job_watch_history |
+| Professional notices | qf_worker_job_watch_notices |
+| Warranty | qf_warranty_claims, qf_warranty_history |
 
-## Relationships
+## Current Pricing Fields
 
-- Account records correspond to authenticated identities.
-- A customer can create multiple service requests.
-- A request can receive multiple professional quotations.
-- Negotiation history belongs to the corresponding quotation.
-- Successful checkout links the agreed quotation and request to a booking.
-- Booking records identify the relevant customer and assigned professional.
-- Reviews and OTP verification relate to authorized bookings.
-- Passes, campaigns and rewards are associated with the relevant account and service rules.
+Booking amounts use recorded values, including:
 
-## Integrity Requirements
+- base_price and price
+- worker_earning
+- preference_fee
+- worker_share_snapshot
+- workload_multiplier_snapshot
+- workload_revision
+- qf_pricing_version
+- qf_visit_fee_snapshot
+- discount_amount
+- milestone_discount
+- qf_paid_at
 
-- Ownership and role authorization.
-- Trusted booking creation.
-- Valid quotation state and amount.
-- Legal booking lifecycle transitions.
-- Duplicate request and checkout prevention.
-- Protected OTP and verification information.
-- Validated payment methods and totals.
-- Controlled pass activation and consumption.
-- Controlled review submission and reward updates.
-- Recurrence ownership and duplicate protection.
+For current negotiated bookings, the pricing version and visiting fee snapshot distinguish the progressive pricing model from legacy records.
 
-## Storage Buckets
+The fixed visiting fee, progressive service commission and optional revision rules are documented in [Current Release Status](RELEASE_STATUS.md).
 
-| Bucket | Reported current access |
-| --- | --- |
-| booking-photos | Private |
-| worker-documents | Private |
-| worker-photos | Public |
+## Job Watch
 
-These settings were reported during the later security-hardening phase. Confirm them independently against the deployed project.
+Risk records associate a booking with its customer and professional. They preserve quotation changes, reasons, supporting evidence path, compensation state, independent follow-up responses and investigation decisions.
+
+Investigation history records administrator actions. Professional notices track warnings, suspensions and acknowledgments.
+
+## Warranty Lifecycle
+
+qf_warranty_claims has a unique booking reference.
+
+Statuses:
+
+    submitted
+    approved
+    rework_reported
+    needs_review
+    resolved
+    rejected
+
+qf_warranty_history records authorized changes and notes. Claim submission validates the completed booking and 168-hour eligibility window.
+
+## Loyalty Ledger
+
+No separate loyalty wallet table is required.
+
+The backend derives accumulated rewards from qualifying completed bookings. Existing milestone_discount values represent redemption or reservations.
+
+Cancelled/rejected bookings release their reservations. Approved reductions can lower the reserved discount.
+
+Existing QuickCoins and QuickPass mechanisms remain separate.
+
+## Storage
+
+Relevant buckets include booking-photos, booking-videos, request-photos, request-videos, worker-documents, worker-photos and qf-price-evidence.
+
+Booking and investigation evidence must be accessed through authorized storage policies and signed URLs where applicable.
+
+The price evidence bucket was reported private. Verify current policies for every bucket before deployment approval.
 
 ## Snapshot Limitations
 
-The B8 snapshot contains synchronized application definitions and subsequent security updates. It excludes production records and platform-managed internals. Do not execute installation scripts against production.
+The checked-in B8 SQL snapshot and subsequent historical migration files do not contain all recently applied pricing, Job Watch, warranty and loyalty definitions.
 
-## Checked-in Table Inventory
+Recent migrations were applied directly through the Supabase SQL Editor, and phase-level checks were reported as passing.
+
+Export, review and version the missing definitions before claiming reproducible installation. Never execute the historical installation or destructive rollback against the active database.
+
+## Historical Table Inventory
+
+The inventory below documents an earlier checked-in snapshot and is not the complete current live schema.
+
+### Earlier Checked-in Table Inventory
 
 Generated directly from sql/schema.sql.
 
@@ -120,77 +150,3 @@ The following inventory is generated directly from sql/schema.sql. It describes 
 Documentation refreshed on 19 December 2026 against the current repository snapshot.
 
 **Database boundary:** The repository contains the B8 synchronized application-definition snapshot and subsequent security updates. It is not a production migration or a complete disaster-recovery backup. Fresh installation and live verification remain separate requirements.
-
-
-## Exclusive account role profiles
-
-- public.users: customer profiles only.
-- public.workers: professional profiles only.
-- public.admins: administrator profiles only.
-- auth.users: shared Supabase authentication identities.
-
-An authentication identity cannot simultaneously belong to
-multiple application role tables.
-
-Database triggers enforce role isolation during profile insertion
-and relevant identity updates. The users role constraint permits
-only the customer role.
-
-The role-isolation update adds one function and three triggers,
-without adding tables or columns.
-
-
-## Preferred professional (Task 1)
-
-A completed booking can initiate a one-time request restricted
-to the same professional.
-
-The backend verifies ownership, availability, category, service
-radius and quotation worker.
-
-Preference fees:
-- Rs 50: Househelp, Cleaner.
-- Rs 60: Electrician, Plumber, Carpenter, Painter, Massage & Wellness.
-- Rs 70: Locksmith, Appliance Repair, Mason, Pest Control, Packers & Movers.
-
-The emergency multiplier applies to the preference fee.
-
-30% of the preference fee, rounded to whole rupees, is added
-to worker earnings. Existing service pricing remains unchanged.
-
-QuickPass is not used for preferred requests. Discounts cannot
-reduce the preference fee.
-
-Switching an existing preferred request to a normal request
-requires explicit cancellation and customer action.
-
-New columns: service_requests.preferred_worker_id, service_requests.preference_fee, bookings.preference_fee.
-
-## Task 2 — commission
-
-Normal and emergency worker shares are independent app_settings fractions,
-initially 0.60 each.
-
-The remainder of the emergency-adjusted service price belongs to QuickFix
-before benefits. No additional platform fee applies to new bookings.
-
-Preferred fee is unchanged: 30% worker (rounded), remainder QuickFix.
-
-QuickCoins and QuickPass eligibility and discount rules are unchanged.
-
-New bookings store worker_share_snapshot and worker_earning.
-Existing bookings are not rewritten.
-
-Legacy pending bookings without a snapshot retain the previous worker_share
-acceptance rule. Retired fee settings remain zero for cached clients.
-
-Admin booking analytics use recorded customer and worker amounts,
-not current settings; non-pass balance is not profit.
-
-## Task 3 - Emergency service expansion
-Emergency categories: Electrician, Plumber, Locksmith, Appliance Repair, Househelp and Cleaner. Hours remain 8:30 PM to 8:30 AM IST. Approval, emergency opt-in, suspension, shift tracking, reachability and radius rules remain in force. Existing workers are not automatically enrolled. New registrations can opt in; existing workers must be enrolled with their consent through authorized administration. Negotiation, preferred fee, 1.5x default multiplier, independent worker shares, QuickCoins and QuickPass are unchanged.
-
-### Workload details and revision
-
-Cleaner requests record workload (light, regular, deep) and 1–1000 rooms/areas in the original description; Househelp utensil fields are unchanged.
-For new cash or simulated GPay Househelp/Cleaner bookings after arrival, the assigned professional may propose one extra base service charge with a reason. The booked multiplier and worker share remain fixed. The customer alone can approve or decline; the worker can withdraw. Pending requests block completion. Declined/withdrawn requests leave amounts unchanged. QuickPass and pre-migration bookings cannot be revised. Approval preserves existing preference fee and discounts, with incremental simulated GPay or cash; no actual payment service is called. Original request notes and recurring workload remain unchanged. The pricing display is unchanged.

@@ -1,89 +1,79 @@
 # Deployment Guide - QuickFix
 
-## Prerequisites
+## Vanilla Edition
 
-- Git and GitHub.
-- A static development server.
-- Vercel project.
-- Supabase project.
-- Node.js for JavaScript syntax validation.
-- Supabase CLI when managing database or Edge Function resources through the CLI.
+Serve the repository root using Python HTTP Server or VS Code Live Server.
 
-## Local Development
+    python -m http.server 5500
 
-Clone the repository, open it in VS Code and serve the root directory through a static HTTP server.
+Use http://localhost:5500/landing.html for local navigation.
 
-No frontend framework build or npm dependency installation is required.
+For Vercel, retain static deployment configuration and vercel.json. No npm frontend build is required.
 
-Use a separate disposable Supabase project for destructive or isolated integration testing.
+## Next.js Edition
 
-## Vercel Deployment
+Use the Node.js environment and locked dependencies required by the Next.js project.
 
-1. Import the GitHub repository into Vercel.
-2. Configure the project as a static application.
-3. Preserve vercel.json.
-4. Deploy the repository root without a custom framework build.
-5. Review a preview deployment.
-6. Push validated changes to the configured production branch.
-7. Verify deployment success and application behavior separately.
+    npm ci
+    npm run typecheck
+    npm run dev
+
+For release validation:
+
+    npm run build
+    npm run start
+
+Review the build output and test the production server.
+
+Preserve next.config.mjs, proxy.ts and the security baseline configuration.
 
 ## Application Routes
 
-| Route | Source |
-| --- | --- |
-| / | Redirect to /landing |
-| /landing | landing.html |
-| /index | index.html |
-| /services | Redirect to /index |
-| /auth | auth.html |
-| /professional/dashboard | worker-dashboard.html |
-| /professional/profile | worker-profile.html |
+| Purpose | Vanilla | Next.js |
+|---|---|---|
+| Landing | /landing | /landing |
+| Authentication | /auth | /auth |
+| Customer | /index | /customer |
+| Compatibility customer URL | /index.html | /index redirects to /customer |
+| Professional dashboard | /professional/dashboard | /professional/dashboard |
+| Professional profile | /professional/profile | /professional/profile |
+| Administrator | /admin | /admin |
 
-Legacy HTML URLs are redirected according to vercel.json.
+The customer destination is not the landing page. Unauthorized administrator access, wrong-role routing, guest access and direct professional dashboard navigation must be tested against the intended role behavior.
 
-## Supabase Setup
+## Backend Setup
 
-Configure the public browser client, email/password authentication, approved recovery redirect URLs, database permissions, storage and required reference data.
+Both editions use Supabase.
 
-Use the synchronized B8 SQL snapshot only in a fresh disposable Supabase project, following sql/README.md.
+Configure authentication, approved recovery URLs, reference data, RLS, grants, private storage and the required Edge Functions.
 
-## Edge Functions
+Provider secrets include GEOAPIFY_API_KEY and SARVAM_API_KEY. Store them only in protected backend configuration.
 
-Deploy the repository implementations:
+Recent Phase 1-7 changes were applied through the SQL Editor. The repository snapshot is incomplete for reproducing the current backend from scratch.
 
-- geoapify-proxy
-- translate-request
+Do not apply historical SQL to the active database. Reconcile recent migration definitions before final release.
 
-Provider secret names:
+## Hosting
 
-- GEOAPIFY_API_KEY
-- SARVAM_API_KEY
+Existing Vanilla demo reference: https://quickfix-phi-bice.vercel.app/
 
-The functions also use Supabase runtime configuration as required by their implementations.
+Next.js application reference supplied for testing: https://app.getquickfix.in/
 
-Keep privileged values out of frontend files and Git.
+These references do not certify current deployment availability or version parity.
 
 ## Deployment Verification
 
-- Confirm the intended source commit.
-- Verify HTTPS, routes, metadata and social previews.
-- Check authentication and recovery redirects.
-- Confirm database compatibility.
-- Run authenticated customer and professional workflows.
-- Check errors, permissions and responsive behavior.
+1. Record the exact commit and target backend.
+2. Verify frontend/backend compatibility.
+3. Run syntax checks or Next.js typecheck/build as applicable.
+4. Deploy to the intended preview environment.
+5. Test public routes and authenticated customer, professional and administrator flows.
+6. Verify security headers, storage access and simulated payment behavior.
+7. Correct genuine defects and repeat regression tests.
+8. Verify the intended production deployment and record sign-off.
 
 ## Rollback
 
-A frontend deployment rollback does not reverse database or Edge Function changes.
+A frontend rollback does not revert database changes.
 
-Maintain compatible application and backend versions.
-
-Never use sql/rollback.sql against the deployed database. It is a destructive disposable-environment teardown script.
-
-Documentation refreshed on 19 December 2026 against the current repository snapshot.
-
-**Database boundary:** The repository contains the B8 synchronized application-definition snapshot and subsequent security updates. It is not a production migration or a complete disaster-recovery backup. Fresh installation and live verification remain separate requirements.
-
-## Final Deployment Verification
-
-Keep production security protections enabled. Automated requests may encounter Vercel security challenges. A blocked audit is not a valid application performance measurement. Use the synchronized SQL snapshot only for a fresh disposable backend.
+Maintain compatible frontend and backend versions. Never use historical destructive database teardown scripts on the active project.

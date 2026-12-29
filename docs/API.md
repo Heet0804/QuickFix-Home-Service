@@ -1,75 +1,118 @@
 # API Reference - QuickFix
 
-## API Architecture
+## Current API Boundary
 
-The application communicates with Supabase using Auth, PostgREST queries, PostgreSQL RPCs, Storage, Realtime and Edge Functions.
+Both frontends use Supabase Auth, PostgREST, PostgreSQL RPCs, Storage, Realtime and Edge Functions.
 
-## Core Operations
+Use current live function signatures and grants as the authority. The historical SQL inventory below is retained for reference, not as a current deployment specification.
 
-| Workflow | Integration |
-| --- | --- |
-| Registration | Supabase Auth signUp |
-| Login | Supabase Auth signInWithPassword |
-| Account recovery | resetPasswordForEmail and updateUser |
-| Request creation | post_request |
+## Marketplace and Booking
+
+| Operation | RPC or integration |
+|---|---|
+| Authentication | Supabase Auth |
+| Create service request | post_request |
 | Customer requests | get_customer_requests |
-| Professional requests | get_worker_requests |
-| Quote submission | submit_quote |
-| Counter-offer | counter_quote |
-| Worker negotiation | worker_respond_quote |
+| Professional requests | get_worker_requests_with_preference |
+| Itemized quotation | submit_quote_itemized |
+| Itemized re-quotation | requote_itemized |
+| Negotiation | counter_quote, worker_respond_quote |
 | Quote acceptance | accept_quote |
 | Quote decline | customer_decline_quote |
-| Booking confirmation | confirm_quote_booking |
-| Booking cancellation | Authorized cancellation RPCs |
-| Arrival verification | verify_arrival_otp |
-| Completion verification | verify_completion_otp |
-| Review submission | submit_booking_review |
-| Pass activation | activate_pass |
-| Professional statistics | get_worker_stats and get_worker_stats_bulk |
+| Checkout | qf_confirm_quote_booking_loyalty |
+| Legacy checkout | confirm_quote_booking |
+| Arrival OTP | verify_arrival_otp / verify_arrival_otp_customer |
+| Completion OTP | verify_completion_otp / verify_completion_otp_customer |
+| Simulated GPay acknowledgment | qf_pay_booking |
+| Customer cancellation | cancel_booking_by_customer |
+| Professional cancellation | cancel_accepted_booking |
+| Review | submit_booking_review |
 
-## Quotation Checkout
+## Price Adjustment API
 
-The confirm_quote_booking operation receives:
+qf_propose_price_adjustment:
 
-- p_quote_id
-- p_expected_amount
-- p_payment_method
-- p_expected_total
-- p_pass_id
-- p_coins_redeemed
+- p_booking_id
+- p_breakdown
+- p_reason
+- p_evidence_path
 
-The backend must independently validate the authenticated actor, quote state, availability and applicable totals.
+qf_workload_revision:
 
-## Request Creation
+- p_booking_id
+- p_action
+- p_revision_id
+- p_extra
+- p_reason
 
-The current frontend includes recurrence-related input when calling post_request.
+The itemized proposal RPC controls the authorized proposal operation. Customer approval/rejection and professional withdrawal are state- and ownership-dependent.
 
-The checked-in historical function signature may not match the latest deployed definition.
+Internal pricing helpers include qf_progressive_earning, qf_booking_earning, qf_booking_revision_amounts and qf_final_price_ready.
+
+## Job Watch API
+
+| RPC | Purpose |
+|---|---|
+| qf_decline_price_adjustment | Authorized cancellation following rejected increase |
+| qf_confirm_visit_charge | Simulated eligible visit-charge acknowledgment |
+| qf_my_job_watch_followup | Read the caller's own follow-up state |
+| qf_submit_job_watch_followup | Submit booking ID, service-completed answer and reason |
+| qf_admin_job_watch | Filtered administrator case data with pagination |
+| qf_resolve_job_watch | Administrator investigation decision, note and disciplinary action |
+| qf_acknowledge_job_watch_notice | Professional acknowledgment of own notice |
+
+The admin resolution RPC accepts booking ID, decision, admin note, action, suspension hours and professional notice. Administrator MFA is required.
+
+## Warranty API
+
+| RPC | Arguments |
+|---|---|
+| qf_warranty_info | p_booking_id |
+| qf_request_warranty | p_booking_id, p_description |
+| qf_update_warranty | p_claim_id, p_action, p_note |
+
+Actions include approve, reject, admin_resolve, report_reworked, report_unavailable, confirm_fixed and report_not_fixed. Role and lifecycle restrictions are enforced on the server.
+
+Warranty claims and history are readable only by authorized parties and administrators.
+
+## Loyalty API
+
+- qf_loyalty_status(): authenticated caller's balance and milestone progress.
+- qf_loyalty_preview(p_quote_id, p_pass_id, p_coins_redeemed): authoritative discount and payable preview.
+- qf_confirm_quote_booking_loyalty: validates checkout and expected loyalty discount atomically through the existing booking operation.
+
+Secure checkout parameters:
+
+    p_quote_id
+    p_expected_amount
+    p_payment_method
+    p_expected_total
+    p_pass_id
+    p_coins_redeemed
+    p_expected_loyalty
+
+p_expected_total is the amount before the loyalty discount, following existing checkout rules. Display the final amount returned by the loyalty preview. A changed loyalty amount invalidates the attempted confirmation.
+
+Internal loyalty balance, eligibility and commission-cap helpers are not public customer APIs.
 
 ## Edge Functions
 
-### geoapify-proxy
+- geoapify-proxy: authorized geocoding and route operations.
+- translate-request: authorized request translation.
 
-Handles supported reverse-geocoding and routing operations.
-
-Provider credentials remain in the Edge Function environment.
-
-### translate-request
-
-Handles authorized request translation and cached translation results.
-
-Consult the implementation for supported input parameters and access checks.
+Provider keys must remain in protected backend configuration.
 
 ## Error Handling
 
-- Inspect SDK errors and operation results.
-- Distinguish empty results from failed requests.
-- Reject stale prices and unauthorized operations.
-- Prevent duplicate write submissions.
-- Present meaningful feedback without revealing sensitive internal details.
-- Do not present a failed operation as successful.
+Check SDK errors and RPC success state. Reject stale revisions, stale checkout amounts, duplicate operations, incorrect roles and invalid transitions.
 
-## Current Frontend RPC Inventory
+Do not treat network failures as successful writes.
+
+## Historical API Inventory
+
+The following inventory reflects an earlier repository snapshot. Current live definitions may differ, particularly for pricing, booking completion, cancellation, Job Watch, warranty and loyalty.
+
+### Earlier Frontend RPC Inventory
 
 Generated from literal RPC calls in the current JavaScript source. Snapshot presence does not guarantee current signature or permission parity.
 
@@ -110,7 +153,7 @@ Generated from literal RPC calls in the current JavaScript source. Snapshot pres
 | `withdraw_quote` | `js/worker/dashboard.js` | Present in current SQL snapshot |
 | `worker_respond_quote` | `js/worker/dashboard.js` | Present in current SQL snapshot |
 
-## Current SQL Function Signatures
+### Earlier SQL Function Signatures
 
 - `_haversine_km(lat1 double precision, lng1 double precision, lat2 double precision, lng2 double precision)`
 - `accept_booking(p_booking_id text)`
@@ -299,77 +342,3 @@ Documentation refreshed on 19 December 2026 against the current repository snaps
 - Direct anonymous and authenticated execution: prohibited.
 - Enforces mutually exclusive application role profiles.
 - Not a frontend RPC.
-
-
-## Preferred professional (Task 1)
-
-A completed booking can initiate a one-time request restricted
-to the same professional.
-
-The backend verifies ownership, availability, category, service
-radius and quotation worker.
-
-Preference fees:
-- Rs 50: Househelp, Cleaner.
-- Rs 60: Electrician, Plumber, Carpenter, Painter, Massage & Wellness.
-- Rs 70: Locksmith, Appliance Repair, Mason, Pest Control, Packers & Movers.
-
-The emergency multiplier applies to the preference fee.
-
-30% of the preference fee, rounded to whole rupees, is added
-to worker earnings. Existing service pricing remains unchanged.
-
-QuickPass is not used for preferred requests. Discounts cannot
-reduce the preference fee.
-
-Switching an existing preferred request to a normal request
-requires explicit cancellation and customer action.
-
-New authenticated RPCs: get_preferred_booking_offer, post_preferred_request, get_worker_requests_with_preference. qf_preference_fee is internal.
-
-## Task 2 — commission
-
-Normal and emergency worker shares are independent app_settings fractions,
-initially 0.60 each.
-
-The remainder of the emergency-adjusted service price belongs to QuickFix
-before benefits. No additional platform fee applies to new bookings.
-
-Preferred fee is unchanged: 30% worker (rounded), remainder QuickFix.
-
-QuickCoins and QuickPass eligibility and discount rules are unchanged.
-
-New bookings store worker_share_snapshot and worker_earning.
-Existing bookings are not rewritten.
-
-Legacy pending bookings without a snapshot retain the previous worker_share
-acceptance rule. Retired fee settings remain zero for cached clients.
-
-Admin booking analytics use recorded customer and worker amounts,
-not current settings; non-pass balance is not profit.
-
-## Task 3 - Emergency service expansion
-Emergency categories: Electrician, Plumber, Locksmith, Appliance Repair, Househelp and Cleaner. Hours remain 8:30 PM to 8:30 AM IST. Approval, emergency opt-in, suspension, shift tracking, reachability and radius rules remain in force. Existing workers are not automatically enrolled. New registrations can opt in; existing workers must be enrolled with their consent through authorized administration. Negotiation, preferred fee, 1.5x default multiplier, independent worker shares, QuickCoins and QuickPass are unchanged.
-
-## Tasks 5 and 6 - Househelp utensil washing
-
-Househelp requests ask whether utensil washing is needed and,
-if so, the workload (light, regular or heavy) and a whole-number
-people count (1-1000).
-
-No preset family-size bands are used.
-
-These customer-provided details are included in the existing
-request description and carried into booking notes and recurring
-requests.
-
-They inform professional quotations without changing any price
-automatically.
-
-Other categories and Househelp requests without utensil washing
-use the existing description unchanged.
-
-### Workload details and revision
-
-Cleaner requests record workload (light, regular, deep) and 1–1000 rooms/areas in the original description; Househelp utensil fields are unchanged.
-For new cash or simulated GPay Househelp/Cleaner bookings after arrival, the assigned professional may propose one extra base service charge with a reason. The booked multiplier and worker share remain fixed. The customer alone can approve or decline; the worker can withdraw. Pending requests block completion. Declined/withdrawn requests leave amounts unchanged. QuickPass and pre-migration bookings cannot be revised. Approval preserves existing preference fee and discounts, with incremental simulated GPay or cash; no actual payment service is called. Original request notes and recurring workload remain unchanged. The pricing display is unchanged.
