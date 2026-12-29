@@ -8138,6 +8138,9 @@ document.getElementById('bkList').addEventListener('click',event=>{
 });
 
 async function renderBookings(){
+  if(customerReady && CURRENT_SESSION?.user?.id && isActivePage('bookings')){
+    qfMountWarranty('customer',CURRENT_SESSION.user.id,document.getElementById('bkList'),'before');
+  }
   if(!customerReady || !CURRENT_SESSION?.user || !isActivePage('bookings')) return;
 
   const renderVersion=++qfBookingRenderVersion;
@@ -8289,7 +8292,7 @@ async function renderBookings(){
       }
       if(b.status===CONSTANTS.BOOKING_STATUS.ARRIVED&&b.completion_otp&&b.workload_revision?.state!=='pending'){
         return `<div class="otppair qf-static-grid-template-columns">
-          <div class="otpbox c2"><div class="otplbl">Completion OTP</div><div class="otpcode c2">${escHtml(b.completion_otp)}</div><div class="qf-static-font-size-color-32">Share this OTP with the professional after the service is completed.</div></div></div>`;
+          <div class="otpbox c2"><div class="otplbl">Completion OTP</div><div class="otpcode c2">${escHtml(b.completion_otp)}</div><div class="qf-static-font-size-color-32">Share this OTP only after the service is completed. Complete through QuickFix to receive 7-day rework protection for eligible service issues.</div></div></div>`;
       }
             if(b.status===CONSTANTS.BOOKING_STATUS.ARRIVED&&!b.completion_otp&&!b.workload_revision){
         return '<div class="cbox">Completion OTP will appear when the booking is ready for completion.</div>';

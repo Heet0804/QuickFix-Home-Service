@@ -917,6 +917,9 @@ function switchAdminTab(name){
   }
 
   if(name==='disputes') void qfPhase5JobWatch();
+  if(name==='disputes'){
+    qfMountWarranty('admin','',document.getElementById('tab-disputes'),'append');
+  }
   if(name==='media') void qfLoadAdminMedia();
 
   if(name==='leaves') void qfLoadAdminLeaves();

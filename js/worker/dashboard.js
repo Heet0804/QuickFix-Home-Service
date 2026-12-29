@@ -2622,6 +2622,9 @@ function tagScoreCard(id,val){
    ════════════════════════════════════════════════════════════ */
 let qfInitialJobsState='loading';
 async function loadBookings(skipWorkerRefresh=false){
+  if(W?.id){
+    qfMountWarranty('worker',W.id,document.getElementById('cancelWarnBanner'),'after');
+  }
   if(W?.id) void qfPhase5WorkerNotices();
   if(!W||!W.id)return;
 
