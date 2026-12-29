@@ -72,6 +72,15 @@ type PassData = {
     priority_booking:boolean;
 };
 
+type QfLoyaltyPreview={
+    key:string;
+    loyalty_balance:number;
+    loyalty_discount:number;
+    remaining_balance:number;
+    expected_total_before_loyalty:number;
+    final_price:number;
+};
+
 type Checkout = {
     quote:ActionQuote;
     request:RequestData;
@@ -669,6 +678,90 @@ export default function QuotationFlow({
     const [tierIndex,setTierIndex] = useState(0);
     const [benefit,setBenefit] = useState<Benefit|null>(null);
 
+    const [loyaltyPreview,setLoyaltyPreview]=useState<QfLoyaltyPreview|null>(null);
+    const [loyaltyError,setLoyaltyError]=useState('');
+    const [loyaltyRetry,setLoyaltyRetry]=useState(0);
+
+    const loyaltyKey=checkout
+        ?`${checkout.quote.id}:${checkout.passId??'none'}:${benefit?.coins??0}`
+        :'';
+
+    const currentLoyalty=loyaltyPreview?.key===loyaltyKey
+        ?loyaltyPreview:null;
+
+    useEffect(()=>{
+        if(phase!=='summary'||!checkout)return;
+
+        let active=true;
+
+        const selectedCheckout=checkout;
+        const selectedBenefit=benefit;
+
+        setLoyaltyPreview(null);
+        setLoyaltyError('');
+
+        async function preview(){
+            try{
+                await verifyUser(userId);
+
+                const {data,error}=await getBrowserClient()
+                    .rpc('qf_loyalty_preview',{
+                        p_quote_id:selectedCheckout.quote.id,
+                        p_pass_id:selectedCheckout.passId,
+                        p_coins_redeemed:selectedBenefit?.coins??0
+                    });
+
+                if(error)throw error;
+
+                if(data?.success!==true){
+                    throw new Error('Unable to verify loyalty discount.');
+                }
+
+                const expected=Number(data.expected_total_before_loyalty);
+                const discount=Number(data.loyalty_discount);
+                const finalPrice=Number(data.final_price);
+
+                const localTotal=finalAmount(
+                    selectedCheckout.base,
+                    selectedCheckout.preference,
+                    selectedBenefit,
+                    selectedCheckout.passId
+                );
+
+                if(
+                    !Number.isSafeInteger(expected)||
+                    !Number.isSafeInteger(discount)||
+                    !Number.isSafeInteger(finalPrice)||
+                    discount<0||
+                    finalPrice<0||
+                    expected!==localTotal||
+                    finalPrice!==expected-discount
+                ){
+                    throw new Error('Checkout pricing changed. Please reopen checkout.');
+                }
+
+                await verifyUser(userId);
+
+                if(active)setLoyaltyPreview({
+                    key:loyaltyKey,
+                    loyalty_balance:Number(data.loyalty_balance||0),
+                    loyalty_discount:discount,
+                    remaining_balance:Number(data.remaining_balance||0),
+                    expected_total_before_loyalty:expected,
+                    final_price:finalPrice
+                });
+
+            }catch(e){
+                if(active)setLoyaltyError(errorText(e));
+            }
+        }
+
+        void preview();
+
+        return()=>{active=false;};
+
+    },[phase,checkout,benefit,loyaltyKey,loyaltyRetry,userId]);
+
     const [method,setMethod] = useState<'cash'|'gpay'>('cash');
     const [seconds,setSeconds] = useState(
         CONSTANTS.QR_PAYMENT_EXPIRY_SECONDS
@@ -693,6 +786,8 @@ export default function QuotationFlow({
     }
 
     function beginCheckout(){
+        setLoyaltyPreview(null);
+        setLoyaltyError('');
         setError('');
         setCheckout(null);
         setBenefit(null);
@@ -905,12 +1000,12 @@ export default function QuotationFlow({
     }
 
     async function confirmBooking(payment:PaymentMethod){
-        if (!checkout || inFlight.current) return;
+        if (!checkout || !currentLoyalty || inFlight.current) return;
 
         inFlight.current=true;
         setBusy(true);
 
-        const payable=finalAmount(
+        const payable=currentLoyalty?.final_price??finalAmount(
             checkout.base,
             checkout.preference,
             benefit,
@@ -925,15 +1020,16 @@ export default function QuotationFlow({
             if (!alive.current) return;
 
             const response=await getBrowserClient()
-                .rpc('confirm_quote_booking',{
+                .rpc('qf_confirm_quote_booking_loyalty',{
                     p_quote_id:checkout.quote.id,
                     p_expected_amount:Number(
                         checkout.quote.agreed_amount
                     ),
                     p_payment_method:payment==='QuickCoins'&&payable===0?'cash':payment,
-                    p_expected_total:payable,
+                    p_expected_total:currentLoyalty.expected_total_before_loyalty,
                     p_pass_id:checkout.passId,
-                    p_coins_redeemed:benefit?.coins ?? 0
+                    p_coins_redeemed:benefit?.coins ?? 0,
+                    p_expected_loyalty:currentLoyalty.loyalty_discount
                 });
 
             if (response.error) throw response.error;
@@ -987,6 +1083,16 @@ export default function QuotationFlow({
             onRefresh();
         }catch(exception){
             if (!alive.current) return;
+
+            if(errorText(exception).includes('Loyalty discount has changed')){
+                setPaid(false);
+                setLoyaltyPreview(null);
+                setLoyaltyError('');
+                setLoyaltyRetry(v=>v+1);
+                setPhase('summary');
+                notify('Loyalty balance changed. Review your updated checkout total.');
+                return;
+            }
 
             setError(errorText(exception));
 
@@ -1347,7 +1453,7 @@ export default function QuotationFlow({
 
     if (!checkout) return null;
 
-    const payable=finalAmount(
+    const payable=currentLoyalty?.final_price??finalAmount(
         checkout.base,
         checkout.preference,
         benefit,
@@ -1382,6 +1488,18 @@ export default function QuotationFlow({
     }
 
     if (phase==='summary') {
+        if(!currentLoyalty){
+            return <Popup
+                title="Checkout Summary"
+                message={loyaltyError||'Checking eligible loyalty discount...'}
+                acceptText={loyaltyError?'Retry':'Close'}
+                onAccept={()=>{
+                    if(loyaltyError)setLoyaltyRetry(v=>v+1);
+                    else close();
+                }}
+                onCancel={close}
+            />;
+        }
         const lines=[
             'Professional: '+(
                 checkout.request.preferred_worker_id
@@ -1412,6 +1530,13 @@ export default function QuotationFlow({
             lines.push(
                 'QuickCoins redeemed: '+benefit.coins,
                 'QuickCoins discount: −'+money(benefit.discount)
+            );
+        }
+
+        if(currentLoyalty.loyalty_discount>0){
+            lines.push(
+                'Loyalty Discount: -'+money(currentLoyalty.loyalty_discount),
+                'Remaining loyalty balance: '+money(currentLoyalty.remaining_balance)
             );
         }
 

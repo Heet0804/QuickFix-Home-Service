@@ -8,6 +8,8 @@ export type Revision={
     reason:string;
     old_price:number;
     new_price:number;
+    loyalty_credit_released?:number;
+    new_milestone_discount?:number;
     visit_charge?:number;
     visit_paid_at?:string|null;
     compensation_status?:string;
@@ -26,6 +28,7 @@ export type Booking={
     address:string|null;
     notes:string|null;
     price:number|null;
+    milestone_discount?:number|null;
     payment_method:string|null;
     qf_paid_at?:string|null;
     coins_redeemed?:number;

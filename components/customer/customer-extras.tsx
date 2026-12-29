@@ -5,6 +5,7 @@ import { qfSvgText } from "@/lib/original-svg-icons";
 
 import {useEffect,useRef,useState,type CSSProperties} from 'react';
 import {createPortal} from 'react-dom';
+import {getBrowserClient} from '../../lib/supabase';
 
 import {
     useCustomerExtras,type Extras,type Reward
@@ -258,7 +259,7 @@ function Wallet({a,onWalletClose}:{
         <div className="qf-static-font-size-font-weight-5" id="wBookings">{qfSvgText((a.profile?.total_completed_bookings??"—"))}</div>
       </div>
     </div>
-    <p className="qf-static-font-size-color-15">No offers for now. Keep collecting coins to avail future offers.</p>
+    <QfLoyaltyWallet/>
     <p className="qf-static-font-size-color-16">QuickCoins are virtual reward points earned by completing bookings. They are not real money and cannot be withdrawn.</p>
     <div className="qf-static-display-justify-content">
       <button className="btn bo" onClick={onWalletClose}>Close</button>
@@ -507,4 +508,106 @@ export default function CustomerExtras({
             document.body
         )))}
     </>;
+}
+
+/* QuickFix Phase 7 - Customer loyalty balance */
+type QfLoyaltyStatus={
+    completed_bookings:number;
+    total_earned:number;
+    total_used:number;
+    reserved:number;
+    available:number;
+    next_milestone:number;
+    bookings_remaining:number;
+    next_reward:number;
+};
+
+function QfLoyaltyWallet(){
+    const [loyalty,setLoyalty]=useState<QfLoyaltyStatus|null>(null);
+    const [error,setError]=useState('');
+    const [retry,setRetry]=useState(0);
+
+    useEffect(()=>{
+        let active=true;
+
+        setLoyalty(null);
+        setError('');
+
+        async function load(){
+            try{
+                const {data,error}=await getBrowserClient()
+                    .rpc('qf_loyalty_status');
+
+                if(error)throw error;
+
+                if(data?.success!==true){
+                    throw Error('Loyalty balance unavailable.');
+                }
+
+                if(active)setLoyalty(data as QfLoyaltyStatus);
+
+            }catch(e){
+                if(active)setError(
+                    e&&typeof e==='object'&&'message' in e
+                        ?String(e.message)
+                        :'Could not load loyalty balance.'
+                );
+            }
+        }
+
+        void load();
+
+        return()=>{active=false;};
+
+    },[retry]);
+
+    const money=(v:number)=>'\u20B9'+Number(v||0).toLocaleString('en-IN');
+
+    const row=(label:string,value:string)=>
+        <div className="qf-static-padding" key={label}>
+            <div className="qf-static-font-size-font-weight-4">{label}</div>
+            <div className="qf-static-font-size-font-weight-5">{value}</div>
+        </div>;
+
+    return <section
+        className="mdet qf-static-text-align-padding-bottom"
+        aria-label="Loyalty rewards">
+
+        <strong>Loyalty Rewards</strong>
+
+        {error?<div role="alert">
+            <p>{error}</p>
+            <button type="button" className="btn bo"
+                onClick={()=>setRetry(v=>v+1)}>Retry</button>
+        </div>:!loyalty?<p role="status">
+            Loading loyalty balance...
+        </p>:<>
+
+            {row('Available loyalty balance',money(loyalty.available))}
+            {row('Lifetime loyalty rewards',money(loyalty.total_earned))}
+            {row('Loyalty discounts used',money(loyalty.total_used))}
+            {row('Reserved for active bookings',money(loyalty.reserved))}
+
+            <progress
+                max={Math.max(1,loyalty.next_milestone)}
+                value={Math.min(
+                    loyalty.next_milestone,
+                    loyalty.completed_bookings
+                )}
+                aria-label="Progress toward next loyalty reward"/>
+
+            <p>
+                {loyalty.bookings_remaining} more completed booking(s)
+                to unlock {money(loyalty.next_reward)} at
+                {' '}{loyalty.next_milestone} completed bookings.
+            </p>
+
+            <p className="qf-static-font-size-color-16">
+                Loyalty discounts automatically apply to eligible cash
+                or GPay quotations. Unused rewards remain available for
+                future bookings. Visiting fees are excluded.
+            </p>
+
+        </>}
+    </section>;
 }

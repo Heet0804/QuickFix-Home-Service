@@ -77,7 +77,7 @@ function qfOtpTick(){
 const bookingColumns=[
     'id','user_id','worker_id','worker_role','worker_emoji',
     'service','date','time','address','notes','price',
-    'payment_method','coins_redeemed','status','w_status','is_emergency',
+    'payment_method','coins_redeemed','milestone_discount','status','w_status','is_emergency',
     'is_advance','rated','created_at','accepted_at',
     'on_way_at','arrived_at','started_at','completed_at',
     'reviewed_at','worker_live_lat','worker_live_lng',
@@ -646,6 +646,19 @@ function BookingDetail({
                                 (booking.price===0&&Number(booking.coins_redeemed)>0))?'QuickCoins':
                             (booking.status==='Completed'?'Cash (Paid)':'Cash (Yet to be paid)')))}
                     </div>))}
+
+                {Number(booking.milestone_discount||0)>0&&
+                    !['Cancelled','Rejected'].includes(booking.status)&&
+                    <div className="qf-static-font-size-color-32">
+                        Loyalty Discount: -{money(Number(booking.milestone_discount))}
+                    </div>}
+
+                {revision?.state==='approved'&&
+                    Number(revision.loyalty_credit_released||0)>0&&
+                    !['Cancelled','Rejected'].includes(booking.status)&&
+                    <div className="qf-static-font-size-color-32">
+                        Loyalty credit returned: {money(Number(revision.loyalty_credit_released))}
+                    </div>}
 
                 <BookingPhotos booking={booking} userId={userId}/>
 
