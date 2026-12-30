@@ -45,11 +45,12 @@ async function _geoapifyReverseGeocode(lat, lng){
    attached as non-enumerable extra properties on the SAME array, so
    the return contract callers rely on (array of [lat,lng] pairs, or
    null) is unchanged. */
-async function _fetchRoadRoute(from, to){
+async function _fetchRoadRoute(from, to, signal){
   try{
     const { data: { session } } = await sb.auth.getSession();
     const url = `${SUPABASE_URL}/functions/v1/geoapify-proxy?type=routing&from=${from.lat},${from.lng}&to=${to.lat},${to.lng}&mode=drive`;
     const res = await fetch(url, {
+      signal,
       headers: { 'Authorization': `Bearer ${session?.access_token}` }
     });
     if(!res.ok) throw new Error('Geoapify routing HTTP '+res.status);

@@ -5056,6 +5056,7 @@ function _renderDirectionsW(bkId){
     return el;
   };
   box.textContent = '';
+  if(st.routeStatus)return;
   const steps = (st.lastSteps || []).filter(s=>s.instruction?.text);
   if(!steps.length) return;
   const next = add(box, 'div', 'trk-dir-next', '');
@@ -5075,49 +5076,146 @@ function _updateEtaPanelW(bkId, distance, duration){
 
 /* Same "draw once, then only update points" approach as index.html's
    _drawOrUpdateRoute, same 8s OSRM throttle. */
-async function _drawOrUpdateRouteW(bkId, workerPt, customerPt){
-  const st = _trkStateW[bkId];
-  if(!st || !st.map) return;
+function _workerRouteDeviationW(point,coordinates){
+  const y=111195;
+  const x=y*Math.cos(point.lat*Math.PI/180);
+  let best=Infinity;
 
-  const now = Date.now();
-  const throttled = st.lastRouteFetch && (now - st.lastRouteFetch < 8000);
-  /* Requirement 8: same "worker didn't move" skip as index.html. */
-  const unmoved = st.lastWorkerPt && _metersBetweenW(st.lastWorkerPt, workerPt) < 10;
-  let latlngs = null;
-  if(!throttled && !unmoved && !st.routeFetching){
-    st.lastRouteFetch = now;
-    st.lastWorkerPt = workerPt;
-    st.routeFetching = true;
-    try {
-      latlngs = await _fetchRoadRouteW(workerPt, customerPt);
-    } finally {
-      st.routeFetching = false;
-    }
-    if(_trkStateW[bkId] !== st || !st.map) return;
+  for(let i=1;i<coordinates.length;i++){
+    const ax=(coordinates[i-1][1]-point.lng)*x;
+    const ay=(coordinates[i-1][0]-point.lat)*y;
+    const bx=(coordinates[i][1]-point.lng)*x;
+    const by=(coordinates[i][0]-point.lat)*y;
+    const dx=bx-ax;
+    const dy=by-ay;
 
-    // Phase 4.5: same pattern as index.html.
-    st.dest = customerPt;
-    if(latlngs) st.lastSteps = latlngs.steps;
-    _updateEtaPanelW(bkId, latlngs?.distance ?? null, latlngs?.duration ?? null);
+    const t=Math.max(0,Math.min(1,
+      -(ax*dx+ay*dy)/(dx*dx+dy*dy||1)
+    ));
+
+    best=Math.min(best,Math.hypot(ax+t*dx,ay+t*dy));
   }
 
-  /* Phase 4.7: no straight-line/dashed fallback — same rule as
-     index.html. Keep the existing road route on screen if this
-     cycle's Geoapify call failed, rather than ever drawing a
-     straight or dashed line. */
-  if(!latlngs) return;
+  return best;
+}
+
+function _setWorkerRouteStatusW(bkId,status){
+  const st=_trkStateW[bkId];
+  if(!st)return;
+
+  st.routeStatus=status;
+
+  const message=document.getElementById('trkc-eta-'+bkId);
+  if(message)message.textContent=status||'📍 Live tracking';
+
+  if(status){
+    st.routeLine?.setStyle({opacity:0.35});
+    _updateEtaPanelW(bkId,null,null);
+  }
+}
+
+async function _drawOrUpdateRouteW(bkId,workerPt,customerPt){
+  const st=_trkStateW[bkId];
+
+  if(!st||!st.map||st.routeFetching||document.hidden)return;
+
+  const wrap=document.getElementById('trkc-wrap-'+bkId);
+  if(!wrap?.classList.contains('open'))return;
+
+  const now=Date.now();
+  const fix=_gpsLastFix;
+
+  if(st.routePoints&&_isValidGPSFix(fix)&&
+      now-fix.timestamp<=12000&&
+      fix.timestamp>(st.lastDeviationFix||0)){
+
+    st.lastDeviationFix=fix.timestamp;
+
+    const accuracy=Number(fix.coords.accuracy);
+
+    if(Number.isFinite(accuracy)&&accuracy<=50){
+      const deviation=_workerRouteDeviationW({
+        lat:fix.coords.latitude,
+        lng:fix.coords.longitude
+      },st.routePoints);
+
+      const threshold=Math.max(35,accuracy*1.5);
+
+      st.offRouteCount=deviation>threshold
+        ?(st.offRouteCount||0)+1
+        :0;
+    }else{
+      st.offRouteCount=0;
+    }
+  }
+
+  const detour=(st.offRouteCount||0)>=2;
+
+  if(detour&&!st.routeStatus){
+    _setWorkerRouteStatusW(bkId,'Route changed - recalculating...');
+  }
+
+  const interval=detour?5000:8000;
+
+  if(st.lastRouteFetch&&now-st.lastRouteFetch<interval)return;
+  if(st.retryAt&&now<st.retryAt)return;
+
+  const unmoved=st.lastWorkerPt&&
+    _metersBetweenW(st.lastWorkerPt,workerPt)<10;
+
+  if(st.routePoints&&!detour&&!st.routeFailures&&unmoved)return;
+
+  st.lastRouteFetch=now;
+  st.lastWorkerPt=workerPt;
+  st.routeFetching=true;
+
+  let result=null;
+
+  try{
+    result=await _fetchRoadRouteW(
+      workerPt,
+      customerPt,
+      AbortSignal.timeout(12000)
+    );
+  }catch(error){
+    console.warn('Worker route refresh failed:',error);
+  }finally{
+    st.routeFetching=false;
+  }
+
+  if(_trkStateW[bkId]!==st||!st.map)return;
+
+  if(!result||result.length<2){
+    st.routeFailures=(st.routeFailures||0)+1;
+    st.retryAt=Date.now()+
+      Math.min(60000,15000*Math.pow(2,st.routeFailures-1));
+
+    _setWorkerRouteStatusW(bkId,'Route unavailable - retrying...');
+    return;
+  }
+
+  st.routeFailures=0;
+  st.retryAt=0;
+  st.offRouteCount=0;
+  st.routePoints=result;
+  st.dest=customerPt;
+  st.lastSteps=result.steps||[];
 
   if(!st.routeLine){
-    st.routeLine = L.polyline(latlngs, {
-      color: '#2563eb',
-      weight: 4,
-      opacity: 0.85,
-      lineCap: 'round',
-      lineJoin: 'round'
+    st.routeLine=L.polyline(result,{
+      color:'#2563eb',
+      weight:4,
+      opacity:0.85,
+      lineCap:'round',
+      lineJoin:'round'
     }).addTo(st.map);
-  } else {
-    st.routeLine.setLatLngs(latlngs);
+  }else{
+    st.routeLine.setLatLngs(result);
+    st.routeLine.setStyle({opacity:0.85});
   }
+
+  _setWorkerRouteStatusW(bkId,'');
+  _updateEtaPanelW(bkId,result.distance,result.duration);
 }
 
 function _reattachTrackCustomerDom(id){
@@ -5129,7 +5227,9 @@ function _reattachTrackCustomerDom(id){
     slot.appendChild(st.container);
     try{ st.map.invalidateSize(); }catch(e){}
   }
-  _updateEtaPanelW(id, st.lastDistance ?? null, st.lastDuration ?? null);
+  const message=document.getElementById('trkc-eta-'+id);
+  if(message)message.textContent=st.routeStatus||'📍 Live tracking';
+  _updateEtaPanelW(id,st.lastDistance??null,st.lastDuration??null);
 }
 
 function toggleTrackCustomer(bkId){
@@ -5351,7 +5451,7 @@ function updateCustomerTrackMaps(bookingList){
           st.map.panTo([wLat, wLng], {animate:true, duration:0.25});
         }
       }
-      if(msgEl) msgEl.textContent = '📍 Live tracking';
+      if(msgEl)msgEl.textContent=st.routeStatus||'📍 Live tracking';
       /* Phase 4.4/4.7: refresh the road route on every live GPS fix,
          same approach as index.html. _drawOrUpdateRouteW now skips
          the Geoapify call itself if the worker hasn't moved
@@ -5359,7 +5459,7 @@ function updateCustomerTrackMaps(bookingList){
          marker/ETA path is untouched. Never draws a straight/dashed
          fallback. Customer marker is never moved — only this
          worker's own marker and the route. */
-      if(st.customerMarker){
+      if(isOpen && st.customerMarker){
         const c = st.customerMarker.getLatLng();
         _drawOrUpdateRouteW(b.id, {lat:wLat, lng:wLng}, {lat:c.lat, lng:c.lng});
       }

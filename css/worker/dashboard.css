@@ -2220,9 +2220,16 @@ body .tabs > button.tab:focus-visible {outline:2px solid var(--brand);outline-of
 #quotationRequestsSection{width:100%;max-width:68rem;margin-inline:auto}
 #quotationRequestsSection>.sec-hdr .sec-title{font-size:1.4rem;font-weight:800;letter-spacing:-.35px}
 #quotationRequestsSection>.sec-hdr .sec-sub{font-size:.875rem}
-.qf-rq-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:1.4rem;border-bottom:1px solid var(--border)}
+.qf-rq-tabs{--rq-active:0;position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:1.4rem;border-bottom:1px solid var(--border)}
 .qf-rq-tabs button{min-height:48px;padding:10px 4px;background:none;border:0;border-bottom:3px solid transparent;color:var(--text2);font-size:clamp(.72rem,2.8vw,.9rem);font-weight:600;cursor:pointer}
-#quotationRequestsSection:not([data-filter]) [data-f="all"],[data-filter="all"] [data-f="all"],[data-filter="alert"] [data-f="alert"],[data-filter="wait"] [data-f="wait"],[data-filter="good"] [data-f="good"]{color:var(--brand);border-bottom-color:var(--brand)}
+#quotationRequestsSection:not([data-filter]) [data-f="all"],[data-filter="all"] [data-f="all"],[data-filter="alert"] [data-f="alert"],[data-filter="wait"] [data-f="wait"],[data-filter="good"] [data-f="good"]{color:var(--brand)}
+.qf-rq-tabs::after{content:"";position:absolute;left:0;bottom:-1px;width:25%;height:3px;border-radius:3px 3px 0 0;background:var(--brand);transform:translateX(calc(var(--rq-active) * 100%));transition:transform .28s cubic-bezier(.22,.61,.36,1);pointer-events:none}
+#quotationRequestsSection[data-filter="all"] .qf-rq-tabs{--rq-active:0}
+#quotationRequestsSection[data-filter="alert"] .qf-rq-tabs{--rq-active:1}
+#quotationRequestsSection[data-filter="wait"] .qf-rq-tabs{--rq-active:2}
+#quotationRequestsSection[data-filter="good"] .qf-rq-tabs{--rq-active:3}
+.qf-rq-tabs button{transition:color .2s ease}
+@media(prefers-reduced-motion:reduce){.qf-rq-tabs::after,.qf-rq-tabs button{transition:none}}
 [data-filter="alert"] .qreq-card:not(:has(.qf-rq-note.alert)),[data-filter="wait"] .qreq-card:not(:has(.qf-rq-note.wait)),[data-filter="good"] .qreq-card:not(:has(.qf-rq-note.good)){display:none!important}
 .qf-rq-none{display:none;padding:2rem 1rem;text-align:center;color:var(--text2);font-size:.85rem}
 [data-filter="alert"]:not(:has(.qf-rq-note.alert)) .qf-rq-none,[data-filter="wait"]:not(:has(.qf-rq-note.wait)) .qf-rq-none,[data-filter="good"]:not(:has(.qf-rq-note.good)) .qf-rq-none{display:block}
