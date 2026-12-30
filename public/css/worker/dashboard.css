@@ -2328,3 +2328,14 @@ body:has(#qfLeaveDialog[open]){
     padding:.85rem;
   }
 }
+
+/* qf-price-evidence-ui */
+:is(#qfWorkloadDialog,#workloadModal) .qf-evidence{border:1px solid var(--border);border-radius:12px;background:var(--surface2)}
+:is(#qfWorkloadDialog,#workloadModal) .qf-evidence input[type=file]{display:none!important}
+.qf-evidence .qf-evidence-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin:.65rem 0}
+.qf-evidence .qf-evidence-actions button{flex:1 1 100px;min-height:44px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:.83rem;font-weight:650;cursor:pointer;padding:.5rem}
+.qf-evidence .qf-evidence-actions button:disabled{opacity:.5;cursor:not-allowed}
+.qf-evidence .qf-evidence-preview{display:block;max-height:180px;width:100%;object-fit:contain;border-radius:8px;background:var(--surface)}
+.qf-evidence .qf-evidence-preview[hidden]{display:none}
+.qf-evidence .qf-evidence-status{overflow-wrap:anywhere;font-size:.8rem;color:var(--text2);margin:.4rem 0}
+:is(#qfWorkloadDialog,#workloadModal .modal){max-height:90dvh;overscroll-behavior:contain}
