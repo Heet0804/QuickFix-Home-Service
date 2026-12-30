@@ -6104,22 +6104,16 @@ var quotationStats=new Map(); function qfQuoteRating(request,quote){ const s=quo
             <span>${quote.status==='agreed'?'Agreed service price':'Quoted service price'}</span>
             <strong>${qfQuotePriceMoney(quotedAmount)}</strong>
           </div>
+          ${request.is_emergency?`
+            <div class="quotation-cost-row">
+              <span>Emergency surcharge</span>
+              <strong>${qfQuotePriceMoney(base-QF_VISIT_FEE-quotedAmount)}</strong>
+            </div>
+          `:''}
           <div class="quotation-cost-row">
             <span>Visiting fee</span>
             <strong>${qfQuotePriceMoney(QF_VISIT_FEE)}</strong>
           </div>
-          ${request.is_emergency?`
-            <div class="quotation-cost-row">
-              <span>Emergency pricing</span>
-              <strong>${Number(PRICING.emerg)}&times;</strong>
-            </div>
-          `:''}
-          ${qfQuoteIncludedFee(base,request.is_emergency)>0?`
-            <div class="quotation-cost-row">
-              <span class="qf-quote-fee-label">Platform fee<small>Included in service price</small></span>
-              <strong>${qfQuotePriceMoney(qfQuoteIncludedFee(base,request.is_emergency))}</strong>
-            </div>
-          `:''}
           ${preferenceFee?`
             <div class="quotation-cost-row">
               <span>Preferred professional fee</span>
@@ -6130,7 +6124,33 @@ var quotationStats=new Map(); function qfQuoteRating(request,quote){ const s=quo
             <strong>Total before benefits</strong>
             <strong>${qfQuotePriceMoney(total)}</strong>
           </div>
-          <small class="qf-quote-price-note">Eligible benefits are applied at checkout.</small>
+          <div class="qf-inclusive-price-note">
+            Platform charges included. No additional platform fee.
+          </div>
+
+          <div class="qf-included-benefits">
+            <strong>Included benefits</strong>
+            <ul>
+              <li>7-day service warranty on eligible bookings</li>
+              <li>Customer complaint support</li>
+              <li>OTP-verified job completion</li>
+            </ul>
+          </div>
+
+          ${qfQuoteIncludedFee(base,request.is_emergency)>0?`
+            <details class="qf-included-share">
+              <summary>View included platform share</summary>
+              <div class="quotation-cost-row">
+                <span>QuickFix share (already included)</span>
+                <strong>${qfQuotePriceMoney(qfQuoteIncludedFee(base,request.is_emergency))}</strong>
+              </div>
+              <small class="qf-quote-price-note">
+                Included in service and visiting charges, not added to your total.
+              </small>
+            </details>
+          `:''}
+
+          <small class="qf-quote-price-note">Eligible discounts and benefits are applied at checkout.</small>
         </div>
       </details>
 
