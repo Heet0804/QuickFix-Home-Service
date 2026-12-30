@@ -1909,3 +1909,15 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .qf-evidence .qf-evidence-preview[hidden]{display:none}
 .qf-evidence .qf-evidence-status{overflow-wrap:anywhere;font-size:.8rem;color:var(--text2);margin:.4rem 0}
 :is(#qfWorkloadDialog,#workloadModal .modal){max-height:90dvh;overscroll-behavior:contain}
+
+/* qf-request-notice */
+.qf-request-notice{position:fixed;z-index:450;top:76px;right:1rem;width:min(360px,calc(100% - 2rem));padding:1rem;box-sizing:border-box;border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);box-shadow:var(--sh2)}
+.qf-request-notice-head{display:flex;align-items:center;gap:.5rem;font-size:.95rem;font-weight:800}
+.qf-request-notice-head .ic{color:var(--brand);width:20px;height:20px}
+.qf-request-notice p{font-size:.84rem;color:var(--text2);line-height:1.45;margin:.55rem 0 .8rem}
+.qf-request-notice-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.qf-request-notice-actions button{min-height:44px;justify-content:center}
+.qf-request-notice-dismiss{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.qf-request-notice-actions .jbtn-arrive{flex:1}
+.qf-request-notice button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+@media(max-width:480px){.qf-request-notice{right:.7rem;width:calc(100% - 1.4rem);top:70px}}

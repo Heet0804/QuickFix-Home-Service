@@ -116,6 +116,7 @@ export default function WorkerDashboard(){
     const [modal,setModal]=useState('');
     const [leaveOpen,setLeaveOpen]=useState(false);
     const [requestsOpen,setRequestsOpen]=useState(false);
+    const [requestNotice,setRequestNotice]=useState<string[]>([]);
 
     useEffect(()=>{
         const sync=()=>{
@@ -133,6 +134,7 @@ export default function WorkerDashboard(){
     },[]);
 
     const showRequests=(open:boolean)=>{
+        if(open)setRequestNotice([]);
         if((window.location.hash==='#requests')!==open){
             window.history.pushState(null,'',window.location.pathname+window.location.search+(open?'#requests':''));
         }
@@ -503,7 +505,23 @@ export default function WorkerDashboard(){
     const currentEffective=!!snapshot&&effectiveAvailability(snapshot.worker,currentEmergency);
     const flow=useWorkerQuotations(snapshot,currentEffective,currentEmergency,actions.busy||!!actions.dialog||leaving.current,()=>leaving.current,()=>refreshRef.current(),actions.notify);
     const awards=useWorkerAchievements(snapshot,actions.busy||!!actions.dialog||flow.busy||!!flow.selected||!!modal||leaveOpen||leaving.current,()=>refreshRef.current());
-    useWorkerSounds(snapshot,actions.toast,leaving.current);
+    useWorkerSounds(snapshot,actions.toast,leaving.current,ids=>{
+        if(currentEffective)
+            setRequestNotice(old=>[...new Set([...old,...ids])]);
+    });
+
+    useEffect(()=>{
+        if(!currentEffective)setRequestNotice([]);
+    },[currentEffective]);
+
+    useEffect(()=>{
+        const availableIds=new Set(snapshot?.requests.map(r=>r.id)||[]);
+
+        setRequestNotice(old=>{
+            const next=old.filter(id=>availableIds.has(id));
+            return next.length===old.length?old:next;
+        });
+    },[snapshot]);
 
     if(!snapshot)return <div role="status"
         style={{
@@ -543,6 +561,8 @@ export default function WorkerDashboard(){
             Boolean(r.is_emergency)===emergency&&
             Date.parse(r.expires_at)>(now||Date.now())
         ):[];
+
+    const noticeCount=requestNotice.filter(id=>requests.some(r=>r.id===id)).length;
 
     const byTab=(value:Tab)=>jobsByTab(
         value,jobs,snapshot.available.filter(b=>!actions.dismissed.includes(String(b.id)))
@@ -832,6 +852,47 @@ export default function WorkerDashboard(){
       }}
     />
   }
+
+    {noticeCount>0&&
+        <section className="qf-request-notice"
+            aria-label="Service request notification">
+
+            <div className="qf-request-notice-head">
+                <svg className="ic" aria-hidden="true">
+                    <use href="#i-bell"/>
+                </svg>
+                New Quotation Activity
+            </div>
+
+            <p role="status" aria-live="polite">
+                {noticeCount===1
+                    ?'A service request has new activity.'
+                    :noticeCount+' service requests have new activity.'}
+            </p>
+
+            <div className="qf-request-notice-actions">
+                <button type="button"
+                    className="jbtn jbtn-arrive"
+                    onClick={()=>{
+                        const section=document.getElementById('quotationRequestsSection');
+                        if(section)section.dataset.filter='all';
+
+                        setMenu(false);
+                        setModal('');
+                        setLeaveOpen(false);
+                        showRequests(true);
+                    }}>
+                    View Requests
+                </button>
+
+                <button type="button"
+                    className="jbtn qf-request-notice-dismiss"
+                    onClick={()=>setRequestNotice([])}>
+                    Dismiss
+                </button>
+            </div>
+        </section>
+    }
 
     <WorkerActionDialogs actions={actions}/>
     <NegotiationDialog flow={flow} requests={requests} skill={w.skill}/>

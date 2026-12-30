@@ -964,11 +964,11 @@ export function UnlockDialog({
 }
 
 export function useWorkerSounds(
- source:Snapshot|null,toast:string,paused:boolean
+ source:Snapshot|null,toast:string,paused:boolean,onRequestNotice:(ids:string[])=>void
 ){
  const id=source?.worker.id||'';
- const latest=useRef({source,paused,toast});
- latest.current={source,paused,toast};
+ const latest=useRef({source,paused,toast,onRequestNotice});
+ latest.current={source,paused,toast,onRequestNotice};
 
  const engine=useRef<{
   notify:(keys:string[])=>void;
@@ -1196,6 +1196,7 @@ export function useWorkerSounds(
   }
 
   const keys:string[]=[];
+  const noticeIds:string[]=[];
 
   for(const b of source.available){
    if(!old.jobs.has(b.id))
@@ -1205,8 +1206,10 @@ export function useWorkerSounds(
   }
 
   for(const r of source.requests){
-   if(!old.requests.has(r.id))
+   if(!old.requests.has(r.id)){
     keys.push('worker:request:'+id+':'+r.id);
+    noticeIds.push(r.id);
+   }
 
    old.requests.add(r.id);
   }
@@ -1225,6 +1228,8 @@ export function useWorkerSounds(
     else if(q.status==='accepted'&&before.status!=='accepted')
      action='booking_confirmed';
 
+    if(action==='counter_offer'&&source.requests.some(r=>r.id===q.request_id))noticeIds.push(q.request_id);
+
     if(action)keys.push(
      'worker:quote:'+id+':'+q.id+':'+action+':'+Number(q.round||0)
     );
@@ -1233,6 +1238,7 @@ export function useWorkerSounds(
    old.quotes.set(q.id,q);
   }
 
+  if(!paused&&noticeIds.length)latest.current.onRequestNotice(noticeIds);
   if(!paused&&keys.length)engine.current?.notify(keys);
  },[source,paused,id]);
 
