@@ -201,23 +201,15 @@ type QfStat={worker_id:string;rating:number|null;review_count:number|null;comple
                         <strong>{qfSvgText((money(amount)))}</strong>
                     </div>
 
+                    {request.is_emergency&&<div className="quotation-cost-row">
+                        <span>Emergency surcharge</span>
+                        <strong>{money(service-amount)}</strong>
+                    </div>}
+
                     <div className="quotation-cost-row">
                         <span>Visiting fee</span>
-                        <strong>{qfSvgText((money(snapshot.visitFee)))}</strong>
+                        <strong>{money(snapshot.visitFee)}</strong>
                     </div>
-
-                    {qfSvgText((request.is_emergency&&<div className="quotation-cost-row">
-                        <span>Emergency pricing</span>
-                        <strong>{qfSvgText((snapshot.multiplier))}×</strong>
-                    </div>))}
-
-                    {qfSvgText((fee>0&&<div className="quotation-cost-row">
-                        <span className="qf-quote-fee-label">
-                            Platform fee
-                            <small>Included in service price</small>
-                        </span>
-                        <strong>{qfSvgText((money(fee)))}</strong>
-                    </div>))}
 
                     {qfSvgText((preference>0&&<div className="quotation-cost-row">
                         <span>Preferred professional fee</span>
@@ -229,8 +221,32 @@ type QfStat={worker_id:string;rating:number|null;review_count:number|null;comple
                         <strong>{qfSvgText((money(total)))}</strong>
                     </div>
 
+                    <div className="qf-inclusive-price-note">
+                        Platform charges included. No additional platform fee.
+                    </div>
+
+                    <div className="qf-included-benefits">
+                        <strong>Included benefits</strong>
+                        <ul>
+                            <li>7-day service warranty on eligible bookings</li>
+                            <li>Customer complaint support</li>
+                            <li>OTP-verified job completion</li>
+                        </ul>
+                    </div>
+
+                    {fee>0&&<details className="qf-included-share">
+                        <summary>View included platform share</summary>
+                        <div className="quotation-cost-row">
+                            <span>QuickFix share (already included)</span>
+                            <strong>{money(fee)}</strong>
+                        </div>
+                        <small className="qf-quote-price-note">
+                            Included in service and visiting charges, not added to your total.
+                        </small>
+                    </details>}
+
                     <small className="qf-quote-price-note">
-                        Eligible benefits are applied at checkout.
+                        Eligible discounts and benefits are applied at checkout.
                     </small>
                 </div>
             </details>
