@@ -33,7 +33,7 @@ const tags=(r:Row)=>Array.isArray(r.tags)?r.tags.map(String):[];
 const negative=['late','rude','unprofessional','poor_quality','overcharged','untidy'];
 const disputeLabels:Record<string,string>={poor_quality:'Poor quality of work',incomplete:'Job left incomplete',damage:'Property damage',overcharge:'Overcharged',behavior:'Professional behavior',other:'Other'};
 const tagLabels:Record<string,string>={well_mannered:'Well-mannered',punctual:'Punctual',professional:'Professional',well_spoken:'Well-spoken',skilled:'Skilled work',clean_work:'Clean & tidy',good_value:'Good value',friendly:'Friendly',late:'Late',rude:'Rude',unprofessional:'Unprofessional',poor_quality:'Poor quality work',overcharged:'Overcharged',untidy:'Left a mess',other:'Other'};
-const titles:Record<string,string>={campaigns:'Campaigns',passes:'User Passes',analytics:'Analytics',users:'Users',workers:'Professionals',banned:'Banned Professionals',emergency:'Emergency Monitoring',media:'Photos & Videos',leaves:'Leave Requests',reviews:'Reviews',disputes:'Disputes',pricing:'Services & Prices'};
+const titles:Record<string,string>={campaigns:'Campaigns',passes:'User Passes',analytics:'Analytics',users:'Users',workers:'Professionals',banned:'Banned Professionals',emergency:'Emergency Monitoring',media:'Photos & Videos',leaves:'Leave Requests',reviews:'Reviews',disputes:'Disputes',jobwatch:'Job Watch',warranty:'Warranty Claims',pricing:'Services & Prices'};
 const labels:Record<string,string>={clear:'Clear',review:'Pending Review',confirmed:'Confirmed',dismissed:'Dismissed',active:'In Progress',excluded:'Excluded',none:'No disciplinary action',warning:'Warning',ban_12h:'12-hour suspension',ban_72h_final_warning:'72-hour suspension + final warning',emergency_revoked:'Emergency eligibility revoked'};
 const emStatus=(r:Row,records:Row[])=>r.status==='active'?'active':r.status!=='completed'||r.tracking_complete!==true||r.availability_percentage==null?'excluded':str(records.find(x=>x.shift_id===r.id)??{},'decision',r.potential_violation===true?'review':'clear');
 const valid=(s:string)=>['clear','review','confirmed','dismissed'].includes(s);
@@ -227,10 +227,10 @@ async function authCheck(initialSessionPresent?:boolean){const run=++authRun.cur
  if(id==='emEmpty')children=[<div key="title" className="empty-title">{qfSvgText((emLoading?'Loading emergency shifts...':emError?'Could not load emergency shifts':'No tracked shifts match your filters'))}</div>,<div key="sub" className="empty-sub">{qfSvgText((emError?'Please check your connection or admin permissions.':'Try another date or adjust your filters.'))}</div>];
  if(cls==='verify-result-wrap')children=[<svg key={result.title} className={'verify-result-svg verify-result-'+(result.ok?'approve':'reject')} viewBox="0 0 52 52"><circle className="verify-result-circle" cx="26" cy="26" r="24" fill="none"/><path className="verify-result-mark" d={result.ok?'M14 27l7 7 16-16':'M17 17l18 18M35 17L17 35'}/></svg>];
  delete props.qf_price_group;delete props.qf_review_header;
- if(id==='tab-disputes'&&tab==='disputes'&&gate==='authorized'){
+ if(id==='tab-jobwatch'&&tab==='jobwatch'&&gate==='authorized'){
    children=[...children,<QfPhase5JobWatch key={'job-watch-'+uid}/>];
  }
- if(id==='tab-disputes'&&tab==='disputes'&&gate==='authorized'){
+ if(id==='tab-warranty'&&tab==='warranty'&&gate==='authorized'){
    children=[...children,<QfWarrantyPanel key={'warranty-'+uid} role="admin" userId={uid}/>];
  }
  if(id in slots)children=[slots[id]];
@@ -483,10 +483,8 @@ function QfPhase5JobWatch(){
    return()=>{current=false};
  },[filter,offset,revision]);
 
- return <section style={{marginTop:24}} aria-label="Job Watch">
-   <h3 className="sec-title">Job Watch</h3>
-
-   <div className="actionrow" style={{flexWrap:'wrap'}}>
+ return <section aria-label="Job Watch">
+   <div className="fbar qf-case-controls">
      <select aria-label="Filter Job Watch cases" value={filter} disabled={loading}
        onChange={e=>{setOffset(0);setFilter(e.target.value)}}>
        <option value="all">All cases</option>
@@ -506,7 +504,7 @@ function QfPhase5JobWatch(){
        onClick={()=>setOffset(v=>v+limit)}>Next</button>
    </div>
 
-   <p role="status">{loading?'Loading Job Watch...':error||`${records.length} shown / ${total} cases`}</p>
+   <p className="qf-case-status" role="status">{loading?'Loading Job Watch...':error||`${records.length} shown / ${total} cases`}</p>
 
    <div className="tablewrap">
      <table>
@@ -518,7 +516,14 @@ function QfPhase5JobWatch(){
        </tr></thead>
        <tbody>
          {!loading&&!error&&!records.length&&
-           <tr><td colSpan={4}>No matching Job Watch cases.</td></tr>}
+           <tr>
+        <td colSpan={4} className="qf-case-empty-cell">
+            <div className="empty">
+                <div className="empty-title">No matching Job Watch cases</div>
+                <div className="empty-sub">Flagged cancellations and investigation cases will appear here.</div>
+            </div>
+        </td>
+    </tr>}
 
          {!loading&&!error&&records.map(r=><tr key={r.id||r.booking_id}>
            <td>
@@ -532,6 +537,10 @@ function QfPhase5JobWatch(){
              <p>Original: {qfP5Money(r.original_price)}</p>
              <p>Revised: {qfP5Money(r.revised_price)}</p>
              <p>Increase: {qfP5Money(r.price_increase)}</p>
+    {Number(r.original_price)>0&&r.revised_price!=null&&
+        <p>Quoted total change: {((r.revised_price-Number(r.original_price))/Number(r.original_price)*100).toFixed(1)}%</p>}
+    {Array.isArray(r.risk_flags)&&r.risk_flags.includes('unusual_price_increase')&&
+        <span className="badge badge-rejected">Suspicious increase</span>}
            </td>
 
            <td>
