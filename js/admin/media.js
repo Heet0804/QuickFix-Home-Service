@@ -11,10 +11,10 @@ async function qfMediaPages(query){
   }
 }
 
-async function qfMediaFolders(bucket){
+async function qfMediaFolders(bucket,folder=""){
   const names=[];
   for(let offset=0;;offset+=100){
-    const {data,error}=await sb.storage.from(bucket).list('',{limit:100,offset});
+    const {data,error}=await sb.storage.from(bucket).list(folder,{limit:100,offset,sortBy:{column:'name',order:'asc'}});
     if(error) throw error;
     (data||[]).forEach(f=>{ if(!f.name.startsWith('.')) names.push(f.name); });
     if((data||[]).length<100) return names;
@@ -31,12 +31,26 @@ async function qfMediaByIds(table,columns,ids){
   return all;
 }
 
+async function qfEvidenceFolders(){
+  const result=new Map();
+  for(const worker of await qfMediaFolders('qf-price-evidence')){
+    if(!/^[0-9a-f-]{36}$/i.test(worker))continue;
+    for(const booking of await qfMediaFolders('qf-price-evidence',worker)){
+      if(!/^[A-Za-z0-9-]+$/.test(booking))continue;
+      const folders=result.get(booking)||[];
+      folders.push(worker+'/'+booking);result.set(booking,folders);
+    }
+  }
+  return result;
+}
+
 async function qfMediaJobs(){
   const columns='id,user_id,worker_id,worker_name,service,created_at,arrival_photo_url,completion_photo_url';
-  const [photos,videos,workerVideos,photoBookings]=await Promise.all([
+  const [photos,videos,workerVideos,evidenceFolders,photoBookings]=await Promise.all([
     qfMediaFolders('request-photos'),
     qfMediaFolders('request-videos'),
     qfMediaFolders('booking-videos'),
+    qfEvidenceFolders(),
     qfMediaPages((a,b)=>sb.from('bookings').select(columns)
       .or('arrival_photo_url.not.is.null,completion_photo_url.not.is.null').order('id').range(a,b))
   ]);
@@ -45,14 +59,14 @@ async function qfMediaJobs(){
   const requests=await qfMediaByIds('service_requests','id,user_id,category,booking_id,created_at',requestIds);
 
   const bookings=new Map(photoBookings.map(b=>[String(b.id),b]));
-  const missing=[...new Set(workerVideos.concat(requests.map(r=>r.booking_id).filter(Boolean)))]
+  const missing=[...new Set(workerVideos.concat([...evidenceFolders.keys()],requests.map(r=>r.booking_id).filter(Boolean)))]
     .filter(id=>!bookings.has(String(id)));
   (await qfMediaByIds('bookings',columns,missing)).forEach(b=>bookings.set(String(b.id),b));
 
   const videoSet=new Set(workerVideos);
   const jobs=new Map();
   bookings.forEach((b,id)=>{
-    if(b.arrival_photo_url||b.completion_photo_url||videoSet.has(id)) jobs.set(id,{booking:b,requestId:null});
+    if(b.arrival_photo_url||b.completion_photo_url||videoSet.has(id)||evidenceFolders.has(id)) jobs.set(id,{booking:b,requestId:null});
   });
   requests.forEach(r=>{
     const booking=r.booking_id?bookings.get(String(r.booking_id)):null;
@@ -72,6 +86,7 @@ async function qfMediaJobs(){
 
   return list.map(j=>({
     requestId:j.requestId,
+    evidenceFolders:j.booking?evidenceFolders.get(String(j.booking.id))||[]:[],
     bookingId:j.booking?String(j.booking.id):null,
     arrivalUrl:j.booking?.arrival_photo_url||null,
     completionUrl:j.booking?.completion_photo_url||null,
@@ -84,9 +99,7 @@ async function qfMediaJobs(){
 
 async function qfMediaFolderFiles(bucket,folder){
   const store=sb.storage.from(bucket);
-  const {data,error}=await store.list(folder);
-  if(error) throw error;
-  const paths=(data||[]).filter(f=>!f.name.startsWith('.')).map(f=>({path:folder+'/'+f.name,name:f.name}));
+  const paths=(await qfMediaFolders(bucket,folder)).map(name=>({path:folder+'/'+name,name}));
   if(!paths.length) return [];
   const signed=await store.createSignedUrls(paths.map(p=>p.path),3600);
   if(signed.error) throw signed.error;
@@ -160,12 +173,13 @@ async function qfOpenAdminMedia(job){
   dialog.showModal();
   try{
     const none=Promise.resolve([]);
-    const [photos,videos,workerVideos,before,after]=await Promise.all([
+    const [photos,videos,workerVideos,before,after,evidence]=await Promise.all([
       job.requestId?qfMediaFolderFiles('request-photos',job.requestId):none,
       job.requestId?qfMediaFolderFiles('request-videos',job.requestId):none,
       job.bookingId?qfMediaFolderFiles('booking-videos',job.bookingId):none,
       qfMediaBookingPhoto(job.arrivalUrl),
-      qfMediaBookingPhoto(job.completionUrl)
+      qfMediaBookingPhoto(job.completionUrl),
+      Promise.all(job.evidenceFolders.map(folder=>qfMediaFolderFiles('qf-price-evidence',folder))).then(groups=>groups.flat())
     ]);
     status.remove();
     qfMediaSection(dialog,'Customer: '+job.customer,
@@ -175,6 +189,7 @@ async function qfOpenAdminMedia(job){
     if(before) work.push({url:before,label:'Before photo'});
     if(after) work.push({url:after,label:'After photo'});
     workerVideos.forEach(v=>work.push({url:v.url,label:v.name.startsWith('arrival')?'Before video':'After video',video:true}));
+    evidence.forEach((p,i)=>work.push({url:p.url,label:'Price adjustment photo '+(i+1)}));
     qfMediaSection(dialog,'Professional: '+job.worker,work);
   }catch(e){
     console.error('admin media:',e);
