@@ -29,7 +29,64 @@ function workerQuoteSoundKey(workerId,quoteId,action,round){
   return 'worker:quote:'+workerId+':'+quoteId+':'+action+':'+Number(round||0);
 }
 
+
 let _workerRequestSoundSeen=null;
+const qfRequestNoticeIds=new Set();
+
+function qfClearRequestNotice(){
+    qfRequestNoticeIds.clear();
+    document.getElementById('qfRequestNotice')?.remove();
+}
+
+function qfRefreshRequestNotice(fresh=[]){
+    const current=new Set(quotationRequests.map(r=>String(r.id)));
+
+    for(const id of qfRequestNoticeIds)
+        if(!current.has(id))qfRequestNoticeIds.delete(id);
+
+    for(const id of fresh)
+        if(current.has(String(id)))qfRequestNoticeIds.add(String(id));
+
+    if(!qfRequestNoticeIds.size){
+        qfClearRequestNotice();
+        return;
+    }
+
+    let box=document.getElementById('qfRequestNotice');
+
+    if(!box){
+        box=document.createElement('section');
+        box.id='qfRequestNotice';
+        box.className='qf-request-notice';
+        box.setAttribute('aria-label','Service request notification');
+
+        box.innerHTML='<div class="qf-request-notice-head"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>New Quotation Activity</div><p role="status" aria-live="polite"></p><div class="qf-request-notice-actions"><button type="button" class="jbtn jbtn-arrive">View Requests</button><button type="button" class="jbtn qf-request-notice-dismiss">Dismiss</button></div>';
+
+        box.querySelector('.jbtn-arrive').onclick=()=>{
+            const section=document.getElementById('quotationRequestsSection');
+            if(section)section.dataset.filter='all';
+
+            document.getElementById('navRight')?.classList.remove('open');
+            document.getElementById('navOverlay')?.classList.remove('on');
+
+            qfShowRequests(true);
+        };
+
+        box.querySelector('.qf-request-notice-dismiss').onclick=qfClearRequestNotice;
+        document.body.append(box);
+    }
+
+    const count=qfRequestNoticeIds.size;
+    const message=count===1
+        ?'A service request has new activity.'
+        :count+' service requests have new activity.';
+
+    const status=box.querySelector('p');
+
+    if(status.textContent!==message)
+        status.textContent=message;
+}
+
 
 function checkWorkerRequestSounds(requests,workerId){
   const ids=requests.map(r=>String(r.id));
@@ -42,6 +99,7 @@ function checkWorkerRequestSounds(requests,workerId){
   const fresh=ids.filter(id=>!_workerRequestSoundSeen.has(id));
   ids.forEach(id=>_workerRequestSoundSeen.add(id));
 
+  qfRefreshRequestNotice(fresh);
   if(fresh.length){
     playNotifySound(
       fresh.map(id=>'worker:request:'+workerId+':'+id)
@@ -74,6 +132,8 @@ function checkWorkerQuoteSounds(nextQuotes,workerId){
              old.status!=='accepted'){
       action='booking_confirmed';
     }
+
+    if(action==='counter_offer')qfRefreshRequestNotice([q.request_id]);
 
     if(action){
       keys.push(
@@ -229,6 +289,7 @@ function scheduleWorkerQuotationRefresh(){
 }
 
 function stopWorkerQuotationRealtime(){
+  qfClearRequestNotice();
   _workerQuotationGeneration++;
   _workerNegotiationLoadVersion++;
   activeWorkerQuoteId=null;
@@ -731,6 +792,7 @@ async function loadQuotationRequests(){
   if(!grid || !count) return;
   if(!isWorkerEffectivelyAvailable()){
     quotationRequests=[];
+    qfClearRequestNotice();
     count.textContent='0';
     grid.innerHTML=`
       <div class="empty">
@@ -5925,6 +5987,7 @@ function qfSyncRequestsView(){
   else nav.removeAttribute('aria-current');
 }
 function qfShowRequests(open){
+  if(open)qfClearRequestNotice();
   if((location.hash==='#requests')!==open){
     history.pushState(null,'',location.pathname+location.search+(open?'#requests':''));
   }
