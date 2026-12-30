@@ -10,7 +10,7 @@ import {CONSTANTS} from '../../lib/constants';
 import {qfVideoProblem} from '../../lib/request-photos';
 
 import {
-    emergencyHours,money,earningLabel
+    emergencyHours,money
 } from './dashboard-logic';
 
 import type {
@@ -992,8 +992,7 @@ function ActionForm({actions}:{actions:WorkerActions}){
 
     const messages:Record<Kind,string>={
         accept:(booking.service||'Service')+
-            ' · '+(booking.address||'')+
-            ' · You earn '+earningLabel(booking,actions.pricing),
+            (booking.address?' | '+booking.address:''),
 
         reject:'This job will be hidden from your list.',
         cancel:'Frequent cancellations reduce your reliability score.',
@@ -1206,30 +1205,26 @@ function ActionForm({actions}:{actions:WorkerActions}){
                     onChange={e=>setReason(e.currentTarget.value)}
                 />
 
-                <div className="photo-card">
-                    <div className="photo-card-hdr">
-                        <span className="photo-card-title">Supporting photo</span>
+                <div className="photo-card qf-evidence"><div className="photo-card-hdr"><span className="photo-card-title"><svg className="ic" aria-hidden="true"><use href="#i-camera"/></svg> Supporting photo</span>
                     </div>
                     <p className="photo-card-sub">
                         Required for unusual price increases. JPG or PNG, maximum 5 MB.
                     </p>
-                    <input type="file"
-                        id="qfPriceEvidence"
-                        className="photo-input"
-                        accept="image/jpeg,image/png"
-                        capture="environment"
-                        disabled={actions.busy}
-                        onChange={e=>{
-                            const file=e.currentTarget.files?.[0]||null;
-                            const invalid=file?imageError(file):null;
-                            setPhotoError(invalid||'');
-                            setPhoto(invalid?null:file);
-                            if(invalid)e.currentTarget.value='';
-                        }}/>
-                    <label className="photo-drop" htmlFor="qfPriceEvidence">
-                        {photo?photo.name:'Tap to add supporting photo'}
-                    </label>
-                    {preview&&<img className="photo-drop-thumb" src={preview} alt="Supporting photo"/>}
+                    {['qfPriceEvidence','qfPriceCamera'].map(id=><input key={id} type="file" id={id}
+                        className="photo-input" accept="image/jpeg,image/png" capture={id==='qfPriceCamera'?'environment':undefined}
+                        disabled={actions.busy} onChange={e=>{
+                            const file=e.currentTarget.files?.[0];if(!file)return;
+                            const invalid=imageError(file);
+                            setPhotoError(invalid||'');setPhoto(invalid?null:file);
+                            e.currentTarget.value='';
+                        }}/>)}
+                    <div className="qf-evidence-actions">
+                        <button type="button" disabled={actions.busy} onClick={()=>document.getElementById('qfPriceEvidence')?.click()}>Choose photo</button>
+                        <button type="button" disabled={actions.busy} onClick={()=>document.getElementById('qfPriceCamera')?.click()}>Take photo</button>
+                        {photo&&<button type="button" disabled={actions.busy} onClick={()=>{setPhoto(null);setPhotoError('');}}>Remove</button>}
+                    </div>
+                    {preview&&<img className="qf-evidence-preview" src={preview} alt="Supporting photo preview"/>}
+                    <p className="qf-evidence-status" role="status">{photo?.name||'No photo selected'}</p>
                     {photoError&&<p role="alert">{photoError}</p>}
                 </div>
             </>))}

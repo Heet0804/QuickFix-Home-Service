@@ -73,7 +73,7 @@ export default function CustomerHome({initialTime}:{initialTime:string}){
         <div className="nav-acct-menu" id="navAcctMenu">
           <div className="nav-sec">Account</div>
           <button className={a.cls("nl",a.view==="account","on")} onClick={()=>a.goPage('account')} data-pg="account"><svg className="ic" aria-hidden="true"><use href="#i-user"/></svg>Profile</button>
-          <button className="nl" onClick={()=>a.goPage('wallet')}><svg className="ic" aria-hidden="true"><use href="#i-wallet"/></svg>Quick Wallet</button>
+          <button className={a.cls("nl",a.view==="wallet","on")} data-pg="wallet" onClick={()=>a.goPage('wallet')}><svg className="ic" aria-hidden="true"><use href="#i-wallet"/></svg>Quick Wallet</button>
           <a className="nl nl-back qf-static-text-decoration-color" href="/landing.html"><svg className="ic" aria-hidden="true"><use href="#i-back"/></svg>Back to Home</a>
           <button className="nl" onClick={()=>a.askLogout('others')}><svg className="ic" aria-hidden="true"><use href="#i-phone"/></svg>Sign out other devices</button>
           <button className="nl nl-signout qf-static-color" onClick={()=>a.askLogout('all')}><svg className="ic" aria-hidden="true"><use href="#i-out"/></svg>Sign Out</button>
@@ -542,8 +542,6 @@ export default function CustomerHome({initialTime}:{initialTime:string}){
                 key={'extras:'+a.customerId}
                 userId={a.customerId}
                 view={a.view}
-                walletOpen={a.walletOpen}
-                onWalletClose={()=>a.setWalletOpen(false)}
                 onHome={()=>a.goPage('home')}
                 notify={a.notify}
             />))}

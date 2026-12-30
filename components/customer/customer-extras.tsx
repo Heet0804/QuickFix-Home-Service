@@ -231,41 +231,17 @@ function PassesPage({a}:{a:Extras}){
 </div>;
 }
 
-function Wallet({a,onWalletClose}:{
-    a:Extras;onWalletClose:()=>void
-}){
-    return <div id="walletModal" className={"overlay on"} role={"dialog"} aria-modal={true} aria-label={"Quick Wallet"}>
-  <div className="modal qf-static-max-width-5">
-    <div className="mico qf-static-background-2"><svg className="qf-svg-icon" data-qf-icon="wallet" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><path d="M4 7.5V17a2 2 0 0 0 2 2h12.5a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 18.5 8H6.5A2.5 2.5 0 0 1 4 7.5Z"/><circle cx="16" cy="13.5" r="1"/></svg><span data-qf-raw-icon="" hidden={true} aria-hidden="true">&#128176;</span></div>
-    <h2>Quick Wallet</h2>
-    <div className="mdet qf-static-text-align-padding-bottom">
-      <div className="qf-static-padding">
-        <div className="qf-static-font-size-font-weight-4">Current Balance</div>
-        <div className="qf-static-font-size-font-weight-5" id="wBalance">{qfSvgText((a.profile?.quickcoins_balance??"—"))}</div>
-      </div>
-      <div className="qf-static-border-top"></div>
-      <div className="qf-static-padding">
-        <div className="qf-static-font-size-font-weight-4">Lifetime Earnings</div>
-        <div className="qf-static-font-size-font-weight-5" id="wEarned">{qfSvgText((a.profile?.quickcoins_earned??"—"))}</div>
-      </div>
-      <div className="qf-static-border-top"></div>
-      <div className="qf-static-padding">
-        <div className="qf-static-font-size-font-weight-4">Redeemed</div>
-        <div className="qf-static-font-size-font-weight-5" id="wRedeemed">{qfSvgText((a.profile?.quickcoins_redeemed??"—"))}</div>
-      </div>
-      <div className="qf-static-border-top"></div>
-      <div className="qf-static-padding">
-        <div className="qf-static-font-size-font-weight-4">Completed Bookings</div>
-        <div className="qf-static-font-size-font-weight-5" id="wBookings">{qfSvgText((a.profile?.total_completed_bookings??"—"))}</div>
-      </div>
-    </div>
-    <QfLoyaltyWallet/>
-    <p className="qf-static-font-size-color-16">QuickCoins are virtual reward points earned by completing bookings. They are not real money and cannot be withdrawn.</p>
-    <div className="qf-static-display-justify-content">
-      <button className="btn bo" onClick={onWalletClose}>Close</button>
-    </div>
-  </div>
-</div>;
+function Wallet({a}:{a:Extras}){
+    return <div className="page on" id="page-wallet"><div className="wrap">
+      <div className="pghdr"><h2>Quick Wallet</h2></div>
+      <div className="qf-wallet-grid"><section className="qf-wallet-card">
+        <strong>QuickCoins</strong><div className="qf-wallet-stats"><div className="qf-wallet-balance"><div className="qf-static-font-size-font-weight-4">Current Balance</div><div className="qf-static-font-size-font-weight-5" id="wBalance">{a.profile?.quickcoins_balance??"--"}</div></div>
+<div><div className="qf-static-font-size-font-weight-4">Lifetime Earnings</div><div className="qf-static-font-size-font-weight-5" id="wEarned">{a.profile?.quickcoins_earned??"--"}</div></div>
+<div><div className="qf-static-font-size-font-weight-4">Redeemed</div><div className="qf-static-font-size-font-weight-5" id="wRedeemed">{a.profile?.quickcoins_redeemed??"--"}</div></div>
+<div><div className="qf-static-font-size-font-weight-4">Completed Bookings</div><div className="qf-static-font-size-font-weight-5" id="wBookings">{a.profile?.total_completed_bookings??"--"}</div></div></div>
+        <p>QuickCoins are virtual reward points earned by completing bookings. They are not real money and cannot be withdrawn.</p>
+      </section><QfLoyaltyWallet/></div>
+    </div></div>;
 }
 
 function CampaignPopup({a,c}:{a:Extras;c:Campaign}){
@@ -411,28 +387,22 @@ function RewardPopup({a,reward}:{a:Extras;reward:Reward}){
 }
 
 export default function CustomerExtras({
-    userId,view,walletOpen,onWalletClose,onHome,notify
+    userId,view,onHome,notify
 }:{
     userId:string;
     view:string;
-    walletOpen:boolean;
-    onWalletClose:()=>void;
     onHome:()=>void;
     notify:(message:string)=>void;
 }){
-    const a=useCustomerExtras(userId,view,walletOpen,notify);
+    const a=useCustomerExtras(userId,view,view==='wallet',notify);
     useCustomerAlerts(userId);
 
     const modalId=a.payment?'paymentModal':
         a.reward?'rewardModal':
-        a.campaign?'campaignModal':
-        walletOpen?'walletModal':null;
+        a.campaign?'campaignModal':null;
 
     const latest=useRef(a);
     latest.current=a;
-
-    const closeWallet=useRef(onWalletClose);
-    closeWallet.current=onWalletClose;
 
     useEffect(()=>{
         if(!modalId)return;
@@ -452,8 +422,7 @@ export default function CustomerExtras({
             if(event.key==='Escape'){
                 event.preventDefault();
 
-                if(modalId==='walletModal')closeWallet.current();
-                else if(modalId==='campaignModal')latest.current.closeCampaign();
+                if(modalId==='campaignModal')latest.current.closeCampaign();
                 else if(modalId==='paymentModal')latest.current.closePayment();
 
                 return;
@@ -493,6 +462,7 @@ export default function CustomerExtras({
         {qfSvgText((view==='account'&&<AccountPage a={a} onHome={onHome}/>))}
         {qfSvgText((view==='offers'&&<OffersPage a={a}/>))}
         {qfSvgText((view==='passes'&&<PassesPage a={a}/>))}
+        {view==='wallet'&&<Wallet a={a}/>}
 
         {qfSvgText((modalId&&typeof document!=='undefined'&&createPortal(
             <>
@@ -502,8 +472,7 @@ export default function CustomerExtras({
                     <RewardPopup key={a.reward.id} a={a} reward={a.reward}/>))}
                 {qfSvgText((modalId==='campaignModal'&&a.campaign&&
                     <CampaignPopup a={a} c={a.campaign}/>))}
-                {qfSvgText((modalId==='walletModal'&&
-                    <Wallet a={a} onWalletClose={onWalletClose}/>))}
+
             </>,
             document.body
         )))}
@@ -570,7 +539,7 @@ function QfLoyaltyWallet(){
         </div>;
 
     return <section
-        className="mdet qf-static-text-align-padding-bottom"
+        className="qf-wallet-card qf-wallet-loyalty"
         aria-label="Loyalty rewards">
 
         <strong>Loyalty Rewards</strong>

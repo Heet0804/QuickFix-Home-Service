@@ -13,7 +13,7 @@ import type {WorkerActions} from './worker-actions';
 import {canReportWorkload,canComplete} from './dashboard-action-logic';
 import type {Booking,Tab,Pricing} from './dashboard-logic';
 import {
-    money,dateKey,earningLabel,quotationEarning,quotationEarningNote,shortTime
+    money,dateKey,quotationEarning,shortTime
 } from './dashboard-logic';
 import {getIST} from '../../lib/utils';
 
@@ -219,9 +219,6 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
 
                     <div>
                         <div className="job-price">{qfSvgText((money(b.price)))}</div>
-                        <div className="job-earn">
-                            You earn {qfSvgText((earningLabel(b,pricing)))}
-                        </div>
                     </div>
                 </div>
 
@@ -351,9 +348,6 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
         earningAmount,r.is_emergency,r.preference_fee,pricing
     );
 
-    const earnNote=quotationEarningNote(
-        earningAmount,r.is_emergency,r.preference_fee,pricing
-    );
 
     const distance=r.distance_km!=null&&
         Number.isFinite(Number(r.distance_km))?
@@ -459,7 +453,7 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
                     </div>
                 </div>
 
-                {earnNote&&<p className="qreq-earn-note">{earnNote}</p>}
+
 
                 <button disabled={flow.busy||!validQuote(total,quote)} className="jbtn jbtn-accept" onClick={()=>void flow.submit(r.id,total,parts)}>
                     {qfSvgText((quote?.status==='quoted'?
@@ -469,7 +463,7 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
             <div className="qreq-earnings">
                 <span>Estimated earnings</span>
                 <strong>{qfSvgText((earning===null?'—':money(earning)))}</strong>
-                {earnNote&&<small className="qreq-earn-note">{earnNote}</small>}
+
             </div>))}
     </div>;
 

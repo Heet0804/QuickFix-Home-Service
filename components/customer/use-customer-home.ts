@@ -47,7 +47,7 @@ function clockParts(timestamp:string){
 
 export function useCustomerHome(initialTime:string){
     const [mode,setMode]=useState<CustomerMode>('checking');
-    const [view,setView]=useState<'home'|'booking'|'requests'|'bookings'|'account'|'offers'|'passes'|'favourites'>('home');
+    const [view,setView]=useState<'home'|'booking'|'requests'|'bookings'|'account'|'offers'|'passes'|'favourites'|'wallet'>('home');
     const [walletOpen,setWalletOpen]=useState(false);
     const [customerId,setCustomerId]=useState<string|null>(null);
     const modeRef=useRef<CustomerMode>('checking');
@@ -596,12 +596,7 @@ export function useCustomerHome(initialTime:string){
 
         if(!requireCustomer())return;
 
-        if(page==='wallet'){
-            setWalletOpen(true);
-            return;
-        }
-
-        if(page==='requests'||page==='bookings'||page==='account'||page==='offers'||page==='passes'||page==='favourites'){
+        if(page==='requests'||page==='bookings'||page==='account'||page==='offers'||page==='passes'||page==='favourites'||page==='wallet'){
             setView(page);
             setPreference(null);
             setService(null);
