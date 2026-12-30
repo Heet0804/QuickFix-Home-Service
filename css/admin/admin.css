@@ -2067,3 +2067,39 @@ tbody tr:hover td{
 #tab-warranty article{
     overflow-wrap:anywhere;
 }
+
+/* QuickFix - Fixed desktop admin sidebar */
+@media (min-width:901px) {
+    #app > .wrap > .admin-sidebar {
+        position:fixed;
+        top:calc(64px + 2rem);
+        left:max(1.75rem, calc((100% - 1680px) / 2 + 1.75rem));
+        bottom:auto;
+        width:235px;
+        height:auto;
+        max-height:calc(100vh - 64px - 2rem - 20px);
+        max-height:calc(100dvh - 64px - 2rem - 20px);
+        overflow-y:auto;
+        overflow-x:hidden;
+        overscroll-behavior-y:contain;
+        z-index:20;
+    }
+
+    #app > .wrap > .pghdr,
+    #app > .wrap > .tabpane {
+        grid-column:2;
+        min-width:0;
+    }
+}
+
+@media (min-width:901px) and (max-height:1000px) {
+    #app .admin-sidebar .tab {
+        min-height:36px;
+        padding:7px 10px;
+        margin:1px 0;
+    }
+
+    #app .admin-sidebar-label {
+        padding:5px 10px 6px;
+    }
+}
