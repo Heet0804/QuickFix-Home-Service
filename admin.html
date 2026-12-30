@@ -16,7 +16,7 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet"/></noscript>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <script src="/js/common/theme.js?v=theme-browser-scheme-2" data-page="admin"></script>
-<link rel="stylesheet" href="/css/admin/admin.css?v=qf-media-1">
+<link rel="stylesheet" href="/css/admin/admin.css?v=qf-case-tabs-1">
 <link rel="stylesheet" href="/css/common/theme.css?v=svg-icons-1">
 
 <style>
@@ -230,6 +230,14 @@
           </svg>
           <span>Disputes</span>
         </button>
+        <button class="tab" data-tab="jobwatch" onclick="switchAdminTab('jobwatch')">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M6 15l5-5 4 4 6-7"/></svg>
+          <span>Job Watch</span>
+        </button>
+        <button class="tab" data-tab="warranty" onclick="switchAdminTab('warranty')">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 4 8 8 10 4-2 8-5 8-10V6zM9 12l2 2 4-4"/></svg>
+          <span>Warranty Claims</span>
+        </button>
       </div>
 
       <div class="admin-sidebar-group">
@@ -359,6 +367,9 @@
         </div>
       </div>
     </div>
+
+    <div class="tabpane" id="tab-jobwatch"></div>
+    <div class="tabpane" id="tab-warranty"></div>
 
     <!-- SERVICES & PRICES TAB -->
     <div class="tabpane" id="tab-pricing">
@@ -832,7 +843,7 @@
 <script defer src="/js/common/utils.js?v=road-route-icon-4"></script>
 <script defer src="/js/common/dialog.js"></script>
 <script defer src="/js/admin/media.js?v=qf-media-1"></script>
-<script defer src="/js/common/qf-warranty.js?v=1"></script> <script defer src="/js/admin/admin.js?v=qf-analytics-1"></script>
+<script defer src="/js/common/qf-warranty.js?v=qf-case-tabs-1"></script> <script defer src="/js/admin/admin.js?v=qf-case-tabs-1"></script>
 
 
 <!-- QUICKFIX_LOGIN_STATUS_MODAL_V1 -->
