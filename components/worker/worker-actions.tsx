@@ -374,7 +374,8 @@ export function useWorkerActions(
                         workerId:identity,
                         lat:pos.coords.latitude,
                         lng:pos.coords.longitude,
-                        timestamp:pos.timestamp
+                        timestamp:pos.timestamp,
+                        accuracy:pos.coords.accuracy
                     }
                 }));
             }

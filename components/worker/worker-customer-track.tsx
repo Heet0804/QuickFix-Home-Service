@@ -55,6 +55,7 @@ type WorkerGPSFix={
     lat:number;
     lng:number;
     timestamp:number;
+    accuracy:number;
 };
 
 type Pair=[number,number];
@@ -62,6 +63,7 @@ type Pair=[number,number];
 type Layer={
     addTo(map:MapInstance):Layer;
     setLatLngs(points:Pair[]):void;
+    setStyle(options:Record<string,unknown>):void;
 };
 
 type Marker={
@@ -91,6 +93,29 @@ type Leaflet={
 };
 
 const pair=(value:Point):Pair=>[value.lat,value.lng];
+
+function workerRouteDeviation(point:Point,coordinates:Pair[]){
+    const y=111195;
+    const x=y*Math.cos(point.lat*Math.PI/180);
+    let best=Infinity;
+
+    for(let i=1;i<coordinates.length;i++){
+        const ax=(coordinates[i-1][1]-point.lng)*x;
+        const ay=(coordinates[i-1][0]-point.lat)*y;
+        const bx=(coordinates[i][1]-point.lng)*x;
+        const by=(coordinates[i][0]-point.lat)*y;
+        const dx=bx-ax;
+        const dy=by-ay;
+
+        const t=Math.max(0,Math.min(1,
+            -(ax*dx+ay*dy)/(dx*dx+dy*dy||1)
+        ));
+
+        best=Math.min(best,Math.hypot(ax+t*dx,ay+t*dy));
+    }
+
+    return best;
+}
 
 type Route={
     coordinates:Pair[];
@@ -187,12 +212,14 @@ function TrackingMap({
     worker,
     destination,
     userId,
-    building
+    building,
+    fix
 }:{
     worker:Point;
     destination:Point|null;
     userId:string;
     building:string;
+    fix:WorkerGPSFix|null;
 }){
     const element=useRef<HTMLDivElement>(null);
 
@@ -206,19 +233,19 @@ function TrackingMap({
     const latestWorker=useRef(worker);
     latestWorker.current=worker;
 
+    const latestFix=useRef(fix);
+    latestFix.current=fix;
+
     const [ready,setReady]=useState(false);
     const [error,setError]=useState('');
     const [follow,setFollow]=useState(true);
     
     const [route,setRoute]=useState<(Route&{origin:Point})|null>(null);
+    const [routeStatus,setRouteStatus]=useState('');
     const followRef=useRef(true);
     const framed=useRef(false);
 
-    const lastRequest=useRef<{
-        timestamp:number;
-        worker:Point;
-        destination:Point;
-    }|null>(null);
+
 
     useEffect(()=>{
         let alive=true;
@@ -391,47 +418,93 @@ function TrackingMap({
         if(!ready||!destination)return;
 
         let active=true;
-        let controller:AbortController|null=null;
         let running=false;
+        let controller:AbortController|null=null;
+
+        let routePoints:Pair[]|null=null;
+        let lastAttempt=0;
+        let lastOrigin:Point|null=null;
+        let lastDeviationFix=0;
+        let offRouteCount=0;
+
+        let failures=0;
+        let retryAt=0;
+
+        function markUpdating(message:string){
+            setRouteStatus(message);
+            setRoute(null);
+
+            // Preserve the previous road geometry but hide stale directions.
+            lineRef.current?.setStyle({opacity:.35});
+        }
 
         async function refresh(){
-            if(!active||running||!destination)return;
+            if(!active||running||!destination||document.hidden)return;
 
+            const now=Date.now();
             const from=latestWorker.current;
-            const previous=lastRequest.current;
+            const currentFix=latestFix.current;
 
-            if(previous&&(
-                Date.now()-previous.timestamp<8000||
-                (
-                    distanceMeters(previous.worker,from)<10&&
-                    distanceMeters(previous.destination,destination)<10
-                )
-            ))return;
+            if(routePoints&&currentFix&&
+                currentFix.timestamp>lastDeviationFix&&
+                now-currentFix.timestamp<=12000&&
+                currentFix.timestamp<=now+5000){
+
+                lastDeviationFix=currentFix.timestamp;
+
+                if(Number.isFinite(currentFix.accuracy)&&
+                    currentFix.accuracy<=50){
+
+                    const deviation=workerRouteDeviation({
+                        lat:currentFix.lat,
+                        lng:currentFix.lng
+                    },routePoints);
+
+                    const threshold=Math.max(35,currentFix.accuracy*1.5);
+
+                    offRouteCount=deviation>threshold
+                        ?offRouteCount+1
+                        :0;
+                }else{
+                    offRouteCount=0;
+                }
+            }
+
+            const detour=offRouteCount>=2;
+
+            if(detour&&!failures){
+                markUpdating('Route changed - recalculating...');
+            }
+
+            const interval=detour?5000:8000;
+
+            if(lastAttempt&&now-lastAttempt<interval)return;
+            if(now<retryAt)return;
+
+            if(routePoints&&!detour&&!failures&&lastOrigin&&
+                distanceMeters(lastOrigin,from)<10)return;
 
             running=true;
+            lastAttempt=now;
+            lastOrigin=from;
 
             controller=new AbortController();
 
-            lastRequest.current={
-                timestamp:Date.now(),
-                worker:from,
-                destination
-            };
-
             try{
+                const signal=AbortSignal.any([
+                    controller.signal,
+                    AbortSignal.timeout(12000)
+                ]);
+
                 const result=await roadRoute(
-                    userId,from,destination,controller.signal
+                    userId,from,destination,signal
                 );
 
                 if(!active)return;
 
-                if(!result){
-                    lastRequest.current=null;
-                    setRoute(null);
-                    return;
+                if(!result||result.coordinates.length<2){
+                    throw Error('Road route unavailable.');
                 }
-
-                setRoute({...result,origin:from});
 
                 const map=mapRef.current;
                 const L=library.current;
@@ -440,6 +513,7 @@ function TrackingMap({
 
                 if(lineRef.current){
                     lineRef.current.setLatLngs(result.coordinates);
+                    lineRef.current.setStyle({opacity:.85});
                 }else{
                     lineRef.current=L.polyline(result.coordinates,{
                         color:'#2563eb',
@@ -449,10 +523,23 @@ function TrackingMap({
                         lineJoin:'round'
                     }).addTo(map);
                 }
+
+                routePoints=result.coordinates;
+                offRouteCount=0;
+                failures=0;
+                retryAt=0;
+
+                setRoute({...result,origin:from});
+                setRouteStatus('');
+
             }catch{
                 if(active){
-                    lastRequest.current=null;
-                    setRoute(null);
+                    failures++;
+
+                    retryAt=Date.now()+
+                        Math.min(60000,15000*Math.pow(2,failures-1));
+
+                    markUpdating('Route unavailable - retrying...');
                 }
             }finally{
                 running=false;
@@ -461,8 +548,8 @@ function TrackingMap({
 
         void refresh();
 
-        // Check for movement more frequently while preserving the 8s API throttle.
-        const timer=setInterval(()=>void refresh(),2000);
+        // Check locally every second without increasing ordinary API calls.
+        const timer=setInterval(()=>void refresh(),1000);
 
         return ()=>{
             active=false;
@@ -494,7 +581,7 @@ function TrackingMap({
         </div>
         <div className="trk-meta">
             <span className="trk-dot"/>
-            <span>{qfSvgText((error||'📍 Live tracking'))}</span>
+            <span>{qfSvgText((error||routeStatus||'📍 Live tracking'))}</span>
         </div>
 
         <div className="trk-building">{qfSvgText((building?'🏠 '+building:''))}</div>
@@ -646,7 +733,8 @@ export function CustomerTrack({
 
     {qfSvgText((open&&(worker&&target?
      <TrackingMap worker={worker} destination={target}
-      userId={userId} building={building}/>:
+      userId={userId} building={building}
+      fix={localFix?.workerId===userId?localFix:null}/>:
      <>
       <div className="trk-map"/>
       <div className="trk-meta">
