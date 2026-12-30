@@ -5669,3 +5669,16 @@ dialog.qffp::backdrop{background:rgba(30,18,5,.5)}
 .qffp-cancel textarea:focus{outline:2px solid var(--brand);outline-offset:1px}
 .qffp-body~.qf-static-display-gap-4{display:none!important}
  .qf-rating{display:flex;flex-basis:100%;flex-wrap:wrap;align-items:center;gap:.35rem}.qf-rating-stars{color:#f59e0b;letter-spacing:1px}.qf-rating-tag{padding:.1rem .5rem;border-radius:999px;background:#4b5563;color:#fff;font-size:.72rem;font-weight:700}.qf-rating-tag.is-excellent{background:#15803d}.qf-rating-tag.is-good{background:#4d7c0f}.qf-rating-tag.is-average{background:#b45309}.qf-rating-tag.is-poor{background:#b91c1c}.qf-rating-tag.is-top{background:#6d28d9}
+
+/* qf-wallet-page */
+#page-wallet .qf-wallet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:1rem;align-items:start}
+#page-wallet .qf-wallet-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1rem;min-width:0}
+#page-wallet .qf-wallet-card>strong{display:block;margin-bottom:.75rem;font-size:1rem}
+#page-wallet .qf-wallet-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+#page-wallet .qf-wallet-stats>div,#page-wallet .qf-wallet-loyalty>div.qf-static-padding{padding:.8rem;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);min-width:0;overflow-wrap:anywhere}
+#page-wallet .qf-wallet-balance{grid-column:1/-1}
+#page-wallet .qf-wallet-loyalty{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+#page-wallet .qf-wallet-loyalty>strong,#page-wallet .qf-wallet-loyalty>p,#page-wallet .qf-wallet-loyalty>progress,#page-wallet .qf-wallet-loyalty>div[role=alert],#page-wallet .qf-wallet-loyalty>.qf-static-padding:first-of-type{grid-column:1/-1}
+#page-wallet progress{width:100%;height:12px;accent-color:var(--brand)}
+#page-wallet .qf-wallet-card p{color:var(--text2);line-height:1.55;margin:.65rem 0 0;font-size:.84rem}
+#page-wallet .qf-wallet-card .qf-static-font-size-font-weight-5{font-size:clamp(1.15rem,4vw,1.65rem)}
