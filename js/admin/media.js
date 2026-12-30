@@ -115,7 +115,7 @@ async function qfMediaBookingPhoto(url){
   return data.signedUrl;
 }
 
-function qfMediaSection(dialog,title,items){
+function qfMediaSection(panel,title,items){
   const heading=document.createElement('h4');
   heading.textContent=title;
   const grid=document.createElement('div');
@@ -149,28 +149,60 @@ function qfMediaSection(dialog,title,items){
     none.textContent='Nothing uploaded.';
     grid.append(none);
   }
-  dialog.append(heading,grid);
+
+  const group=document.createElement('section');
+  group.className='qfm-media-group tablewrap';
+  group.append(heading,grid);
+  panel.append(group);
 }
 
-async function qfOpenAdminMedia(job){
-  const dialog=document.createElement('dialog');
-  dialog.className='qfm-dialog';
+async function qfOpenAdminMedia(job,trigger){
+  const root=trigger.closest('.qfm-list');
+  if(!(root instanceof HTMLElement)||!root.contains(trigger))return;
+
+  const previous=Array.from(root.childNodes);
+  const previousScroll=window.scrollY;
+
+  const panel=document.createElement('section');
+  panel.className='qfm-detail';
+  panel.setAttribute('aria-labelledby','qfm-detail-title');
+
   const head=document.createElement('div');
   head.className='qfm-head';
-  const title=document.createElement('strong');
+
+  const title=document.createElement('h2');
+  title.id='qfm-detail-title';
   title.textContent=job.service+' - '+job.customer;
-  const close=document.createElement('button');
-  close.type='button';
-  close.className='btn bo bs';
-  close.textContent='Close';
-  close.onclick=()=>dialog.close();
+  title.tabIndex=-1;
+
+  const back=document.createElement('button');
+  back.type='button';
+  back.className='btn bo bs';
+  back.textContent='Back to Photos & Videos';
+
+  back.onclick=()=>{
+    if(!root.contains(panel))return;
+    panel.querySelectorAll('video').forEach(v=>v.pause());
+    root.replaceChildren(...previous);
+    trigger.focus({preventScroll:true});
+    window.scrollTo({top:previousScroll,behavior:'auto'});
+  };
+
+  const meta=document.createElement('p');
+  meta.className='qfm-detail-meta';
+  meta.textContent='Professional: '+job.worker+
+    (job.created?' | '+new Date(job.created).toLocaleDateString('en-IN'):'');
+
   const status=document.createElement('p');
-  status.textContent='Loading...';
-  head.append(title,close);
-  dialog.append(head,status);
-  dialog.onclose=()=>dialog.remove();
-  document.body.append(dialog);
-  dialog.showModal();
+  status.setAttribute('role','status');
+  status.textContent='Loading photos and videos...';
+
+  head.append(title,back);
+  panel.append(head,meta,status);
+  root.replaceChildren(panel);
+
+  title.focus({preventScroll:true});
+  panel.scrollIntoView({block:'nearest'});
   try{
     const none=Promise.resolve([]);
     const [photos,videos,workerVideos,before,after,evidence]=await Promise.all([
@@ -181,8 +213,9 @@ async function qfOpenAdminMedia(job){
       qfMediaBookingPhoto(job.completionUrl),
       Promise.all(job.evidenceFolders.map(folder=>qfMediaFolderFiles('qf-price-evidence',folder))).then(groups=>groups.flat())
     ]);
+    if(!panel.isConnected||!root.contains(panel))return;
     status.remove();
-    qfMediaSection(dialog,'Customer: '+job.customer,
+    qfMediaSection(panel,'Customer: '+job.customer,
       photos.map((p,i)=>({url:p.url,label:'Problem photo '+(i+1)}))
         .concat(videos.map(v=>({url:v.url,label:'Problem video',video:true}))));
     const work=[];
@@ -190,10 +223,10 @@ async function qfOpenAdminMedia(job){
     if(after) work.push({url:after,label:'After photo'});
     workerVideos.forEach(v=>work.push({url:v.url,label:v.name.startsWith('arrival')?'Before video':'After video',video:true}));
     evidence.forEach((p,i)=>work.push({url:p.url,label:'Price adjustment photo '+(i+1)}));
-    qfMediaSection(dialog,'Professional: '+job.worker,work);
+    qfMediaSection(panel,'Professional: '+job.worker,work);
   }catch(e){
     console.error('admin media:',e);
-    status.textContent='Could not load media. Please try again.';
+    if(panel.isConnected&&root.contains(panel))status.textContent='Could not load media. Go back and try again.';
   }
 }
 
@@ -220,7 +253,7 @@ async function qfLoadAdminMedia(){
       view.type='button';
       view.className='btn bo bs';
       view.textContent='View';
-      view.onclick=()=>qfOpenAdminMedia(job);
+      view.onclick=()=>qfOpenAdminMedia(job,view);
       row.append(info,view);
       root.append(row);
     });
