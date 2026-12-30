@@ -345,6 +345,10 @@ export function useWorkerActions(
         let lastPublish=0;
         let lastFix:GeolocationPosition|null=null;
 
+        // Active bookings receive more frequent server updates.
+        // Idle online workers retain the existing 15-second interval.
+        const publishInterval=activeIds?5000:15000;
+
         let failures=0;
         let nextAttempt=0;
 
@@ -356,11 +360,33 @@ export function useWorkerActions(
             generation===gpsGeneration.current&&
             latest.current?.worker.id===identity;
 
+        function recordFix(pos:GeolocationPosition){
+            if(!validSession()||!checkFix(pos))return false;
+
+            if(lastFix&&pos.timestamp<lastFix.timestamp)return false;
+
+            if(!lastFix||pos.timestamp>lastFix.timestamp){
+                lastFix=pos;
+
+                // Local navigation does not wait for Supabase.
+                window.dispatchEvent(new CustomEvent('qf:worker-gps',{
+                    detail:{
+                        workerId:identity,
+                        lat:pos.coords.latitude,
+                        lng:pos.coords.longitude,
+                        timestamp:pos.timestamp
+                    }
+                }));
+            }
+
+            return true;
+        }
+
         async function publish(pos:GeolocationPosition){
             if(!validSession()||inFlight||!checkFix(pos)||
                 Date.now()<nextAttempt)return;
 
-            if(lastPublish&&Date.now()-lastPublish<15000)
+            if(lastPublish&&Date.now()-lastPublish<publishInterval)
                 return;
 
             inFlight=true;
@@ -435,8 +461,7 @@ export function useWorkerActions(
             pos=>{
                 if(!validSession()||!checkFix(pos))return;
 
-                lastFix=pos;
-                void publish(pos);
+                if(recordFix(pos))void publish(pos);
             },
             error=>{
                 if(!validSession())return;
@@ -459,9 +484,9 @@ export function useWorkerActions(
             if(!validSession()||denied||inFlight||requesting||
                 Date.now()<nextAttempt)return;
 
-            if(lastPublish&&Date.now()-lastPublish<15000)return;
+            if(lastPublish&&Date.now()-lastPublish<publishInterval)return;
 
-            if(lastFix&&checkFix(lastFix)){
+            if(lastFix&&checkFix(lastFix)&&Date.now()-lastFix.timestamp<=3000){
                 await publish(lastFix);
                 return;
             }
@@ -471,8 +496,7 @@ export function useWorkerActions(
             try{
                 const pos=await freshPosition();
 
-                if(validSession()){
-                    lastFix=pos;
+                if(recordFix(pos)){
                     await publish(pos);
                 }
             }catch{
@@ -483,7 +507,7 @@ export function useWorkerActions(
             }
         }
 
-        const timer=setInterval(()=>void heartbeat(),5000);
+        const timer=setInterval(()=>void heartbeat(),2000);
 
         function recover(){
             if(!document.hidden){

@@ -1921,3 +1921,9 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .qf-request-notice-actions .jbtn-arrive{flex:1}
 .qf-request-notice button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 @media(max-width:480px){.qf-request-notice{right:.7rem;width:calc(100% - 1.4rem);top:70px}}
+
+/* Worker live-map touch interactions */
+.trk-map.leaflet-container {
+  touch-action: none;
+  overscroll-behavior: contain;
+}

@@ -15,6 +15,48 @@ import {formatDistance,formatDuration,easeMarker} from '../customer/customer-ext
 
 import {distanceMeters,point,type Point} from '../customer/booking-lifecycle-logic';
 
+let workerRotationReady:Promise<void>|null=null;
+
+async function loadWorkerLeaflet(){
+    const L=await loadLeaflet();
+
+    if(!workerRotationReady){
+        const css=document.createElement('link');
+        css.rel='stylesheet';
+        css.href='/assets/vendor/leaflet-rotate-0.3.0/leaflet-rotate.css';
+
+        const script=document.createElement('script');
+        script.src='/assets/vendor/leaflet-rotate-0.3.0/leaflet-rotate.js';
+
+        function load(resource:HTMLLinkElement|HTMLScriptElement){
+            return new Promise<void>((resolve,reject)=>{
+                resource.onload=()=>resolve();
+                resource.onerror=()=>reject(Error('Map rotation resource failed.'));
+                document.head.appendChild(resource);
+            });
+        }
+
+        workerRotationReady=Promise.all([load(css),load(script)])
+            .then(()=>{})
+            .catch(error=>{
+                css.remove();
+                script.remove();
+                workerRotationReady=null;
+                throw error;
+            });
+    }
+
+    await workerRotationReady;
+    return L;
+}
+
+type WorkerGPSFix={
+    workerId:string;
+    lat:number;
+    lng:number;
+    timestamp:number;
+};
+
 type Pair=[number,number];
 
 type Layer={
@@ -34,6 +76,7 @@ type MapInstance={
     invalidateSize():void;
     panTo(value:Pair,options?:Record<string,unknown>):void;
     remove():void;
+    stop():void;
     on(event:string,callback:()=>void):void;
 };
 
@@ -181,8 +224,9 @@ function TrackingMap({
         let alive=true;
         let map:MapInstance|null=null;
         let timer:ReturnType<typeof setTimeout>|null=null;
+        let touchCleanup:(()=>void)|null=null;
 
-        void loadLeaflet().then(raw=>{
+        void loadWorkerLeaflet().then(raw=>{
             if(!alive||!element.current)return;
 
             const L=raw as unknown as Leaflet;
@@ -192,6 +236,18 @@ function TrackingMap({
             map=L.map(element.current,{
                 zoomControl:true,
                 attributionControl:true,
+                dragging:true,
+                touchZoom:true,
+                rotate:true,
+                bearing:0,
+                touchRotate:true,
+                dragRotate:true,
+                shiftKeyRotate:true,
+                rotateControl:{
+                    position:'bottomleft',
+                    behavior:'reset',
+                    closeOnZeroBearing:true
+                },
                 zoomSnap:.5
             }).setView(pair(initialWorker.current),CONFIG.TRACKING_ZOOM);
 
@@ -218,10 +274,25 @@ function TrackingMap({
                 {icon:workerIcon}
             ).addTo(map);
 
-            map.on('dragstart',()=>{
+            const pauseFollow=()=>{
                 followRef.current=false;
+                map?.stop();
                 setFollow(false);
-            });
+            };
+
+            map.on('dragstart rotatestart',pauseFollow);
+
+            const mapElement=element.current;
+
+            const touchStart=(event:TouchEvent)=>{
+                if(event.touches.length>=2)pauseFollow();
+            };
+
+            mapElement.addEventListener('touchstart',touchStart,{passive:true});
+
+            touchCleanup=()=>{
+                mapElement.removeEventListener('touchstart',touchStart);
+            };
 
             timer=setTimeout(()=>map?.invalidateSize(),420);
 
@@ -235,6 +306,7 @@ function TrackingMap({
 
             if(timer)clearTimeout(timer);
 
+            touchCleanup?.();
             map?.remove();
 
             mapRef.current=null;
@@ -259,7 +331,7 @@ function TrackingMap({
             const start=performance.now();
 
             function tick(now:number){
-                const progress=Math.min(1,(now-start)/900);
+                const progress=Math.min(1,(now-start)/250);
                 const ease=easeMarker(progress);
 
                 marker?.setLatLng([
@@ -276,7 +348,7 @@ function TrackingMap({
 
         if(followRef.current&&framed.current){
             mapRef.current.panTo(
-                pair(worker),{animate:true,duration:.9}
+                pair(worker),{animate:true,duration:.25}
             );
         }
         return ()=>cancelAnimationFrame(frame);
@@ -306,7 +378,7 @@ function TrackingMap({
         }else customerRef.current.setLatLng(pair(target));
 
         if(!framed.current){
-            map.fitBounds(
+            if(followRef.current)map.fitBounds(
                 [pair(latestWorker.current),pair(target)],
                 {padding:[30,30],maxZoom:18}
             );
@@ -389,7 +461,8 @@ function TrackingMap({
 
         void refresh();
 
-        const timer=setInterval(()=>void refresh(),8000);
+        // Check for movement more frequently while preserving the 8s API throttle.
+        const timer=setInterval(()=>void refresh(),2000);
 
         return ()=>{
             active=false;
@@ -450,7 +523,36 @@ export function CustomerTrack({
  const [building,setBuilding]=useState('');
 
  const exact=point(booking.customer_lat,booking.customer_lng);
- const worker=point(booking.worker_live_lat,booking.worker_live_lng);
+ const [localFix,setLocalFix]=useState<WorkerGPSFix|null>(null);
+
+ useEffect(()=>{
+    function receive(event:Event){
+        const fix=(event as CustomEvent<WorkerGPSFix>).detail;
+
+        if(!fix||fix.workerId!==userId||
+            !point(fix.lat,fix.lng)||
+            !Number.isFinite(fix.timestamp)||
+            Date.now()-fix.timestamp>30000||
+            fix.timestamp>Date.now()+5000)return;
+
+        setLocalFix(previous=>
+            previous?.workerId===userId&&previous.timestamp>=fix.timestamp
+                ?previous
+                :fix
+        );
+    }
+
+    window.addEventListener('qf:worker-gps',receive);
+
+    return ()=>{
+        window.removeEventListener('qf:worker-gps',receive);
+    };
+ },[userId]);
+
+ const worker=localFix&&localFix.workerId===userId&&
+    Date.now()-localFix.timestamp<=30000
+        ?point(localFix.lat,localFix.lng)
+        :point(booking.worker_live_lat,booking.worker_live_lng);
  const areaId=booking.area_id??booking.areaId;
  const target=exact??fallback;
  const accepted=booking.status==='Accepted';
