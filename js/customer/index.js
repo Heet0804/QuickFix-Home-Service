@@ -1764,6 +1764,7 @@ function goPage(id,fromHistory=false){
   }
   if(id==='favourites') void qfRenderFavourites();
   if(id==='account') renderAccount();
+  if(id==='wallet') void qfLoadWalletPage();
   if(id==='househelp') renderHousehelp();
   if(id==='offers') renderOffers();
   if(id==='passes') renderMyPasses();
@@ -2307,18 +2308,15 @@ async function renderAccount(){
     </div>`).join('')}</div>`;
 }
 
-async function openQuickWallet(){
-  if(!requireCustomer()) return;
-
-  document.getElementById('walletModal').classList.add('on');
+function openQuickWallet(){goPage('wallet');}
+async function qfLoadWalletPage(){
   void qfLoadLoyaltyWallet();
-
+  for(const id of ['wBalance','wEarned','wRedeemed','wBookings'])document.getElementById(id).textContent='--';
   const {data:{session}}=await sb.auth.getSession();
   if(!session?.user) return;
 
   const {data:u,error}=await sb.from('users').select('quickcoins_balance,quickcoins_earned,quickcoins_redeemed,total_completed_bookings').eq('id',session.user.id).single();
-  if(error||!u) return;
-
+  if(error||!u||CURRENT_SESSION?.user?.id!==session.user.id) return;
   document.getElementById('wBalance').textContent=(u.quickcoins_balance ?? 0);
   document.getElementById('wEarned').textContent=(u.quickcoins_earned ?? 0);
   document.getElementById('wRedeemed').textContent=(u.quickcoins_redeemed ?? 0);
@@ -9437,7 +9435,7 @@ function qfLoadError(container,label,retry){
 
 ;(()=>{
   const stable=new Set([
-    'home','bookings','requests','favourites','offers','passes','account'
+    'home','bookings','requests','favourites','offers','passes','account','wallet'
   ]);
 
   history.replaceState({...history.state,qfCustomerPage:'home'},'');
