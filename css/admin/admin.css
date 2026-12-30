@@ -2103,3 +2103,139 @@ tbody tr:hover td{
         padding:5px 10px 6px;
     }
 }
+
+/* QuickFix - Responsive investigation and warranty panels */
+#tab-jobwatch .qf-case-controls > *,
+#tab-warranty .qf-case-controls > * {
+    min-width:0;
+    max-width:100%;
+}
+
+#tab-jobwatch details,
+#tab-warranty article {
+    min-width:0;
+    overflow-wrap:anywhere;
+}
+
+#tab-jobwatch details .btn,
+#tab-warranty article .btn {
+    max-width:100%;
+    white-space:normal;
+}
+
+#tab-jobwatch details summary,
+#tab-warranty article summary {
+    padding:6px 0;
+    line-height:1.5;
+}
+
+#tab-jobwatch details[open] summary,
+#tab-warranty article details[open] summary {
+    margin-bottom:.65rem;
+}
+
+@media (max-width:1240px) {
+    #tab-jobwatch .tablewrap {
+        overflow-x:visible;
+    }
+
+    #tab-jobwatch .tablewrap > table,
+    #tab-jobwatch .tablewrap > table > tbody {
+        display:block;
+        width:100%;
+        min-width:0;
+    }
+
+    #tab-jobwatch .tablewrap > table > thead {
+        position:absolute;
+        width:1px;
+        height:1px;
+        overflow:hidden;
+        clip-path:inset(50%);
+    }
+
+    #tab-jobwatch tbody > tr {
+        display:block;
+        padding:12px 16px;
+        border-bottom:1px solid var(--border);
+    }
+
+    #tab-jobwatch tbody > tr:last-child {
+        border-bottom:0;
+    }
+
+    #tab-jobwatch tbody > tr > td {
+        display:block;
+        width:100%;
+        border:0;
+        padding:10px 0;
+        overflow-wrap:anywhere;
+    }
+
+    #tab-jobwatch tbody > tr > td + td {
+        border-top:1px solid var(--border);
+    }
+
+    #tab-jobwatch tbody > tr > td:not([colspan])::before {
+        display:block;
+        margin-bottom:.5rem;
+        color:var(--text2);
+        font-size:.72rem;
+        font-weight:700;
+        text-transform:uppercase;
+        letter-spacing:.04em;
+    }
+
+    #tab-jobwatch td:not([colspan]):nth-child(1)::before {
+        content:'Booking / Parties';
+    }
+
+    #tab-jobwatch td:not([colspan]):nth-child(2)::before {
+        content:'Quotation';
+    }
+
+    #tab-jobwatch td:not([colspan]):nth-child(3)::before {
+        content:'Investigation';
+    }
+
+    #tab-jobwatch td:not([colspan]):nth-child(4)::before {
+        content:'Details / Actions';
+    }
+
+    #tab-jobwatch td[colspan] {
+        padding:0;
+    }
+}
+
+@media (max-width:640px) {
+    #tab-jobwatch .qf-case-controls,
+    #tab-warranty .qf-case-controls {
+        display:grid!important;
+        grid-template-columns:repeat(3,minmax(0,1fr));
+        gap:8px;
+    }
+
+    #tab-jobwatch .qf-case-controls select,
+    #tab-warranty .qf-case-controls select {
+        grid-column:1/-1;
+        width:100%;
+        min-height:44px;
+    }
+
+    #tab-jobwatch .qf-case-controls .btn,
+    #tab-warranty .qf-case-controls .btn {
+        width:100%;
+        min-height:44px;
+        padding:8px 5px;
+    }
+
+    #tab-jobwatch .empty,
+    #tab-warranty .empty {
+        padding:2.5rem 1rem;
+    }
+
+    #tab-jobwatch details form .btn,
+    #tab-warranty article form .btn {
+        width:100%;
+    }
+}
