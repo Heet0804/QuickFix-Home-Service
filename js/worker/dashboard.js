@@ -4261,6 +4261,7 @@ let _gpsHeartbeatTimer = null;
 let _gpsGeneration = 0;
 let _gpsPublishing = false;
 let _gpsLastPublishedAt = 0;
+let _gpsLastBookingPublishedAt = 0;
 let _gpsLastFix = null;
 let _gpsLastWarningAt = 0;
 let _gpsPermissionDenied = false;
@@ -4275,7 +4276,8 @@ let _gpsPublishFailures = 0;
 let _gpsNextAttemptAt = 0;
 
 const GPS_PUBLISH_INTERVAL_MS = 15000;
-const GPS_HEARTBEAT_INTERVAL_MS = 5000;
+const GPS_HEARTBEAT_INTERVAL_MS = 2000;
+const GPS_BOOKING_PUBLISH_INTERVAL_MS = 5000;
 /* The server stamps the location row with the publish time, so a fix older
    than this is never published (it would otherwise look fresh). */
 const GPS_MAX_FIX_AGE_MS = 30000;
@@ -4376,6 +4378,7 @@ function _stopGPS(){
 
   _gpsLastFix = null;
   _gpsLastPublishedAt = 0;
+  _gpsLastBookingPublishedAt = 0;
 }
 
 function _isValidGPSFix(pos){
@@ -4405,7 +4408,9 @@ function _gpsNeedsPublish(){
 
   return (
     !_gpsLastPublishedAt ||
-    now - _gpsLastPublishedAt >= GPS_PUBLISH_INTERVAL_MS
+    now - _gpsLastPublishedAt >= GPS_PUBLISH_INTERVAL_MS ||
+    (_getActiveBookingIds().length > 0 &&
+      now - _gpsLastBookingPublishedAt >= GPS_BOOKING_PUBLISH_INTERVAL_MS)
   );
 }
 
@@ -4440,7 +4445,7 @@ function _gpsRegisterPublishFailure(){
   _gpsPublishFailures = Math.min(_gpsPublishFailures + 1, 6);
 
   const delay = Math.min(
-    GPS_HEARTBEAT_INTERVAL_MS * 2 ** (_gpsPublishFailures - 1),
+    5000 * 2 ** (_gpsPublishFailures - 1),
     GPS_PUBLISH_BACKOFF_MAX_MS
   );
 
@@ -4490,6 +4495,16 @@ async function _publishGPS(
     return false;
   }
 
+  // Update this worker's map directly from the freshest device GPS fix.
+  if (_gpsLastFix && pos.timestamp < _gpsLastFix.timestamp) {
+    pos = _gpsLastFix;
+  }
+
+  if (!_gpsLastFix || pos.timestamp > _gpsLastFix.timestamp) {
+    _gpsLastFix = pos;
+    updateCustomerTrackMaps(bookings);
+  }
+
   _gpsReleaseStuckLocks();
 
   /* A publish is already in flight: queue this fix instead of dropping it. */
@@ -4512,8 +4527,6 @@ async function _publishGPS(
 
   const {latitude, longitude} = pos.coords;
 
-  _gpsLastFix = pos;
-
   const publishCurrentLocation =
     force ||
     !_gpsLastPublishedAt ||
@@ -4526,6 +4539,11 @@ async function _publishGPS(
       ...activeIds,
       immediateBookingId
     ])];
+  }
+
+  if (!force && !immediateBookingId && _gpsLastBookingPublishedAt &&
+      now - _gpsLastBookingPublishedAt < GPS_BOOKING_PUBLISH_INTERVAL_MS) {
+    activeIds = [];
   }
 
   if(!publishCurrentLocation && !activeIds.length){
@@ -4600,6 +4618,8 @@ async function _publishGPS(
           'Booking GPS publish error:',
           error.message
         );
+      } else if (generation === _gpsGeneration && W?.id === workerId) {
+        _gpsLastBookingPublishedAt = Date.now();
       }
     }
 
@@ -4787,7 +4807,7 @@ function _startGPS(){
     },
     {
       enableHighAccuracy: true,
-      maximumAge: 10000,
+      maximumAge: 0,
       timeout: 30000
     }
   );
@@ -5064,10 +5084,15 @@ async function _drawOrUpdateRouteW(bkId, workerPt, customerPt){
   /* Requirement 8: same "worker didn't move" skip as index.html. */
   const unmoved = st.lastWorkerPt && _metersBetweenW(st.lastWorkerPt, workerPt) < 10;
   let latlngs = null;
-  if(!throttled && !unmoved){
+  if(!throttled && !unmoved && !st.routeFetching){
     st.lastRouteFetch = now;
     st.lastWorkerPt = workerPt;
-    latlngs = await _fetchRoadRouteW(workerPt, customerPt);
+    st.routeFetching = true;
+    try {
+      latlngs = await _fetchRoadRouteW(workerPt, customerPt);
+    } finally {
+      st.routeFetching = false;
+    }
     if(_trkStateW[bkId] !== st || !st.map) return;
 
     // Phase 4.5: same pattern as index.html.
@@ -5142,6 +5167,19 @@ function toggleTrackCustomer(bkId){
    existing GPS watcher above); customer marker = _resolveCustomerLatLngW.
    fitBounds is called exactly once, right here — never again — so the
    worker can freely zoom/pan afterwards, same guarantee as index.html. */
+function _workerTrackingPoint(b) {
+  if (_isValidGPSFix(_gpsLastFix)) {
+    return {
+      lat: _gpsLastFix.coords.latitude,
+      lng: _gpsLastFix.coords.longitude
+    };
+  }
+  return {
+    lat: b.worker_live_lat != null ? Number(b.worker_live_lat) : null,
+    lng: b.worker_live_lng != null ? Number(b.worker_live_lng) : null
+  };
+}
+
 async function _buildCustomerTrackMap(b){
   if(!b) return;
 
@@ -5150,12 +5188,12 @@ async function _buildCustomerTrackMap(b){
     return;
   }
 
-  const wLat = b.worker_live_lat != null ? Number(b.worker_live_lat) : null;
-  const wLng = b.worker_live_lng != null ? Number(b.worker_live_lng) : null;
+  const {lat: wLat, lng: wLng} = _workerTrackingPoint(b);
   const slot  = document.getElementById('trkc-slot-'+b.id);
   const msgEl = document.getElementById('trkc-eta-'+b.id);
   if(!slot) return;
   const customer = await _resolveCustomerLatLngW(b);
+  if (_trkStateW[b.id]?.map || !slot.isConnected) return;
   if(wLat == null || wLng == null || isNaN(wLat) || isNaN(wLng)){
     if(msgEl) msgEl.textContent = 'Waiting for your location...';
     return;
@@ -5174,6 +5212,18 @@ async function _buildCustomerTrackMap(b){
   const map = L.map(mapEl, {
   zoomControl:true,
   attributionControl:true,
+  dragging:true,
+  touchZoom:true,
+  rotate:true,
+  bearing:0,
+  touchRotate:true,
+  dragRotate:true,
+  shiftKeyRotate:true,
+  rotateControl:{
+    position:'bottomleft',
+    behavior:'reset',
+    closeOnZeroBearing:true
+  },
   zoomSnap:0.5
 })
                .setView([wLat, wLng], CONFIG.TRACKING_ZOOM);
@@ -5228,12 +5278,19 @@ async function _buildCustomerTrackMap(b){
     recenterBtnW.style.display = 'none';
     map.panTo(st.workerMarker.getLatLng(), { animate:true, duration:0.6 });
   });
-  map.on('dragstart', ()=>{
+  const pauseFollow = ()=>{
     const st = _trkStateW[b.id];
     if(!st) return;
     st.autoFollow = false;
+    map.stop();
     recenterBtnW.style.display = 'block';
-  });
+  };
+
+  map.on('dragstart rotatestart', pauseFollow);
+
+  mapEl.addEventListener('touchstart', event=>{
+    if(event.touches.length >= 2) pauseFollow();
+  }, {passive:true});
 
   if(msgEl) msgEl.textContent = '📍 Live tracking';
   setTimeout(()=>{ map.invalidateSize(); }, CONSTANTS.MAP_INVALIDATE_DELAY_MS);
@@ -5247,7 +5304,7 @@ async function _buildCustomerTrackMap(b){
       ? st.routeLine.getBounds().pad(0.25)
       : L.latLngBounds([[wLat,wLng],[customer.lat,customer.lng]]).pad(0.35);
 
-    map.fitBounds(bounds, {
+    if(st.autoFollow) map.fitBounds(bounds, {
   maxZoom:18,
   padding:[24,24]
 }); /* only fitBounds call */
@@ -5266,8 +5323,7 @@ function updateCustomerTrackMaps(bookingList){
   (bookingList||[]).forEach(b=>{
     if(b.status !== CONSTANTS.BOOKING_STATUS.ACCEPTED) return;
 
-    const wLat = b.worker_live_lat != null ? Number(b.worker_live_lat) : null;
-    const wLng = b.worker_live_lng != null ? Number(b.worker_live_lng) : null;
+    const {lat: wLat, lng: wLng} = _workerTrackingPoint(b);
     const hasCoords = wLat != null && wLng != null && !isNaN(wLat) && !isNaN(wLng);
     const msgEl = document.getElementById('trkc-eta-'+b.id);
     const wrap  = document.getElementById('trkc-wrap-'+b.id);
@@ -5282,8 +5338,19 @@ function updateCustomerTrackMaps(bookingList){
       const st = _trkStateW[b.id];
       /* Requirement 5: glide, don't jump. Requirement 7: panTo never
          changes zoom. */
-      _animateMarkerToW(st.workerMarker, wLat, wLng, 900);
-      if(st.autoFollow) st.map.panTo([wLat, wLng], { animate:true, duration:0.9 });
+      if (st.lastDisplayLat !== wLat || st.lastDisplayLng !== wLng) {
+        st.lastDisplayLat = wLat;
+        st.lastDisplayLng = wLng;
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          if(st.workerMarker._animFrame) cancelAnimationFrame(st.workerMarker._animFrame);
+          st.workerMarker.setLatLng([wLat, wLng]);
+        } else {
+          _animateMarkerToW(st.workerMarker, wLat, wLng, 250);
+        }
+        if(st.autoFollow && st.initialized) {
+          st.map.panTo([wLat, wLng], {animate:true, duration:0.25});
+        }
+      }
       if(msgEl) msgEl.textContent = '📍 Live tracking';
       /* Phase 4.4/4.7: refresh the road route on every live GPS fix,
          same approach as index.html. _drawOrUpdateRouteW now skips
