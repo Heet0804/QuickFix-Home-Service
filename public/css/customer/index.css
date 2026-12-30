@@ -5864,3 +5864,62 @@ dialog.qffp{max-width:calc(100% - 2rem)}
 
 /* qf price section headings */
 .qf-price-row>strong:only-child,.qffp-row>strong:only-child{font-size:1.12rem;font-weight:800;color:var(--text)}.qf-price-row:has(>strong:only-child){margin-top:.85rem;padding-top:.85rem;border-top:2px solid var(--border)}.qffp-row:has(>strong:only-child){margin-top:.75rem;border-bottom:2px solid var(--border)}
+
+/* Inclusive quotation pricing */
+.qf-quote-price-card .qf-inclusive-price-note{
+  color:var(--teal);
+  font-size:.76rem;
+  font-weight:700;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+.qf-quote-price-card .qf-included-benefits{
+  min-width:0;
+  padding:.65rem .75rem;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  color:var(--text);
+  font-size:.76rem;
+  line-height:1.5;
+}
+.qf-included-benefits>strong{
+  display:block;
+  margin-bottom:.35rem;
+}
+.qf-included-benefits ul{
+  list-style:none;
+  display:grid;
+  gap:.3rem;
+  margin:0;
+  padding:0;
+}
+.qf-included-benefits li{
+  display:flex;
+  align-items:flex-start;
+  gap:.4rem;
+  overflow-wrap:anywhere;
+  color:var(--text2);
+}
+.qf-included-benefits li::before{
+  content:'\2713';
+  color:var(--teal);
+  font-weight:700;
+  flex:none;
+}
+.qf-included-share{
+  min-width:0;
+  color:var(--text2);
+  font-size:.72rem;
+  border-top:1px solid var(--border);
+}
+.qf-included-share>summary{
+  display:list-item;
+  cursor:pointer;
+  padding:.45rem 0;
+  font-weight:600;
+  overflow-wrap:anywhere;
+}
+.qf-included-share[open]>.quotation-cost-row{
+  margin-bottom:.35rem;
+}
