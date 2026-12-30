@@ -1809,6 +1809,19 @@ function renderCampaignsTable(){
    Same popup for both — pre-filled when editing, blank when creating,
    matching the spec exactly. */
 function openCampaignForm(id){
+  const selectedCampaign = id
+    ? _allCampaigns.find(c => String(c.id) === String(id))
+    : null;
+
+  const serviceOptions = [...new Set([
+    ...CONSTANTS.SERVICE_CATEGORIES,
+    ...(selectedCampaign?.service ? [selectedCampaign.service] : [])
+  ])];
+
+  document.getElementById('cfService').replaceChildren(
+    ...serviceOptions.map(service => new Option(service, service))
+  );
+
   document.getElementById('cfErr').textContent = '';
   _editingId = id || null;
 
