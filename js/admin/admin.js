@@ -869,6 +869,8 @@ function switchAdminTab(name){
     leaves:'Leave Requests',
     reviews:'Reviews',
     disputes:'Disputes',
+    jobwatch:'Job Watch',
+    warranty:'Warranty Claims',
     pricing:'Services & Prices'
   };
 
@@ -916,9 +918,9 @@ function switchAdminTab(name){
     closeAdminNav();
   }
 
-  if(name==='disputes') void qfPhase5JobWatch();
-  if(name==='disputes'){
-    qfMountWarranty('admin','',document.getElementById('tab-disputes'),'append');
+  if(name==='jobwatch') void qfPhase5JobWatch();
+  if(name==='warranty'){
+    qfMountWarranty('admin','',document.getElementById('tab-warranty'),'append');
   }
   if(name==='media') void qfLoadAdminMedia();
 
@@ -3553,7 +3555,7 @@ async function qfEmergencyObservationForShift(id){
 
 /* QuickFix Phase 5 - Admin Job Watch */
 async function qfPhase5JobWatch(){
-  const host = document.getElementById('tab-disputes');
+  const host = document.getElementById('tab-jobwatch');
   if(!host) return;
 
   let panel = document.getElementById('qfPhase5Watch');
@@ -3593,10 +3595,7 @@ async function qfPhase5JobWatch(){
 
   panel = el('section');
   panel.id = 'qfPhase5Watch';
-  panel.style.marginTop = '24px';
-  panel.append(el('h3','Job Watch','sec-title'));
-
-  const controls = el('div',null,'actionrow');
+  const controls = el('div',null,'fbar qf-case-controls');
   controls.style.flexWrap = 'wrap';
   const filter = select([
     ['all','All cases'],
@@ -3609,7 +3608,7 @@ async function qfPhase5JobWatch(){
 
   let offset = 0, total = 0, loading = false;
   const limit = 20;
-  const status = el('p');
+  const status = el('p',null,'qf-case-status');
   status.setAttribute('role','status');
   const wrap = el('div',null,'tablewrap');
   const table = el('table');
@@ -3670,7 +3669,13 @@ async function qfPhase5JobWatch(){
 
     cell(tr,el('p','Original: '+money(r.original_price)),
       el('p','Revised: '+money(r.revised_price)),
-      el('p','Increase: '+money(r.price_increase)));
+      el('p','Increase: '+money(r.price_increase)),
+      el('p',r.original_price>0 && r.revised_price!=null
+        ? 'Quoted total change: '+((r.revised_price-r.original_price)/r.original_price*100).toFixed(1)+'%'
+        : ''),
+      ...(Array.isArray(r.risk_flags)&&r.risk_flags.includes('unusual_price_increase')
+        ? [el('span','Suspicious increase','badge badge-rejected')]
+        : []));
 
     const investigation = String(r.investigation_status || 'not_required');
     const badgeClass = investigation === 'closed' ? 'badge-active' : 'badge-inactive';
@@ -3854,8 +3859,14 @@ async function qfPhase5JobWatch(){
 
       if(!records.length){
         const tr = el('tr');
-        const td = el('td','No matching Job Watch cases.');
+        const td = el('td',null,'qf-case-empty-cell');
         td.colSpan = 4;
+        const empty = el('div',null,'empty');
+        empty.append(
+          el('div','No matching Job Watch cases','empty-title'),
+          el('div','Flagged cancellations and investigation cases will appear here.','empty-sub')
+        );
+        td.append(empty);
         tr.append(td);
         body.append(tr);
       }

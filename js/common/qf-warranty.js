@@ -76,7 +76,8 @@
       return;
     }
 
-    const panel=el('details');
+    const panel=el(role==='admin'?'section':'details');
+    if(role==='admin')panel.className='qf-admin-warranty';
     panel.id=id;
     panel.dataset.owner=userId;
     panel.style.margin='16px 0';
@@ -84,6 +85,7 @@
     const summary=el('summary',role==='admin'?'Warranty claims':'7-day rework warranty',
       role==='admin'?'sec-title':'');
     summary.style.cursor='pointer';
+    if(role==='admin')summary.hidden=true;
 
     const intro=el('p',role==='customer'
       ?'Request support within 7 days of completing an eligible QuickFix booking. Approved rework of the original service issue has no additional labour or visiting fee.'
@@ -91,12 +93,12 @@
         ?'Complete approved rework of the original service issue without collecting an additional labour or visiting fee.'
         :'Review original service defects and coordinate approved rework without additional labour or visiting charges.');
 
-    const controls=el('div',null,'actionrow');
+    const controls=el('div',null,role==='admin'?'fbar qf-case-controls':'actionrow');
     controls.style.display='flex';
     controls.style.flexWrap='wrap';
     controls.style.gap='8px';
 
-    const status=el('p');
+    const status=el('p',null,role==='admin'?'qf-case-status':'');
     status.setAttribute('role','status');
 
     const list=el('div');
@@ -429,7 +431,15 @@
 
         list.replaceChildren(...records.map(c=>makeClaimCard(c,names)));
 
-        if(!records.length)list.append(el('p','No matching warranty claims.'));
+        if(!records.length){
+          if(role==='admin'){
+            const wrap=el('div',null,'tablewrap');
+            const empty=el('div',null,'empty');
+            empty.append(el('div','No matching warranty claims','empty-title'));
+            wrap.append(empty);
+            list.append(wrap);
+          }else list.append(el('p','No matching warranty claims.'));
+        }
 
         await loadCandidates();
 
