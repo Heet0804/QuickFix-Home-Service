@@ -1,4 +1,5 @@
 'use client';
+import {CONSTANTS} from '../../lib/constants';
 import {AdminLeaveRequests,observationLabel} from '../phase5-leave';
 import { qfSvgText, qfSvgTreeChildren } from "@/lib/original-svg-icons";
 
@@ -173,7 +174,14 @@ async function authCheck(initialSessionPresent?:boolean){const run=++authRun.cur
  table('analytics',a('campaigns').map(r=>{const p=passes.filter(x=>String(x.campaign_id)===String(r.id));const count=p.filter(active).length;return tableRow(r.id,[<strong>{qfSvgText((str(r,'title')))}</strong>,p.length,count,p.length-count,money(p.length*num(r,'price'))])}),5);
  if(data){slots.analyticsOverview=[['Total Campaigns',a('campaigns').length],['Total Passes Sold',passes.length],['Active Passes',passes.filter(active).length],['Expired Passes',passes.filter(x=>!active(x)).length]].map(([label,value])=><div className="statcard" key={label}><div className="lb">{qfSvgText((label))}</div><div className="vl">{qfSvgText((value))}</div></div>);slots.bookingMoneyBody=[false,true].map(em=>{const all=a('money').filter(r=>(r.is_emergency===true)===em),known=all.filter(r=>r.price!=null&&r.worker_earning!=null),sum=(rr:Row[],k:string)=>rr.reduce((t,r)=>t+num(r,k),0),non=known.filter(r=>!r.pass_used),paid=sum(non,'price');return tableRow(String(em),[em?'Emergency':'Normal',all.length,money(paid),money(sum(known,'worker_earning')),money(sum(known.filter(r=>r.pass_used),'worker_earning')),all.length-known.length])})}
  const opts=(values:string[],label:string)=><><option value="">{label}</option>{qfSvgText((values.map(x=><option key={x} value={x}>{x}</option>)))}</>;
- slots.fService=opts([...new Set(a('campaigns').map(r=>str(r,'service')).filter(Boolean))],'All Services');slots.fPriority=opts([...new Set(a('campaigns').map(r=>str(r,'priority')).filter(Boolean))].sort((x,y)=>+x-+y),'All Priorities');
+ slots.cfService=[...new Set([
+    ...CONSTANTS.SERVICE_CATEGORIES,
+    ...(f('cfId') && f('cfService') ? [f('cfService')] : [])
+  ])].map(service =>
+    <option key={service} value={service}>{service}</option>
+  );
+
+  slots.fService=opts([...new Set(a('campaigns').map(r=>str(r,'service')).filter(Boolean))],'All Services');slots.fPriority=opts([...new Set(a('campaigns').map(r=>str(r,'priority')).filter(Boolean))].sort((x,y)=>+x-+y),'All Priorities');
  const completed=shifts.filter(r=>valid(emStatus(r,records))),avg=completed.length?completed.reduce((n,r)=>n+num(r,'available_seconds'),0)/(completed.length*43200)*100:null;
  slots.emTotal=emLoading?'—':shifts.length;slots.emCompleted=emLoading?'—':completed.length;slots.emFlagged=emLoading?'—':completed.filter(r=>row(r.qfObservation).review_eligible===true).length;slots.emAverage=percent(emLoading?null:avg);slots.emOverallBar=progress(emLoading?null:avg);slots.emShiftLabel=f('emDate')+' · 8:30 PM – next day 8:30 AM IST';
  const filtered=shifts.filter(r=>{const w=worker(r.worker_id);return str(w,'name').toLowerCase().includes(f('emSearch').trim().toLowerCase())&&(!f('emSkill')||str(w,'skill').toLowerCase()===f('emSkill'))&&(!f('emStatus')||emStatus(r,records)===f('emStatus'))});
