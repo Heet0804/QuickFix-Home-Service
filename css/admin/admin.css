@@ -2033,3 +2033,37 @@ tbody tr:hover td{
 .qfm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.7rem;margin:.6rem 0 1.1rem}
 .qfm-grid figure{margin:0}
 .qfm-grid img,.qfm-grid video{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:10px;background:#000}
+
+/* Admin case tabs */
+#tab-jobwatch .qf-case-controls,
+#tab-warranty .qf-case-controls{
+    margin-bottom:.75rem;
+}
+.qf-case-status{
+    font-size:.82rem;
+    color:var(--text2);
+    margin:0 0 .85rem;
+}
+#tab-jobwatch .qf-case-empty-cell{
+    padding:0;
+}
+#tab-jobwatch td p{
+    margin:.35rem 0;
+    overflow-wrap:anywhere;
+}
+#tab-jobwatch summary,
+#tab-warranty article summary{
+    cursor:pointer;
+    font-weight:600;
+    color:var(--brand);
+}
+#tab-warranty .qf-admin-warranty{
+    margin:0!important;
+}
+#tab-warranty .qf-admin-warranty>p:not(.qf-case-status){
+    color:var(--text2);
+    margin-bottom:1rem;
+}
+#tab-warranty article{
+    overflow-wrap:anywhere;
+}
