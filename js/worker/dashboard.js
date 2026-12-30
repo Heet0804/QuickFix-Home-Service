@@ -1206,7 +1206,6 @@ function renderQuotationRequests(){
                 </div>
               </div>
 
-              <p class="qreq-earn-note" id="quote-earn-note-${escHtml(r.id)}">${quotationEarningsNote(earningsAmount,r.is_emergency,r.preference_fee)}</p>
 
               <button
                 type="button"
@@ -1229,7 +1228,7 @@ function renderQuotationRequests(){
                   earningsAmount,r.is_emergency,r.preference_fee
                 )}
               </strong>
-              <small class="qreq-earn-note">${quotationEarningsNote(earningsAmount,r.is_emergency,r.preference_fee)}</small>
+
             </div>
           `}
 
@@ -3124,18 +3123,43 @@ async function qfAcknowledgeVisitCharge(id){
   }catch(e){showToast(e.message||'Unable to confirm compensation.');}
   finally{qfWorkloadBusy=false;}
 }
+let qfEvidenceFile=null,qfEvidenceUrl='';
+function qfResetEvidence(){
+  qfEvidenceFile=null;
+  if(qfEvidenceUrl)URL.revokeObjectURL(qfEvidenceUrl);
+  qfEvidenceUrl='';
+  const preview=document.getElementById('qfWorkloadPreview');
+  preview.hidden=true;preview.removeAttribute('src');
+  document.getElementById('qfWorkloadEvidenceLabel').textContent='No photo selected';
+  document.getElementById('qfWorkloadRemove').hidden=true;
+  for(const id of ['qfWorkloadEvidence','qfWorkloadCamera'])document.getElementById(id).value='';
+}
 function qfOpenWorkload(id){
   if(qfWorkloadBusy) return;
   const b=bookings.find(x=>String(x.id)===String(id));
   if(!b||!qfCanAdjustPrice(b)) return;
   qfWorkloadBooking=String(id);
   document.getElementById('qfWorkloadForm').reset();
-  const evidenceInput=document.getElementById('qfWorkloadEvidence');
-  const evidenceLabel=document.getElementById('qfWorkloadEvidenceLabel');
-  evidenceLabel.textContent='Tap to add supporting photo';
-  evidenceInput.onchange=()=>{
-    evidenceLabel.textContent=evidenceInput.files?.[0]?.name||'Tap to add supporting photo';
-  };
+  qfResetEvidence();
+  const dlg=document.getElementById('qfWorkloadDialog');
+  dlg.onclose=qfResetEvidence;
+  dlg.oncancel=e=>{if(qfWorkloadBusy)e.preventDefault();};
+  for(const id of ['qfWorkloadEvidence','qfWorkloadCamera']){
+    const input=document.getElementById(id);
+    input.onchange=()=>{
+      const file=input.files?.[0];if(!file)return;
+      qfResetEvidence();
+      if(!['image/jpeg','image/png'].includes(file.type)||file.size>5242880){
+        document.getElementById('qfWorkloadEvidenceLabel').textContent='Select a JPG or PNG photo of maximum 5 MB.';return;
+      }
+      qfEvidenceFile=file;qfEvidenceUrl=URL.createObjectURL(file);
+      const preview=document.getElementById('qfWorkloadPreview');
+      preview.src=qfEvidenceUrl;preview.hidden=false;
+      document.getElementById('qfWorkloadEvidenceLabel').textContent=file.name;
+      document.getElementById('qfWorkloadRemove').hidden=false;
+    };
+  }
+  document.getElementById('qfWorkloadRemove').onclick=qfResetEvidence;
   document.getElementById('qfWorkloadError').textContent='';
   document.getElementById('qfWorkloadDialog').showModal();
 }
@@ -3149,10 +3173,11 @@ async function qfSubmitWorkload(event){
   const reason=document.getElementById('qfWorkloadReason').value.trim();
   if(!Number.isSafeInteger(extra)||extra<1||extra>100000||reason.length<10||reason.length>500){document.getElementById('qfWorkloadError').textContent='Enter a valid price and at least 10 characters of details.';return;}
   qfWorkloadBusy=true;
-  const btn=document.getElementById('qfWorkloadSend');btn.disabled=true;
+  const btn=document.getElementById('qfWorkloadSend');btn.disabled=true;btn.textContent='Please wait...';
+  const controls=Array.from(form.querySelectorAll('button,input,textarea')).filter(el=>el!==btn&&!el.disabled);controls.forEach(el=>el.disabled=true);
   try{
     let evidencePath=null;
-    const evidence=document.getElementById('qfWorkloadEvidence')?.files?.[0];
+    const evidence=qfEvidenceFile;
     if(evidence){
       if(!['image/jpeg','image/png'].includes(evidence.type)||evidence.size>5242880){
         throw Error('Select a JPG or PNG photo of maximum 5 MB.');
@@ -3166,7 +3191,7 @@ async function qfSubmitWorkload(event){
     if(error) throw error;
     if(W?.id===uid){document.getElementById('qfWorkloadDialog').close();showToast(revision?.state==='approved'?'Price updated successfully. No customer approval required.':'Price increase sent for customer approval.');await loadBookings();}
   }catch(e){document.getElementById('qfWorkloadError').textContent=e.message||'Could not submit revision.';}
-  finally{qfWorkloadBusy=false;btn.disabled=false;}
+  finally{qfWorkloadBusy=false;btn.disabled=false;btn.textContent='Submit Adjustment';controls.forEach(el=>el.disabled=false);}
 }
 async function qfWithdrawWorkload(id,revision){
   if(qfWorkloadBusy||!W?.id) return;
@@ -3186,7 +3211,6 @@ function renderJobCard(b){
                 : b.status===CONSTANTS.BOOKING_STATUS.COMPLETED ? 'completed-card'
                 : (b.status===CONSTANTS.BOOKING_STATUS.REJECTED||b.status===CONSTANTS.BOOKING_STATUS.CANCELLED) ? 'cancelled-card'
                 : (b.is_emergency ? 'urgent' : '');
-  const earning = bookingEarningLabel(b);
 
   const customerCallBtn = (b.status===CONSTANTS.BOOKING_STATUS.ACCEPTED && b.customer_phone)
     ? `<a href="tel:${escHtml(b.customer_phone)}" class="jbtn jbtn-call">📞 Call Customer</a>`
@@ -3252,7 +3276,7 @@ function renderJobCard(b){
       </div>
       <div>
         <div class="job-price">₹${escHtml(b.price??0)}</div>
-        <div class="job-earn">You earn ${earning}</div>
+
       </div>
     </div>
     ${qfWorkerWorkloadPanel(b)}${actions}${trackCustomerHtml}
@@ -3266,9 +3290,8 @@ function promptAccept(id){
   pendAcceptId=id;
   const b=availableJobs.find(x=>String(x.id)===String(id));
   if(!b)return;
-  const earning=bookingEarningLabel(b);
   document.getElementById('acceptModalDesc').innerHTML=
-    `<strong>${escHtml(b.service_name||'Service')}</strong>${b.address?`<br/>📍 ${escHtml(b.address)}`:''}<br/>💰 You earn <strong class="earn-amount">${earning}</strong> for this job.`;
+    `<strong>${escHtml(b.service_name||'Service')}</strong>${b.address?`<br/>📍 ${escHtml(b.address)}`:''}`;
   document.getElementById('acceptModal').classList.add('on');
 }
 async function confirmAccept(){
