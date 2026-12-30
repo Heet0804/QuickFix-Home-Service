@@ -40,6 +40,9 @@ export function proxy(request: NextRequest) {
     });
 
     response.headers.set('Content-Security-Policy', policy);
+    // QuickFix CSP hardening: report-only validation before enforcement.
+    const candidatePolicy = "default-src 'none'; img-src 'self' data: blob: https://oycurbgzzgfzilpflwks.supabase.co https://tile.openstreetmap.org; media-src 'self' data: blob: https://oycurbgzzgfzilpflwks.supabase.co; font-src 'self' data: https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; " + policy;
+    response.headers.set('Content-Security-Policy-Report-Only', candidatePolicy);
 
     return response;
 }
