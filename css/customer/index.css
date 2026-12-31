@@ -5782,3 +5782,10 @@ dialog.qffp::backdrop{background:rgba(30,18,5,.5)}
         padding: .65rem;
     }
 }
+
+/* QuickFix main fee headings */
+.qf-quote-v2-flat > .quotation-cost-content > .quotation-cost-row > span {
+    color: var(--text);
+    font-size: .88rem;
+    font-weight: 700;
+}
