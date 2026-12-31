@@ -100,8 +100,9 @@ type QfStat={worker_id:string;rating:number|null;review_count:number|null;comple
 
     const distance=snapshot.distances[quote.id];
 
-    return <details
-        className="quotation-card"
+    return <div className="quotation-card qf-quote-shell" data-quote-id={quote.id}>
+      <details
+        className="quotation-card qf-quote-inner"
         data-quote-id={quote.id}
         name={'request-quotes-'+request.id}
     >
@@ -199,6 +200,9 @@ type QfStat={worker_id:string;rating:number|null;review_count:number|null;comple
             </div>
 
 
+            </div>
+      </details>
+      <div className="quotation-expanded-content qf-quote-always-actions">
             {qfSvgText((quote.status==='agreed'&&
                 <div className="negotiation-agreed">
                     <div className="quotation-agreed-heading">
@@ -280,7 +284,7 @@ type QfStat={worker_id:string;rating:number|null;review_count:number|null;comple
                 </div>))}
 
         </div>
-    </details>;
+    </div>;
 }
 
 export default function RequestsPage({
