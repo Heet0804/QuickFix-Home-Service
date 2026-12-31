@@ -11,8 +11,8 @@ Use fictional information and simulated payment methods during testing.
 5. Submit the service request.
 6. Compare itemized quotations and professional ratings.
 7. Negotiate or accept the preferred quotation.
-8. Review the fixed visiting fee and available discounts.
-9. Select an eligible simulated payment option.
+8. Review the quotation breakdown, platform fee, convenience fee, discounts and total payable.
+9. Select an eligible simulated payment option. After successful confirmation, the animated tick appears before the booking summary.
 10. Open My Bookings and track professional arrival.
 11. Provide the arrival OTP when the professional reaches the site.
 12. Review any necessary price increase. Reductions apply automatically.
@@ -41,7 +41,7 @@ Worker-initiated cancellation does not earn visiting compensation.
 
 ## Customer Protection
 
-Eligible genuine rejection of a price increase after arrival may incur an INR 50 visit charge.
+Pricing V2 bookings have no visiting charge. Historical eligible bookings retain the applicable INR 50 visit-charge rules.
 
 Suspicious cases are reviewed instead of automatically awarding compensation. Submit accurate cancellation reasons and independent follow-up answers.
 
@@ -79,3 +79,5 @@ Refresh stale quotations and checkout totals. Check location permission, role, s
 Do not repeatedly submit uncertain operations. Verify the current booking status first.
 
 Never scan a demonstration QR to send real money.
+
+On tracking maps, use pinch, drag and rotation gestures or re-center to resume following. Professionals enter labour, material and other costs; their agreed quotation is their service earning.

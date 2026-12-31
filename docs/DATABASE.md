@@ -32,9 +32,9 @@ Booking amounts use recorded values, including:
 - milestone_discount
 - qf_paid_at
 
-For current negotiated bookings, the pricing version and visiting fee snapshot distinguish the progressive pricing model from legacy records.
+New standard checkout records use qf_pricing_version = 2, a zero visiting fee snapshot and full agreed quotation earnings. Historical records retain their recorded pricing versions and amounts.
 
-The fixed visiting fee, progressive service commission and optional revision rules are documented in [Current Release Status](RELEASE_STATUS.md).
+The dynamic fee model, full quotation earnings and optional revision rules are documented in [Current Release Status](RELEASE_STATUS.md).
 
 ## Job Watch
 
@@ -77,11 +77,13 @@ The price evidence bucket was reported private. Verify current policies for ever
 
 ## Snapshot Limitations
 
-The checked-in B8 SQL snapshot and subsequent historical migration files do not contain all recently applied pricing, Job Watch, warranty and loyalty definitions.
+The repository contains the reconciled 30 December live definition export and incremental Pricing V2 reconciliation.
 
-Recent migrations were applied directly through the Supabase SQL Editor, and phase-level checks were reported as passing.
+The original export describes 36 public tables, 420 columns, 177 functions and 2,245 metadata objects. These are baseline counts, not newly measured totals after the incremental migration.
 
-Export, review and version the missing definitions before claiming reproducible installation. Never execute the historical installation or destructive rollback against the active database.
+See sql/LIVE_SNAPSHOT_README.md and sql/pricing-v2-reconciliation.sql. V2 checkout permissions and historical compensation compatibility were reported verified.
+
+Fresh disposable database installation, managed-platform configuration and final runtime verification remain pending. Never run the complete installation against production.
 
 ## Historical Table Inventory
 

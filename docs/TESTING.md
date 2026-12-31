@@ -19,7 +19,7 @@ Use test accounts, fictional locations and safe sample media. Do not use real pa
 | T07 | Customer problem media | Authorized upload and retrieval |
 | T08 | Itemized quotations and ratings | Correct price breakdown and worker information |
 | T09 | Negotiation and stale quote | Correct limit and duplicate protection |
-| T10 | Initial checkout | Visiting fee, benefits and total match backend |
+| T10 | Initial checkout | Quotation, integer fees, benefits and total match Pricing V2; visiting fee is zero |
 | T11 | Progressive normal/emergency pricing | All slab boundaries and amounts match |
 | T12 | Completion without revision | Allowed when other conditions are met |
 | T13 | Reduced price | Automatically applied with recalculated earnings |
@@ -27,7 +27,7 @@ Use test accounts, fictional locations and safe sample media. Do not use real pa
 | T15 | Pending increase | Completion blocked |
 | T16 | Customer rejects increase | Booking cancelled |
 | T17 | Pre-arrival cancellation | No visit compensation |
-| T18 | Genuine eligible post-arrival rejection | INR 50 compensation available |
+| T18 | Genuine eligible post-arrival rejection | Zero V2 compensation; historical eligible compensation remains compatible |
 | T19 | Suspicious increase | Evidence required; cancellation review |
 | T20 | Worker cancellation | No visit compensation |
 | T21 | Independent follow-ups | Own answers accepted; contradictions flagged |
@@ -40,7 +40,7 @@ Use test accounts, fictional locations and safe sample media. Do not use real pa
 | T28 | Warranty resolution | Admin approval, worker response and customer confirmation |
 | T29 | Unsuccessful rework | Returns to administrator review |
 | T30 | Loyalty milestones | Rewards at 5, 10, 20, 30 and later milestones |
-| T31 | Loyalty checkout | Commission cap, worker earnings unchanged |
+| T31 | Loyalty checkout | Fee cap, full quotation earnings unchanged |
 | T32 | Loyalty cancellation | Reserved credit restored |
 | T33 | Discounted price reduction | Excess loyalty returned |
 | T34 | Concurrent checkout | No double redemption; stale preview rejected |
@@ -55,7 +55,7 @@ Use test accounts, fictional locations and safe sample media. Do not use real pa
 
 Test service amounts of 160, 200, 201, 400, 500, 501 and 700 for both normal and emergency modes.
 
-See [Current Release Status](RELEASE_STATUS.md) for expected progressive shares and reference amounts.
+See [Current Release Status](RELEASE_STATUS.md) for expected V2 fee and earnings reference amounts.
 
 ## Reported Checks
 
@@ -83,3 +83,17 @@ Retest critical workflows after each verified fix.
 ## Performance
 
 Repeat relevant browser performance and authorized staging load tests. Historical blocked or inconclusive audits are not successful release measurements.
+
+## Final Regression Additions
+
+- Run node tests/qa-source.cjs from the repository root.
+- Read tests/e2e/README.md before optional Playwright smoke testing.
+- Verify direct accept, negotiate and decline actions.
+- Verify the quote editor and negotiated itemized breakdown.
+- Verify Cash/GPay confirmation animation and subsequent summary.
+- Test GPS capture, rotation, pinch zoom, initial route latency, route trimming, alternate-route recalculation, camera following, near-destination zoom and ETA/speed display.
+- Check admin media evidence, Job Watch, warranty and independent detail sections.
+- Validate pull-to-refresh and both themes on mobile.
+- Confirm legacy bookings remain unchanged and retired RPCs reject direct client calls.
+
+Reported: 200,000 pricing combinations, basic route regression checks, JavaScript syntax and 10/10 backend permission checks passed. Browser smoke tests were added; completed full execution is not established here.

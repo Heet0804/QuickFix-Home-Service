@@ -1,5 +1,21 @@
 # Changelog - QuickFix
 
+## 31 December 2026 - Pricing V2 and Final QA Preparation
+
+- Replaced new-booking visiting fees with dynamic platform and convenience fees.
+- Preserved full agreed professional quotation earnings.
+- Updated itemized checkout, quotation actions and separate quotation editor.
+- Added animated booking confirmation, wallet and administrative UI refinements.
+- Improved touch navigation, foreground GPS, remaining-route trimming and automatic rerouting.
+- Reconciled Pricing V2 SQL and retired legacy checkout permissions.
+- Hardened CSP and added source/browser regression tests.
+- Corrected deployment references and synchronized documentation.
+
+Reported automated pricing, route, syntax and database permission checks passed. Final physical GPS, complete booking lifecycle, disposable database installation and release sign-off remain pending.
+
+Earlier changelog entries document historical behavior.
+
+
 ## 30 December 2026 - Pricing, Protection and Loyalty Implementation
 
 ### Phase 1

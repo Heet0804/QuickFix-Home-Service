@@ -17,7 +17,7 @@ Administrator operations require authorized admin membership and verified MFA as
 | Rewards | Server-calculated entitlement and serialized benefit usage |
 | Job Watch | Restricted case data, independent replies and audit history |
 | Warranty | Booking ownership, eligibility, controlled action transitions |
-| Loyalty | Own-account balances, atomic checkout and commission caps |
+| Loyalty | Own-account balances, atomic V2 checkout and fee caps |
 | Discipline | Administrator authorization, notices and suspension enforcement |
 | Media | File validation, ownership and signed access where applicable |
 
@@ -54,3 +54,15 @@ Independent live multi-role verification, coverage of all storage policies, curr
 Earlier automated and Git-history scans are historical evidence, not a current security certification.
 
 Legal pages are implemented frontend content; formal legal compliance approval remains separate.
+
+## Latest Security Reconciliation
+
+- CSP fallback restrictions include default-src none.
+- Vanilla inline event handling is retained for current compatibility; do not describe this edition as eliminating inline JavaScript.
+- Legacy customer checkout entry-point permissions are revoked.
+- V2 authenticated checkout remains available; anonymous and internal checkout access is blocked.
+- Historical compensation compatibility and administrator MFA are preserved.
+- The reported final database permission verification was 10/10 PASS.
+- Earlier secret-history scans and Edge Function secret/CORS checks were reported passing.
+
+These are scoped checks, not a penetration-test certification. Final deployment and authenticated authorization regressions remain pending.

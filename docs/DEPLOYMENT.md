@@ -49,15 +49,15 @@ Configure authentication, approved recovery URLs, reference data, RLS, grants, p
 
 Provider secrets include GEOAPIFY_API_KEY and SARVAM_API_KEY. Store them only in protected backend configuration.
 
-Recent Phase 1-7 changes were applied through the SQL Editor. The repository snapshot is incomplete for reproducing the current backend from scratch.
+The reconciled SQL snapshot and Pricing V2 definitions are versioned. Fresh installation has not yet been verified.
 
-Do not apply historical SQL to the active database. Reconcile recent migration definitions before final release.
+Use a fresh disposable Supabase environment for installation verification. Never apply historical installation SQL to the active database.
 
 ## Hosting
 
-Existing Vanilla demo reference: https://quickfix-phi-bice.vercel.app/
+Vanilla HTML/CSS/JavaScript: https://app.getquickfix.in/
 
-Next.js application reference supplied for testing: https://app.getquickfix.in/
+Next.js/React: https://getquickfix.in/
 
 These references do not certify current deployment availability or version parity.
 
@@ -77,3 +77,5 @@ These references do not certify current deployment availability or version parit
 A frontend rollback does not revert database changes.
 
 Maintain compatible frontend and backend versions. Never use historical destructive database teardown scripts on the active project.
+
+Both projects deploy independently and share Supabase. Neither frontend requires files from the other repository.

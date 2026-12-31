@@ -19,8 +19,8 @@ Use current live function signatures and grants as the authority. The historical
 | Negotiation | counter_quote, worker_respond_quote |
 | Quote acceptance | accept_quote |
 | Quote decline | customer_decline_quote |
-| Checkout | qf_confirm_quote_booking_loyalty |
-| Legacy checkout | confirm_quote_booking |
+| Checkout | qf_confirm_quote_booking_loyalty_v2 |
+| Legacy checkout | Retired for direct authenticated invocation |
 | Arrival OTP | verify_arrival_otp / verify_arrival_otp_customer |
 | Completion OTP | verify_completion_otp / verify_completion_otp_customer |
 | Simulated GPay acknowledgment | qf_pay_booking |
@@ -47,7 +47,7 @@ qf_workload_revision:
 
 The itemized proposal RPC controls the authorized proposal operation. Customer approval/rejection and professional withdrawal are state- and ownership-dependent.
 
-Internal pricing helpers include qf_progressive_earning, qf_booking_earning, qf_booking_revision_amounts and qf_final_price_ready.
+Current pricing includes qf_quote_pricing_v2(p_quote, p_is_emergency), with protected checkout, earnings and revision helpers. Legacy calculation helpers remain for historical compatibility.
 
 ## Job Watch API
 
@@ -78,8 +78,8 @@ Warranty claims and history are readable only by authorized parties and administ
 ## Loyalty API
 
 - qf_loyalty_status(): authenticated caller's balance and milestone progress.
-- qf_loyalty_preview(p_quote_id, p_pass_id, p_coins_redeemed): authoritative discount and payable preview.
-- qf_confirm_quote_booking_loyalty: validates checkout and expected loyalty discount atomically through the existing booking operation.
+- qf_loyalty_preview_v2(p_quote_id, p_pass_id, p_coins_redeemed): authoritative discount and payable preview.
+- qf_confirm_quote_booking_loyalty_v2: validates checkout and expected loyalty discount atomically through the existing booking operation.
 
 Secure checkout parameters:
 
@@ -107,6 +107,17 @@ Provider keys must remain in protected backend configuration.
 Check SDK errors and RPC success state. Reject stale revisions, stale checkout amounts, duplicate operations, incorrect roles and invalid transitions.
 
 Do not treat network failures as successful writes.
+
+## Pricing V2 Authorization
+
+- qf_quote_pricing_v2 provides the quotation, integer fees, total and worker earnings.
+- qf_loyalty_preview_v2 provides the authoritative discount preview.
+- qf_confirm_quote_booking_loyalty_v2 validates and confirms checkout atomically.
+- qf_confirm_quote_booking_v2_internal is not directly executable by authenticated customers.
+- Legacy direct booking, checkout and loyalty-preview entry points are retired for authenticated client invocation.
+- Anonymous checkout is blocked.
+
+Historical RPC names below do not imply current client execution permissions.
 
 ## Historical API Inventory
 

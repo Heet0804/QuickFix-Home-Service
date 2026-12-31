@@ -51,7 +51,7 @@ Eligible completed bookings contribute to rewards and warranty eligibility.
 
 ## Shared Business Rules
 
-Pricing is progressive and server-authoritative. Legacy paths and QuickPass retain their applicable rules.
+Pricing V2 is server-authoritative. The full agreed quotation is reserved for the professional, while dynamic fees are added separately. Historical bookings and QuickPass retain their applicable rules.
 
 Job Watch, warranty and loyalty are database-driven features exposed through existing dashboards and dialogs.
 
@@ -63,3 +63,22 @@ See [Current Release Status](RELEASE_STATUS.md).
 - No separate real payment gateway or commercial settlement system exists.
 - Route guards support UX but do not replace database authorization.
 - A historical SQL snapshot is not sufficient to reproduce the latest live backend.
+
+## Latest Tracking and UI Refinements
+
+- Current GPS capture when a professional goes online.
+- Touch-controlled map movement, pinch zoom and map rotation.
+- Faster foreground location updates and smooth marker movement.
+- Initial route prefetch and route-loading feedback.
+- Automatic rerouting when the professional deviates from the route.
+- Remaining-route trimming to remove already travelled segments.
+- Automatic camera following and proximity-based zoom, with manual map interaction preserved.
+- Distance, ETA and speed display refinements.
+- Separate professional quotation editor and notification navigation.
+- Direct quotation actions without requiring expansion of price details.
+- Itemized quotation, platform fee, convenience fee and payable amount.
+- Full-screen animated booking confirmation followed by a simple booking summary.
+- Separate Quick Wallet, Job Watch, warranty and admin media/detail sections.
+- Mobile pull-to-refresh behavior.
+
+These features are implemented in source. Physical GPS testing, provider latency and complete mobile regression testing remain separate release checks. Reliable screen-off background tracking remains future scope.
