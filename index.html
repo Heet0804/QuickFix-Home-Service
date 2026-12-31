@@ -1044,6 +1044,16 @@
         oncancel="event.preventDefault()"
         onclose="clearQuotationResult()">
 
+<div class="qf-booking-confirm-stage" role="status" aria-live="polite">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="qf-confirm-ring" cx="60" cy="60" r="48"
+            pathLength="100" fill="none"/>
+        <path class="qf-confirm-check" d="M35 60 L52 77 L85 43"
+            pathLength="100" fill="none"/>
+    </svg>
+    <h2>Booking Confirmed</h2>
+</div>
+
   <div class="action-success-wrap" aria-hidden="true">
     <svg class="action-success-svg" viewBox="0 0 52 52">
       <circle class="action-success-circle"
