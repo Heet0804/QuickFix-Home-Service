@@ -8,6 +8,7 @@ import {useEffect,useRef,useState} from 'react';
 import {getBrowserClient} from '../../lib/supabase';
 import config from '../../lib/supabase-public.json';
 import {CONFIG} from '../../lib/config';
+import {trackingCamera,trackingGestures,type TrackingCameraMap} from '../../lib/tracking-camera';
 
 import {loadLeaflet} from './location-picker';
 import {newSpeed,feedSpeed,estimateEta,remainingDistance,formatDistance,formatDuration,easeMarker} from './customer-extra-logic';
@@ -34,7 +35,7 @@ type Marker={
     getLatLng():Point;
 };
 
-type MapInstance={
+type MapInstance=TrackingCameraMap & {
     setView(value:Pair,zoom:number):MapInstance;
     fitBounds(values:Pair[],options:Record<string,unknown>):void;
     invalidateSize():void;
@@ -190,6 +191,7 @@ function TrackingMap({
         let alive=true;
         let map:MapInstance|null=null;
         let timer:ReturnType<typeof setTimeout>|null=null;
+        let gestureCleanup:(()=>void)|null=null;
 
         void loadLeaflet().then(raw=>{
             if(!alive||!element.current)return;
@@ -227,8 +229,9 @@ function TrackingMap({
                 {icon:workerIcon}
             ).addTo(map);
 
-            map.on('dragstart',()=>{
+            gestureCleanup=trackingGestures(map,()=>{
                 followRef.current=false;
+                map?.stop();
                 setFollow(false);
             });
 
@@ -244,6 +247,7 @@ function TrackingMap({
 
             if(timer)clearTimeout(timer);
 
+            gestureCleanup?.();
             map?.remove();
 
             mapRef.current=null;
@@ -283,13 +287,15 @@ function TrackingMap({
         }
 
 
-        if(followRef.current&&framed.current){
-            mapRef.current.panTo(
-                pair(worker),{animate:true,duration:.9}
+        if(followRef.current&&live&&(framed.current||!destination)){
+            trackingCamera(
+                mapRef.current,
+                worker,
+                customerRef.current?.getLatLng()
             );
         }
         return ()=>cancelAnimationFrame(frame);
-    },[ready,worker.lat,worker.lng]);
+    },[ready,worker.lat,worker.lng,live,destination?.lat,destination?.lng]);
 
     const targetLat=destination?.lat;
     const targetLng=destination?.lng;
@@ -314,14 +320,10 @@ function TrackingMap({
             ).addTo(map);
         }else customerRef.current.setLatLng(pair(target));
 
-        if(!framed.current){
-            map.fitBounds(
-                [pair(latestWorker.current),pair(target)],
-                {padding:[30,30],maxZoom:18}
-            );
-
-            framed.current=true;
+        if(followRef.current){
+            trackingCamera(map,latestWorker.current,target,!framed.current);
         }
+        framed.current=true;
     },[ready,targetLat,targetLng]);
 
     useEffect(()=>{
@@ -408,36 +410,43 @@ function TrackingMap({
     },[ready,userId,targetLat,targetLng]);
 
     return <>
+        <div style={{position:'relative'}}>
         <div className="trk-map" ref={element}/>
 
         {qfSvgText((!follow&&
             <button type="button"
-                className="trk-recenter-btn"
+                className="trk-recenter-btn" style={{display:'block'}}
                 onClick={()=>{
                     followRef.current=true;
                     setFollow(true);
 
-                    mapRef.current?.panTo(
-                        pair(latestWorker.current),
-                        {animate:true,duration:.6}
+                    trackingCamera(
+                        mapRef.current,
+                        latestWorker.current,
+                        customerRef.current?.getLatLng(),
+                        true
                     );
                 }}>
                 ⦿ Re-center
             </button>))
         }
 
+        </div>
         <div className="trk-meta">
             <span className="trk-dot"/>
             <span>{qfSvgText((error||(live?'':'Last known location, updated '+Math.max(1,Math.round((Date.now()-Date.parse(timestamp||''))/60000))+' min ago')||'📍 Live professional location'))}</span>
         </div>
 
-        <div className="trk-eta-panel qf-static-display-gap-7">
+        <div className="trk-eta-panel qf-static-display-gap-7 qf-trk-eta-stack">
             <span>{qfSvgText("🚗 Distance Remaining")}<br/>
                 <b>{qfSvgText((formatDistance(remaining)))}</b>
             </span>
 
             <span>{qfSvgText("⏱ ETA")}<br/>
-                <b>{qfSvgText((formatDuration(eta.seconds)))}{qfSvgText((eta.live&&eta.speed!==null?" · "+Math.round(eta.speed*3.6)+" km/h":""))}</b>
+                <b>{qfSvgText((formatDuration(eta.seconds)))}</b>
+                {live&&eta.live&&eta.speed!==null&&
+                    <small className="qf-trk-speed">{Math.round(eta.speed*3.6)} km/h</small>
+                }
             </span>
         </div>
     </>;

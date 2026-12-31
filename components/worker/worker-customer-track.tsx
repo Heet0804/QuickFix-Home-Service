@@ -8,6 +8,7 @@ import {useEffect,useRef,useState} from 'react';
 import {getBrowserClient} from '../../lib/supabase';
 import config from '../../lib/supabase-public.json';
 import {CONFIG} from '../../lib/config';
+import {trackingCamera,trackingGestures,type TrackingCameraMap} from '../../lib/tracking-camera';
 
 import {loadLeaflet} from '../customer/location-picker';
 import type {Booking as WorkerBooking} from './dashboard-logic';
@@ -72,7 +73,7 @@ type Marker={
     getLatLng():Point;
 };
 
-type MapInstance={
+type MapInstance=TrackingCameraMap & {
     setView(value:Pair,zoom:number):MapInstance;
     fitBounds(values:Pair[],options:Record<string,unknown>):void;
     invalidateSize():void;
@@ -366,19 +367,7 @@ function TrackingMap({
                 setFollow(false);
             };
 
-            map.on('dragstart rotatestart',pauseFollow);
-
-            const mapElement=element.current;
-
-            const touchStart=(event:TouchEvent)=>{
-                if(event.touches.length>=2)pauseFollow();
-            };
-
-            mapElement.addEventListener('touchstart',touchStart,{passive:true});
-
-            touchCleanup=()=>{
-                mapElement.removeEventListener('touchstart',touchStart);
-            };
+            touchCleanup=trackingGestures(map,pauseFollow);
 
             timer=setTimeout(()=>map?.invalidateSize(),420);
 
@@ -432,13 +421,15 @@ function TrackingMap({
         }
 
 
-        if(followRef.current&&framed.current){
-            mapRef.current.panTo(
-                pair(worker),{animate:true,duration:.25}
+        if(followRef.current&&(framed.current||!destination)){
+            trackingCamera(
+                mapRef.current,
+                worker,
+                customerRef.current?.getLatLng()
             );
         }
         return ()=>cancelAnimationFrame(frame);
-    },[ready,worker.lat,worker.lng]);
+    },[ready,worker.lat,worker.lng,destination?.lat,destination?.lng]);
 
     const targetLat=destination?.lat;
     const targetLng=destination?.lng;
@@ -463,14 +454,10 @@ function TrackingMap({
             ).addTo(map);
         }else customerRef.current.setLatLng(pair(target));
 
-        if(!framed.current){
-            if(followRef.current)map.fitBounds(
-                [pair(latestWorker.current),pair(target)],
-                {padding:[30,30],maxZoom:18}
-            );
-
-            framed.current=true;
+        if(followRef.current){
+            trackingCamera(map,latestWorker.current,target,!framed.current);
         }
+        framed.current=true;
     },[ready,targetLat,targetLng]);
 
     useEffect(()=>{
@@ -684,9 +671,11 @@ function TrackingMap({
                     followRef.current=true;
                     setFollow(true);
 
-                    mapRef.current?.panTo(
-                        pair(latestWorker.current),
-                        {animate:true,duration:.6}
+                    trackingCamera(
+                        mapRef.current,
+                        latestWorker.current,
+                        customerRef.current?.getLatLng(),
+                        true
                     );
                 }}>
                 ⦿ Re-center
