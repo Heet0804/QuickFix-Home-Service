@@ -149,40 +149,20 @@ type QfStat={worker_id:string;rating:number|null;review_count:number|null;comple
 
         <div className="quotation-expanded-content">
             <QuotationRoadDetails key={quote.id} quoteId={quote.id} userId={userId}/>
-            <details className="quotation-cost-breakdown qf-quote-price-card">
-                <summary className="quotation-breakdown-toggle">
-                    <span className="qf-quote-price-head">
-                        <span className="qf-quote-price-label">
-                            <strong>
-                                {qfSvgText(('Quotation'))}
-                            </strong>
-
-                            <small>
-                                {qfSvgText((request.is_emergency
-                                    ?'Emergency booking'
-                                    :'Professional quotation'))}
-                            </small>
-                        </span>
-
-                        <strong className="qf-quote-price-value">{money(amount)}</strong>
-                    </span>
-
-                    <span className="qf-quote-price-toggle">Price details</span>
-                </summary>
-
+            <div className="quotation-cost-breakdown qf-quote-price-card qf-quote-v2-flat">
                 <div className="quotation-cost-content">
-                    {quotationItemRows(quote,amount).map(([label,value])=>
+                    <div className="qf-quote-price-head">
+                        <span className="qf-quote-price-label"><strong>Quotation</strong></span>
+                        <strong className="qf-quote-price-value">{money(amount)}</strong>
+                    </div>
+                    <div className="qf-quote-v2-items">
+                        {quotationItemRows(quote,amount).map(([label,value])=>
                         <div className="quotation-cost-row" key={label}>
                             <span>{label}</span>
                             <strong>{signedMoney(value)}</strong>
                         </div>
                     )}
-
-                    <div className="quotation-cost-row">
-                        <strong>Quotation total</strong>
-                        <strong>{money(amount)}</strong>
                     </div>
-
                     <div className="quotation-cost-row">
                         <span>Platform fee</span>
                         <strong>{money(priceV2.platformFee)}</strong>
@@ -216,7 +196,7 @@ type QfStat={worker_id:string;rating:number|null;review_count:number|null;comple
                         Eligible discounts and benefits are applied at checkout.
                     </small>
                 </div>
-            </details>
+            </div>
 
 
             {qfSvgText((quote.status==='agreed'&&

@@ -6004,3 +6004,35 @@ dialog.qffp{max-width:calc(100% - 2rem)}
         animation:none;stroke-dashoffset:0
     }
 }
+
+/* QuickFix flat quotation pricing */
+.qf-quote-price-card.qf-quote-v2-flat > .quotation-cost-content {
+    display: grid;
+    gap: .55rem;
+    margin: 0;
+    padding: .85rem;
+    border: 0;
+    background: transparent;
+}
+
+.qf-quote-v2-flat .qf-quote-price-head {
+    align-items: baseline;
+}
+
+.qf-quote-v2-flat .qf-quote-v2-items {
+    display: grid;
+    gap: .4rem;
+    padding: .2rem 0 .65rem .75rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: .15rem;
+}
+
+.qf-quote-v2-flat .qf-quote-v2-items:not(:has(.quotation-cost-row)) {
+    display: none;
+}
+
+@media (max-width: 375px) {
+    .qf-quote-price-card.qf-quote-v2-flat > .quotation-cost-content {
+        padding: .65rem;
+    }
+}
