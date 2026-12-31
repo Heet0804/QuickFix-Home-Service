@@ -769,6 +769,19 @@ export default function QuotationFlow({
     const [paid,setPaid] = useState(false);
 
     const [outcome,setOutcome] = useState<Outcome|null>(null);
+    const [showBookingConfirmation,setShowBookingConfirmation]=useState(false);
+
+    useEffect(()=>{
+        if(!showBookingConfirmation)return;
+
+        const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?350:1650;
+
+        const timer=window.setTimeout(
+            ()=>setShowBookingConfirmation(false),delay
+        );
+
+        return ()=>window.clearTimeout(timer);
+    },[showBookingConfirmation]);
 
     const inFlight = useRef(false);
     const alive = useRef(false);
@@ -1077,6 +1090,13 @@ export default function QuotationFlow({
             await verifyUser(userId);
 
             if (!alive.current) return;
+
+            setShowBookingConfirmation(
+                outcomeData.kind==='success'&&
+                Boolean(outcomeData.bookingId)&&
+                !outcomeData.alreadyBooked&&
+                ['cash','gpay'].includes(String(outcomeData.method).toLowerCase())
+            );
 
             setOutcome(outcomeData);
             setPhase('result');
@@ -1724,8 +1744,18 @@ export default function QuotationFlow({
             label="Booking Summary"
         >
             <div id="quoteResultModal" data-qf-react-open="true"
-                className="modal quote-result-modal"
+                className={'modal quote-result-modal'+(showBookingConfirmation&&success?' qf-confirming':'')}
                 data-outcome={outcome.kind}>
+
+                <div className="qf-booking-confirm-stage" role="status" aria-live="polite">
+                    <svg viewBox="0 0 120 120" aria-hidden="true">
+                        <circle className="qf-confirm-ring" cx="60" cy="60" r="48"
+                            pathLength="100" fill="none"/>
+                        <path className="qf-confirm-check" d="M35 60 L52 77 L85 43"
+                            pathLength="100" fill="none"/>
+                    </svg>
+                    <h2>Booking Confirmed</h2>
+                </div>
 
                 <div className="action-success-wrap" aria-hidden="true">
                     <svg className="action-success-svg" viewBox="0 0 52 52">
@@ -1744,7 +1774,7 @@ export default function QuotationFlow({
 
                 <h2 id="quoteResultTitle">
                     {qfSvgText((success
-                        ?outcome.alreadyBooked?'Existing Booking':'Booking Confirmed!'
+                        ?outcome.alreadyBooked?'Existing Booking':'Booking Summary'
                         :outcome.kind==='failure'
                             ?'Booking Not Confirmed'
                             :'Confirmation Not Verified'))}

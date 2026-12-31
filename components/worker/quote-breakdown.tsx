@@ -25,18 +25,22 @@ export function savedParts(q?:QuoteLike){
  return q?.breakdown&&sumParts(q.breakdown)===Number(q.amount)?mergeParts(q.breakdown):null;
 }
 
-export function BreakdownFields({id,parts,disabled,onChange}:{
- id:string;parts:Parts;disabled?:boolean;onChange:(p:Parts)=>void;
+export function BreakdownFields({id,parts,disabled,onChange,inline=false}:{
+ id:string;parts:Parts;disabled?:boolean;onChange:(p:Parts)=>void;inline?:boolean;
 }){
- return <details className="qb-drop" open={id==='fp'||undefined}>
-  <summary>Cost breakdown<span>{'\u20B9'+(sumParts(parts)||0)}</span></summary>
-  <fieldset className="qb-fields" aria-label="Cost breakdown">
+ const fields=<fieldset className="qb-fields" aria-label="Cost breakdown">
   {QB_PARTS.map(([k,label])=><label key={k}>{label}
    <input id={'qb-'+id+'-'+k} type="number" min="0" max="100000" step="1"
     inputMode="numeric" placeholder="0" disabled={disabled} value={parts[k]||''}
     onChange={e=>onChange({...parts,[k]:e.currentTarget.value})}/>
   </label>)}
- </fieldset>
+ </fieldset>;
+
+ if(inline)return <div className="qf-cost-fields">{fields}</div>;
+
+ return <details className="qb-drop" open={id==='fp'||undefined}>
+  <summary>Cost breakdown<span>{'\u20B9'+(sumParts(parts)||0)}</span></summary>
+  {fields}
  </details>;
 }
 

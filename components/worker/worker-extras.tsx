@@ -181,6 +181,7 @@ export function useWorkerQuotations(
    const sb=await verifiedClient(id);
    if(!current()||latest.current.blocked)return;
    await fn(sb);
+   return true;
   }catch(e){
    if(current())notify('⚠️ '+message(e));
   }finally{

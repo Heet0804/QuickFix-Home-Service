@@ -321,12 +321,16 @@ function requestNotice(r:ServiceRequest,quote?:Quote){
     return ['wait','Update','Quotation '+quote.status];
 }
 
-function RequestCard({r,quote,pricing,multiple,flow}:{
+/* QF_DIRECT_UI_V4 */
+function RequestCard({r,quote,pricing,multiple,flow,editor,onEdit,onBack}:{
     flow:WorkerQuotationFlow;
     r:ServiceRequest;
     quote?:Quote;
     pricing:Pricing|null;
     multiple:boolean;
+    editor:boolean;
+    onEdit:()=>void;
+    onBack:()=>void;
 }){
     const [edit,setEdit]=useState<Parts|null>(null);
 
@@ -422,7 +426,7 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
 
         {qfSvgText((canQuote?
             <div className="qreq-quote-form">
-                <BreakdownFields id={r.id} parts={parts} disabled={flow.busy} onChange={setEdit}/>
+                <BreakdownFields id={r.id} parts={parts} disabled={flow.busy} onChange={setEdit} inline/>
                 <div className="qreq-price-field">
                     <label htmlFor={'quote-'+r.id}>
                         Total quote (₹)
@@ -455,7 +459,7 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
 
 
 
-                <button disabled={flow.busy||!validQuote(total,quote)} className="jbtn jbtn-accept" onClick={()=>void flow.submit(r.id,total,parts)}>
+                <button disabled={flow.busy||!validQuote(total,quote)} className="jbtn jbtn-accept" onClick={async()=>{if(await flow.submit(r.id,total,parts)){setEdit(null);onBack();}}}>
                     {qfSvgText((quote?.status==='quoted'?
                         'Update Quotation':'Submit Quotation'))}
                 </button>
@@ -469,10 +473,16 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
 
     const [tone,label,note]=requestNotice(r,quote);
 
-    return <div className="job-card qreq-card"
-        data-request-id={r.id}>
-        <details className="qreq-collapse">
-            <summary className="qf-rq-sum">
+    if(editor)return <div className="job-card qreq-card qf-quote-editor" data-request-id={r.id}>
+        <button type="button" className="qf-requests-back" onClick={onBack}>
+            Back to Incoming Requests
+        </button>
+        <h2 className="qf-editor-heading">Prepare Quotation</h2>
+        {content}
+    </div>;
+
+    return <div className="job-card qreq-card qf-compact-quote" data-request-id={r.id}>
+        <div className="qf-rq-sum">
                 <span className="qf-rq-ico"><svg className="ic" aria-hidden="true"><use href="#i-wrench"/></svg></span>
                 <span className="qf-rq-info">
                     <span className="qf-rq-title">{qfSvgText((r.category))}{r.is_emergency&&<span className="badge bdg-emerg">Emergency</span>}</span>
@@ -481,10 +491,20 @@ function RequestCard({r,quote,pricing,multiple,flow}:{
                 </span>
                 <span className="qf-rq-status">{label}</span>
                 <span className={'qf-rq-note '+tone}><span className="qf-rq-dot"></span>{note}</span>
-                <span className="qf-rq-more"></span>
-            </summary>
-            {qfSvgText((content))}
-        </details>
+        </div>
+        <div className="qf-quote-actions">
+            {canQuote&&<button type="button" className="jbtn jbtn-accept"
+                disabled={flow.busy} onClick={onEdit}>
+                {quote?'Edit Quotation':'Send Quotation'}
+            </button>}
+            {quote&&<button type="button" className="jbtn"
+                disabled={flow.busy} onClick={()=>flow.open(quote.id)}>
+                View Negotiation
+            </button>}
+            {!canQuote&&<button type="button" className="jbtn" onClick={onEdit}>
+                View Details
+            </button>}
+        </div>
     </div>;
 }
 
@@ -498,6 +518,14 @@ export function RequestList({
     emergency:boolean;
     pricing:Pricing|null;
 }){
+    const [editorId,setEditorId]=useState<string|null>(null);
+    const activeEditor=requests.some(r=>r.id===editorId)?editorId:null;
+
+    function closeEditor(){
+        setEditorId(null);
+        window.scrollTo(0,0);
+    }
+
     if(!effective)return <Empty icon="moon"
         title="You are offline"
         description={emergency?
@@ -509,12 +537,15 @@ export function RequestList({
         description="Eligible customer requests will appear here."/>;
 
     return <>
-        {qfSvgText((requests.map(r=>
+        {qfSvgText((requests.filter(r=>!activeEditor||r.id===activeEditor).map(r=>
             <RequestCard key={r.id}
                 r={r}
                 quote={quotes.find(q=>q.request_id===r.id)}
                 pricing={pricing}
                 multiple={requests.length>1}
+                editor={r.id===activeEditor}
+                onEdit={()=>{setEditorId(r.id);window.scrollTo(0,0);}}
+                onBack={closeEditor}
                 flow={flow}
             />
         )))}

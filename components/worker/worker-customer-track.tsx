@@ -117,6 +117,65 @@ function workerRouteDeviation(point:Point,coordinates:Pair[]){
     return best;
 }
 
+
+function qfRemainingRoute(points:Pair[],position:Point,previous=0){
+    if(points.length<2)return null;
+
+    const sy=111195;
+    const sx=sy*Math.cos(position.lat*Math.PI/180);
+
+    let total=0;
+    let best:{progress:number;offset:number}|null=null;
+
+    const segments:{
+        i:number;a:Pair;b:Pair;length:number;start:number
+    }[]=[];
+
+    for(let i=1;i<points.length;i++){
+        const a=points[i-1],b=points[i],
+            ax=(a[1]-position.lng)*sx,
+            ay=(a[0]-position.lat)*sy;
+
+        const dx=(b[1]-a[1])*sx,
+            dy=(b[0]-a[0])*sy,
+            length=Math.hypot(dx,dy);
+
+        if(length<.01)continue;
+
+        const x=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(length*length)));
+        const progress=total+x*length;
+        const offset=Math.hypot(ax+x*dx,ay+x*dy);
+
+        segments.push({i,a,b,length,start:total});
+
+        if(progress>=previous-20&&(!best||offset<best.offset-3))
+            best={progress,offset};
+
+        total+=length;
+    }
+
+    if(!best||!total)return null;
+
+    const progress=Math.min(total,Math.max(previous,best.progress));
+    const s=segments.find(s=>progress<=s.start+s.length)||segments[segments.length-1];
+
+    const x=Math.max(0,Math.min(1,(progress-s.start)/s.length));
+
+    const first:Pair=[
+        s.a[0]+x*(s.b[0]-s.a[0]),
+        s.a[1]+x*(s.b[1]-s.a[1])
+    ];
+
+    const remaining:Pair[]=total-progress<3?[]:[first,...points.slice(s.i)];
+
+    return {
+        points:remaining,
+        progress,
+        offset:best.offset,
+        ratio:Math.max(0,1-progress/total)
+    };
+}
+
 type Route={
     coordinates:Pair[];
     distance:number|null;
@@ -239,9 +298,9 @@ function TrackingMap({
     const [ready,setReady]=useState(false);
     const [error,setError]=useState('');
     const [follow,setFollow]=useState(true);
-    
+
     const [route,setRoute]=useState<(Route&{origin:Point})|null>(null);
-    const [routeStatus,setRouteStatus]=useState('');
+    const [routeStatus,setRouteStatus]=useState('Loading route...');
     const followRef=useRef(true);
     const framed=useRef(false);
 
@@ -415,13 +474,58 @@ function TrackingMap({
     },[ready,targetLat,targetLng]);
 
     useEffect(()=>{
-        if(!ready||!destination)return;
+        if(!destination)return;
+        setRoute(null);
+        setRouteStatus('Loading route...');
 
         let active=true;
         let running=false;
         let controller:AbortController|null=null;
 
         let routePoints:Pair[]|null=null;
+        let remainingPoints:Pair[]|null=null;
+        let fullRoute:Route|null=null;
+        let routeProgress=0;
+        let routeOrigin:Point|null=null;
+
+        function trimRoute(from:Point,force=false){
+            const fix=latestFix.current;
+
+            if(!routePoints||!fullRoute||!routeOrigin||!fix||
+                Date.now()-fix.timestamp>12000||
+                !Number.isFinite(fix.accuracy)||fix.accuracy>50)return;
+
+            const r=qfRemainingRoute(routePoints,from,routeProgress);
+
+            if(!r||r.offset>Math.max(30,fix.accuracy*1.5))return;
+
+            if(!force&&r.progress-routeProgress<.5)return;
+
+            routeProgress=r.progress;
+            remainingPoints=r.points;
+
+            let passed=(fullRoute.distance??0)*(1-r.ratio);
+
+            const steps=fullRoute.steps.filter(step=>{
+                if(passed>=step.distance){
+                    passed-=step.distance;
+                    return false;
+                }
+                return true;
+            });
+
+            if(steps.length)
+                steps[0]={...steps[0],distance:Math.max(0,steps[0].distance-passed)};
+
+            setRoute({
+                ...fullRoute,
+                origin:routeOrigin,
+                coordinates:r.points,
+                distance:fullRoute.distance===null?null:fullRoute.distance*r.ratio,
+                duration:fullRoute.duration===null?null:fullRoute.duration*r.ratio,
+                steps
+            });
+        }
         let lastAttempt=0;
         let lastOrigin:Point|null=null;
         let lastDeviationFix=0;
@@ -439,7 +543,9 @@ function TrackingMap({
         }
 
         async function refresh(){
-            if(!active||running||!destination||document.hidden)return;
+            if(!active||!destination||document.hidden)return;
+            if(!failures&&offRouteCount<2)trimRoute(latestWorker.current);
+            if(running)return;
 
             const now=Date.now();
             const from=latestWorker.current;
@@ -458,7 +564,7 @@ function TrackingMap({
                     const deviation=workerRouteDeviation({
                         lat:currentFix.lat,
                         lng:currentFix.lng
-                    },routePoints);
+                    },remainingPoints&&remainingPoints.length>=2?remainingPoints:routePoints);
 
                     const threshold=Math.max(35,currentFix.accuracy*1.5);
 
@@ -506,30 +612,17 @@ function TrackingMap({
                     throw Error('Road route unavailable.');
                 }
 
-                const map=mapRef.current;
-                const L=library.current;
-
-                if(!map||!L)return;
-
-                if(lineRef.current){
-                    lineRef.current.setLatLngs(result.coordinates);
-                    lineRef.current.setStyle({opacity:.85});
-                }else{
-                    lineRef.current=L.polyline(result.coordinates,{
-                        color:'#2563eb',
-                        weight:4,
-                        opacity:.85,
-                        lineCap:'round',
-                        lineJoin:'round'
-                    }).addTo(map);
-                }
-
                 routePoints=result.coordinates;
+                remainingPoints=result.coordinates;
+                fullRoute=result;
+                routeOrigin=from;
+                routeProgress=0;
                 offRouteCount=0;
                 failures=0;
                 retryAt=0;
 
                 setRoute({...result,origin:from});
+                trimRoute(latestWorker.current,true);
                 setRouteStatus('');
 
             }catch{
@@ -556,7 +649,29 @@ function TrackingMap({
             clearInterval(timer);
             controller?.abort();
         };
-    },[ready,userId,targetLat,targetLng]);
+    },[userId,targetLat,targetLng]);
+
+    useEffect(()=>{
+        if(!ready||!mapRef.current||!library.current)return;
+
+        if(!route){
+            lineRef.current?.setLatLngs([]);
+            return;
+        }
+
+        if(lineRef.current){
+            lineRef.current.setLatLngs(route.coordinates);
+            lineRef.current.setStyle({opacity:.85});
+        }else{
+            lineRef.current=library.current.polyline(route.coordinates,{
+                color:'#2563eb',
+                weight:4,
+                opacity:.85,
+                lineCap:'round',
+                lineJoin:'round'
+            }).addTo(mapRef.current);
+        }
+    },[ready,route]);
 
     return <>
         <div style={{position:'relative'}}>

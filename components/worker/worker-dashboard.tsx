@@ -698,7 +698,7 @@ export default function WorkerDashboard(){
       id="main" tabIndex={-1}>
 
 
-  
+
   <div className="profile-card">
     <div className="pc-av"><svg className="ic" aria-hidden="true"><use href="#i-wrench"/></svg></div>
     <div className="pc-info">
@@ -747,7 +747,7 @@ export default function WorkerDashboard(){
     </div>
   </div>
 
-  
+
   <div className="perf-grid">
     <div className="perf-card"><strong id="pAccepted">{qfSvgText((s.accepted_jobs??0))}</strong><span>Accepted Jobs</span></div>
     <div className="perf-card good"><strong id="pCompleted">{qfSvgText((s.completed_jobs??0))}</strong><span>Completed Jobs</span></div>
@@ -759,18 +759,18 @@ export default function WorkerDashboard(){
     <div className={"perf-card"+grade(score)} id="pWorkerScoreCard"><strong id="pWorkerScore">{qfSvgText((score))}</strong><span>Professional Score</span></div>
   </div>
 
-  
+
   <div className="worker-status-row">
     <span id="workerRankBadge" className={"rank-badge "+rankClass}>{qfSvgText((rankLabel))}</span>
     <span id="reliabilityPill" className={"rel-pill "+reliabilityClass}>{qfSvgText((reliabilityLabel))}</span>
   </div>
 
-  
+
   <QfPhase5WorkerNotices key={w.id} workerId={w.id}/>
   <QfWarrantyPanel key={'warranty-'+w.id} role="worker" userId={w.id}/>
   <div id="cancelWarnBanner" className={"cancel-warn-banner "+(cancelled>3?"cancel-warn-severe":"cancel-warn-mild")} style={{display:cancelled?"flex":"none"}}>{qfSvgText((cancelled>3?"🚫 Too many cancellations may affect future bookings.":"⚠ Frequent cancellations reduce your reliability score."))}</div>
 
-  
+
   <div className="section-hdr"><svg className="ic" aria-hidden="true"><use href="#i-wallet"/></svg>Earnings</div>
   <div className="earn-grid">
     <div className="earn-card"><strong id="earnToday">{qfSvgText((money(earnings.today)))}</strong><span>Today</span></div>
@@ -778,7 +778,7 @@ export default function WorkerDashboard(){
     <div className="earn-card"><strong id="earnMonth">{qfSvgText((money(earnings.month)))}</strong><span>This Month</span></div>
   </div>
 
-  
+
   <div className="section-hdr"><svg className="ic" aria-hidden="true"><use href="#i-chart"/></svg>Acceptance Rate</div>
   <div className="accept-row">
     <div className="accept-card"><strong id="arAccepted">{qfSvgText((accepted))}</strong><span>Accepted Jobs</span></div>
@@ -786,22 +786,22 @@ export default function WorkerDashboard(){
     <div className="accept-card"><strong id="arRate" className="accept-rate-val">{qfSvgText((accepted+rejected?Math.round(100*accepted/(accepted+rejected))+"%":"N/A"))}</strong><span>Acceptance Rate</span></div>
   </div>
 
-  
+
   <div className="section-hdr"><svg className="ic" aria-hidden="true"><use href="#i-cal"/></svg>Upcoming Bookings</div>
   <div className="timeline-wrap" id="bookingTimeline">
     <Timeline jobs={jobs}/>
   </div>
 
-  
+
   <div className={"offline-banner"+(!effective?" show":"")} id="offlineBanner">
     <div className="obi"><svg className="ic" aria-hidden="true"><use href="#i-moon"/></svg></div>
     <h3>You're currently Offline</h3>
     <p>Go online to start receiving job requests in your area.</p>
   </div>
 
-  
 
-  
+
+
   <div className="tabs">
     <button className={"tab"+(tab==="pending"?" on":"")} data-tab="pending" onClick={()=>setTab("pending")}><svg className="ic" aria-hidden="true"><use href="#i-bell"/></svg><span className="tab-lbl">Pending</span> <span className="tab-count" id="cntPending">{qfSvgText((byTab("pending").length))}</span></button>
     <button className={"tab"+(tab==="accepted"?" on":"")} data-tab="accepted" onClick={()=>setTab("accepted")}><svg className="ic" aria-hidden="true"><use href="#i-car"/></svg><span className="tab-lbl">Accepted</span> <span className="tab-count" id="cntAccepted">{qfSvgText((byTab("accepted").length))}</span></button>
@@ -828,7 +828,7 @@ export default function WorkerDashboard(){
         <button type="button" key={f} data-f={f} onClick={e=>{const s=e.currentTarget.closest('section');if(s)s.dataset.filter=f}}>{label}</button>)}
     </div>
     <p className="qf-rq-none">No requests in this tab.</p>
-    <div className="job-grid" id="quotationRequestGrid"><RequestList requests={requests} quotes={quotes} effective={effective} emergency={emergency} pricing={pricing} flow={flow}/></div></section>
+    <div className="job-grid" id="quotationRequestGrid"><RequestList key={requestsOpen?'requests-open':'requests-closed'} requests={requests} quotes={quotes} effective={effective} emergency={emergency} pricing={pricing} flow={flow}/></div></section>
   <div className="sec-hdr">
     <div>
       <div className="sec-title" id="secTitle">{qfSvgText((tabMeta[tab][0]))}</div>
