@@ -4096,129 +4096,8 @@ async function startBroadcast(){
     return;
   }
 
-  if(!pendBk) return;
-  accLeft=CONSTANTS.WORKER_ACCEPT_TIMEOUT_SECONDS;
-  clearInterval(accInt);
-
-  const bkId = Date.now();
-  const arrivalOtp = genOtp();
-  const completionOtp = genOtp();
-  const advance = isAdv(pendBk.date, pendBk.time);
-
-  navigator.geolocation.getCurrentPosition(
-    async (pos)=>{
-      const lat = pos.coords.latitude;
-      const lng = pos.coords.longitude;
-
-      // Update current booking object immediately
-      bk.customer_lat = lat;
-      bk.customer_lng = lng;
-
-      if(pendBk?._bk){
-        pendBk._bk.customer_lat = lat;
-        pendBk._bk.customer_lng = lng;
-      }
-
-      const { error } = await sb.from('bookings').update({
-        customer_lat: lat,
-        customer_lng: lng
-      }).eq('id', String(bkId));
-
-      if(error){
-        console.error('Customer GPS update:', error.message);
-      }
-    },
-    ()=>{},
-    {
-      enableHighAccuracy:true,
-      timeout:8000,
-      maximumAge:0
-    }
-  );
-
-  /* Phase 4.2: geocoded address coordinates seed customer_lat/lng at
-     creation time. The live-GPS callback above is unchanged and will
-     still overwrite them asynchronously if/when it resolves. */
-  const bk = {
-    id:           bkId,
-    workerId:     pendBk.workerId,
-    workerName:   curW.name||'',
-    workerPhone:  curW.phone||'',
-    workerRole:   pendBk.workerRole,
-    workerEmoji:  pendBk.workerEmoji,
-    workerDist:   null,
-    service:      pendBk.service,
-    date:         pendBk.date,
-    time:         pendBk.time,
-    address:      pendBk.address,
-    areaId:       pendBk.areaId||null,
-    customer_lat: pendBk.customerLat != null ? pendBk.customerLat : null,
-    customer_lng: pendBk.customerLng != null ? pendBk.customerLng : null,
-    price:        pendBk.price,
-    basePrice:    pendBk.basePrice,
-    quantity:     pendBk.quantity || 1,
-    jobSize:      pendBk.jobSize || 'standard',
-    notes:        pendBk.notes,
-    isEmergency:  pendBk.isEmergency,
-    isAdvance:    advance,
-    paymentMethod,
-    passUsed:     pendBk.passUsed || false,
-    passId:       pendBk.passId || null,
-    recurrence:   pendBk.recurrence || null,
-    // Same basePrice already computed in initiateBooking() for every
-    // booking (normal or pass-covered) — reused as-is, never recalculated.
-    workerEarning: pendBk.basePrice,
-    coinsRedeemed: pendBk.coinsRedeemed || 0,
-    status:       CONSTANTS.BOOKING_STATUS.PENDING,
-    wStatus:      CONSTANTS.BOOKING_STATUS.PENDING,
-    arrivalOtp,
-    completionOtp,
-    rated:        false,
-    createdAt:    new Date().toISOString()
-  };
-
-  const saved = await DB.save(bk);
-  if(!saved){
-    window.QFSound?.feedback('error');
-    showToast('⚠️ Booking could not be saved. Please try again.');
-    return;
-  }
-
-  if(paymentMethod==='gpay') window.QFSound?.feedback('success');
-  pendBkId = bkId;
-  pendBk._bk = bk;
-
-  document.getElementById('acceptModal').classList.add('on');
-  updateAcc();
-  accInt = setInterval(async ()=>{
-    try{
-      const all = await DB.bookings();
-      const current = all.find(x => String(x.id) === String(pendBkId));
-
-      if(current && current.status === CONSTANTS.BOOKING_STATUS.ACCEPTED){
-        clearInterval(accInt);
-        playNotifySound('customer:booking:'+CURRENT_SESSION?.user?.id+':'+current.id+':accepted');
-        closeModal('acceptModal');
-
-        // show confirmation modal immediately
-        pendBk._bk = current;
-        await onAccepted();
-
-        return;
-      }
-    }catch(err){
-      console.error(err);
-    }
-
-    accLeft--;
-    updateAcc();
-
-    if(accLeft<=0){
-      clearInterval(accInt);
-      closeModal('acceptModal');
-      document.getElementById('noAcceptModal').classList.add('on');
-    }
-  },1000);
+  if(pendBk)showToast('Please select a professional quotation before booking.');
+  pendBk=null;
 }
 function updateAcc(){
   const mn=Math.floor(accLeft/60), sc=accLeft%60;
@@ -4657,52 +4536,135 @@ function _updateEtaPanel(bkId, distance, duration){
    updates its points — the layer itself is never recreated.
    Throttled to one OSRM call per 8s per booking; marker still moves
    every tick regardless. Falls back to a dashed straight line. */
-async function _drawOrUpdateRoute(bkId, workerPt, customerPt){
-  const st = _trkState[bkId];
-  if(!st || !st.map) return;
+function qfRemainingRoute(points,position,previous=0){
+    if(!points||points.length<2)return null;
 
-  const now = Date.now();
-  const throttled = st.lastRouteFetch && (now - st.lastRouteFetch < 8000);
-  /* Requirement 8: worker hasn't moved since the last successful
-     fetch — don't spend a Geoapify call on an identical route. */
-  const unmoved = st.lastWorkerPt && _metersBetween(st.lastWorkerPt, workerPt) < 10;
-  let latlngs = null;
-  if(!throttled && !unmoved){
-    st.lastRouteFetch = now;
-    st.lastWorkerPt = workerPt;
-    latlngs = await _fetchRoadRoute(workerPt, customerPt);
+    const sy=111195,sx=sy*Math.cos(position.lat*Math.PI/180);
+    let total=0,best=null;
+    const segments=[];
 
-    // prevent race condition (map destroyed / re-init)
-    if(_trkState[bkId] !== st || !st.map) return;
+    for(let i=1;i<points.length;i++){
+        const a=points[i-1],b=points[i],
+            ax=(a[1]-position.lng)*sx,
+            ay=(a[0]-position.lat)*sy;
 
-    /* Remember where this route's distance was measured from, so the
-       distance and ETA can keep shrinking between route refreshes. */
-    if(latlngs) st.routePt = workerPt;
+        const dx=(b[1]-a[1])*sx,
+            dy=(b[0]-a[0])*sy,
+            length=Math.hypot(dx,dy);
 
-    // Phase 4.5: distance/duration ride along as extra properties on
-    // the array _fetchRoadRoute returns (see Phase 4.5 comment there).
-    // Undefined when latlngs is null (Geoapify failed) — the ?? null
-    // covers that case and the panel correctly shows "--".
-    _updateEtaPanel(bkId, latlngs?.distance ?? null, latlngs?.duration ?? null);
+        if(length<.01)continue;
+
+        const t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(length*length)));
+        const progress=total+t*length;
+        const offset=Math.hypot(ax+t*dx,ay+t*dy);
+
+        segments.push({i,a,b,length,start:total});
+
+        if(progress>=previous-20&&(!best||offset<best.offset-3))
+            best={progress,offset};
+
+        total+=length;
+    }
+
+    if(!best||!total)return null;
+
+    const progress=Math.min(total,Math.max(previous,best.progress));
+    const s=segments.find(s=>progress<=s.start+s.length)||segments[segments.length-1];
+    const t=Math.max(0,Math.min(1,(progress-s.start)/s.length));
+
+    const first=[
+        s.a[0]+t*(s.b[0]-s.a[0]),
+        s.a[1]+t*(s.b[1]-s.a[1])
+    ];
+
+    return {
+        points:total-progress<3?[]:[first,...points.slice(s.i)],
+        progress,
+        offset:best.offset,
+        ratio:Math.max(0,1-progress/total)
+    };
+}
+
+async function _drawOrUpdateRoute(bkId,workerPt,customerPt){
+  const st=_trkState[bkId];
+  if(!st||!st.map)return;
+
+  st.qfLatestPoint=workerPt;
+
+  function clear(){
+    st.qfFullRoute=null;
+    st.qfRouteProgress=0;
+    st.routePt=null;
+    st.routeLine?.setLatLngs([]);
+    _updateEtaPanel(bkId,null,null);
   }
 
-  /* Phase 4.7: no straight-line/dashed fallback. If Geoapify routing
-     failed this cycle, keep whatever road route is already on the
-     map (or draw nothing yet) rather than ever rendering a straight
-     or dashed line. */
-  if(!latlngs) return;
-  const isNewLine = !st.routeLine;
-  if(isNewLine){
-    st.routeLine = L.polyline(latlngs, {
-      color: '#2563eb',
-      weight: 4,
-      opacity: 0.85,
-      lineCap: 'round',
-      lineJoin: 'round'
-    }).addTo(st.map);
-  } else {
-    // IMPORTANT: ONLY update geometry, no style mutation
-    st.routeLine.setLatLngs(latlngs);
+  function trim(from){
+    if(!st.qfFullRoute)return;
+
+    const r=qfRemainingRoute(st.qfFullRoute,from,st.qfRouteProgress||0);
+
+    if(!r||r.offset>45){
+      clear();
+      return;
+    }
+
+    st.qfRouteProgress=r.progress;
+    st.routePt=from;
+
+    if(!st.routeLine&&r.points.length>=2){
+      st.routeLine=L.polyline(r.points,{
+        color:'#2563eb',
+        weight:4,
+        opacity:.85,
+        lineCap:'round',
+        lineJoin:'round'
+      }).addTo(st.map);
+    }else{
+      st.routeLine?.setLatLngs(r.points);
+    }
+
+    _updateEtaPanel(
+      bkId,
+      st.qfFullRoute.distance==null?null:Math.round(st.qfFullRoute.distance*r.ratio),
+      st.qfFullRoute.duration==null?null:Math.round(st.qfFullRoute.duration*r.ratio)
+    );
+  }
+
+  trim(workerPt);
+
+  const now=Date.now();
+
+  if(st.gpsFresh===false){
+    clear();
+    return;
+  }
+
+  if(st.qfRoutePending||now-(st.lastRouteFetch||0)<8000)return;
+  if(st.qfFullRoute&&st.lastWorkerPt&&_metersBetween(st.lastWorkerPt,workerPt)<10)return;
+
+  st.qfRoutePending=true;
+  st.lastRouteFetch=now;
+  st.lastWorkerPt=workerPt;
+
+  try{
+    const points=await _fetchRoadRoute(workerPt,customerPt,AbortSignal.timeout(12000));
+
+    if(_trkState[bkId]!==st||!st.map)return;
+
+    if(st.gpsFresh===false||!points||points.length<2){
+      clear();
+      return;
+    }
+
+    st.qfFullRoute=points;
+    st.qfRouteProgress=0;
+    trim(st.qfLatestPoint);
+
+  }catch(e){
+    if(_trkState[bkId]===st)clear();
+  }finally{
+    st.qfRoutePending=false;
   }
 }
 
@@ -5013,6 +4975,8 @@ function updateTrackingMaps(bookingList){
     const isOpen = wrap?.classList.contains('open');
 
     if(!hasFreshGPS){
+      const tracking=_trkState[b.id];
+      if(tracking){tracking.qfFullRoute=null;tracking.qfRouteProgress=0;tracking.routeLine?.setLatLngs([]);tracking.lastDistance=null;tracking.lastDuration=null;}
       if(msgEl){
         msgEl.textContent = b.worker_last_seen
           ? '⚠️ Professional location outdated. Waiting for update...'

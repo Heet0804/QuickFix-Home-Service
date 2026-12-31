@@ -1,3 +1,5 @@
+> **Pricing V2 update:** Combined installation uses migrations.sql, which now includes the V2 reconciliation. For split installation, run pricing-v2-reconciliation.sql after storage.sql. Original snapshot counts are historical; fresh disposable installation testing is pending. Do not run the full installation on production.
+
 > **Current SQL baseline (2026-12-30):** See [LIVE_SNAPSHOT_README.md](LIVE_SNAPSHOT_README.md) for the reconciled database snapshot, installation instructions and current object counts. Older snapshot statistics below are historical. Fresh disposable database installation testing remains pending. Never run installation scripts on production.
 
 <!-- QF-LIVE-SNAPSHOT-2026-12-30 -->

@@ -104,5 +104,12 @@
     "schema.sql": "02a77517eef2bbdd492d953f263398b657f5ab3f22bd20f09acf93bdf7481ed5",
     "storage.sql": "92ef8ded4f1fd3362e38837aea157eaa44aba64c0d73bbc553328107906d017b",
     "verify_snapshot.sql": "9580758e5d34de16bd2b8d94a531be97ac24d95812da6234f2fdc8ae64b6441e"
+  },
+  "incremental_pricing_v2": {
+    "source": "Live pricing function metadata and verified legacy RPC retirement",
+    "definitions": 33,
+    "additional_functions": 6,
+    "full_live_reexport": false,
+    "disposable_install_verified": false
   }
 }

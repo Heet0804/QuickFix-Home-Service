@@ -413,7 +413,7 @@ async function loadPricingAdmin(){
   ]);
   if(c.error || s.error){ console.error('loadPricingAdmin:', c.error?.message || s.error?.message); qfAdminSkeletonError(['settingsBody','svcBody']); return; }
   _svcRows = c.data || [];
-  _settingRows = (s.data || []).filter(r=>!['fee_pct','fee_min','fee_max','worker_share'].includes(r.key));
+  _settingRows = (s.data || []).filter(r=>!['fee_pct','fee_min','fee_max','worker_share','visit_fee','worker_share_normal','worker_share_emergency','emergency_multiplier','size_small_mult','size_large_mult'].includes(r.key));
   renderPricingAdmin();
 }
 
@@ -445,7 +445,7 @@ function renderPricingAdmin(){
 }
 
 async function saveSetting(key){
-  if(['fee_pct','fee_min','fee_max','worker_share'].includes(key)) return;
+  if(['fee_pct','fee_min','fee_max','worker_share','visit_fee','worker_share_normal','worker_share_emergency','emergency_multiplier','size_small_mult','size_large_mult'].includes(key)) return;
   const v = Number(document.getElementById('set_'+key).value || NaN);
   if(!Number.isFinite(v)||v<0){ alert('Enter a valid number.'); return; }
   if(['worker_share_normal','worker_share_emergency'].includes(key) && v > 1){ alert('This must be a fraction between 0 and 1 (e.g. 0.10).'); return; }
@@ -683,7 +683,8 @@ async function resolveDispute(disputeId, newStatus){
     document.getElementById('verifyResultMsg').textContent =
       isResolve ? 'This dispute has been marked as resolved.' :
                   'This dispute has been dismissed.';
-    document.getElementById('workerVerifyResultModal').classList.add('on');
+    qfPlaceAdminDetails();
+  document.getElementById('workerVerifyResultModal').classList.add('on');
 
     await loadDisputes();
     await renderDisputesTable();
@@ -758,6 +759,7 @@ async function loadWorkersFull(){
 function openAdminImgView(url){
   if(!url){ alert('No image uploaded.'); return; }
   document.getElementById('adminImgViewSrc').src = url;
+  qfPlaceAdminDetails();
   document.getElementById('adminImgViewModal').classList.add('on');
 }
 
@@ -774,6 +776,7 @@ async function openAdminDocView(documentName){
     return;
   }
   document.getElementById('adminImgViewSrc').src = data.signedUrl;
+  qfPlaceAdminDetails();
   document.getElementById('adminImgViewModal').classList.add('on');
 }
 function renderWorkersTable(){
@@ -850,6 +853,7 @@ async function setWorkerVerification(workerId, status){
   document.getElementById('verifyResultMsg').textContent = isApprove
     ? 'This professional has been verified and approved.'
     : 'This professional has been marked as rejected.';
+  qfPlaceAdminDetails();
   document.getElementById('workerVerifyResultModal').classList.add('on');
 
   await loadWorkersFull();
@@ -857,6 +861,7 @@ async function setWorkerVerification(workerId, status){
 }
 
 function switchAdminTab(name){
+  document.querySelectorAll('#app .qf-admin-detail.on').forEach(el=>el.classList.remove('on'));
   const titles = {
     campaigns:'Campaigns',
     passes:'User Passes',
@@ -1809,6 +1814,7 @@ function renderCampaignsTable(){
    Same popup for both — pre-filled when editing, blank when creating,
    matching the spec exactly. */
 function openCampaignForm(id){
+  qfPlaceAdminDetails();
   const selectedCampaign = id
     ? _allCampaigns.find(c => String(c.id) === String(id))
     : null;
@@ -2284,6 +2290,7 @@ async function openBanModal(workerId){
 
   document.getElementById('banAmount').value = suggested.amount;
   document.getElementById('banUnit').value = suggested.unit;
+  qfPlaceAdminDetails();
   document.getElementById('banWorkerModal').classList.add('on');
 }
 
@@ -2358,6 +2365,7 @@ async function confirmBanWorker(){
       ? ' The ban was applied, but its history entry could not be saved.'
       : '');
   _replayBanTickAnimation();
+  qfPlaceAdminDetails();
   document.getElementById('banSuccessModal').classList.add('on');
   await Promise.all([loadReviews(), loadBannedWorkers()]);
   renderReviewsTable();
@@ -3899,4 +3907,17 @@ async function qfPhase5JobWatch(){
 
   panel.refreshJobWatch = load;
   await load();
+}
+
+function qfPlaceAdminDetails(){
+  const wrap=document.querySelector('#app > .wrap');
+  if(!wrap)return;
+
+  for(const id of ['campaignModal','workerVerifyResultModal','adminImgViewModal','banWorkerModal','banSuccessModal']){
+    const el=document.getElementById(id);
+    if(el){
+      el.classList.add('qf-admin-detail');
+      if(el.parentElement!==wrap)wrap.appendChild(el);
+    }
+  }
 }

@@ -1,3 +1,5 @@
+> **Pricing V2 update:** Combined installation uses migrations.sql, which now includes the V2 reconciliation. For split installation, run pricing-v2-reconciliation.sql after storage.sql. Original snapshot counts are historical; fresh disposable installation testing is pending. Do not run the full installation on production.
+
 # QuickFix live SQL snapshot — 2026-12-30 IST
 
 This fresh-install application-definition baseline was reconciled from the shared live Supabase metadata export (2,245 objects). Both projects receive the same independent copy.
