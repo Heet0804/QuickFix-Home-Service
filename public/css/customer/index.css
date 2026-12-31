@@ -5936,3 +5936,71 @@ dialog.qffp{max-width:calc(100% - 2rem)}
 #page-wallet progress{width:100%;height:12px;accent-color:var(--brand)}
 #page-wallet .qf-wallet-card p{color:var(--text2);line-height:1.55;margin:.65rem 0 0;font-size:.84rem}
 #page-wallet .qf-wallet-card .qf-static-font-size-font-weight-5{font-size:clamp(1.15rem,4vw,1.65rem)}
+
+.qf-booking-confirm-stage{display:none}
+
+#quoteResultModal[data-outcome="success"]>.action-success-wrap{
+    display:none!important
+}
+
+#quoteResultModal.qf-confirming{
+    position:fixed!important;inset:0!important;margin:0!important;
+    width:100vw!important;height:100dvh!important;
+    max-width:none!important;max-height:none!important;
+    padding:0!important;border:0!important;border-radius:0!important;
+    background:var(--bg,var(--surface))!important;
+    color:var(--text)!important;overflow:hidden!important;
+    transform:none!important
+}
+
+#quoteResultModal.qf-confirming>:not(.qf-booking-confirm-stage){
+    display:none!important
+}
+
+#quoteResultModal.qf-confirming>.qf-booking-confirm-stage{
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    justify-content:center;align-items:center;gap:20px;
+    text-align:center;padding:24px
+}
+
+.qf-booking-confirm-stage svg{
+    width:132px;height:132px;overflow:visible
+}
+
+.qf-booking-confirm-stage h2{
+    font-size:clamp(1.5rem,5vw,2rem);margin:0;color:var(--text)
+}
+
+.qf-confirm-ring,.qf-confirm-check{
+    stroke:#3da482;stroke-width:7;stroke-linecap:round;
+    stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:100
+}
+
+.qf-confirming .qf-confirm-ring{
+    animation:qfConfirmDraw .65s ease-out forwards
+}
+
+.qf-confirming .qf-confirm-check{
+    animation:qfConfirmDraw .45s .6s ease-out forwards
+}
+
+.qf-confirming .qf-booking-confirm-stage h2{
+    animation:qfConfirmAppear .35s .9s both
+}
+
+@keyframes qfConfirmDraw{
+    to{stroke-dashoffset:0}
+}
+
+@keyframes qfConfirmAppear{
+    from{opacity:0;transform:translateY(8px)}
+    to{opacity:1;transform:translateY(0)}
+}
+
+@media(prefers-reduced-motion:reduce){
+    .qf-confirming .qf-confirm-ring,
+    .qf-confirming .qf-confirm-check,
+    .qf-confirming .qf-booking-confirm-stage h2{
+        animation:none;stroke-dashoffset:0
+    }
+}
