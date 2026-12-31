@@ -6320,7 +6320,8 @@ async function continueQuotationCheckout(checkout){
 function clearQuotationResult(){
   const modal=document.getElementById('quoteResultModal');
   if(!modal || modal.open) return;
-
+  clearTimeout(modal._qfConfirmTimer);
+  modal.classList.remove('qf-confirming');
   document.getElementById('quoteResultDetails').replaceChildren();
   document.getElementById('quoteResultMessage').textContent='';
 }
@@ -6359,7 +6360,7 @@ function showQuotationResult(checkout,result,method,outcome){
   modal.dataset.outcome=outcome;
 
   title.textContent=confirmed
-    ? (hasExisting?'Existing Booking':'Booking Confirmed!')
+    ? (hasExisting?'Existing Booking':'Booking Summary')
     : (outcome==='failure'
         ? 'Booking Not Confirmed'
         : 'Confirmation Not Verified');
@@ -6493,7 +6494,26 @@ function showQuotationResult(checkout,result,method,outcome){
   const symbol=modal.querySelector('svg');
   symbol.replaceWith(symbol.cloneNode(true));
 
-  if(!modal.open) modal.showModal();
+  clearTimeout(modal._qfConfirmTimer);
+
+  const animate=confirmed&&!hasExisting&&Boolean(result?.booking_id)&&
+    ['cash','gpay'].includes(String(method).toLowerCase());
+
+  modal.classList.toggle('qf-confirming',animate);
+
+  if(!modal.open)modal.showModal();
+
+  if(animate)modal._qfConfirmTimer=setTimeout(()=>{
+    modal.classList.remove('qf-confirming');
+
+    if(CURRENT_SESSION?.user?.id!==checkout.userId){
+        if(modal.open)modal.close();
+        return;
+    }
+
+    document.getElementById('quoteResultContinue')?.focus();
+
+  },matchMedia('(prefers-reduced-motion: reduce)').matches?350:1650);
 }
 
 async function confirmQuotationBooking(method){

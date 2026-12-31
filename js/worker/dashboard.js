@@ -982,6 +982,21 @@ function updateWorkerTranslationDisplay(requestId){
 /* Presentation-only: which incoming request cards are expanded (survives auto-refresh). */
 const _expandedQuotationRequests=new Set();
 
+/* QF_DIRECT_UI_V4 */
+let qfEditorRequest=null;
+
+function qfOpenEditor(id){
+    qfEditorRequest=String(id);
+    renderQuotationRequests();
+    window.scrollTo(0,0);
+}
+
+function qfBackEditor(){
+    qfEditorRequest=null;
+    renderQuotationRequests();
+    window.scrollTo(0,0);
+}
+
 function qfRequestNotice(r,quote){
   const rs=v=>'\u20B9'+Number(v);
   if(!quote) return ['alert','New',Number(r.preference_fee)>0
@@ -1036,7 +1051,9 @@ function renderQuotationRequests(){
     });
 
   // Compact expandable cards are used only when several requests are present.
-  const collapsible=true;
+  if(qfEditorRequest&&!quotationRequests.some(r=>String(r.id)===qfEditorRequest))
+    qfEditorRequest=null;
+  const collapsible=false;
 
   grid.querySelectorAll('.qreq-collapse')
     .forEach(details=>{
@@ -1051,7 +1068,7 @@ function renderQuotationRequests(){
     quotationRequests.forEach(r=>_expandedQuotationRequests.add(r.id));
   }
 
-  grid.innerHTML=quotationRequests.map(r=>{
+  grid.innerHTML=quotationRequests.filter(r=>!qfEditorRequest||String(r.id)===qfEditorRequest).map(r=>{
     const quote=workerQuotes.find(q=>q.request_id===r.id);
 
     const canQuote=!quote || (
@@ -1070,9 +1087,29 @@ function renderQuotationRequests(){
           ? quote.customer_offer
           : quote?.amount;
 
+    if(!qfEditorRequest){
+      return `<div class="job-card qreq-card qf-compact-quote" data-request-id="${escHtml(r.id)}">
+<div class="qf-rq-sum">
+              <span class="qf-rq-ico"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg></span>
+              <span class="qf-rq-info">
+                <span class="qf-rq-title">${escHtml(r.category)}${r.is_emergency?' <span class="badge bdg-emerg">Emergency</span>':''}</span>
+                <span class="qf-rq-desc">${escHtml(r.description_original||'')}</span>
+                <span class="qf-rq-meta"><span>${r.distance_km!=null&&Number.isFinite(Number(r.distance_km))?Number(r.distance_km).toFixed(1)+' km':'Distance unavailable'}</span><span>${escHtml(r.scheduled_date||'-')}</span><span>${escHtml(qfShortTime(r.scheduled_time)||'-')}</span>${quote?'<span class="price">\u20B9'+Number(quote.status==='agreed'?quote.agreed_amount:quote.amount)+'</span>':''}</span>
+              </span>
+              <span class="qf-rq-status">${escHtml(qfRequestNotice(r,quote)[1])}</span>
+              <span class="qf-rq-note ${qfRequestNotice(r,quote)[0]}"><span class="qf-rq-dot"></span>${escHtml(qfRequestNotice(r,quote)[2])}</span>
+
+            </div>
+        <div class="qf-quote-actions">
+          ${canQuote?`<button type="button" class="jbtn jbtn-accept" data-request="${escHtml(r.id)}" onclick="qfOpenEditor(this.dataset.request)">${quote?"Edit Quotation":"Send Quotation"}</button>`:""}
+          ${quote?`<button type="button" class="jbtn" data-quote="${escHtml(quote.id)}" onclick="openWorkerNegotiation(this.dataset.quote,this)">View Negotiation</button>`:""}
+          ${!canQuote?`<button type="button" class="jbtn" data-request="${escHtml(r.id)}" onclick="qfOpenEditor(this.dataset.request)">View Details</button>`:""}
+        </div></div>`;
+    }
     return `
-      <div class="job-card qreq-card"
-        data-request-id="${escHtml(r.id)}">
+      <div class="job-card qreq-card qf-quote-editor" data-request-id="${escHtml(r.id)}">
+        <button type="button" class="qf-requests-back" onclick="qfBackEditor()">&#8592; Back to Incoming Requests</button>
+        <h2 class="qf-editor-heading">Prepare Quotation</h2>
         ${collapsible?`
           <details class="qreq-collapse"
             data-request-id="${escHtml(r.id)}"
@@ -1231,7 +1268,7 @@ function renderQuotationRequests(){
           ${canQuote ? `
             <div class="qreq-quote-form">
 
-              ${qfQbFields(r.id,quote)}
+              ${qfQbFields(r.id,quote).replace(/^<details[^>]*><summary>.*?<\/summary>/,"<div class=\"qf-cost-fields\">").replace(/<\/details>$/,"</div>")}
               <div class="qreq-price-field">
                 <label for="quote-${escHtml(r.id)}">
                   Total quote (₹)
@@ -1379,6 +1416,8 @@ async function submitWorkerQuotation(requestId,btn){
       );
     }
 
+    qfEditorRequest=null;
+    qfQbDrafts.delete(requestId);
     showToast('✅ Quotation submitted successfully!');
     await loadQuotationRequests();
   }catch(err){
@@ -2975,7 +3014,7 @@ function renderJobs(){
     if(_trkStateW[id]?.map){
       _reattachTrackCustomerDom(id);
     } else {
-      setTimeout(()=>{ _buildCustomerTrackMap(booking); }, CONSTANTS.TRACKING_MAP_BUILD_DELAY_MS);
+      void _buildCustomerTrackMap(booking);
     }
   });
 }
@@ -3229,7 +3268,7 @@ async function qfSubmitWorkload(event){
   event.preventDefault();
   if(qfWorkloadBusy||!qfWorkloadBooking||!W?.id) return;
   const form=document.getElementById('qfWorkloadForm');
-  
+
   const id=qfWorkloadBooking, uid=W.id;
   const extra=Number(document.getElementById('qfWorkloadExtra').value);
   const reason=document.getElementById('qfWorkloadReason').value.trim();
@@ -5109,15 +5148,106 @@ function _setWorkerRouteStatusW(bkId,status){
   if(message)message.textContent=status||'📍 Live tracking';
 
   if(status){
+    if(status.startsWith('Route changed'))st.routeLine?.setLatLngs([]);
     st.routeLine?.setStyle({opacity:0.35});
     _updateEtaPanelW(bkId,null,null);
   }
 }
 
+
+function qfRemainingRoute(points,position,previous=0){
+    if(!points||points.length<2)return null;
+
+    const sy=111195,sx=sy*Math.cos(position.lat*Math.PI/180);
+    let total=0,best=null;
+    const segments=[];
+
+    for(let i=1;i<points.length;i++){
+        const a=points[i-1],b=points[i],
+            ax=(a[1]-position.lng)*sx,
+            ay=(a[0]-position.lat)*sy;
+
+        const dx=(b[1]-a[1])*sx,
+            dy=(b[0]-a[0])*sy,
+            length=Math.hypot(dx,dy);
+
+        if(length<.01)continue;
+
+        const t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(length*length)));
+        const progress=total+t*length;
+        const offset=Math.hypot(ax+t*dx,ay+t*dy);
+
+        segments.push({i,a,b,length,start:total});
+
+        if(progress>=previous-20&&(!best||offset<best.offset-3))
+            best={progress,offset};
+
+        total+=length;
+    }
+
+    if(!best||!total)return null;
+
+    const progress=Math.min(total,Math.max(previous,best.progress));
+    const s=segments.find(s=>progress<=s.start+s.length)||segments[segments.length-1];
+    const t=Math.max(0,Math.min(1,(progress-s.start)/s.length));
+
+    const first=[
+        s.a[0]+t*(s.b[0]-s.a[0]),
+        s.a[1]+t*(s.b[1]-s.a[1])
+    ];
+
+    return {
+        points:total-progress<3?[]:[first,...points.slice(s.i)],
+        progress,
+        offset:best.offset,
+        ratio:Math.max(0,1-progress/total)
+    };
+}
+
+function qfTrimWorkerRoute(id,position){
+    const st=_trkStateW[id],fix=_gpsLastFix;
+
+    if(!st?.routeLine||!st.routePoints||st.routeStatus||
+        !_isValidGPSFix(fix)||Date.now()-fix.timestamp>12000||
+        !Number.isFinite(Number(fix.coords.accuracy))||
+        Number(fix.coords.accuracy)>50)return;
+
+    const r=qfRemainingRoute(st.routePoints,position,st.routeProgress||0);
+
+    if(!r||r.offset>Math.max(30,Number(fix.coords.accuracy)*1.5))return;
+
+    st.routeProgress=r.progress;
+    st.remainingPoints=r.points;
+    st.routeLine.setLatLngs(r.points);
+
+    let passed=(st.fullDistance||0)*(1-r.ratio);
+
+    const steps=(st.fullSteps||[]).filter(step=>{
+        if(passed>=Number(step.distance||0)){
+            passed-=Number(step.distance||0);
+            return false;
+        }
+        return true;
+    });
+
+    st.lastSteps=steps.length?[
+        {...steps[0],distance:Math.max(0,Number(steps[0].distance||0)-passed)},
+        ...steps.slice(1)
+    ]:[];
+
+    _updateEtaPanelW(
+        id,
+        typeof st.fullDistance==='number'?st.fullDistance*r.ratio:null,
+        typeof st.fullDuration==='number'?st.fullDuration*r.ratio:null
+    );
+}
+
 async function _drawOrUpdateRouteW(bkId,workerPt,customerPt){
   const st=_trkStateW[bkId];
 
-  if(!st||!st.map||st.routeFetching||document.hidden)return;
+  if(!st||!st.map||document.hidden)return;
+  qfTrimWorkerRoute(bkId,workerPt);
+  if(st.routeFetching)return;
 
   const wrap=document.getElementById('trkc-wrap-'+bkId);
   if(!wrap?.classList.contains('open'))return;
@@ -5137,7 +5267,7 @@ async function _drawOrUpdateRouteW(bkId,workerPt,customerPt){
       const deviation=_workerRouteDeviationW({
         lat:fix.coords.latitude,
         lng:fix.coords.longitude
-      },st.routePoints);
+      },st.remainingPoints?.length>=2?st.remainingPoints:st.routePoints);
 
       const threshold=Math.max(35,accuracy*1.5);
 
@@ -5172,10 +5302,10 @@ async function _drawOrUpdateRouteW(bkId,workerPt,customerPt){
   let result=null;
 
   try{
-    result=await _fetchRoadRouteW(
-      workerPt,
-      customerPt,
-      AbortSignal.timeout(12000)
+    const initial=st.initialRoutePromise;
+    st.initialRoutePromise=null;
+    result=initial?await initial:await _fetchRoadRouteW(
+        workerPt,customerPt,AbortSignal.timeout(12000)
     );
   }catch(error){
     console.warn('Worker route refresh failed:',error);
@@ -5198,6 +5328,11 @@ async function _drawOrUpdateRouteW(bkId,workerPt,customerPt){
   st.retryAt=0;
   st.offRouteCount=0;
   st.routePoints=result;
+  st.routeProgress=0;
+  st.remainingPoints=result;
+  st.fullDistance=result.distance;
+  st.fullDuration=result.duration;
+  st.fullSteps=result.steps||[];
   st.dest=customerPt;
   st.lastSteps=result.steps||[];
 
@@ -5216,6 +5351,11 @@ async function _drawOrUpdateRouteW(bkId,workerPt,customerPt){
 
   _setWorkerRouteStatusW(bkId,'');
   _updateEtaPanelW(bkId,result.distance,result.duration);
+  if(_isValidGPSFix(_gpsLastFix))
+      qfTrimWorkerRoute(bkId,{
+          lat:_gpsLastFix.coords.latitude,
+          lng:_gpsLastFix.coords.longitude
+      });
 }
 
 function _reattachTrackCustomerDom(id){
@@ -5303,6 +5443,14 @@ async function _buildCustomerTrackMap(b){
     return;
   }
 
+  if(msgEl)msgEl.textContent='Loading route...';
+
+  const initialRoutePromise=_fetchRoadRouteW(
+      {lat:wLat,lng:wLng},
+      customer,
+      AbortSignal.timeout(12000)
+  ).catch(()=>null);
+
   slot.innerHTML = '';
   const mapEl = document.createElement('div');
   mapEl.className = 'trk-map';
@@ -5352,7 +5500,7 @@ async function _buildCustomerTrackMap(b){
 
   /* Requirement 6/8: same autoFollow + lastWorkerPt fields as
      index.html's _trkState. */
-  _trkStateW[b.id] = { map, workerMarker, customerMarker, container:mapEl, routeLine:null, initialized:false, lastRouteFetch:0, autoFollow:true, lastWorkerPt:null };
+  _trkStateW[b.id] = { map, workerMarker, customerMarker, container:mapEl, routeLine:null, initialized:false, lastRouteFetch:0, autoFollow:true, lastWorkerPt:null, initialRoutePromise };
 
   /* Phase 4.7: same destination building name the customer sees on
      their side, resolved once from the same customer_lat/customer_lng
@@ -5392,7 +5540,7 @@ async function _buildCustomerTrackMap(b){
     if(event.touches.length >= 2) pauseFollow();
   }, {passive:true});
 
-  if(msgEl) msgEl.textContent = '📍 Live tracking';
+  if(msgEl) msgEl.textContent = 'Loading route...';
   setTimeout(()=>{ map.invalidateSize(); }, CONSTANTS.MAP_INVALIDATE_DELAY_MS);
 
   try{
@@ -5451,7 +5599,7 @@ function updateCustomerTrackMaps(bookingList){
           st.map.panTo([wLat, wLng], {animate:true, duration:0.25});
         }
       }
-      if(msgEl)msgEl.textContent=st.routeStatus||'📍 Live tracking';
+      if(msgEl)msgEl.textContent=st.routeStatus||(st.routePoints?'Live tracking':'Loading route...');
       /* Phase 4.4/4.7: refresh the road route on every live GPS fix,
          same approach as index.html. _drawOrUpdateRouteW now skips
          the Geoapify call itself if the worker hasn't moved
@@ -6154,6 +6302,7 @@ function qfSyncRequestsView(){
   else nav.removeAttribute('aria-current');
 }
 function qfShowRequests(open){
+  if(!open) qfEditorRequest=null;
   if(open)qfClearRequestNotice();
   if((location.hash==='#requests')!==open){
     history.pushState(null,'',location.pathname+location.search+(open?'#requests':''));
