@@ -6034,3 +6034,23 @@ dialog.qffp{max-width:calc(100% - 2rem)}
     font-size: .88rem;
     font-weight: 700;
 }
+
+/* QuickFix always-visible quotation actions */
+.quotation-card.qf-quote-shell > .quotation-card.qf-quote-inner {
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.quotation-card.qf-quote-shell > .quotation-expanded-content.qf-quote-always-actions {
+    display: block;
+    margin-top: .65rem;
+    padding-top: .65rem;
+}
+
+.quotation-card.qf-quote-shell > .qf-quote-always-actions:not(:has(> *)) {
+    display: none;
+}

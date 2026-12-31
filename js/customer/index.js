@@ -6069,8 +6069,9 @@ var quotationStats=new Map(); function qfQuoteRating(request,quote){ const s=quo
   }[quote.status]||String(quote.status||'Quotation');
 
   return `
+  <div class="quotation-card qf-quote-shell" data-quote-id="${escHtml(String(quote.id))}">
     <details
-      class="quotation-card"
+      class="quotation-card qf-quote-inner"
       data-quote-id="${escHtml(String(quote.id))}"
       name="request-quotes-${escHtml(String(request.id))}"
       ${expanded?'open':''}>
@@ -6158,6 +6159,9 @@ var quotationStats=new Map(); function qfQuoteRating(request,quote){ const s=quo
         </div>
       </div>
 
+      </div>
+    </details>
+    <div class="quotation-expanded-content qf-quote-always-actions">
       ${quote.status==='agreed'?`
         <div class="negotiation-agreed">
 
@@ -6266,7 +6270,7 @@ var quotationStats=new Map(); function qfQuoteRating(request,quote){ const s=quo
       `:''}
 
       </div>
-    </details>`;
+    </div>`;
 }
 
 /* CUSTOMER QUOTATION NEGOTIATION */
