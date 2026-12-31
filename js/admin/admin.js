@@ -420,7 +420,7 @@ async function loadPricingAdmin(){
 function renderPricingAdmin(){
   document.getElementById('settingsBody').innerHTML = _settingRows.map(r=>`
     <tr>
-      <td>${escHtml(({worker_share_normal:'Normal worker share',worker_share_emergency:'Emergency worker share'})[r.key]||r.key)}</td>
+      <td>${escHtml(({worker_share_normal:'Legacy normal worker share',worker_share_emergency:'Legacy emergency worker share'})[r.key]||r.key)}</td>
       <td><input class="finput set-input" type="number" min="0" ${['worker_share_normal','worker_share_emergency'].includes(r.key)?'max="1" step="0.01"':'step="any"'} id="set_${escHtml(r.key)}" value="${Number(r.value)}"/></td>
       <td class="td-wrap">${escHtml(r.description || '')}</td>
       <td><button class="btn bo bs" onclick="saveSetting(${escHtml(JSON.stringify(String(r.key)))})">Save</button></td>

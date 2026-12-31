@@ -696,7 +696,7 @@ async function loadQuotationPricing(){
 
     const normalShare=settings.worker_share_normal ?? 0.85;
     const emergencyShare=settings.worker_share_emergency ?? 0.80;
-    const visitFee=100;
+    const visitFee=0;
     const legacyShare=settings.worker_share ?? 0.80;
     const emergency=settings.emergency_multiplier;
 
@@ -718,43 +718,15 @@ async function loadQuotationPricing(){
 }
 
 function calculateQuotationEarnings(amount,isEmergency,preferenceFee=0){
-  const value=Number(amount);
-
-  if(
-    !quotationPricing ||
-    !Number.isInteger(value) ||
-    value<1 ||
-    value>100000
-  ) return null;
-
-  const multiplier=isEmergency?quotationPricing.emergency:1;
-  const round=n=>Math.round(Math.round(n*1e6)/1e6);
-  const service=round(value*multiplier);
-  const first=Math.min(service,200);
-  const second=Math.min(Math.max(service-200,0),300);
-  const remaining=Math.max(service-500,0);
-  const share=isEmergency?quotationPricing.emergencyShare:quotationPricing.normalShare;
-  return round(
-    first*(isEmergency?0.85:0.90)+
-    second*(isEmergency?0.85:0.87)+
-    remaining*(isEmergency?0.80:0.85)+
-    quotationPricing.visitFee*share
-  )+round(Number(preferenceFee||0)*0.30);
+  const q=Number(amount);
+  return Number.isSafeInteger(q)&&q>=1&&q<=100000?q:null;
 }
 
 function qfShortTime(t){
   return String(t||'').replace(/^(\d{1,2}:\d{2}):\d{2}$/,'$1');
 }
 
-function quotationEarningsNote(amount,isEmergency,preferenceFee=0){
-  if(calculateQuotationEarnings(amount,isEmergency,preferenceFee)===null) return '';
-  const rate=isEmergency?quotationPricing.emergency:1;
-  const fee=quotationPricing.visitFee;
-  const total=Math.round(Number(amount)*rate)+fee;
-  const earning=calculateQuotationEarnings(amount,isEmergency,0);
-  const bonus=Math.round(Number(preferenceFee||0)*0.30);
-  return 'You get \u20B9'+earning+' from \u20B9'+total+' (progressive commission + \u20B9'+fee+' visiting fee'+(rate!==1?', emergency rate applied to service':'')+')'+(bonus?' + \u20B9'+bonus+' returning customer bonus':'')+'.';
-}
+function quotationEarningsNote(){return '';}
 
 function formatQuotationEarnings(amount,isEmergency,preferenceFee=0){
   const earning=calculateQuotationEarnings(
@@ -1135,7 +1107,7 @@ function renderQuotationRequests(){
               : ''}
           </div>
 
-          ${Number(r.preference_fee||0)>0?`<p class="qreq-emerg"><strong>Returning customer · Requested you</strong> · Extra earnings ₹${Math.round(Number(r.preference_fee)*0.30)}</p>`: ''}
+          ${Number(r.preference_fee||0)>0?`<p class="qreq-emerg"><strong>Returning customer · Requested you</strong></p>`: ''}
           ${Number(r.preference_fee||0)>0 && !quote ? `
             <button type="button" class="jbtn negotiation-withdraw-btn" onclick="qfDeclinePreferred(${escHtml(JSON.stringify(r.id))},this)">Decline preferred request</button>
           `:''}
@@ -1176,7 +1148,7 @@ function renderQuotationRequests(){
           ${r.is_emergency ? `
             <p class="qreq-emerg">
               ${quotationPricing
-                ? `Emergency pricing: ${quotationPricing.emergency}× base price · Earnings: Progressive commission on the service amount; fixed visiting fee.`
+                ? 'Emergency booking'
                 : 'Emergency pricing applies.'}
             </p>
           ` : ''}
@@ -1291,7 +1263,7 @@ function renderQuotationRequests(){
 
               <div class="qreq-earnings-field">
                 <span class="qreq-field-label">
-                  Estimated earnings
+                  Your earnings
                 </span>
 
                 <div class="qreq-earnings">
@@ -1319,8 +1291,8 @@ function renderQuotationRequests(){
             <div class="qreq-earnings">
               <span>
                 ${quote?.status==='countered'
-                  ? 'Estimated earnings at counteroffer'
-                  : 'Estimated earnings'}
+                  ? 'Earnings if accepted'
+                  : 'Your earnings'}
               </span>
               <strong>
                 ${formatQuotationEarnings(
@@ -3066,7 +3038,7 @@ function qfWorkerWorkloadPanel(b){
     let compensation='';
     if(cancelled){
       if(r.compensation_status==='pending_review'){
-        compensation='<p><strong>Rs 50 compensation on hold for admin review.</strong></p>';
+        compensation='<p><strong>Cancellation case under admin review.</strong></p>';
       }else if(r.compensation_status==='fraud'||r.compensation_status==='not_applicable'){
         compensation='<p><strong>Compensation: &#8377;0</strong></p>';
       }else if(Number(r.visit_charge)===50){
@@ -3078,7 +3050,7 @@ function qfWorkerWorkloadPanel(b){
     }
     html='<div class="job-notes"><strong>Price adjustment: '+escHtml(r.state||'')+'</strong><p>'+escHtml(r.reason||'')+'</p>'+
       (r.breakdown?'<details class="qf-fp-drop" data-key="fp:'+escHtml(String(b.id))+'" ontoggle="qfQbToggle(this)"'+(qfQbOpen.has('fp:'+b.id)?' open':'')+'><summary>Price breakdown</summary><div class="qb-view qb-block">'+qfFpRows(r,'qb-row')+'</div></details>':'')+
-      (validPrices?'<p class="qf-fp-totals"><span>Earlier estimate: &#8377;'+Number(r.old_price)+'</span><span>Revised total: &#8377;'+Number(r.new_price)+'</span></p>':'')+
+      (validPrices?'<p class="qf-fp-totals"><span>Earlier quotation: &#8377;'+Number(Number(r.pricing_version)===2?r.old_earning:r.old_price)+'</span><span>Revised quotation: &#8377;'+Number(Number(r.pricing_version)===2?r.new_earning:r.new_price)+'</span></p>':'')+
       compensation+
       (r.state==='approved'&&b.payment_method==='gpay'&&!cancelled?'<p><strong>Payment: '+(b.qf_paid_at?'Paid':'Pending')+'</strong></p>':'')+
       cancel+'</div>';
@@ -3376,7 +3348,7 @@ function renderJobCard(b){
         </div>
       </div>
       <div>
-        <div class="job-price">₹${escHtml(b.price??0)}</div>
+        <div class="job-price">₹${escHtml(Number(b.qf_pricing_version)===2?(["Cancelled","Rejected"].includes(b.status)?0:b.worker_earning??0):b.price??0)}</div>
 
       </div>
     </div>
@@ -6270,6 +6242,10 @@ function qfFpRows(r,c){
     const fees=Number(r.old_price)-(Object.values(q).reduce((t,v)=>t+Number(v),0)-off);
     h+='<div class="qb-col">'+head('Initial quote')+list(q)+(off?row('Negotiation discount',-off):'')+(fees?row('Fees and discounts',fees):'')+'</div>';
   }
+  if(Number(r.pricing_version)===2){
+    return '<div class="qb-col">'+head('Revised quotation')+list(r.breakdown)+row('Your earnings',Number(r.new_earning))+'</div>';
+  }
+
   const surcharge=Number(r.new_price)-Number(r.extra);
   return h+'<div class="qb-col">'+head('Final work charges')+list(r.breakdown)+(surcharge?row('Fees and discounts',surcharge):'')+'</div>';
 }

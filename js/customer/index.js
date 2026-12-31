@@ -778,12 +778,9 @@ function getCategorySections(catId){
    Built-in CAT_SECTIONS prices are only a fallback. loadPricing()
    overlays the live values from service_catalog / app_settings. */
 let PRICING = { emerg:1.5, small:0.6, large:1.5 };
-let qfQuoteWorkerShares={normal:null,emergency:null};
-let QF_VISIT_FEE=100;
 let SIZE_DESC = {};   /* 'skill|service' (lower case) -> [small text, standard text, large text] */
 
 async function loadPricing(){
-  qfQuoteWorkerShares={normal:null,emergency:null};
   try{
     const [cat,set] = await Promise.all([
       sb.from('service_catalog').select('skill,service_name,base_price,extra_unit_price,max_qty,active,allow_sizes,std_desc,small_desc,large_desc'),
@@ -791,8 +788,6 @@ async function loadPricing(){
     ]);
     if(set.data && set.data.length){
       const m={}; set.data.forEach(r=>{ m[r.key]=Number(r.value); });
-      qfQuoteWorkerShares={normal:m.worker_share_normal??0.85,emergency:m.worker_share_emergency??0.80};
-      QF_VISIT_FEE=100;
       PRICING = {
         emerg:  m.emergency_multiplier ?? PRICING.emerg,
         small:  m.size_small_mult ?? PRICING.small,
@@ -3924,7 +3919,7 @@ async function _submitServiceRequest(){
       );
     }
 
-    const failedPhotos=await qfUploadRequestPhotos(result.id,Array.from(document.getElementById("qfProblemPhotos")?.files||[])); 
+    const failedPhotos=await qfUploadRequestPhotos(result.id,Array.from(document.getElementById("qfProblemPhotos")?.files||[]));
     const video=document.getElementById("qfProblemVideo")?.files?.[0];
     if(video) showToast("Uploading video, please wait...");
     const failedVideo=await qfUploadRequestVideo(result.id,video);
@@ -5958,27 +5953,86 @@ async function loadCustomerQuotationRoute(quoteId,btn){
   }
 }
 
-// Progressive QuickFix commission included in the quoted price.
-// No additional platform fee is charged.
-function qfQuoteBase(amount,isEmergency){
-  return calcBase(amount,0,1,isEmergency,'standard')+QF_VISIT_FEE;
+// QuickFix V2 quotation pricing.
+function qfPricingV2(amount,emergency){
+    const q=Number(amount);
+    if(!Number.isSafeInteger(q)||q<1||q>100000)throw Error('Invalid quotation.');
+    const a=emergency?85:90,b=emergency?85:87,c=emergency?80:85;
+    const l1=200*a/100,l2=l1+300*b/100;
+    const base=Math.round(q<=l1?q*100/a:q<=l2?200+(q-l1)*100/b:500+(q-l2)*100/c);
+    const fee=base-q;
+    const f1=200*(100-a)/100,f2=300*(100-b)/100;
+    const platformFee=Math.round((Math.min(fee,f1)*60+Math.min(Math.max(fee-f1,0),f2)*65+Math.max(fee-f1-f2,0)*70)/100);
+    return {quotation:q,base,platformFee,convenienceFee:fee-platformFee,workerEarning:q,totalFee:fee};
 }
 
-function qfQuoteIncludedFee(base,isEmergency){
-  const share=isEmergency?qfQuoteWorkerShares.emergency:qfQuoteWorkerShares.normal;
-  if(!Number.isFinite(base)||base<0||!Number.isFinite(share)||share<0||share>1) return null;
-  const service=Math.max(0,base-QF_VISIT_FEE);
-  const first=Math.min(service,200);
-  const second=Math.min(Math.max(service-200,0),300);
-  const remaining=Math.max(service-500,0);
-  const earnings=_rnd(
-    first*(isEmergency?0.85:0.90)+
-    second*(isEmergency?0.85:0.87)+
-    remaining*(isEmergency?0.80:0.85)+
-    QF_VISIT_FEE*share
-  );
-  return Math.max(0,base-earnings);
+function qfQuoteBase(amount,isEmergency){
+    return qfPricingV2(amount,isEmergency).base;
 }
+
+function qfV2QuoteRows(quote,amount){
+    const b=quote?.breakdown;
+    if(!b)return [];
+
+    const v=[
+        Number(b.labour||0),
+        Number(b.parts||0)+Number(b.material||0),
+        Number(b.other||0)
+    ];
+
+    if(!v.every(n=>Number.isSafeInteger(n)&&n>=0)||
+        v.reduce((a,b)=>a+b,0)!==Number(quote.amount))return [];
+
+    const rows=[
+        ['Labour',v[0]],
+        ['Parts & material',v[1]],
+        ['Other',v[2]]
+    ];
+
+    const discount=Number(quote.amount)-Number(amount);
+    if(discount>0)rows.push(['Negotiation discount',-discount]);
+
+    return rows;
+}
+
+function qfV2Money(n){
+    return (n<0?'-':'')+'\u20B9'+Math.abs(Number(n));
+}
+
+function qfV2Row(label,value){
+    return '<div class="quotation-cost-row"><span>'+escHtml(label)+'</span><strong>'+escHtml(qfV2Money(value))+'</strong></div>';
+}
+
+function qfV2BookingDetails(b){
+    if(Number(b.qf_pricing_version)!==2||
+       ['Cancelled','Rejected'].includes(b.status)||
+       !Number(b.worker_earning))return '';
+
+    const p=qfPricingV2(Number(b.worker_earning),Boolean(b.is_emergency));
+
+    const rows=[
+        qfV2Row('Quotation',p.quotation),
+        qfV2Row('Platform fee',p.platformFee),
+        qfV2Row('Convenience fee',p.convenienceFee)
+    ];
+
+    if(Number(b.preference_fee)>0)
+        rows.push(qfV2Row('Preferred professional fee',Number(b.preference_fee)));
+
+    if(Number(b.discount_amount)>0)
+        rows.push(qfV2Row('QuickCoins discount',-Number(b.discount_amount)));
+
+    if(Number(b.milestone_discount)>0)
+        rows.push(qfV2Row('Loyalty discount',-Number(b.milestone_discount)));
+
+    if(b.pass_used)
+        rows.push('<div class="quotation-cost-row">QuickPass: Booking covered</div>');
+
+    rows.push(qfV2Row('Total payable',Number(b.price)));
+
+    return '<details class="quotation-cost-breakdown qf-quote-price-card"><summary class="quotation-breakdown-toggle">Price details</summary><div class="quotation-cost-content">'+rows.join('')+'</div></details>';
+}
+
 function qfQuotePriceMoney(value){
   return Number.isFinite(value)&&value>=0
     ? '\u20B9'+value.toLocaleString('en-IN',{minimumFractionDigits:Number.isInteger(value)?0:2,maximumFractionDigits:2})
@@ -6000,7 +6054,8 @@ var quotationStats=new Map(); function qfQuoteRating(request,quote){ const s=quo
       : quote.amount
   );
 
-  const base=qfQuoteBase(quotedAmount,request.is_emergency);
+  const priceV2=qfPricingV2(quotedAmount,request.is_emergency);
+  const base=priceV2.base;
 
   const preferenceFee=Number(request.preference_fee||0);
   const total=base+preferenceFee;
@@ -6090,65 +6145,23 @@ var quotationStats=new Map(); function qfQuoteRating(request,quote){ const s=quo
         <summary class="quotation-breakdown-toggle">
           <span class="qf-quote-price-head">
             <span class="qf-quote-price-label">
-              <strong>${quote.status==='agreed'?'Booking price':'Estimated price'}</strong>
-              <small>${request.is_emergency?'Emergency pricing included':'Inclusive of applicable charges'}</small>
+              <strong>Quotation</strong>
+              <small>${request.is_emergency?'Emergency booking':'Professional quotation'}</small>
             </span>
-            <strong class="qf-quote-price-value">${qfQuotePriceMoney(total)}</strong>
+            <strong class="qf-quote-price-value">${qfQuotePriceMoney(quotedAmount)}</strong>
           </span>
           <span class="qf-quote-price-toggle">Price details</span>
         </summary>
         <div class="quotation-cost-content">
-          <div class="quotation-cost-row">
-            <span>${quote.status==='agreed'?'Agreed service price':'Quoted service price'}</span>
-            <strong>${qfQuotePriceMoney(quotedAmount)}</strong>
-          </div>
-          ${request.is_emergency?`
-            <div class="quotation-cost-row">
-              <span>Emergency surcharge</span>
-              <strong>${qfQuotePriceMoney(base-QF_VISIT_FEE-quotedAmount)}</strong>
-            </div>
-          `:''}
-          <div class="quotation-cost-row">
-            <span>Visiting fee</span>
-            <strong>${qfQuotePriceMoney(QF_VISIT_FEE)}</strong>
-          </div>
-          ${preferenceFee?`
-            <div class="quotation-cost-row">
-              <span>Preferred professional fee</span>
-              <strong>${qfQuotePriceMoney(preferenceFee)}</strong>
-            </div>
-          `:''}
-          <div class="quotation-cost-row quotation-cost-total">
-            <strong>Total before benefits</strong>
-            <strong>${qfQuotePriceMoney(total)}</strong>
-          </div>
-          <div class="qf-inclusive-price-note">
-            Platform charges included. No additional platform fee.
-          </div>
-
-          <div class="qf-included-benefits">
-            <strong>Included benefits</strong>
-            <ul>
-              <li>7-day service warranty on eligible bookings</li>
-              <li>Customer complaint support</li>
-              <li>OTP-verified job completion</li>
-            </ul>
-          </div>
-
-          ${qfQuoteIncludedFee(base,request.is_emergency)>0?`
-            <details class="qf-included-share">
-              <summary>View included platform share</summary>
-              <div class="quotation-cost-row">
-                <span>QuickFix share (already included)</span>
-                <strong>${qfQuotePriceMoney(qfQuoteIncludedFee(base,request.is_emergency))}</strong>
-              </div>
-              <small class="qf-quote-price-note">
-                Included in service and visiting charges, not added to your total.
-              </small>
-            </details>
-          `:''}
-
-          <small class="qf-quote-price-note">Eligible discounts and benefits are applied at checkout.</small>
+  ${qfV2QuoteRows(quote,quotedAmount).map(([label,value])=>qfV2Row(label,value)).join('')}
+  ${qfV2Row('Quotation total',quotedAmount)}
+  ${qfV2Row('Platform fee',priceV2.platformFee)}
+  ${qfV2Row('Convenience fee',priceV2.convenienceFee)}
+  ${preferenceFee?qfV2Row('Preferred professional fee',preferenceFee):''}
+  <div class="quotation-cost-row quotation-cost-total"><strong>Total payable</strong><strong>${qfQuotePriceMoney(total)}</strong></div>
+  <div class="qf-included-benefits"><strong>Included benefits</strong><ul>
+  <li>7-day service warranty on eligible bookings</li><li>Customer complaint support</li><li>OTP-verified job completion</li></ul></div>
+<small class="qf-quote-price-note">Eligible discounts and benefits are applied at checkout.</small>
         </div>
       </details>
 
@@ -6161,7 +6174,7 @@ var quotationStats=new Map(); function qfQuoteRating(request,quote){ const s=quo
           </div>
 
           <p class="quotation-agreed-note">
-            Agreed quote (before visiting fee): ₹${Number(quote.agreed_amount)}
+            Agreed quotation: ₹${Number(quote.agreed_amount)}
             · Checkout pending
           </p>
 
@@ -6179,7 +6192,7 @@ var quotationStats=new Map(); function qfQuoteRating(request,quote){ const s=quo
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/></svg>
             <span>Review final amount at checkout</span>
           </div>
-          
+
           <button
             type="button"
             class="btn bo negotiation-view-btn"
@@ -6441,12 +6454,10 @@ function showQuotationResult(checkout,result,method,outcome){
     );
 
     if(!hasExisting){
-      add('Agreed service price',money(result.agreed_amount));
-      add('Visiting fee',money(QF_VISIT_FEE));
-
-      if(checkout.isEmergency){
-        add('Emergency-adjusted base',money(result.base_price));
-      }
+      add('Quotation',money(result.agreed_amount??checkout.agreedAmount));
+      for(const [label,value] of checkout.quoteBreakdown||[])add(label,qfV2Money(value));
+      add('Platform fee',money(result.platform_fee??checkout.platformFee));
+      add('Convenience fee',money(result.convenience_fee??checkout.convenienceFee));
 
       if(Number(booking?.preference_fee||0)>0) add('Preferred professional fee',money(booking.preference_fee));
     }
@@ -6530,7 +6541,7 @@ async function confirmQuotationBooking(method){
   stopPoll();
   try{
     const {data:result,error}=await sb.rpc(
-      'qf_confirm_quote_booking_loyalty',
+      'qf_confirm_quote_booking_loyalty_v2',
       {
         p_quote_id:checkout.quoteId,
         p_expected_amount:checkout.agreedAmount,
@@ -6845,6 +6856,8 @@ async function openQuotationCheckout(quoteId,btn){
     )||{};
 
     const checkout={
+      ...qfPricingV2(agreedAmount,request.is_emergency),
+      quoteBreakdown:qfV2QuoteRows(quote,agreedAmount),
       userId,
       quoteId:quote.id,
       requestId:request.id,
@@ -6872,7 +6885,7 @@ async function openQuotationCheckout(quoteId,btn){
     if(!prepared) return;
     if(CURRENT_SESSION?.user?.id!==userId) return;
     const {data:loyaltyPreview,error:loyaltyError}=await sb.rpc(
-      'qf_loyalty_preview',{
+      'qf_loyalty_preview_v2',{
         p_quote_id:prepared.quoteId,
         p_pass_id:prepared.passId||null,
         p_coins_redeemed:prepared.coinsRedeemed||0
@@ -6881,7 +6894,7 @@ async function openQuotationCheckout(quoteId,btn){
 
     if(loyaltyError) throw loyaltyError;
 
-    if(loyaltyPreview?.success!==true){
+    if(loyaltyPreview?.success!==true || Number(loyaltyPreview.pricing_version)!==2 || Number(loyaltyPreview.platform_fee)!==prepared.platformFee || Number(loyaltyPreview.convenience_fee)!==prepared.convenienceFee){
       throw new Error('Unable to verify loyalty discount.');
     }
 
@@ -6911,17 +6924,12 @@ async function openQuotationCheckout(quoteId,btn){
 
     const summary=[
       'Professional: '+prepared.workerName,
-      'Agreed price: ₹'+prepared.agreedAmount
+      'Quotation: ₹'+prepared.agreedAmount
     ];
 
-    summary.push('Visiting fee: \u20B9'+QF_VISIT_FEE);
-
-    if(prepared.isEmergency){
-      summary.push(
-        'Emergency-adjusted base: ₹'+
-        prepared.basePrice
-      );
-    }
+    for(const [label,value] of prepared.quoteBreakdown||[])summary.push(label+': '+qfV2Money(value));
+    summary.push('Platform fee: '+qfV2Money(prepared.platformFee));
+    summary.push('Convenience fee: '+qfV2Money(prepared.convenienceFee));
 
     if(prepared.preferenceFee) summary.push('Preferred professional fee: ₹'+prepared.preferenceFee);
 
@@ -7446,7 +7454,7 @@ function renderCustomerNegotiationActions(
         <strong>✓ Price agreed</strong>
 
         <p>
-          Agreed quote (before visiting fee):
+          Agreed quotation:
           ₹${Number(quote.agreed_amount)}
         </p>
 
@@ -7970,7 +7978,7 @@ function qfCustomerWorkloadPanel(b){
   let compensation='';
   if(cancelled){
     if(r.compensation_status==='pending_review'){
-      compensation='<div class="cbox">Visit charge under admin review. No payment required right now.</div>';
+      compensation='<div class="cbox">Cancellation under admin review. No payment required right now.</div>';
     }else if(r.compensation_status==='fraud'||r.compensation_status==='not_applicable'){
       compensation='<div class="cbox">Cancellation charge: &#8377;0</div>';
     }else if(Number(r.visit_charge)===50){
@@ -8155,7 +8163,7 @@ async function qfRespondWorkload(id,revision,approve){
   if(!uid||qfWorkloadActions.has(id)) return;
   qfWorkloadActions.add(id);
   try{
-    const {data:b,error}=await sb.from('bookings').select('id,status,payment_method,workload_revision').eq('id',id).eq('user_id',uid).single();
+    const {data:b,error}=await sb.from('bookings').select('id,status,payment_method,workload_revision,qf_pricing_version').eq('id',id).eq('user_id',uid).single();
     if(error) throw error;
     const r=b.workload_revision;
     if(CURRENT_SESSION?.user?.id!==uid||b.status!=='Arrived'||r?.id!==revision||r.state!=='pending') throw Error('Final price is no longer pending.');
@@ -8166,7 +8174,7 @@ async function qfRespondWorkload(id,revision,approve){
     const {data:result,error:rpcError}=await sb.rpc('qf_workload_revision',{p_booking_id:id,p_action:approve?'approve':'decline',p_revision_id:revision,p_reason:approve?null:choice.reason});
     if(rpcError) throw rpcError;
     if(CURRENT_SESSION?.user?.id===uid){
-      showToast(approve?'Price increase approved.':result?.compensation_status==='pending_review'?'Booking cancelled. Visit charge under admin review.':'Booking cancelled. Rs 50 visit charge due.');
+      showToast(approve?'Price increase approved.':result?.compensation_status==='pending_review'?'Booking cancelled. Case under admin review.':Number(result?.visit_charge)===50?'Booking cancelled. Rs 50 visit charge due.':'Booking cancelled. No visiting fee due.');
       await renderBookings();
     }
   }catch(e){showToast(e.message||'Unable to update revision.');}
@@ -8446,6 +8454,7 @@ async function renderBookings(){
           </div>
         `:''}
         ${Number(b.preference_fee||0)>0?`<div class="qf-static-font-size-color-32">Preferred professional fee: ₹${Number(b.preference_fee)}</div>`: ''}
+        ${qfV2BookingDetails(b)}
         ${qfCustomerWorkloadPanel(b)}
         ${payHtml}
         ${Number(b.milestone_discount||0)>0&&!['Cancelled','Rejected'].includes(b.status)
@@ -9779,7 +9788,7 @@ function qfFinalPriceDialog(b,r,approve){
       qfFpRows(r,'qffp-row')+row('Earlier estimate','\u20b9'+Number(r.old_price))+row('Final total','\u20b9'+Number(r.new_price),' total')+
       row('Payment',b.payment_method==='gpay'?'GPay (pay after work)':'Cash')+
       '<div data-ok><div class="qffp-acts"><button type="button" class="btn bo" data-close>Close</button><button type="button" class="btn bp" data-approve>Approve</button></div><button type="button" class="qffp-link" data-open>Too expensive? Cancel service</button></div>'+
-      '<div class="qffp-cancel" data-no><p class="qffp-note">A genuine cancellation after arrival has a &#8377;50 visit charge. Suspicious cases will be reviewed before any charge is due.</p><label for="qffpReason">Why are you cancelling?</label><textarea id="qffpReason" maxlength="500" placeholder="For example: the price is higher than I expected"></textarea><div class="qffp-acts"><button type="button" class="btn bo" data-close>Keep booking</button><button type="button" class="btn bd" data-cancel disabled>Cancel service</button></div></div></div>';
+      '<div class="qffp-cancel" data-no><p class="qffp-note">Declining the increased quotation cancels the booking. '+(Number(b.qf_pricing_version)===2?'No visiting fee applies.':'Historical booking compensation rules may apply.')+' Suspicious cases may be reviewed by QuickFix.</p><label for="qffpReason">Why are you cancelling?</label><textarea id="qffpReason" maxlength="500" placeholder="For example: the price is higher than I expected"></textarea><div class="qffp-acts"><button type="button" class="btn bo" data-close>Keep booking</button><button type="button" class="btn bd" data-cancel disabled>Cancel service</button></div></div></div>';
     const q=s=>d.querySelector(s);
     let result=null;
     const mode=ok=>{q('[data-ok]').hidden=!ok;q('[data-no]').hidden=ok;if(!ok)q('textarea').focus();};
@@ -9818,6 +9827,16 @@ function qfFpRows(r,c){
     const fees=Number(r.old_price)-(Object.values(q).reduce((t,v)=>t+Number(v),0)-off);
     h+=head('Initial quote')+list(q)+(off?row('Negotiation discount',-off):'')+(fees?row('Fees and discounts',fees):'');
   }
+  if(Number(r.pricing_version)===2){
+    const adjustments=Number(r.new_price)-Number(r.new_base);
+
+    return h+head('Revised quotation')+list(r.breakdown)+
+      row('Quotation total',Number(r.new_earning))+
+      row('Platform fee',Number(r.platform_fee))+
+      row('Convenience fee',Number(r.convenience_fee))+
+      (adjustments?row('Other fees / discounts',adjustments):'');
+  }
+
   const surcharge=Number(r.new_price)-Number(r.extra);
   return h+head('Final work charges')+list(r.breakdown)+(surcharge?row('Fees and discounts',surcharge):'');
 }
@@ -9889,7 +9908,7 @@ async function qfLoadLoyaltyWallet(){
 
     const note=document.createElement('p');
     note.className='qf-static-font-size-color-16';
-    note.textContent='Loyalty discounts automatically apply to eligible cash or GPay quotations. Unused rewards remain available for future bookings. Visiting fees are excluded.';
+    note.textContent='Loyalty discounts automatically apply to eligible cash or GPay quotations. Unused rewards remain available for future bookings. Loyalty discounts apply against eligible QuickFix fees.';
 
     panel.append(progress,milestone,note);
 
