@@ -1927,3 +1927,34 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
   touch-action: none;
   overscroll-behavior: contain;
 }
+
+#quotationRequestGrid .qf-compact-quote .qf-rq-sum{
+    cursor:default;gap:.5rem;padding:.9rem
+}
+#quotationRequestGrid .qf-compact-quote .qf-rq-note{
+    min-height:0;padding:.5rem .65rem
+}
+.qf-quote-actions{
+    display:flex;flex-wrap:wrap;gap:.55rem;padding:0 .9rem .9rem
+}
+.qf-quote-actions .jbtn{flex:1 1 135px;min-height:44px}
+#quotationRequestsSection:has(.qf-quote-editor)>:is(.sec-hdr,.qf-rq-tabs,.qf-rq-none,.qf-requests-back){
+    display:none!important
+}
+#quotationRequestsSection #quotationRequestGrid>.qf-quote-editor{
+    display:block!important;max-width:660px;width:100%;
+    margin:auto;padding:1rem;box-sizing:border-box
+}
+.qf-editor-heading{
+    font-size:1.4rem;margin:0 0 1rem;color:var(--text)
+}
+.qf-quote-editor .qreq-body{padding:0!important}
+.qf-cost-fields{grid-column:1/-1;min-width:0}
+.qf-cost-fields .qb-fields{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:.6rem;border:0;padding:0
+}
+.qf-cost-fields input{width:100%;min-width:0;box-sizing:border-box}
+@media(max-width:360px){
+    .qf-cost-fields .qb-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
