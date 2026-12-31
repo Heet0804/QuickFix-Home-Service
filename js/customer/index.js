@@ -6139,23 +6139,16 @@ var quotationStats=new Map(); function qfQuoteRating(request,quote){ const s=quo
           ${renderQuotationRouteDetails(quote)}
         </div>
 
-      <details
-        class="quotation-cost-breakdown qf-quote-price-card"
-        ${breakdownExpanded?'open':''}>
-        <summary class="quotation-breakdown-toggle">
-          <span class="qf-quote-price-head">
-            <span class="qf-quote-price-label">
-              <strong>Quotation</strong>
-              <small>${request.is_emergency?'Emergency booking':'Professional quotation'}</small>
-            </span>
-            <strong class="qf-quote-price-value">${qfQuotePriceMoney(quotedAmount)}</strong>
-          </span>
-          <span class="qf-quote-price-toggle">Price details</span>
-        </summary>
+      <div class="quotation-cost-breakdown qf-quote-price-card qf-quote-v2-flat">
         <div class="quotation-cost-content">
-  ${qfV2QuoteRows(quote,quotedAmount).map(([label,value])=>qfV2Row(label,value)).join('')}
-  ${qfV2Row('Quotation total',quotedAmount)}
-  ${qfV2Row('Platform fee',priceV2.platformFee)}
+          <div class="qf-quote-price-head">
+            <span class="qf-quote-price-label"><strong>Quotation</strong></span>
+            <strong class="qf-quote-price-value">${qfQuotePriceMoney(quotedAmount)}</strong>
+          </div>
+          <div class="qf-quote-v2-items">
+            ${qfV2QuoteRows(quote,quotedAmount).map(([label,value])=>qfV2Row(label,value)).join('')}
+          </div>
+          ${qfV2Row('Platform fee',priceV2.platformFee)}
   ${qfV2Row('Convenience fee',priceV2.convenienceFee)}
   ${preferenceFee?qfV2Row('Preferred professional fee',preferenceFee):''}
   <div class="quotation-cost-row quotation-cost-total"><strong>Total payable</strong><strong>${qfQuotePriceMoney(total)}</strong></div>
@@ -6163,7 +6156,7 @@ var quotationStats=new Map(); function qfQuoteRating(request,quote){ const s=quo
   <li>7-day service warranty on eligible bookings</li><li>Customer complaint support</li><li>OTP-verified job completion</li></ul></div>
 <small class="qf-quote-price-note">Eligible discounts and benefits are applied at checkout.</small>
         </div>
-      </details>
+      </div>
 
       ${quote.status==='agreed'?`
         <div class="negotiation-agreed">
