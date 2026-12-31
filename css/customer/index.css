@@ -6054,3 +6054,41 @@ dialog.qffp{max-width:calc(100% - 2rem)}
 .quotation-card.qf-quote-shell > .qf-quote-always-actions:not(:has(> *)) {
     display: none;
 }
+
+
+/* QuickFix tracking ETA hierarchy */
+.qf-trk-eta-stack.trk-eta-panel {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.qf-trk-eta-stack > span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-width: 0;
+    gap: .2rem;
+}
+
+.qf-trk-eta-stack > span > br {
+    display: none;
+}
+
+.qf-trk-eta-stack > span > b {
+    margin-top: 0;
+    font-size: clamp(.95rem, 4vw, 1.05rem);
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+.qf-trk-eta-stack .qf-trk-speed {
+    color: var(--text2);
+    font-weight: 500;
+    font-size: .72rem;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+.qf-trk-eta-stack .qf-trk-speed[hidden] {
+    display: none;
+}

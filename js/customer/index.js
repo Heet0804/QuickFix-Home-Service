@@ -4637,7 +4637,14 @@ function _renderEtaPanel(bkId, distance, routeDuration){
   const st = _trkState[bkId];
   const eta = _etaFromSpeed(distance, st && st.speedTracker, routeDuration);
   if(distEl) distEl.textContent = _fmtDistance(distance);
-  if(timeEl) timeEl.textContent = _fmtDuration(eta.seconds) + (eta.live ? ' · ' + Math.round(eta.speed * 3.6) + ' km/h' : '');
+  if(timeEl) timeEl.textContent = _fmtDuration(eta.seconds);
+
+  const speedEl = document.getElementById('trk-speed-'+bkId);
+  if(speedEl){
+    const show=eta.live && st?.gpsFresh!==false;
+    speedEl.hidden=!show;
+    speedEl.textContent=show?Math.round(eta.speed*3.6)+' km/h':'';
+  }
 }
 
 function _updateEtaPanel(bkId, distance, duration){
@@ -4881,7 +4888,7 @@ async function _buildTrackingMap(b){
      never races an uninitialised entry, and can always move the marker.
      Requirement 6/8: autoFollow starts true; lastWorkerPt tracks the
      last coordinates a route was actually fetched for. */
-  _trkState[b.id] = { map, marker, container:mapEl, customerMarker:null, routeLine:null, initialized:false, lastRouteFetch:0, autoFollow:true, lastWorkerPt:null };
+  _trkState[b.id] = { map, marker, container:mapEl, customerMarker:null, routeLine:null, initialized:false, lastRouteFetch:0, autoFollow:true, lastWorkerPt:null, gpsFresh:_hasFreshWorkerGPS(b) };
 
   const msgEl = document.getElementById('trk-eta-'+b.id);
   if(msgEl) msgEl.textContent = '📍 Live professional location';
@@ -4903,14 +4910,16 @@ async function _buildTrackingMap(b){
     if(!st) return;
     st.autoFollow = true;
     recenterBtn.style.display = 'none';
-    map.panTo(st.marker.getLatLng(), { animate:true, duration:0.6 });
+    _qfTrackingCamera(map,st.marker.getLatLng(),st.customerMarker?.getLatLng(),true);
   });
-  map.on('dragstart', ()=>{
-    const st = _trkState[b.id];
-    if(!st) return;
-    st.autoFollow = false;
-    recenterBtn.style.display = 'block';
+  const cleanupGestures=_qfTrackingGestures(map,()=>{
+    const st=_trkState[b.id];
+    if(!st)return;
+    st.autoFollow=false;
+    map.stop();
+    recenterBtn.style.display='block';
   });
+  map.once('unload',cleanupGestures);
 
   setTimeout(()=>{ map.invalidateSize(); }, CONSTANTS.MAP_INVALIDATE_DELAY_MS);
   if(msgEl && !_hasFreshWorkerGPS(b)) msgEl.textContent = _lastKnownText(b);
@@ -4955,20 +4964,14 @@ async function _buildTrackingMap(b){
       if(bEl) bEl.textContent = name ? '🏠 '+name : '';
     }).catch(()=>{});
 
+    const st=_trkState[b.id];
+    st.initialized=true;
+
+    if(st.autoFollow){
+      _qfTrackingCamera(map,st.marker.getLatLng(),customer,true);
+    }
+
     await _drawOrUpdateRoute(b.id, {lat,lng}, customer);
-    if(_trkState[b.id]?.map !== map) return; /* torn down while awaiting */
-
-    const st = _trkState[b.id];
-    const bounds = st.routeLine
-      ? st.routeLine.getBounds().pad(0.25)
-      : L.latLngBounds([[lat,lng],[customer.lat,customer.lng]]).pad(0.35);
-
-    /* The ONLY fitBounds call in this map instance's lifetime. */
-    map.fitBounds(bounds, {
-  maxZoom:18,
-  padding:[24,24]
-});
-    st.initialized = true;
   }catch(err){
     console.error('_buildTrackingMap overview failed (worker tracking continues):', err);
     if(_trkState[b.id]) _trkState[b.id].initialized = true;
@@ -5004,6 +5007,7 @@ function updateTrackingMaps(bookingList){
     const lat = b.worker_live_lat != null ? Number(b.worker_live_lat) : null;
     const lng = b.worker_live_lng != null ? Number(b.worker_live_lng) : null;
     const hasFreshGPS = _hasFreshWorkerGPS(b);
+    if(_trkState[b.id]) _trkState[b.id].gpsFresh = hasFreshGPS;
     const msgEl = document.getElementById('trk-eta-'+b.id);
     const wrap  = document.getElementById('trk-wrap-'+b.id);
     const isOpen = wrap?.classList.contains('open');
@@ -5020,6 +5024,11 @@ function updateTrackingMaps(bookingList){
 
       if(distEl) distEl.textContent = '--';
       if(timeEl) timeEl.textContent = '--';
+      const speedEl=document.getElementById('trk-speed-'+b.id);
+      if(speedEl){
+        speedEl.hidden=true;
+        speedEl.textContent='';
+      }
 
       if(_hasWorkerPoint(b)){
         if(msgEl) msgEl.textContent = _lastKnownText(b);
@@ -5037,7 +5046,9 @@ function updateTrackingMaps(bookingList){
       /* Requirement 5: glide, don't jump. Requirement 7: panTo never
          changes zoom, so the user's zoom level is always preserved. */
       _animateMarkerTo(st.marker, lat, lng, 900);
-      if(st.autoFollow) st.map.panTo([lat, lng], { animate:true, duration:0.9 });
+      if(st.autoFollow && isOpen){
+        _qfTrackingCamera(st.map,{lat,lng},st.customerMarker?.getLatLng());
+      }
       /* Live speed: every NEW GPS fix (worker_last_seen changes) updates the
          speed estimate, then distance and ETA are recomputed. Between route
          refreshes the distance is reduced by the straight-line progress made
@@ -8478,9 +8489,9 @@ async function renderBookings(){
             <div class="trk-map" id="trk-slot-${escHtml(b.id)}"></div>
             <div class="trk-meta" id="trk-meta-${escHtml(b.id)}"><span class="trk-dot"></span><span id="trk-eta-${escHtml(b.id)}">Waiting for professional location...</span></div>
             <div id="trk-building-${escHtml(b.id)}" class="qf-static-font-size-font-weight-11"></div>
-            <div class="trk-eta-panel qf-static-display-gap-7" id="trk-etapanel-${escHtml(b.id)}">
+            <div class="trk-eta-panel qf-static-display-gap-7 qf-trk-eta-stack" id="trk-etapanel-${escHtml(b.id)}">
               <span>🚗 Distance Remaining<br><b id="trk-dist-${escHtml(b.id)}">--</b></span>
-              <span>⏱ ETA<br><b id="trk-time-${escHtml(b.id)}">--</b></span>
+              <span>⏱ ETA<br><b id="trk-time-${escHtml(b.id)}">--</b><small class="qf-trk-speed" id="trk-speed-${escHtml(b.id)}" hidden></small></span>
             </div>
           </div>
         </div>`:''}

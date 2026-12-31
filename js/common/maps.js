@@ -181,3 +181,85 @@ const _fmtDistanceW = _fmtDistance;
 const _fmtDurationW = _fmtDuration;
 const _metersBetweenW = _metersBetween;
 const _animateMarkerToW = _animateMarkerTo;
+
+
+/* QuickFix adaptive tracking camera */
+const _qfCameraHistory = new WeakMap();
+
+function _qfTrackingCamera(map, worker, target, force=false){
+  if(!map || !worker || !Number.isFinite(worker.lat) || !Number.isFinite(worker.lng)) return;
+
+  const size=map.getSize();
+  if(size.x<100 || size.y<100) return;
+
+  const previous=_qfCameraHistory.get(map);
+  const to=target && Number.isFinite(target.lat) && Number.isFinite(target.lng)?target:null;
+  const now=Date.now();
+
+  const moved=!previous || _metersBetween(previous.worker,worker)>=5;
+  const targetChanged=!previous || (!!previous.target!==!!to) ||
+    (!!to && !!previous.target && _metersBetween(previous.target,to)>=5);
+
+  if(!force && previous && !moved && !targetChanged) return;
+  if(!force && previous && now-previous.at<550) return;
+
+  let center=[worker.lat,worker.lng], zoom=map.getZoom();
+
+  if(to){
+    const distance=_metersBetween(worker,to);
+    const limit=distance>2000?15:distance>500?16.5:distance>100?18:19;
+    const fit=map.getBoundsZoom(
+      [[worker.lat,worker.lng],[to.lat,to.lng]],false,[80,80]
+    );
+
+    zoom=Math.min(limit,Number.isFinite(fit)?fit:limit);
+    center=[(worker.lat+to.lat)/2,(worker.lng+to.lng)/2];
+  }
+
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  _qfCameraHistory.set(map,{
+    worker:{lat:worker.lat,lng:worker.lng},
+    target:to?{lat:to.lat,lng:to.lng}:null,
+    at:now
+  });
+
+  if(Math.abs(map.getZoom()-zoom)>=.25){
+    map.flyTo(center,zoom,{animate:!reduce,duration:.6});
+  }else{
+    map.panTo(center,{animate:!reduce,duration:.35});
+  }
+}
+
+function _qfTrackingGestures(map,pause){
+  const el=map.getContainer();
+
+  const touch=e=>{if(e.touches.length>=2)pause();};
+
+  const control=e=>{
+    if(e.target instanceof Element &&
+       e.target.closest('.leaflet-control-zoom, .leaflet-control-rotate'))pause();
+  };
+
+  const key=e=>{
+    if(['+','=','-','_','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))pause();
+  };
+
+  map.on('dragstart rotatestart',pause);
+
+  el.addEventListener('touchstart',touch,{passive:true});
+  el.addEventListener('pointerdown',control,true);
+  el.addEventListener('wheel',pause,{passive:true,capture:true});
+  el.addEventListener('dblclick',pause,true);
+  el.addEventListener('keydown',key,true);
+
+  return ()=>{
+    map.off('dragstart rotatestart',pause);
+    el.removeEventListener('touchstart',touch);
+    el.removeEventListener('pointerdown',control,true);
+    el.removeEventListener('wheel',pause,true);
+    el.removeEventListener('dblclick',pause,true);
+    el.removeEventListener('keydown',key,true);
+    _qfCameraHistory.delete(map);
+  };
+}

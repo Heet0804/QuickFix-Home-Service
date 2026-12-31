@@ -5496,7 +5496,7 @@ async function _buildCustomerTrackMap(b){
     if(!st) return;
     st.autoFollow = true;
     recenterBtnW.style.display = 'none';
-    map.panTo(st.workerMarker.getLatLng(), { animate:true, duration:0.6 });
+    _qfTrackingCamera(map,st.workerMarker.getLatLng(),st.customerMarker.getLatLng(),true);
   });
   const pauseFollow = ()=>{
     const st = _trkStateW[b.id];
@@ -5506,29 +5506,21 @@ async function _buildCustomerTrackMap(b){
     recenterBtnW.style.display = 'block';
   };
 
-  map.on('dragstart rotatestart', pauseFollow);
-
-  mapEl.addEventListener('touchstart', event=>{
-    if(event.touches.length >= 2) pauseFollow();
-  }, {passive:true});
+  const cleanupGestures=_qfTrackingGestures(map,pauseFollow);
+  map.once('unload',cleanupGestures);
 
   if(msgEl) msgEl.textContent = 'Loading route...';
   setTimeout(()=>{ map.invalidateSize(); }, CONSTANTS.MAP_INVALIDATE_DELAY_MS);
 
   try{
+    const st=_trkStateW[b.id];
+    st.initialized=true;
+
+    if(st.autoFollow){
+      _qfTrackingCamera(map,st.workerMarker.getLatLng(),customer,true);
+    }
+
     await _drawOrUpdateRouteW(b.id, {lat:wLat,lng:wLng}, customer);
-    if(_trkStateW[b.id]?.map !== map) return;
-
-    const st = _trkStateW[b.id];
-    const bounds = st.routeLine
-      ? st.routeLine.getBounds().pad(0.25)
-      : L.latLngBounds([[wLat,wLng],[customer.lat,customer.lng]]).pad(0.35);
-
-    if(st.autoFollow) map.fitBounds(bounds, {
-  maxZoom:18,
-  padding:[24,24]
-}); /* only fitBounds call */
-    st.initialized = true;
   }catch(err){
     console.error('_buildCustomerTrackMap route/fit failed (tracking continues):', err);
     if(_trkStateW[b.id]) _trkStateW[b.id].initialized = true;
@@ -5567,9 +5559,9 @@ function updateCustomerTrackMaps(bookingList){
         } else {
           _animateMarkerToW(st.workerMarker, wLat, wLng, 250);
         }
-        if(st.autoFollow && st.initialized) {
-          st.map.panTo([wLat, wLng], {animate:true, duration:0.25});
-        }
+      }
+      if(st.autoFollow && st.initialized && isOpen){
+        _qfTrackingCamera(st.map,{lat:wLat,lng:wLng},st.customerMarker?.getLatLng());
       }
       if(msgEl)msgEl.textContent=st.routeStatus||(st.routePoints?'Live tracking':'Loading route...');
       /* Phase 4.4/4.7: refresh the road route on every live GPS fix,
