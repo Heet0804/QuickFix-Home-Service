@@ -1,6 +1,6 @@
 # QuickFix Next.js Migration Source Map
 
-## Current Migration Status - 30 December 2026
+## Current Migration Status - 31 December 2026
 
 The Next.js App Router implementation is present across the customer, professional and administrator applications.
 
@@ -21,11 +21,30 @@ The Next.js App Router implementation is present across the customer, profession
 | Loyalty Quick Wallet | components/customer/customer-extras.tsx | Implemented |
 | Legal routes | app/privacy/, terms/, refund-policy/, professional-agreement/, contact/, about/ | Frontend implemented |
 
+## Latest Next.js Implementation
+
+| Feature | Current source |
+|---|---|
+| Pricing V2 and checkout | components/customer/quotation-logic.ts, quotation-flow.tsx |
+| Itemized quotes | components/customer/requests-page.tsx |
+| Booking lifecycle | components/customer/bookings-page.tsx |
+| Customer GPS tracking | components/customer/booking-tracking.tsx |
+| Professional GPS and rerouting | components/worker/worker-customer-track.tsx |
+| Professional quotation editor | components/worker/dashboard-views.tsx, quote-breakdown.tsx |
+| Professional dashboard | components/worker/worker-dashboard.tsx |
+| Wallet | components/customer/customer-extras.tsx |
+| Admin sections and media | components/admin/admin-panel.tsx, admin-media.tsx |
+| CSP enforcement | proxy.ts, lib/security-baseline.json |
+| Pricing V2 SQL reconciliation | sql/pricing-v2-reconciliation.sql |
+| Regression tests | tests/qa-source.cjs, tests/e2e/ |
+
+Historical Vanilla files are retained as migration references. This Next.js repository builds and deploys independently at https://getquickfix.in.
+
 ## Remaining Migration Verification
 
 - Authenticated role and booking parity.
 - Responsive and visual parity.
-- Current Supabase migration reconciliation.
+- Fresh disposable installation testing of the reconciled SQL snapshot.
 - Next.js production typecheck/build.
 - Final deployment verification and release sign-off.
 
@@ -53,9 +72,9 @@ Runtime and visual parity require separate testing.
 - React migration: IMPLEMENTED (browser verification pending)
 - Scripts: /js/common/constants.js?v=task3-emergency-1, /js/common/supabase.js?v=console-perf-1, /js/common/theme.js?v=theme-browser-scheme-2, /js/common/utils.js?v=road-route-icon-4, /js/landing/landing.js?v=session-logout-1, https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js
 - Styles: /css/common/theme.css?v=svg-icons-1, /css/landing/landing.css?v=logo-contrast-1
-- Detected tables: 
-- Detected RPCs: 
-- Named functions: 
+- Detected tables:
+- Detected RPCs:
+- Named functions:
 
 ### /auth
 

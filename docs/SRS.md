@@ -16,8 +16,8 @@ QuickFix has a static Vanilla frontend and a separate Next.js App Router fronten
 | MATCH-01 | Verified professional, current GPS, category, radius and availability |
 | QUOTE-01 | Itemized quotation and professional ratings |
 | QUOTE-02 | Three-round negotiation and server-side stale-price rejection |
-| PRICE-01 | INR 100 fixed visiting fee; service-only emergency multiplier |
-| PRICE-02 | Progressive service earnings and protected pricing snapshots |
+| PRICE-01 | Zero visiting fee for new Pricing V2 bookings; dynamic normal/emergency fees |
+| PRICE-02 | Full agreed professional quotation and protected pricing snapshots |
 | PRICE-03 | Optional post-arrival price reduction or approved increase |
 | PAY-01 | Simulated cash/GPay; outstanding amount shown before completion |
 | PAY-02 | No completion while required payment or price approval is pending |
@@ -29,7 +29,7 @@ QuickFix has a static Vanilla frontend and a separate Next.js App Router fronten
 | WARRANTY-01 | Eligible claim submission within 168 hours |
 | WARRANTY-02 | Admin approval, professional response and customer confirmation |
 | LOYALTY-01 | Fixed milestones based on qualifying completed bookings |
-| LOYALTY-02 | Commission-capped redemption and cancellation credit restoration |
+| LOYALTY-02 | Fee-revenue-capped redemption and cancellation credit restoration |
 | REVIEW-01 | Authorized completed-booking reviews and protected statistics |
 | MEDIA-01 | Private evidence access and authorized administrator review |
 | MAP-01 | Current location capture, directions and stale-GPS handling |

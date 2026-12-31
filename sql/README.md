@@ -7,10 +7,10 @@
 > Current release warning (30 December 2026):
 >
 > This directory contains the historical B8 definition snapshot and earlier migrations.
-> Recent progressive pricing, optional quotation, Job Watch, warranty and loyalty migrations applied through the Supabase SQL Editor are not fully represented here.
+> The reconciled live definition export and incremental Pricing V2 reconciliation supersede the historical B8 statistics below.
 >
 > Do not execute these installation or rollback scripts against the active database.
-> Reconcile the recent live definitions into reviewed migrations before a fresh installation or release sign-off.
+> Verify the reconciled definitions in a fresh disposable database before release sign-off.
 > See [Current Release Status](../docs/RELEASE_STATUS.md).
 
 # QuickFix B8 SQL Snapshot

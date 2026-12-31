@@ -29,9 +29,28 @@ See [Current Release Status](docs/RELEASE_STATUS.md).
 
 This is an independent development project. Cash and GPay payments are simulated. Real services are not dispatched, actual payment settlement is not implemented and demonstration statistics are illustrative.
 
-**Application URL:** https://app.getquickfix.in/
+**Application URL:** https://getquickfix.in/
 
 The URL is documented as a deployment reference, not evidence of successful current release verification.
+
+## Latest Tracking and UI Refinements
+
+- Current GPS capture when a professional goes online.
+- Touch-controlled map movement, pinch zoom and map rotation.
+- Faster foreground location updates and smooth marker movement.
+- Initial route prefetch and route-loading feedback.
+- Automatic rerouting when the professional deviates from the route.
+- Remaining-route trimming to remove already travelled segments.
+- Automatic camera following and proximity-based zoom, with manual map interaction preserved.
+- Distance, ETA and speed display refinements.
+- Separate professional quotation editor and notification navigation.
+- Direct quotation actions without requiring expansion of price details.
+- Itemized quotation, platform fee, convenience fee and payable amount.
+- Full-screen animated booking confirmation followed by a simple booking summary.
+- Separate Quick Wallet, Job Watch, warranty and admin media/detail sections.
+- Mobile pull-to-refresh behavior.
+
+These features are implemented in source. Physical GPS testing, provider latency and complete mobile regression testing remain separate release checks. Reliable screen-off background tracking remains future scope.
 
 ## Key Features
 
@@ -42,7 +61,7 @@ The URL is documented as a deployment reference, not evidence of successful curr
 - Upload optional problem photos and videos.
 - Compare itemized quotations and professional ratings.
 - Negotiate through structured counteroffers.
-- Review visiting fees, discounts and payable amounts before checkout.
+- Review itemized quotations, platform and convenience fees, discounts and payable amounts before checkout.
 - Track professional arrival and service progress.
 - Verify arrival and completion through booking-specific OTPs.
 - Review optional price adjustments.
@@ -59,7 +78,7 @@ The URL is documented as a deployment reference, not evidence of successful curr
 - Follow navigation directions to customer locations.
 - Reduce or increase the agreed price when actual work requires adjustment.
 - Upload before/after service photos and videos.
-- Monitor progressive earnings, reliability, ratings and achievements.
+- Monitor agreed quotation earnings, reliability, ratings and achievements.
 - Respond to warranty requests and disciplinary notices.
 
 ### Administrator Experience
@@ -74,6 +93,8 @@ The URL is documented as a deployment reference, not evidence of successful curr
 
 
 ## Application Screenshots
+
+Existing screenshots are retained as historical product illustrations. Current screens may differ following Pricing V2 and UI refinements.
 
 ### Landing Page
 
@@ -156,31 +177,45 @@ A lower service price is automatically accepted. An increased price requires cus
 
 ## Pricing and Professional Earnings
 
-Every standard quotation-based booking includes a fixed INR 100 visiting fee.
+Pricing V2 applies to new standard quotation-based bookings.
 
-The emergency multiplier applies to the service amount, not the fixed visiting fee.
+- The professional determines the quotation through labour, parts/material and other costs.
+- The professional receives the full agreed quotation.
+- No fixed visiting fee is added.
+- Platform and convenience fees are calculated dynamically as whole rupee amounts.
+- Normal and emergency bookings use different progressive fee calculations.
+- Discounts are subject to backend eligibility and available platform revenue.
+- Historical bookings and QuickPass retain their applicable rules.
 
-Worker and QuickFix service shares are progressive:
+Illustrative standard bookings before discounts and optional preference fees:
 
-| Service amount portion | Normal worker : QuickFix | Emergency worker : QuickFix |
-|---|---:|---:|
-| First INR 200 | 90 : 10 | 85 : 15 |
-| Next INR 300 | 87 : 13 | 85 : 15 |
-| Above INR 500 | 85 : 15 | 80 : 20 |
+| Booking type | Quotation | Platform fee | Convenience fee | Customer pays | Professional earns |
+|---|---:|---:|---:|---:|---:|
+| Normal | 150 | 10 | 7 | 167 | 150 |
+| Normal | 200 | 14 | 9 | 223 | 200 |
+| Normal | 300 | 24 | 14 | 338 | 300 |
+| Normal | 500 | 44 | 25 | 569 | 500 |
+| Normal | 700 | 70 | 35 | 805 | 700 |
+| Emergency | 150 | 16 | 10 | 176 | 150 |
+| Emergency | 200 | 21 | 14 | 235 | 200 |
+| Emergency | 500 | 61 | 33 | 594 | 500 |
+| Emergency | 700 | 96 | 48 | 844 | 700 |
 
-The visiting fee is split 85:15 during normal hours and 80:20 during emergency hours. Eligible preferred-professional fees follow their existing separate rules.
+All amounts are INR.
 
-These are progressive slabs, not flat percentages applied to the entire booking.
+The backend function qf_quote_pricing_v2 calculates gross service amounts using inverse progressive shares and allocates the resulting fee progressively between platform and convenience fees at 60:40, 65:35 and 70:30. These are progressive fee portions, not flat rates applied to the entire quotation.
+
+QuickFix gross fee revenue is not net profit. Actual payment settlement remains outside the demonstration scope.
 
 ## Customer Protection and Rewards
 
-- Genuine eligible cancellation after arrival can provide INR 50 visiting compensation to the professional.
+- Historical eligible bookings retain their visiting compensation rules. Pricing V2 bookings have no visiting compensation.
 - Suspicious increases and repeated cancellation patterns are reviewed through Job Watch.
 - Confirmed fraud can result in zero compensation, warnings or suspension.
 - Successfully completed eligible bookings receive seven-day rework protection.
 - Approved original-issue rework has no additional labour or visiting fee.
 - Loyalty rewards unlock at 5, 10, 20 and 30 completed bookings, then every additional 10 bookings.
-- Loyalty discounts are capped by available service commission and do not reduce worker earnings or the visiting fee.
+- Eligible loyalty discounts are capped by available QuickFix fee revenue and do not reduce the agreed worker quotation.
 - QuickCoins and QuickPass remain separate benefits.
 
 ## Supported Services
@@ -271,11 +306,11 @@ Direct administrator and professional dashboard access is governed by role check
 
 ## Database and Deployment
 
-The checked-in B8 SQL snapshot is historical. Recent implementation phases were applied through the Supabase SQL Editor and are not fully represented by the SQL files in these repository archives.
+The reconciled SQL snapshot and incremental Pricing V2 migration definitions are included in sql/. Historical B8 records are retained for reference.
 
 The existing live project passed the reported individual backend checks. This does not establish fresh-install reproducibility or full application verification.
 
-Reconcile and version the recent database migrations before final release sign-off.
+Verify fresh disposable database installation and deployed frontend/backend compatibility before final release sign-off.
 
 See [SQL Snapshot Guide](sql/README.md) and [Deployment Guide](docs/DEPLOYMENT.md).
 

@@ -4,7 +4,7 @@
 
 | Phase | Scope | Status |
 |---|---|---|
-| 1 | Progressive commission and INR 100 visiting fee | Implemented |
+| 1 | Pricing V2 dynamic fees and full agreed quotation earnings | Implemented |
 | 2 | Optional final quotation | Implemented |
 | 3 | Inflated quotation detection and compensation | Implemented |
 | 4 | Independent cancellation follow-ups | Implemented |
@@ -21,7 +21,7 @@ Verify these features during final regression testing.
 
 ## Remaining Work
 
-1. Reconcile recent Supabase definitions with source-controlled migrations.
+1. Validate the reconciled SQL snapshot in a fresh disposable database.
 2. Complete authenticated end-to-end verification in both editions.
 3. Verify pricing, payment acknowledgment and cancellation cases.
 4. Verify Job Watch, warranty and loyalty across all authorized roles.
@@ -38,3 +38,5 @@ Verify these features during final regression testing.
 Future-scope items are not part of the current implementation sign-off.
 
 See [Current Release Status](RELEASE_STATUS.md).
+
+Current UI, tracking, pricing and security refinements are implemented. Only final verification and genuine defect fixes remain in the current release scope.

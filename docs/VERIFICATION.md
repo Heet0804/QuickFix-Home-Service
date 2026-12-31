@@ -2,7 +2,7 @@
 
 ## Recorded Implementation
 
-- [x] Progressive commission and fixed visiting fee.
+- [x] Pricing V2, full agreed quotation earnings and zero visiting fee.
 - [x] Optional price adjustment.
 - [x] Cancellation fraud mitigation.
 - [x] Independent follow-up workflow.
@@ -16,7 +16,8 @@ Checked items indicate implementation/reported checks, not final live sign-off.
 
 ## Source and Backend
 
-- [ ] Reconcile missing recent SQL migration definitions.
+- [x] Pricing V2 incremental SQL reconciliation recorded.
+- [ ] Verify fresh disposable database installation.
 - [ ] Verify exact source commits for both editions.
 - [ ] Run all applicable Vanilla JavaScript syntax checks.
 - [ ] Run Next.js typecheck.
@@ -30,7 +31,7 @@ Checked items indicate implementation/reported checks, not final live sign-off.
 - [ ] Verify itemized price reduction and automatic approval.
 - [ ] Approve an increased quotation and complete payment.
 - [ ] Reject an increase and verify cancellation.
-- [ ] Test genuine/suspicious cancellation compensation.
+- [ ] Test zero Pricing V2 compensation and historical compatibility.
 - [ ] Complete independent follow-up and administrator investigation.
 - [ ] Verify warning, suspension and professional acknowledgment.
 - [ ] Submit, approve and resolve a warranty claim.
@@ -38,6 +39,16 @@ Checked items indicate implementation/reported checks, not final live sign-off.
 - [ ] Unlock loyalty and redeem a capped discount.
 - [ ] Test loyalty restoration following cancellation/reduction.
 - [ ] Test QuickCoins, QuickPass, reviews and recurrence.
+
+## Latest Mobile and GPS Verification
+
+- [ ] Confirm foreground GPS movement on both roles.
+- [ ] Confirm route loading, trimming and automatic rerouting.
+- [ ] Confirm gestures, camera following, proximity zoom and re-center.
+- [ ] Verify quotation editor, direct actions and integer fees.
+- [ ] Verify animated booking confirmation and simple summary.
+- [ ] Run source regression tests and applicable browser smoke tests.
+- [ ] Verify admin media/detail sections, Job Watch and warranty.
 
 ## Security and UI
 

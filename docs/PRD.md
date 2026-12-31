@@ -24,9 +24,9 @@ Both Vanilla HTML and Next.js frontends share the Supabase backend and the same 
 | Media | Optional problem photos/videos and before/after service evidence |
 | Location | Current professional GPS, radius matching, live tracking and directions |
 | Scheduling | Normal, emergency and eligible recurring requests |
-| Pricing | Fixed visiting fee and progressive commission slabs |
+| Pricing | Full agreed quotation earnings, dynamic platform/convenience fees and zero visiting fee |
 | Completion | Arrival OTP, optional price adjustment, simulated payment and completion OTP |
-| Cancellation | State-dependent eligibility and visiting compensation |
+| Cancellation | State-dependent cancellation, investigation and historical compensation compatibility |
 | Moderation | Job Watch, evidence, independent follow-ups, decisions and notices |
 | Warranty | Seven-day claim submission and approved rework resolution |
 | Rewards | QuickCoins, QuickPass and fixed loyalty milestones |
