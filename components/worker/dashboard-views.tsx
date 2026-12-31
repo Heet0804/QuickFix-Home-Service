@@ -218,7 +218,7 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
                     </div>
 
                     <div>
-                        <div className="job-price">{qfSvgText((money(b.price)))}</div>
+                        <div className="job-price">{qfSvgText((money(b.qf_pricing_version===2?(["Cancelled","Rejected"].includes(b.status)?0:b.worker_earning):b.price)))}</div>
                     </div>
                 </div>
 
@@ -233,7 +233,7 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
                             <FinalRows r={b.workload_revision} cls="qb-row" box="qb-view qb-block"/>
                         </details>}
                         {b.workload_revision.compensation_status==='pending_review'&&
-                            <p><strong>Rs 50 compensation on hold for admin review.</strong></p>}
+                            <p><strong>Cancellation case under admin review.</strong></p>}
                         {['fraud','not_applicable'].includes(b.workload_revision.compensation_status||'')&&
                             <p><strong>Compensation: Rs 0</strong></p>}
                         {Number(b.workload_revision.visit_charge)===50&&
@@ -241,8 +241,8 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
                         {b.payment_method==='cash'&&b.workload_revision.compensation_status==='eligible'&&!b.workload_revision.visit_paid_at&&
                             <VisitReceipt booking={b}/>}
                         <p className="qf-fp-totals">
-                            <span>Earlier estimate: {qfSvgText((money(b.workload_revision.old_price)))}</span>
-                            <span>Final total: {qfSvgText((money(b.workload_revision.new_price)))}</span>
+                            <span>Earlier quotation: {money(b.qf_pricing_version===2?(b.workload_revision as any).old_earning:b.workload_revision.old_price)}</span>
+                            <span>Revised quotation: {money(b.qf_pricing_version===2?(b.workload_revision as any).new_earning:b.workload_revision.new_price)}</span>
                         </p>
                     </div>))}
 
@@ -368,8 +368,7 @@ function RequestCard({r,quote,pricing,multiple,flow,editor,onEdit,onBack}:{
         {qfSvgText((Number(r.preference_fee||0)>0&&
             <p className="qreq-emerg">
                 <strong>Returning customer · Requested you</strong>
-                {qfSvgText((' · Extra earnings '))}
-                {qfSvgText((money(Math.round(Number(r.preference_fee)*0.30))))}
+
             </p>))}
 
         {Number(r.preference_fee||0)>0&&!quote&&<button type="button" className="jbtn negotiation-withdraw-btn" disabled={flow.busy} onClick={()=>void flow.declinePreferred(r.id)}>Decline preferred request</button>}
@@ -391,10 +390,7 @@ function RequestCard({r,quote,pricing,multiple,flow,editor,onEdit,onBack}:{
 
         {qfSvgText((r.is_emergency&&
             <p className="qreq-emerg">
-                {qfSvgText((pricing?
-                    'Emergency pricing: '+pricing.emergency+
-                    '× service price · Progressive commission; fixed visiting fee.':
-                    'Emergency pricing applies.'))}
+                {qfSvgText(('Emergency booking'))}
             </p>))}
 
         {qfSvgText((quote&&
@@ -447,7 +443,7 @@ function RequestCard({r,quote,pricing,multiple,flow,editor,onEdit,onBack}:{
 
                 <div className="qreq-earnings-field">
                     <span className="qreq-field-label">
-                        Estimated earnings
+                        Your earnings
                     </span>
 
                     <div className="qreq-earnings">
@@ -465,7 +461,7 @@ function RequestCard({r,quote,pricing,multiple,flow,editor,onEdit,onBack}:{
                 </button>
             </div>:
             <div className="qreq-earnings">
-                <span>Estimated earnings</span>
+                <span>Your earnings</span>
                 <strong>{qfSvgText((earning===null?'—':money(earning)))}</strong>
 
             </div>))}

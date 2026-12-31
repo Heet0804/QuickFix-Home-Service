@@ -1200,7 +1200,7 @@ function ActionForm({actions}:{actions:WorkerActions}){
                     onChange={p=>{setParts(p);setExtra(String(sumParts(p)||''));}}/>
 
                 <label htmlFor="qfWorkloadExtra">
-                    Final service price (Rs.), without visiting fee
+                    Updated quotation (Rs.)
                 </label>
 
                 <input id="qfWorkloadExtra"

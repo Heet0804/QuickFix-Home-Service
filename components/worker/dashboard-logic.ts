@@ -3,6 +3,7 @@ export type Tab=
     'requests'|'pending'|'accepted'|'arrived'|'completed'|'cancelled';
 
 export type Booking={
+    qf_pricing_version?:number;
     id:string;
     status:string;
     w_status?:string;
@@ -67,7 +68,7 @@ export function getPricing(
     const p={
         normalShare:settings.worker_share_normal??0.85,
         emergencyShare:settings.worker_share_emergency??0.80,
-        visitFee:100,
+        visitFee:0,
         legacyShare:settings.worker_share??0.80,
         emergency:settings.emergency_multiplier
     };
@@ -84,29 +85,12 @@ export function getPricing(
 
 export function quotationEarning(
     amount:unknown,
-    emergency:boolean,
-    preferenceFee:unknown,
-    p:Pricing|null
+    _emergency:boolean,
+    _preferenceFee:unknown,
+    _p:Pricing|null
 ):number|null{
-    const value=Number(amount);
-
-    if(!p||!Number.isInteger(value)||value<1||value>100000)
-        return null;
-
-    const rate=emergency?p.emergency:1;
-    const round=(n:number)=>Math.round(Math.round(n*1e6)/1e6);
-    const service=round(value*rate);
-    const first=Math.min(service,200);
-    const second=Math.min(Math.max(service-200,0),300);
-    const remaining=Math.max(service-500,0);
-    const share=emergency?p.emergencyShare:p.normalShare;
-
-    return round(
-        first*(emergency?0.85:0.90)+
-        second*(emergency?0.85:0.87)+
-        remaining*(emergency?0.80:0.85)+
-        p.visitFee*share
-    )+round(Number(preferenceFee||0)*0.30);
+    const q=Number(amount);
+    return Number.isSafeInteger(q)&&q>=1&&q<=100000?q:null;
 }
 
 export function jobsByTab(
@@ -221,20 +205,10 @@ export function shortTime(t:unknown):string{
 }
 
 export function quotationEarningNote(
-    amount:unknown,
-    emergency:boolean,
-    preferenceFee:unknown,
-    p:Pricing|null
+    _amount:unknown,
+    _emergency:boolean,
+    _preferenceFee:unknown,
+    _p:Pricing|null
 ):string{
-    if(!p||quotationEarning(amount,emergency,preferenceFee,p)===null)return '';
-
-    const rate=emergency?p.emergency:1;
-    const fee=p.visitFee;
-    const total=Math.round(Number(amount)*rate)+fee;
-    const earning=quotationEarning(amount,emergency,0,p);
-    const bonus=Math.round(Number(preferenceFee||0)*0.30);
-
-    return 'You get \u20B9'+earning+' from \u20B9'+total+' (progressive commission + \u20B9'+fee+' visiting fee'+
-        (rate!==1?', emergency rate applied to service':'')+')'+
-        (bonus?' + \u20B9'+bonus+' returning customer bonus':'')+'.';
+    return '';
 }

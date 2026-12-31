@@ -56,6 +56,10 @@ export type Booking={
     pass_used:boolean;
     pass_id?:number|null;
     workload_revision:Revision|null;
+    qf_pricing_version?:number;
+    worker_earning?:number|null;
+    base_price?:number|null;
+    discount_amount?:number|null;
 };
 
 export type Point={lat:number;lng:number};

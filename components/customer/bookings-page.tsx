@@ -1,6 +1,7 @@
 
 'use client';
 import {FinalRows} from '../worker/quote-breakdown';
+import {quotePricingV2,signedMoney} from './quotation-logic';
 import JobWatchFollowup from '../job-watch-followup';
 import { qfSvgText } from "@/lib/original-svg-icons";
 
@@ -84,6 +85,8 @@ const bookingColumns=[
     'worker_last_seen','customer_lat','customer_lng',
     'area_id','arrival_photo_url','completion_photo_url',
     'preference_fee','pass_used','pass_id','workload_revision','qf_paid_at'
+,
+    'qf_pricing_version','worker_earning','base_price','discount_amount'
 ].join(',');
 
 function PriceEvidence({path}:{path:string}){
@@ -577,6 +580,59 @@ function BookingDetail({
                         Preferred professional fee: {qfSvgText((money(Number(booking.preference_fee))))}
                     </div>))}
 
+                {booking.qf_pricing_version===2&&Number(booking.worker_earning)>0&&!['Cancelled','Rejected'].includes(booking.status)&&
+                    <details className="quotation-cost-breakdown qf-quote-price-card">
+                        <summary className="quotation-breakdown-toggle">Price details</summary>
+
+                        <div className="quotation-cost-content">
+
+                            <div className="quotation-cost-row">
+                                <span>Quotation</span>
+                                <strong>{money(Number(booking.worker_earning))}</strong>
+                            </div>
+
+                            <div className="quotation-cost-row">
+                                <span>Platform fee</span>
+                                <strong>{money(quotePricingV2(Number(booking.worker_earning),booking.is_emergency).platformFee)}</strong>
+                            </div>
+
+                            <div className="quotation-cost-row">
+                                <span>Convenience fee</span>
+                                <strong>{money(quotePricingV2(Number(booking.worker_earning),booking.is_emergency).convenienceFee)}</strong>
+                            </div>
+
+                            {Number(booking.preference_fee)>0&&
+                                <div className="quotation-cost-row">
+                                    <span>Preferred professional fee</span>
+                                    <strong>{money(Number(booking.preference_fee))}</strong>
+                                </div>
+                            }
+
+                            {Number(booking.discount_amount)>0&&
+                                <div className="quotation-cost-row">
+                                    <span>QuickCoins discount</span>
+                                    <strong>{signedMoney(-Number(booking.discount_amount))}</strong>
+                                </div>
+                            }
+
+                            {Number(booking.milestone_discount)>0&&
+                                <div className="quotation-cost-row">
+                                    <span>Loyalty discount</span>
+                                    <strong>{signedMoney(-Number(booking.milestone_discount))}</strong>
+                                </div>
+                            }
+
+                            {booking.pass_used&&
+                                <div className="quotation-cost-row">QuickPass: Booking covered</div>
+                            }
+
+                            <div className="quotation-cost-row quotation-cost-total">
+                                <strong>Total payable</strong>
+                                <strong>{money(Number(booking.price))}</strong>
+                            </div>
+
+                        </div>
+                    </details>}
                 {booking.status==='Arrived'&&booking.payment_method==='gpay'&&!booking.pass_used&&booking.pass_id==null&&revision?.state!=='pending'&&Number(booking.price)>0&&!booking.qf_paid_at&&
                     <PayNow booking={booking}/>}
 
@@ -605,7 +661,7 @@ function BookingDetail({
                                 <span>{money(Number(revision.new_price))}</span>
                             </div>
                             {revision.compensation_status==='pending_review'&&
-                                <div className="cbox">Visit charge under admin review. No payment required right now.</div>}
+                                <div className="cbox">Cancellation under admin review. No payment required right now.</div>}
                             {['fraud','not_applicable'].includes(revision.compensation_status||'')&&
                                 <div className="cbox">Cancellation charge: Rs 0</div>}
                             {Number(revision.visit_charge)===50&&
@@ -1247,8 +1303,8 @@ export default function BookingsPage({
                     notify(action==='approve'
                         ?'Price increase approved.'
                         :result.data?.compensation_status==='pending_review'
-                            ?'Booking cancelled. Visit charge under admin review.'
-                            :'Booking cancelled. Rs 50 visit charge due.');
+                            ?'Booking cancelled. Case under admin review.'
+                            :Number(result.data?.visit_charge)===50?'Booking cancelled. Rs 50 visit charge due.':'Booking cancelled. No visiting fee due.');
                 }
 
                 if(action==='review'){
@@ -1629,7 +1685,7 @@ export default function BookingsPage({
                             </div>
                             <button type="button" className="qffp-link" disabled={busy} onClick={()=>setPending({...pending,action:'decline'})}>Too expensive? Cancel service</button>
                         </>:<div className="qffp-cancel">
-                            <p className="qffp-note">A genuine cancellation after arrival has a &#8377;50 visit charge. Suspicious cases are reviewed before any charge becomes due.</p>
+                            <p className="qffp-note">Declining the increased quotation cancels your booking. Suspicious cases may be reviewed by QuickFix.</p>
                             <label htmlFor="qffpReason">Why are you cancelling?</label>
                             <textarea id="qffpReason" autoFocus maxLength={500} disabled={busy} value={description}
                                 placeholder="For example: the price is higher than I expected"
@@ -1655,7 +1711,7 @@ export default function BookingsPage({
                         pending.action==='cancel'?
                             <p>Cancel this booking?</p>:
                         pending.action==='decline'?
-                            <p>Declining the price increase cancels the booking. Any applicable visit charge will be confirmed after cancellation.</p>:
+                            <p>Declining the price increase cancels the booking.</p>:
                         pending.action==='rebook-fallback'?
                             <p>Your previous professional is currently unavailable.
                                 Start a normal request instead?</p>:

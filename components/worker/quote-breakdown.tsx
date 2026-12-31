@@ -66,7 +66,7 @@ export function BreakdownView({quote}:{quote:QuoteLike}){
    discount={done?Number(quote.amount)-Number(quote.agreed_amount):0}/>
  </div>;
 }
-type FinalRev={breakdown?:Parts|null;quote_breakdown?:Parts|null;quote_discount?:number;old_price?:number;new_price?:number;extra?:number};
+type FinalRev={pricing_version?:number;new_base?:number;new_earning?:number;platform_fee?:number;convenience_fee?:number;breakdown?:Parts|null;quote_breakdown?:Parts|null;quote_discount?:number;old_price?:number;new_price?:number;extra?:number};
 
 export function FinalRows({r,cls,box}:{r?:FinalRev|null;cls:string;box?:string}){
  if(!r?.breakdown)return null;
@@ -86,9 +86,22 @@ export function FinalRows({r,cls,box}:{r?:FinalRev|null;cls:string;box?:string})
    {fees!==0&&row('Fees and discounts',fees)}
   </>)}
   {col(<>
-  <div className={cls}><strong>Final work charges</strong></div>
-  {list(r.breakdown)}
-  {surcharge!==0&&row('Fees and discounts',surcharge)}
+  <div className={cls}><strong>Revised quotation</strong></div>
+
+        {list(r.breakdown)}
+
+        {r.pricing_version===2?<>
+
+            {row(box?'Your earnings':'Quotation total',Number(r.new_earning))}
+
+            {!box&&row('Platform fee',Number(r.platform_fee))}
+
+            {!box&&row('Convenience fee',Number(r.convenience_fee))}
+
+            {!box&&Number(r.new_price)!==Number(r.new_base)&&
+                row('Other fees / discounts',Number(r.new_price)-Number(r.new_base))}
+
+        </>:surcharge!==0&&row('Fees and discounts',surcharge)}
   </>)}
  </div>;
 }

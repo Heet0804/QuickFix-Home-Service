@@ -46,32 +46,60 @@ export function validOffer(
         value <= bounds.max;
 }
 
+export function quotePricingV2(amount:number,emergency:boolean){
+    const q=Number(amount);
+    if(!Number.isSafeInteger(q)||q<1||q>100000)throw Error('Invalid quotation.');
+    const a=emergency?85:90,b=emergency?85:87,c=emergency?80:85;
+    const l1=200*a/100,l2=l1+300*b/100;
+    const base=Math.round(q<=l1?q*100/a:q<=l2?200+(q-l1)*100/b:500+(q-l2)*100/c);
+    const fee=base-q;
+    const f1=200*(100-a)/100,f2=300*(100-b)/100;
+    const platformFee=Math.round((Math.min(fee,f1)*60+Math.min(Math.max(fee-f1,0),f2)*65+Math.max(fee-f1-f2,0)*70)/100);
+    return {quotation:q,base,platformFee,convenienceFee:fee-platformFee,workerEarning:q,totalFee:fee};
+}
+
 export function calculateQuote(
     agreed:number,
     emergency:boolean,
-    multiplier:number,
+    _multiplier:number,
     preference:number,
-    visitFee:number = 100
+    _visitFee:number=0
 ){
-    if (
-        !Number.isSafeInteger(agreed) ||
-        agreed <= 0 ||
-        !Number.isFinite(multiplier) ||
-        multiplier <= 0 ||
-        !Number.isSafeInteger(preference) ||
-        preference < 0
-    ) throw new Error('Invalid quotation pricing.');
+    if(!Number.isSafeInteger(preference)||preference<0)throw Error('Invalid preference fee.');
+    const p=quotePricingV2(agreed,emergency);
+    return {...p,visitFee:0,preference,subtotal:p.base+preference};
+}
 
-    const rate = emergency ? multiplier : 1;
-    const scaled = (n:number) => Math.round(Math.round(n * rate * 1e6) / 1e6);
-    const base = scaled(agreed) + visitFee;
+export function quotationItemRows(
+    quote:{amount:unknown;breakdown?:Record<string,unknown>|null},
+    agreed:number
+):Array<[string,number]>{
+    const b=quote.breakdown;
+    if(!b)return [];
 
-    return {
-        base,
-        visitFee,
-        preference,
-        subtotal:base + preference
-    };
+    const v=[
+        Number(b.labour||0),
+        Number(b.parts||0)+Number(b.material||0),
+        Number(b.other||0)
+    ];
+
+    if(!v.every(n=>Number.isSafeInteger(n)&&n>=0)||
+       v.reduce((a,b)=>a+b,0)!==Number(quote.amount))return [];
+
+    const rows:Array<[string,number]>=[
+        ['Labour',v[0]],
+        ['Parts & material',v[1]],
+        ['Other',v[2]]
+    ];
+
+    const discount=Number(quote.amount)-agreed;
+    if(discount>0)rows.push(['Negotiation discount',-discount]);
+
+    return rows;
+}
+
+export function signedMoney(n:number){
+    return (n<0?'-':'')+money(Math.abs(n));
 }
 
 export function availableBenefits(balance:number,base:number){

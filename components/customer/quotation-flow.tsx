@@ -16,6 +16,8 @@ import {CONSTANTS} from '../../lib/constants';
 import {
     availableBenefits,
     calculateQuote,
+    quotationItemRows,
+    signedMoney,
     finalAmount,
     money,
     offerBounds,
@@ -30,6 +32,7 @@ export type QuoteAction =
     'checkout';
 
 export type ActionQuote = {
+    breakdown?:Record<string,unknown>|null;
     id:string;
     request_id:string;
     worker_id:string;
@@ -82,6 +85,8 @@ type QfLoyaltyPreview={
 };
 
 type Checkout = {
+    platformFee:number;
+    convenienceFee:number;
     quote:ActionQuote;
     request:RequestData;
     base:number;
@@ -312,22 +317,14 @@ async function prepareCheckout(
 
     const sb = getBrowserClient();
 
-    const settings = await sb.from('app_settings')
-        .select('key,value')
-        .in('key',['emergency_multiplier','visit_fee']);
-
-    if (settings.error) throw settings.error;
-
-    const setting = (key:string, fallback:number) =>
-        Number(settings.data?.find(row=>row.key===key)?.value ?? fallback);
-    const multiplier = setting('emergency_multiplier', 1.5);
+    const multiplier=1;
 
     const pricing = calculateQuote(
         Number(quote.agreed_amount),
         request.is_emergency,
         multiplier,
         Number(request.preference_fee || 0),
-        100
+        0
     );
 
     const passId = await eligiblePass(userId,request);
@@ -705,7 +702,7 @@ export default function QuotationFlow({
                 await verifyUser(userId);
 
                 const {data,error}=await getBrowserClient()
-                    .rpc('qf_loyalty_preview',{
+                    .rpc('qf_loyalty_preview_v2',{
                         p_quote_id:selectedCheckout.quote.id,
                         p_pass_id:selectedCheckout.passId,
                         p_coins_redeemed:selectedBenefit?.coins??0
@@ -713,8 +710,12 @@ export default function QuotationFlow({
 
                 if(error)throw error;
 
-                if(data?.success!==true){
-                    throw new Error('Unable to verify loyalty discount.');
+                if(data?.success!==true||
+                    Number(data.pricing_version)!==2||
+                    Number(data.platform_fee)!==selectedCheckout.platformFee||
+                    Number(data.convenience_fee)!==selectedCheckout.convenienceFee
+                ){
+                    throw new Error('Unable to verify checkout pricing.');
                 }
 
                 const expected=Number(data.expected_total_before_loyalty);
@@ -1033,7 +1034,7 @@ export default function QuotationFlow({
             if (!alive.current) return;
 
             const response=await getBrowserClient()
-                .rpc('qf_confirm_quote_booking_loyalty',{
+                .rpc('qf_confirm_quote_booking_loyalty_v2',{
                     p_quote_id:checkout.quote.id,
                     p_expected_amount:Number(
                         checkout.quote.agreed_amount
@@ -1428,7 +1429,7 @@ export default function QuotationFlow({
                     {qfSvgText((loaded&&quote.status==='agreed'&&<>
                         <div className="negotiation-agreed">
                             <strong>✓ Price agreed</strong>
-                            <p>Agreed quote (before visiting fee): {qfSvgText((money(
+                            <p>Agreed quotation: {qfSvgText((money(
                                 Number(quote.agreed_amount)
                             )))}</p>
 
@@ -1455,7 +1456,7 @@ export default function QuotationFlow({
                         </p>))}
                 </div>
 
-                <div className="qf-static-font-size-color-20">{qfSvgText("🔒 Private negotiation between you and this professional. All offers represent base service prices before applicable emergency charges, preferred professional charges and benefits.")}</div>
+                <div className="qf-static-font-size-color-20">{qfSvgText("🔒 Private negotiation between you and this professional. All offers represent the professional quotation before separately displayed fees and benefits.")}</div>
             </div>
         </Overlay>;
     }
@@ -1525,18 +1526,22 @@ export default function QuotationFlow({
                 checkout.request.preferred_worker_id
                     ?'Preferred Professional':'Selected Professional'
             ),
-            'Agreed price: '+money(Number(
+            'Quotation: '+money(Number(
                 checkout.quote.agreed_amount
             ))
         ];
 
-        lines.push('Visiting fee: '+money(checkout.visitFee));
-
-        if (checkout.request.is_emergency) {
-            lines.push(
-                'Emergency-adjusted base: '+money(checkout.base)
-            );
+        for(const [label,value] of quotationItemRows(
+            checkout.quote,
+            Number(checkout.quote.agreed_amount)
+        )){
+            lines.push(label+': '+signedMoney(value));
         }
+
+        lines.push(
+            'Platform fee: '+money(checkout.platformFee),
+            'Convenience fee: '+money(checkout.convenienceFee)
+        );
 
         if (checkout.preference>0) {
             lines.push(
@@ -1709,15 +1714,23 @@ export default function QuotationFlow({
                 ' | '+String(detail.time??checkout.request.scheduled_time)],
             ['Address',detail.address??checkout.request.address],
             ['Professional','See My Bookings'],
-            ['Agreed service price',
+            ['Quotation',
                 detail.agreed_amount!=null
                     ?money(Number(detail.agreed_amount)):null],
-            ['Visiting fee',
-                detail.agreed_amount!=null
-                    ?money(checkout.visitFee):null],
-            ['Emergency-adjusted base',
-                checkout.request.is_emergency&&detail.base_price!=null
-                    ?money(Number(detail.base_price)):null],
+            ...quotationItemRows(
+                checkout.quote,
+                Number(checkout.quote.agreed_amount)
+            ).map(([label,value]):[string,unknown]=>[
+                label,
+                detail.agreed_amount!=null?signedMoney(value):null
+            ]),
+
+            ['Platform fee',
+                detail.agreed_amount!=null?money(checkout.platformFee):null],
+
+            ['Convenience fee',
+                detail.agreed_amount!=null?money(checkout.convenienceFee):null],
+
             ['Preferred professional fee',
                 Number(detail.preference_fee)>0
                     ?money(Number(detail.preference_fee)):null],

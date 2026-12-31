@@ -574,7 +574,7 @@ function QfLoyaltyWallet(){
             <p className="qf-static-font-size-color-16">
                 Loyalty discounts automatically apply to eligible cash
                 or GPay quotations. Unused rewards remain available for
-                future bookings. Visiting fees are excluded.
+                future bookings. Loyalty discounts apply against eligible QuickFix fees.
             </p>
 
         </>}

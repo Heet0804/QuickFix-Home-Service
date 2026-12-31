@@ -7,6 +7,7 @@ import QuotationRoadDetails from './quotation-road-details';
 import {verifyOwner} from './use-customer-extras';
 import {getBrowserClient} from '../../lib/supabase';
 import {formatTime} from './booking-logic';
+import {quotePricingV2,quotationItemRows,signedMoney} from './quotation-logic';
 import QuotationFlow, {type QuoteAction} from './quotation-flow';
 
 type RequestRow={
@@ -25,6 +26,7 @@ type RequestRow={
 };
 
 type QuoteRow={
+    breakdown?:Record<string,unknown>|null;
     id:string;
     request_id:string;
     worker_id:string;
@@ -86,28 +88,9 @@ type QfStat={worker_id:string;rating:number|null;review_count:number|null;comple
         quote.status==='agreed'?quote.agreed_amount:quote.amount
     );
 
-    const rate=request.is_emergency?snapshot.multiplier:1;
-    const base=round(amount*rate)+snapshot.visitFee;
-
+    const priceV2=quotePricingV2(amount,request.is_emergency);
     const preference=Number(request.preference_fee||0);
-    const total=base+preference;
-
-    const share=request.is_emergency
-        ?snapshot.emergencyShare
-        :snapshot.normalShare;
-
-    const service=Math.max(0,base-snapshot.visitFee);
-    const first=Math.min(service,200);
-    const second=Math.min(Math.max(service-200,0),300);
-    const remaining=Math.max(service-500,0);
-    const fee=share!==null&&share>=0&&share<=1
-        ?Math.max(0,base-round(
-            first*(request.is_emergency?0.85:0.90)+
-            second*(request.is_emergency?0.85:0.87)+
-            remaining*(request.is_emergency?0.80:0.85)+
-            snapshot.visitFee*share
-        ))
-        :0;
+    const total=priceV2.base+preference;
 
     const status=quote.status==='agreed'
         ?'✓ Price Agreed'
@@ -171,58 +154,53 @@ type QfStat={worker_id:string;rating:number|null;review_count:number|null;comple
                     <span className="qf-quote-price-head">
                         <span className="qf-quote-price-label">
                             <strong>
-                                {qfSvgText((quote.status==='agreed'
-                                    ?'Booking price'
-                                    :'Estimated price'))}
+                                {qfSvgText(('Quotation'))}
                             </strong>
 
                             <small>
                                 {qfSvgText((request.is_emergency
-                                    ?'Emergency pricing included'
-                                    :'Inclusive of applicable charges'))}
+                                    ?'Emergency booking'
+                                    :'Professional quotation'))}
                             </small>
                         </span>
 
-                        <strong className="qf-quote-price-value">
-                            {qfSvgText((money(total)))}
-                        </strong>
+                        <strong className="qf-quote-price-value">{money(amount)}</strong>
                     </span>
 
                     <span className="qf-quote-price-toggle">Price details</span>
                 </summary>
 
                 <div className="quotation-cost-content">
+                    {quotationItemRows(quote,amount).map(([label,value])=>
+                        <div className="quotation-cost-row" key={label}>
+                            <span>{label}</span>
+                            <strong>{signedMoney(value)}</strong>
+                        </div>
+                    )}
+
                     <div className="quotation-cost-row">
-                        <span>
-                            {qfSvgText((quote.status==='agreed'
-                                ?'Agreed service price'
-                                :'Quoted service price'))}
-                        </span>
-                        <strong>{qfSvgText((money(amount)))}</strong>
+                        <strong>Quotation total</strong>
+                        <strong>{money(amount)}</strong>
                     </div>
 
-                    {request.is_emergency&&<div className="quotation-cost-row">
-                        <span>Emergency surcharge</span>
-                        <strong>{money(service-amount)}</strong>
+                    <div className="quotation-cost-row">
+                        <span>Platform fee</span>
+                        <strong>{money(priceV2.platformFee)}</strong>
+                    </div>
+
+                    <div className="quotation-cost-row">
+                        <span>Convenience fee</span>
+                        <strong>{money(priceV2.convenienceFee)}</strong>
+                    </div>
+
+                    {preference>0&&<div className="quotation-cost-row">
+                        <span>Preferred professional fee</span>
+                        <strong>{money(preference)}</strong>
                     </div>}
 
-                    <div className="quotation-cost-row">
-                        <span>Visiting fee</span>
-                        <strong>{money(snapshot.visitFee)}</strong>
-                    </div>
-
-                    {qfSvgText((preference>0&&<div className="quotation-cost-row">
-                        <span>Preferred professional fee</span>
-                        <strong>{qfSvgText((money(preference)))}</strong>
-                    </div>))}
-
                     <div className="quotation-cost-row quotation-cost-total">
-                        <strong>Total before benefits</strong>
-                        <strong>{qfSvgText((money(total)))}</strong>
-                    </div>
-
-                    <div className="qf-inclusive-price-note">
-                        Platform charges included. No additional platform fee.
+                        <strong>Total payable</strong>
+                        <strong>{money(total)}</strong>
                     </div>
 
                     <div className="qf-included-benefits">
@@ -233,17 +211,6 @@ type QfStat={worker_id:string;rating:number|null;review_count:number|null;comple
                             <li>OTP-verified job completion</li>
                         </ul>
                     </div>
-
-                    {fee>0&&<details className="qf-included-share">
-                        <summary>View included platform share</summary>
-                        <div className="quotation-cost-row">
-                            <span>QuickFix share (already included)</span>
-                            <strong>{money(fee)}</strong>
-                        </div>
-                        <small className="qf-quote-price-note">
-                            Included in service and visiting charges, not added to your total.
-                        </small>
-                    </details>}
 
                     <small className="qf-quote-price-note">
                         Eligible discounts and benefits are applied at checkout.
@@ -260,7 +227,7 @@ type QfStat={worker_id:string;rating:number|null;review_count:number|null;comple
                     </div>
 
                     <p className="quotation-agreed-note">
-                        Agreed quote (before visiting fee): {qfSvgText((money(Number(quote.agreed_amount))))}
+                        Agreed quotation: {qfSvgText((money(Number(quote.agreed_amount))))}
                         {qfSvgText((' · Checkout pending'))}
                     </p>
 
@@ -350,7 +317,7 @@ export default function RequestsPage({
     }|null>(null);
     const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
     const [error,setError]=useState('');
-    
+
     const [retry,setRetry]=useState(0);
     const [fallback,setFallback]=useState<RequestRow|null>(null);
     const [cancelBusy,setCancelBusy]=useState(false);
@@ -518,7 +485,7 @@ export default function RequestsPage({
                 setSnapshot({
                     requests,expired,quotes,workers,distances, stats,
                     multiplier:values.emergency_multiplier??1.5,
-                    visitFee:100,
+                    visitFee:0,
                     normalShare:settings.data?.length
                         ?values.worker_share_normal??.85
                         :null,
@@ -657,7 +624,7 @@ export default function RequestsPage({
                                         ' preference fee'))}
                                 </p>))}
 
-                                
+
                                 {qfSvgText((request.preferred_worker_id&&
                                     <button type="button"
                                         className="btn bo qf-preferred-request-fallback"
@@ -728,7 +695,7 @@ export default function RequestsPage({
             </section>
         </div>
 
-        
+
         <dialog ref={fallbackDialog}
             className="qfd-bg"
             aria-labelledby="preferredFallbackTitle"
