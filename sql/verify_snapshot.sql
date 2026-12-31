@@ -13,7 +13,7 @@ SELECT 'Public indexes' AS test_name, '83' AS expected, (SELECT count(*) FROM pg
 UNION ALL
 SELECT 'Public sequences' AS test_name, '9' AS expected, (SELECT count(*) FROM pg_sequences WHERE schemaname='public')::text AS actual
 UNION ALL
-SELECT 'Application functions' AS test_name, '177' AS expected, (SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.prokind IN ('f','p','w') AND p.proname<>'rls_auto_enable' AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid='pg_proc'::regclass AND d.objid=p.oid AND d.deptype='e'))::text AS actual
+SELECT 'Application functions' AS test_name, '183' AS expected, (SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.prokind IN ('f','p','w') AND p.proname<>'rls_auto_enable' AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid='pg_proc'::regclass AND d.objid=p.oid AND d.deptype='e'))::text AS actual
 UNION ALL
 SELECT 'Public application triggers' AS test_name, '51' AS expected, (SELECT count(*) FROM pg_trigger g JOIN pg_class c ON c.oid=g.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND NOT g.tgisinternal)::text AS actual
 UNION ALL
@@ -60,3 +60,8 @@ UNION ALL
 SELECT 'Authenticated worker eligibility preserved' AS test_name, 'true' AS expected, (SELECT has_function_privilege('authenticated','public.worker_shift_eligible(public.workers,boolean)','EXECUTE'))::text AS actual
 )
 SELECT *, CASE WHEN expected=actual THEN 'PASS' ELSE 'FAIL' END AS result FROM checks ORDER BY test_name;
+
+SELECT
+  NOT has_function_privilege('authenticated','public.confirm_quote_booking(uuid,integer,text,integer,bigint,integer)','EXECUTE') AS legacy_checkout_blocked,
+  has_function_privilege('authenticated','public.qf_confirm_quote_booking_loyalty_v2(uuid,integer,text,integer,bigint,integer,integer)','EXECUTE') AS v2_checkout_available,
+  NOT has_function_privilege('anon','public.qf_confirm_quote_booking_loyalty_v2(uuid,integer,text,integer,bigint,integer,integer)','EXECUTE') AS anonymous_v2_blocked;

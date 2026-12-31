@@ -2021,3 +2021,48 @@ tbody tr:hover td{
 .em-heading:has(+ .em-panel > #qfLeaveFilter) > p {
     margin-top: 0;
 }
+
+
+/* Administrative detail sections */
+#app > .wrap > .qf-admin-detail-host,
+#app > .wrap > .qf-admin-detail {
+    grid-column:2;
+    grid-row:2;
+    min-width:0;
+    max-width:100%;
+}
+#app > .wrap > .qf-admin-detail-host:empty {
+    display:none;
+}
+#app > .wrap:has(>.qf-admin-detail.on,>.qf-admin-detail-host>.qf-admin-detail.on) > .tabpane {
+    display:none!important;
+}
+#app > .wrap:has(>.qf-admin-detail.on,>.qf-admin-detail-host>.qf-admin-detail.on) #adminCreateCampaign {
+    display:none!important;
+}
+#app .qf-admin-detail {
+    display:none;
+    position:static;
+    inset:auto;
+    background:none;
+    backdrop-filter:none;
+    z-index:auto;
+    padding:0;
+}
+#app .qf-admin-detail.on {
+    display:block;
+    animation:none;
+}
+#app .qf-admin-detail .modal {
+    max-width:none;
+    max-height:none;
+    overflow:visible;
+    box-sizing:border-box;
+    margin:0;
+}
+@media(max-width:900px) {
+    #app > .wrap > .qf-admin-detail-host,
+    #app > .wrap > .qf-admin-detail {
+        grid-column:1;
+    }
+}

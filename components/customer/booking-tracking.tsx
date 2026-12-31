@@ -56,6 +56,64 @@ type Leaflet={
 
 const pair=(value:Point):Pair=>[value.lat,value.lng];
 
+function qfRemainingRoute(points:Pair[],position:Point,previous=0){
+    if(points.length<2)return null;
+
+    const sy=111195;
+    const sx=sy*Math.cos(position.lat*Math.PI/180);
+
+    let total=0;
+    let best:{progress:number;offset:number}|null=null;
+
+    const segments:{
+        i:number;a:Pair;b:Pair;length:number;start:number
+    }[]=[];
+
+    for(let i=1;i<points.length;i++){
+        const a=points[i-1],b=points[i],
+            ax=(a[1]-position.lng)*sx,
+            ay=(a[0]-position.lat)*sy;
+
+        const dx=(b[1]-a[1])*sx,
+            dy=(b[0]-a[0])*sy,
+            length=Math.hypot(dx,dy);
+
+        if(length<.01)continue;
+
+        const x=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(length*length)));
+        const progress=total+x*length;
+        const offset=Math.hypot(ax+x*dx,ay+x*dy);
+
+        segments.push({i,a,b,length,start:total});
+
+        if(progress>=previous-20&&(!best||offset<best.offset-3))
+            best={progress,offset};
+
+        total+=length;
+    }
+
+    if(!best||!total)return null;
+
+    const progress=Math.min(total,Math.max(previous,best.progress));
+    const s=segments.find(s=>progress<=s.start+s.length)||segments[segments.length-1];
+
+    const x=Math.max(0,Math.min(1,(progress-s.start)/s.length));
+
+    const first:Pair=[
+        s.a[0]+x*(s.b[0]-s.a[0]),
+        s.a[1]+x*(s.b[1]-s.a[1])
+    ];
+
+    const remaining:Pair[]=total-progress<3?[]:[first,...points.slice(s.i)];
+
+    return {
+        points:remaining,
+        progress,
+        offset:best.offset,
+        ratio:Math.max(0,1-progress/total)
+    };
+}
+
 type Route={
     coordinates:Pair[];
     distance:number|null;
@@ -159,7 +217,7 @@ function TrackingMap({
     const [ready,setReady]=useState(false);
     const [error,setError]=useState('');
     const [follow,setFollow]=useState(true);
-    
+
     const [route,setRoute]=useState<(Route&{origin:Point})|null>(null);
     const [speed,setSpeed]=useState(newSpeed);
 
@@ -180,12 +238,6 @@ function TrackingMap({
 
     const followRef=useRef(true);
     const framed=useRef(false);
-
-    const lastRequest=useRef<{
-        timestamp:number;
-        worker:Point;
-        destination:Point;
-    }|null>(null);
 
     useEffect(()=>{
         let alive=true;
@@ -327,87 +379,101 @@ function TrackingMap({
     },[ready,targetLat,targetLng]);
 
     useEffect(()=>{
-        if(!ready||!destination)return;
-
-        let active=true;
+        if(!ready)return;
+        let active=true,running=false,lastAttempt=0,progress=0;
         let controller:AbortController|null=null;
-        let running=false;
+        let full:Route|null=null,origin:Point|null=null;
+
+        function clear(){
+            full=null;
+            origin=null;
+            progress=0;
+            lineRef.current?.setLatLngs([]);
+            setRoute(null);
+        }
+
+        function draw(points:Pair[]){
+            const map=mapRef.current,L=library.current;
+            if(!map||!L)return;
+            if(lineRef.current)lineRef.current.setLatLngs(points);
+            else if(points.length>=2){
+                lineRef.current=L.polyline(points,{
+                    color:'#2563eb',
+                    weight:4,
+                    opacity:.85,
+                    lineCap:'round',
+                    lineJoin:'round'
+                }).addTo(map);
+            }
+        }
+
+        function trim(from:Point){
+            if(!full||!origin)return false;
+            const r=qfRemainingRoute(full.coordinates,from,progress);
+            if(!r||r.offset>45){
+                clear();
+                return false;
+            }
+            progress=r.progress;
+            draw(r.points);
+            setRoute({
+                ...full,
+                coordinates:r.points,
+                origin:from,
+                distance:full.distance===null?null:Math.round(full.distance*r.ratio),
+                duration:full.duration===null?null:Math.round(full.duration*r.ratio)
+            });
+            return true;
+        }
 
         async function refresh(){
-            if(!active||running||!destination)return;
-
+            if(!active||!destination||!live||document.hidden)return;
             const from=latestWorker.current;
-            const previous=lastRequest.current;
-
-            if(previous&&(
-                Date.now()-previous.timestamp<8000||
-                (
-                    distanceMeters(previous.worker,from)<10&&
-                    distanceMeters(previous.destination,destination)<10
-                )
-            ))return;
+            if(full)trim(from);
+            if(running||Date.now()-lastAttempt<8000)return;
+            if(full&&origin&&distanceMeters(origin,from)<10)return;
 
             running=true;
-
+            lastAttempt=Date.now();
             controller=new AbortController();
-
-            lastRequest.current={
-                timestamp:Date.now(),
-                worker:from,
-                destination
-            };
 
             try{
                 const result=await roadRoute(
-                    userId,from,destination,controller.signal
+                    userId,from,destination,
+                    AbortSignal.any([controller.signal,AbortSignal.timeout(12000)])
                 );
 
                 if(!active)return;
 
-                if(!result){
-                    lastRequest.current=null;
-                    setRoute(null);
+                if(!result||result.coordinates.length<2){
+                    clear();
                     return;
                 }
 
-                setRoute({...result,origin:from});
-
-                const map=mapRef.current;
-                const L=library.current;
-
-                if(!map||!L)return;
-
-                if(lineRef.current){
-                    lineRef.current.setLatLngs(result.coordinates);
-                }else{
-                    lineRef.current=L.polyline(result.coordinates,{
-                        color:'#2563eb',
-                        weight:4,
-                        opacity:.85,
-                        lineCap:'round',
-                        lineJoin:'round'
-                    }).addTo(map);
-                }
+                full=result;
+                origin=from;
+                progress=0;
+                trim(latestWorker.current);
             }catch{
-                if(active){
-                    lastRequest.current=null;
-                    setRoute(null);
-                }
+                if(active)clear();
             }finally{
                 running=false;
             }
         }
 
+        clear();
+        if(!destination||!live)return;
         void refresh();
 
-        const timer=setInterval(()=>void refresh(),8000);
+        const timer=setInterval(()=>void refresh(),1000);
 
         return ()=>{
             active=false;
             clearInterval(timer);
             controller?.abort();
+            lineRef.current?.setLatLngs([]);
         };
-    },[ready,userId,targetLat,targetLng]);
+    },[ready,userId,targetLat,targetLng,live]);
 
     return <>
         <div style={{position:'relative'}}>
