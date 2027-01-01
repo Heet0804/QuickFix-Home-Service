@@ -615,18 +615,18 @@ function BookingDetail({
                                         <div className="quotation-cost-row" key={label}><span>{label}</span><strong>{signedMoney(value)}</strong></div>)}
                                 </div>}
 
-                            <div className="quotation-cost-row">
+                            <div className="quotation-cost-row qf-quote-fee">
                                 <span>Platform fee</span>
                                 <strong>{money(quotePricingV2(Number(booking.worker_earning),booking.is_emergency).platformFee)}</strong>
                             </div>
 
-                            <div className="quotation-cost-row">
+                            <div className="quotation-cost-row qf-quote-fee">
                                 <span>Convenience fee</span>
                                 <strong>{money(quotePricingV2(Number(booking.worker_earning),booking.is_emergency).convenienceFee)}</strong>
                             </div>
 
                             {Number(booking.preference_fee)>0&&
-                                <div className="quotation-cost-row">
+                                <div className="quotation-cost-row qf-quote-fee">
                                     <span>Preferred professional fee</span>
                                     <strong>{money(Number(booking.preference_fee))}</strong>
                                 </div>

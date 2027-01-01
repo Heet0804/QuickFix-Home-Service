@@ -163,17 +163,17 @@ type QfStat={worker_id:string;rating:number|null;review_count:number|null;comple
                         </div>
                     )}
                     </div>
-                    <div className="quotation-cost-row">
+                    <div className="quotation-cost-row qf-quote-fee">
                         <span>Platform fee</span>
                         <strong>{money(priceV2.platformFee)}</strong>
                     </div>
 
-                    <div className="quotation-cost-row">
+                    <div className="quotation-cost-row qf-quote-fee">
                         <span>Convenience fee</span>
                         <strong>{money(priceV2.convenienceFee)}</strong>
                     </div>
 
-                    {preference>0&&<div className="quotation-cost-row">
+                    {preference>0&&<div className="quotation-cost-row qf-quote-fee">
                         <span>Preferred professional fee</span>
                         <strong>{money(preference)}</strong>
                     </div>}
