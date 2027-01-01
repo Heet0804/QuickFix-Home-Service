@@ -1438,7 +1438,7 @@ export default function BookingsPage({
                 </div>
 
                 <button type="button"
-                    className="btn bd qf-static-font-size-padding-2"
+                    className="qf-clear-history-icon" aria-label="Clear booking history" title="Clear history"
                     onClick={()=>openAction('clear')}>
                     <svg className="qf-svg-icon" viewBox="0 0 24 24"
                         width="1em" height="1em"
@@ -1447,7 +1447,7 @@ export default function BookingsPage({
                         strokeLinejoin="round" aria-hidden="true">
                         <path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>
                     </svg>
-                    {qfSvgText((' Clear History'))}
+                    
                 </button>
             </div>
 

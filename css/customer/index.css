@@ -6063,3 +6063,44 @@ dialog.qffp::backdrop{background:rgba(30,18,5,.5)}
     animation: none !important;
     transition: none !important;
 }
+
+
+/* qf-clear-history-icon-18 */
+.pghdr:has(.qf-clear-history-icon) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 36px;
+    align-items: start !important;
+    gap: 12px;
+}
+
+.pghdr .qf-clear-history-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    margin: 0;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: transparent;
+    color: var(--brand);
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease;
+}
+
+.pghdr .qf-clear-history-icon svg {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+}
+
+.pghdr .qf-clear-history-icon:hover {
+    background: var(--surface2);
+    border-color: var(--brand);
+}
+
+.pghdr .qf-clear-history-icon:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 3px;
+}
