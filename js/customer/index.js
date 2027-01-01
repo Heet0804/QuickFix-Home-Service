@@ -8320,15 +8320,32 @@ async function renderBookings(){
   const photoTab = curTab;
 
   list = await Promise.all(list.map(async b => {
-    const [before, after] = await Promise.all([
+    async function loadVideos(){
+      try{
+        const bucket=sb.storage.from('booking-videos');
+        const {data,error}=await bucket.list(String(b.id));
+        if(error||!data)return {};
+        const videos={};
+        await Promise.all(['arrival','completion'].map(async kind=>{
+          const item=data.find(f=>new RegExp('^'+kind+'[.](mp4|webm|mov)$').test(f.name));
+          if(!item)return;
+          const result=await bucket.createSignedUrl(String(b.id)+'/'+item.name,300);
+          if(!result.error&&result.data?.signedUrl)videos[kind]=result.data.signedUrl;
+        }));
+        return videos;
+      }catch{return {};}
+    }
+    const [before, after, videos] = await Promise.all([
       qfSignedBookingPhoto(b.arrival_photo_url,b.id,'arrival',photoUser),
-      qfSignedBookingPhoto(b.completion_photo_url,b.id,'completion',photoUser)
+      qfSignedBookingPhoto(b.completion_photo_url,b.id,'completion',photoUser),
+      loadVideos()
     ]);
 
     return {
       ...b,
       arrival_photo_url: before,
-      completion_photo_url: after
+      completion_photo_url: after,
+      qfBookingVideos: videos
     };
   }));
 
@@ -8474,6 +8491,7 @@ async function renderBookings(){
           ? '<div class="qf-static-font-size-color-32">Loyalty credit returned: \u20B9'+Number(b.workload_revision.loyalty_credit_released)+'</div>'
           : ''}
         ${photosHtml}
+        ${Object.entries(b.qfBookingVideos||{}).map(([kind,url])=>`<div style="margin-top:.65rem"><div class="qf-static-font-size-color-36">${kind==='arrival'?'Before video':'After video'}</div><video controls playsinline preload="metadata" src="${escHtml(url)}" style="display:block;width:100%;max-width:240px;max-height:180px;border-radius:9px;background:var(--bg)"></video></div>`).join('')}
         <div class="bk-action-row">
           <div class="bkacts">${trackBtn}${compBtn}${cancelBtn}${bookAgainBtn}${rateBtn}${disputeBtn}</div>
 
@@ -8503,7 +8521,7 @@ async function renderBookings(){
   }).join('')}</div>`;
   const warrantyBooking=list.find(b=>String(b.id)===qfBookingDetailId && b.status==='Completed');
   if(warrantyBooking){
-    qfMountWarranty('customer',bookingUser,c,'after',String(warrantyBooking.id));
+    qfMountWarranty('customer',bookingUser,c.querySelector('.bkitem-completed .bkdet'),'append',String(warrantyBooking.id));
   }else{
     document.getElementById('qfWarrantyPanel-customer')?.remove();
   }
