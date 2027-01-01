@@ -159,6 +159,63 @@
     else controls.append(filter,refresh,prev,next);
     panel.append(summary,intro,controls,status,newClaims,list);
     if(scoped){
+      panel.className='qf-scoped-warranty-ui';
+      panel.style.cssText='margin:14px 0 0;padding:14px 0 0;border:0;border-top:1px solid var(--border);background:transparent;color:var(--text);font-size:.88rem;line-height:1.5';
+      panel.open=true;
+      summary.style.cssText='font-size:.95rem;font-weight:700;list-style:none;cursor:default;color:var(--text)';
+      summary.textContent='7-Day Service Warranty';
+      summary.addEventListener('click',e=>e.preventDefault());
+      intro.style.display='none';
+      controls.style.display='none';
+
+      const observer=new MutationObserver(()=>{
+        newClaims.querySelectorAll('details').forEach(card=>{
+          if(card.dataset.qfCompact)return;
+          card.dataset.qfCompact='1';
+          card.className='';
+          card.style.cssText='background:transparent;border:0;padding:0;margin:10px 0 0';
+          const heading=card.querySelector('summary');
+          const form=card.querySelector('form');
+          if(!heading||!form)return;
+
+          const deadline=Array.from(card.querySelectorAll('p')).find(p=>p.textContent.includes('Warranty deadline'));
+          if(deadline){
+            deadline.style.cssText='font-size:.8rem;color:var(--text2);margin:4px 0 10px';
+            card.before(deadline);
+          }
+
+          heading.style.cssText='display:block;list-style:none;border:1px solid var(--brand);border-radius:9px;padding:11px;text-align:center;font-size:.85rem;font-weight:600;color:var(--brand);cursor:pointer';
+          heading.textContent='Request Rework';
+          card.open=false;
+
+          heading.addEventListener('click',e=>{
+            e.preventDefault();
+            const dialog=document.createElement('dialog');
+            dialog.style.cssText='width:min(90vw,440px);max-height:85dvh;overflow:auto;border:1px solid var(--border);border-radius:14px;padding:20px;background:var(--bg);color:var(--text);font:inherit';
+            const title=document.createElement('h3');
+            title.textContent='Request Rework';
+            title.style.margin='0 0 16px';
+            const close=document.createElement('button');
+            close.type='button';
+            close.className='btn bo';
+            close.textContent='Close';
+            close.style.cssText='width:100%;margin-top:12px';
+            close.onclick=()=>dialog.close();
+            dialog.append(title,form,close);
+            dialog.onclose=()=>{
+              card.append(form);
+              dialog.remove();
+              heading.focus();
+            };
+            document.body.append(dialog);
+            dialog.showModal();
+          });
+        });
+      });
+      observer.observe(newClaims,{childList:true,subtree:true});
+    }
+
+    if(scoped){
         intro.hidden=true;
         intro.style.display='none';
         panel.style.margin='10px 0 0';

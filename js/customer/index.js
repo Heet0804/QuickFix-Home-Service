@@ -8451,7 +8451,7 @@ async function renderBookings(){
     const disputeBtn=b.status===CONSTANTS.BOOKING_STATUS.COMPLETED?`<button class="btn bo qf-static-font-size-padding-4" onclick="openDisputeModal(${escHtml(JSON.stringify(String(b.id)))})">⚠️ Report Issue</button>`:'';
     const photosHtml = (b.arrival_photo_url||b.completion_photo_url||Object.keys(b.qfBookingVideos||{}).length) ?
       `<button type="button" class="btn bo" style="width:100%;margin:.6rem 0;display:flex;justify-content:space-between;align-items:center" onclick="qfOpenServiceMedia(this)">
-        <span>View Service Media</span><span aria-hidden="true">?</span>
+        <span>View Service Media</span><span aria-hidden="true">&#8250;</span>
       </button>
       <template>
         ${[['Before',b.arrival_photo_url,b.qfBookingVideos?.arrival],['After',b.completion_photo_url,b.qfBookingVideos?.completion]].filter(([,photo,video])=>photo||video).map(([label,photo,video])=>`
