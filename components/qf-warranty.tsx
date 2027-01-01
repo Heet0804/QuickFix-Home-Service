@@ -336,15 +336,15 @@ function RequestCard({booking:b,onSaved}:{
        </label>
      </div>
 
-     <button type="submit" className="btn bp" disabled={busy}>
-       {busy?'Submitting...':'Request warranty rework'}
-     </button>
-
-     {error&&<p role="alert">{error}</p>}
-   </form>
-         <button type="button" className="btn bo"
-           style={{width:'100%',marginTop:12}}
+     <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:10,marginTop:14}}>
+           <button type="button" className="btn bo"
+           style={{width:'100%',minHeight:42,margin:0,padding:'10px 6px',fontSize:'.85rem',textAlign:'center'}}
            disabled={busy} onClick={()=>setRequestOpen(false)}>Close</button>
+           <button style={{width:"100%",minHeight:42,margin:0,padding:"10px 6px",fontSize:".85rem",textAlign:"center"}} type="submit" className="btn bp" disabled={busy}>
+       {busy?'Submitting...':'Request Rework'}
+     </button>
+         </div>
+       </form>
        </div>
      </div>}
  </div>;
