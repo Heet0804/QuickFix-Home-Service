@@ -6266,7 +6266,7 @@ dialog.qffp{max-width:calc(100% - 2rem)}
 }
 
 
-/* qf-identical-fee-typography-14 */
+/* qf-compact-fee-typography-15 */
 .qf-quote-price-card.qf-quote-v2-flat .qf-quote-price-label > strong,
 .qf-quote-price-card.qf-quote-v2-flat > .quotation-cost-content > .quotation-cost-row.qf-quote-fee > span:first-child,
 .qf-quote-price-card.qf-quote-v2-flat .qf-quote-heading > strong:first-child,
@@ -6274,7 +6274,7 @@ dialog.qffp{max-width:calc(100% - 2rem)}
 :is(.qf-price-body,.qffp-body) .qf-quote-fee > span:first-child,
 .qf-checkout-lines > :is(.qf-quote-heading:not(:last-child),.qf-quote-fee) > span:first-child {
     font-family: 'DM Sans', sans-serif !important;
-    font-size: 1.08rem !important;
+    font-size: .95rem !important;
     font-weight: 800 !important;
     line-height: 1.35 !important;
     letter-spacing: 0 !important;
@@ -6288,7 +6288,7 @@ dialog.qffp{max-width:calc(100% - 2rem)}
 :is(.qf-price-body,.qffp-body) .qf-quote-fee > span:last-child,
 .qf-checkout-lines > :is(.qf-quote-heading:not(:last-child),.qf-quote-fee) > span:last-child {
     font-family: 'DM Sans', sans-serif !important;
-    font-size: 1.25rem !important;
+    font-size: 1.08rem !important;
     font-weight: 800 !important;
     line-height: 1.15 !important;
     letter-spacing: 0 !important;
