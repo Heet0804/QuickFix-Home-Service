@@ -6509,7 +6509,7 @@ function showQuotationResult(checkout,result,method,outcome){
 
     document.getElementById('quoteResultContinue')?.focus();
 
-  },matchMedia('(prefers-reduced-motion: reduce)').matches?350:3000);
+  },matchMedia('(prefers-reduced-motion: reduce)').matches?350:2350);
 }
 
 async function confirmQuotationBooking(method){
