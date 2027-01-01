@@ -360,7 +360,7 @@ function BookingPhotos({
         completion:string;
     }>({arrival:'',completion:''});
 
-    const [lightbox,setLightbox]=useState('');
+    const [mediaOpen,setMediaOpen]=useState(false);
     const [videos,setVideos]=useState<Record<string,string>>({});
 
     useEffect(()=>{
@@ -433,54 +433,54 @@ function BookingPhotos({
         booking.completion_photo_url
     ]);
 
+    const media=[
+        {label:'Before',photo:photos.arrival,video:videos.arrival},
+        {label:'After',photo:photos.completion,video:videos.completion}
+    ].filter(item=>item.photo||item.video);
+
+    const photoCount=media.filter(item=>item.photo).length;
+    const videoCount=media.filter(item=>item.video).length;
+
     return <>
-        {qfSvgText(((photos.arrival||photos.completion)&&
-            <div className="qf-static-display-gap-6">
-                {qfSvgText((([
-                    ['Before',photos.arrival],
-                    ['After',photos.completion]
-                ] as const).map(([label,url])=>
-                    url?<div key={label}>
-                        <div className="qf-static-font-size-color-36">
-                            {qfSvgText((label))}
+        {!!media.length&&
+            <button type="button" className="btn bo"
+                style={{width:'100%',margin:'.6rem 0',display:'flex',alignItems:'center',justifyContent:'space-between'}}
+                onClick={()=>setMediaOpen(true)}>
+                <span style={{textAlign:'left'}}>
+                    View Service Media
+                    <small style={{display:'block',fontWeight:400,opacity:.75}}>
+                        {photoCount} {photoCount===1?'photo':'photos'} ? {videoCount} {videoCount===1?'video':'videos'}
+                    </small>
+                </span>
+                <span aria-hidden="true">?</span>
+            </button>
+        }
+
+        {mediaOpen&&
+            <Modal id="photoLightbox" busy={false}
+                close={()=>setMediaOpen(false)}>
+                <h2 id="bookingActionTitle">Service Media</h2>
+
+                {media.map(item=>
+                    <section key={item.label} style={{marginBottom:'1rem'}}>
+                        <strong>{item.label}</strong>
+                        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(110px,1fr))',gap:10,marginTop:8,alignItems:'start'}}>
+                            {item.photo&&
+                                <img src={item.photo} alt={item.label+' service photo'}
+                                    style={{width:'100%',height:160,objectFit:'contain',border:'1px solid var(--border)',borderRadius:9}}/>
+                            }
+                            {item.video&&
+                                <video src={item.video} controls playsInline preload="metadata"
+                                    style={{width:'100%',height:160,objectFit:'contain',borderRadius:9,background:'#111'}}/>
+                            }
                         </div>
-
-                        <button type="button"
-                            className="btn bo"
-                            aria-label={'View '+label.toLowerCase()+' photo'}
-                            onClick={()=>setLightbox(url)}>
-                            <img src={url}
-                                alt={label+' service photo'}
-                                className="qf-static-width-height-6"/>
-                        </button>
-                    </div>:null
-                )))}
-            </div>))}
-
-        {Object.entries(videos).map(([kind,url])=>
-            <div key={kind} style={{marginTop:'.65rem'}}>
-                <div className="qf-static-font-size-color-36">
-                    {kind==='arrival'?'Before video':'After video'}
-                </div>
-                <video src={url} controls playsInline preload="metadata"
-                    style={{display:'block',width:'100%',maxWidth:240,maxHeight:180,borderRadius:9,background:'var(--bg)'}}/>
-            </div>
-        )}
-
-        {qfSvgText((lightbox&&
-            <Modal id="photoLightbox"
-                busy={false}
-                close={()=>setLightbox('')}>
-                <h2 id="bookingActionTitle">Service Photo</h2>
-
-                <img src={lightbox} alt="Service photo"
-                    style={{width:'100%',objectFit:'contain'}}/>
+                    </section>
+                )}
 
                 <button type="button" className="btn bo bfull"
-                    onClick={()=>setLightbox('')}>
-                    Close
-                </button>
-            </Modal>))}
+                    onClick={()=>setMediaOpen(false)}>Close</button>
+            </Modal>
+        }
     </>;
 }
 

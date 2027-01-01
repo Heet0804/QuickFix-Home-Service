@@ -309,7 +309,7 @@ function RequestCard({booking:b,onSaved}:{
  const expires=new Date(Date.parse(b.completed_at||'')+168*3600000).toISOString();
 
  return <details className="cbox">
-   <summary>{b.service||'Service'} - Request rework</summary>
+   <summary>Request Rework</summary>
    <Line label="Warranty deadline" value={when(expires)}/>
 
    <form onSubmit={submit}>
@@ -471,26 +471,26 @@ export default function QfWarrantyPanel({
  return <details
    className={scoped?'cbox':role==='admin'?'qf-admin-warranty':role==='worker'?'qf-worker-warranty':undefined}
    open={role==='admin'?true:undefined}
-   style={{margin:'16px 0'}}
+   style={scoped?{margin:'10px 0 0',padding:'10px 12px'}:{margin:'16px 0'}}
    onToggle={e=>setOpen(e.currentTarget.open)}>
 
    <summary
      hidden={role==='admin'}
      className={role==='admin'?'sec-title':undefined}
      style={{cursor:'pointer'}}>
-     {role==='admin'?'Warranty claims':'7-day rework warranty'}
+     {role==='admin'?'Warranty claims':scoped?'7-Day Service Warranty':'7-day rework warranty'}
      {total>0?' ('+total+')':''}
    </summary>
 
-   <p>
+   {!scoped&&   <p>
      {role==='customer'
        ?(scoped?'Request rework for an eligible service issue within 7 days. Approved rework has no additional labour charge.':'Request support within 7 days of completing an eligible QuickFix booking. Approved rework of the original service issue has no additional labour or visiting fee.')
        :role==='worker'
          ?'Approved rework of the original issue is free of additional labour charges.'
          :'Review original service defects and coordinate approved rework without additional labour or visiting charges.'}
-   </p>
+   </p>}
 
-   <div className={role==='admin'?'fbar qf-case-controls':role==='worker'?'qf-warranty-controls':'actionrow'} style={{display:'flex',flexWrap:'wrap',gap:8}}>
+   {!scoped&&   <div className={role==='admin'?'fbar qf-case-controls':role==='worker'?'qf-warranty-controls':'actionrow'} style={{display:'flex',flexWrap:'wrap',gap:8}}>
      <select
        className={role==='worker'?'qreq-input':'fselect'}
        hidden={!!scoped}
@@ -515,14 +515,14 @@ export default function QfWarrantyPanel({
        hidden={!!scoped||(role==='worker'&&offset+limit>=total)}
        disabled={loading||offset+limit>=total}
        onClick={()=>setOffset(v=>v+limit)}>Next</button>
-   </div>
+   </div>}
 
    <p className={role==='admin'?'qf-case-status':undefined} role="status">
      {loading?'Loading warranty claims...':error||(scoped?'':role==='worker'?(total?total+' claim'+(total===1?'':'s'):''):`${claims.length} shown / ${total} claims`)}
    </p>
 
    {!error&&role==='customer'&&!!candidates.length&&<section>
-     <strong>Eligible completed bookings</strong>
+     {!scoped&&<strong>Eligible completed bookings</strong>}
 
      {candidates.map(b=><RequestCard key={b.id}
        booking={b} onSaved={refresh}/>)}
