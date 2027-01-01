@@ -4288,7 +4288,7 @@ let _gpsNextAttemptAt = 0;
 
 const GPS_PUBLISH_INTERVAL_MS = 15000;
 const GPS_HEARTBEAT_INTERVAL_MS = 2000;
-const GPS_BOOKING_PUBLISH_INTERVAL_MS = 5000;
+const GPS_BOOKING_PUBLISH_INTERVAL_MS = 3500;
 /* The server stamps the location row with the publish time, so a fix older
    than this is never published (it would otherwise look fresh). */
 const GPS_MAX_FIX_AGE_MS = 30000;
@@ -6180,9 +6180,9 @@ function qfQbView(q){
   const done=['agreed','accepted'].includes(q.status) && q.agreed_amount!=null;
   const row=(label,value,cls='')=>'<div class="qb-row '+cls+'"><span>'+label+'</span><span>'+value+'</span></div>';
   const block=(title,p,discount)=>'<details class="qb-block qb-drop" data-key="'+escHtml(q.id+':'+title)+'" ontoggle="qfQbToggle(this)"'+(qfQbOpen.has(q.id+':'+title)?' open':'')+'><summary><strong>'+title+'</strong><span>\u20B9'+(qfQbSum(p)-discount)+'</span></summary>'+
-    QB_PARTS.filter(([k])=>Number(p[k])>0).map(([k,label])=>row(label,'\u20B9'+Number(p[k]))).join('')+
+    QB_PARTS.map(([k,label])=>row(label,'\u20B9'+Number(p[k]||0))).join('')+
     (discount>0 ? row('Negotiation discount','-\u20B9'+discount) : '')+
-    row('Total','\u20B9'+(qfQbSum(p)-discount),'qb-total')+'</details>';
+    '</details>';
   return '<div class="qb-view">'+
     (revised ? block('Initial quote',first,0) : '')+
     block(done?'Final quote':revised?'Revised quote':'Initial quote',now,done?Number(q.amount)-Number(q.agreed_amount):0)+
@@ -6224,22 +6224,22 @@ function qfFpRows(r,c){
   if(!r || !r.breakdown) return '';
   const money=v=>(v<0?'-':'')+'&#8377;'+Math.abs(v);
   const row=(label,v)=>'<div class="'+c+'"><span>'+label+'</span><span>'+money(v)+'</span></div>';
-  const head=label=>'<div class="'+c+'"><strong>'+label+'</strong></div>';
+  const head=(label,v)=>'<div class="qf-quote-heading"><strong>'+label+'</strong><strong>'+money(v)+'</strong></div>';
   const list=p=>[['Labour',Number(p.labour||0)],['Parts &amp; material',Number(p.parts||0)+Number(p.material||0)],['Other',Number(p.other||0)]]
-    .filter(x=>x[1]>0).map(x=>row(x[0],x[1])).join('');
+    .map(x=>row(x[0],x[1])).join('');
   let h='';
   const q=r.quote_breakdown;
   if(q){
     const off=Number(r.quote_discount)||0;
     const fees=Number(r.old_price)-(Object.values(q).reduce((t,v)=>t+Number(v),0)-off);
-    h+='<div class="qb-col">'+head('Initial quote')+list(q)+(off?row('Negotiation discount',-off):'')+(fees?row('Fees and discounts',fees):'')+'</div>';
+    h+='<div class="qb-col">'+head('Initial quotation',Object.values(q).reduce((t,v)=>t+Number(v),0)-off)+list(q)+(off?row('Negotiation discount',-off):'')+(fees?row('Fees and discounts',fees):'')+'</div>';
   }
   if(Number(r.pricing_version)===2){
-    return '<div class="qb-col">'+head('Revised quotation')+list(r.breakdown)+row('Your earnings',Number(r.new_earning))+'</div>';
+    return '<div class="qb-col">'+head('Quotation',Number(r.new_earning))+list(r.breakdown)+'</div>';
   }
 
   const surcharge=Number(r.new_price)-Number(r.extra);
-  return h+'<div class="qb-col">'+head('Final work charges')+list(r.breakdown)+(surcharge?row('Fees and discounts',surcharge):'')+'</div>';
+  return h+'<div class="qb-col">'+head('Final work charges',Number(r.extra))+list(r.breakdown)+(surcharge?row('Fees and discounts',surcharge):'')+'</div>';
 }
 
 (()=>{

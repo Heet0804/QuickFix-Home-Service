@@ -5978,15 +5978,17 @@ function qfV2Row(label,value){
     return '<div class="quotation-cost-row"><span>'+escHtml(label)+'</span><strong>'+escHtml(qfV2Money(value))+'</strong></div>';
 }
 
+const qfDisplayQuoteCache=new Map();
 function qfV2BookingDetails(b){
     if(Number(b.qf_pricing_version)!==2||
        ['Cancelled','Rejected'].includes(b.status)||
-       !Number(b.worker_earning))return '';
+       !Number(b.worker_earning)||b.workload_revision?.state==='approved')return '';
 
     const p=qfPricingV2(Number(b.worker_earning),Boolean(b.is_emergency));
 
     const rows=[
-        qfV2Row('Quotation',p.quotation),
+        '<div class="qf-quote-heading"><strong>Quotation</strong><strong>'+qfV2Money(p.quotation)+'</strong></div>',
+        (b.qfDisplayQuote?'<div class="qf-quote-items">'+qfV2QuoteRows(b.qfDisplayQuote,p.quotation).map(([label,value])=>qfV2Row(label,value)).join('')+'</div>':''),
         qfV2Row('Platform fee',p.platformFee),
         qfV2Row('Convenience fee',p.convenienceFee)
     ];
@@ -6003,9 +6005,9 @@ function qfV2BookingDetails(b){
     if(b.pass_used)
         rows.push('<div class="quotation-cost-row">QuickPass: Booking covered</div>');
 
-    rows.push(qfV2Row('Total payable',Number(b.price)));
+    rows.push('<div class="quotation-cost-row quotation-cost-total"><strong>Total payable</strong><strong>'+qfV2Money(Number(b.price))+'</strong></div>');
 
-    return '<details class="quotation-cost-breakdown qf-quote-price-card"><summary class="quotation-breakdown-toggle">Price details</summary><div class="quotation-cost-content">'+rows.join('')+'</div></details>';
+    return '<details class="quotation-cost-breakdown qf-quote-price-card qf-quote-v2-flat qf-final-quote" data-qf-price="'+escHtml(String(b.id))+'"><summary class="quotation-breakdown-toggle">'+(b.status==='Completed'?'Final quote':'Price details')+'<strong>'+qfV2Money(Number(b.price))+'</strong></summary><div class="quotation-cost-content">'+rows.join('')+'</div></details>';
 }
 
 function qfQuotePriceMoney(value){
@@ -6111,11 +6113,7 @@ var quotationStats=new Map(); function qfQuoteRating(request,quote){ const s=quo
 
       <div class="quotation-expanded-content">
 
-        <div class="quotation-card-info">
-          ${renderQuotationRouteDetails(quote)}
-        </div>
-
-      <div class="quotation-cost-breakdown qf-quote-price-card qf-quote-v2-flat">
+        <div class="quotation-cost-breakdown qf-quote-price-card qf-quote-v2-flat">
         <div class="quotation-cost-content">
           <div class="qf-quote-price-head">
             <span class="qf-quote-price-label"><strong>Quotation</strong></span>
@@ -6133,6 +6131,7 @@ var quotationStats=new Map(); function qfQuoteRating(request,quote){ const s=quo
 <small class="qf-quote-price-note">Eligible discounts and benefits are applied at checkout.</small>
         </div>
       </div>
+      <div class="quotation-card-info">${renderQuotationRouteDetails(quote)}</div>
 
       </div>
     </details>
@@ -7939,7 +7938,8 @@ function qfRestoreBookingListPosition(){
 const qfWorkloadActions=new Set();
 function qfCustomerWorkloadPanel(b){
   const r=b.workload_revision;
-  if(!r) return '';
+  if(!r||(b.status==='Completed'&&r.state!=='approved')) return '';
+  const finalOnly=r.state==='approved'&&b.status!=='Cancelled';
   const key=escHtml(JSON.stringify(String(b.id)));
   const id=escHtml(JSON.stringify(r.id));
   const pending=r.state==='pending'&&b.status==='Arrived';
@@ -7965,10 +7965,10 @@ function qfCustomerWorkloadPanel(b){
   if(cancelled&&r.compensation_status){
     compensation+='<div class="bkacts"><button class="btn bo" onclick="qfCustomerJobFollowup('+key+')">Confirm service outcome</button></div>';
   }
-  return '<details class="qf-price" data-qf-price="'+escHtml(String(b.id))+'"><summary><span>Price adjustment'+state+'</span><strong>&#8377;'+Number(cancelled?(r.visit_charge||0):(r.new_price||0))+'</strong></summary>'+
+  return '<details class="qf-price'+(finalOnly?' qf-final-quote':'')+'" data-qf-price="'+escHtml(String(b.id))+'"><summary><span>'+(finalOnly?'Final quote':'Price adjustment'+state)+'</span><strong>&#8377;'+Number(cancelled?(r.visit_charge||0):(r.new_price||0))+'</strong></summary>'+
     '<div class="qf-price-body"><p>'+escHtml(r.reason||'')+'</p>'+
-    evidence+qfFpRows(r,'qf-price-row')+
-    (validPrices?'<div class="qf-price-row"><span>Earlier estimate</span><span>&#8377;'+Number(r.old_price)+'</span></div><div class="qf-price-row total"><span>Revised total</span><span>&#8377;'+Number(r.new_price)+'</span></div>':'')+
+    evidence+qfFpRows(r,'qf-price-row',finalOnly,b.is_emergency)+
+    (validPrices?(!finalOnly?'<div class="qf-price-row"><span>Earlier estimate</span><span>&#8377;'+Number(r.old_price)+'</span></div>':'')+'<div class="qf-price-row total"><span>Total payable</span><span>&#8377;'+Number(r.new_price)+'</span></div>':'')+
     compensation+
     (pending?'<div class="bkacts"><button class="btn bp" onclick="qfRespondWorkload('+key+','+id+',true)">Review & approve</button><button class="btn bd" onclick="qfRespondWorkload('+key+','+id+',false)">Decline</button></div>':'')+'</div></details>';
 }
@@ -8236,7 +8236,7 @@ async function renderBookings(){
       .map(el=>el.id.replace('trk-wrap-',''))
   );
   const openPrices=new Set(
-    [...document.querySelectorAll('.qf-price[open]')]
+    [...document.querySelectorAll('[data-qf-price][open]')]
       .map(el=>el.dataset.qfPrice)
   );
   const bookingUser=CURRENT_SESSION?.user?.id;
@@ -8322,6 +8322,28 @@ async function renderBookings(){
     curTab !== photoTab
   ) return;
 
+  if(list.length===1&&Number(list[0].qf_pricing_version)===2&&list[0].workload_revision?.state!=='approved'){
+    try{
+      const booking=list[0];
+      const cacheKey=bookingUser+':'+String(booking.id);
+      if(qfDisplayQuoteCache.has(cacheKey)){
+        booking.qfDisplayQuote=qfDisplayQuoteCache.get(cacheKey);
+      }else{
+        const {data:request,error:requestError}=await sb.from('service_requests')
+          .select('accepted_quote_id').eq('user_id',bookingUser).eq('booking_id',String(booking.id)).abortSignal(AbortSignal.timeout(3500)).maybeSingle();
+        if(!requestError&&request?.accepted_quote_id){
+          const {data:quote,error:quoteError}=await sb.from('quotes')
+            .select('amount,agreed_amount,breakdown').eq('id',request.accepted_quote_id).abortSignal(AbortSignal.timeout(3500)).maybeSingle();
+          if(!quoteError&&quote){
+            booking.qfDisplayQuote=quote;
+            if(qfDisplayQuoteCache.size>=100)qfDisplayQuoteCache.clear();
+            qfDisplayQuoteCache.set(cacheKey,quote);
+          }
+        }
+      }
+    }catch(e){console.warn('Quotation details unavailable',e);}
+  }
+  if(!stillCurrent()||curTab!==photoTab)return;
   let favouriteRows=null;
   if(list.some(b=>b.status===CONSTANTS.BOOKING_STATUS.COMPLETED&&b.worker_id)){
     try{favouriteRows=await qfFetchFavourites(bookingUser);}catch{}
@@ -8392,7 +8414,7 @@ async function renderBookings(){
       : '';
 
     const bookAgainBtn=b.status===CONSTANTS.BOOKING_STATUS.CANCELLED?`<button class="btn bp qf-static-font-size-padding-4" onclick="goPage('services')">🔄 Book Again</button>`:'';
-    const rateBtn=b.status===CONSTANTS.BOOKING_STATUS.COMPLETED&&!b.rated?`<button class="btn qf-static-font-size-padding-5" onclick="openReview(${escHtml(JSON.stringify(String(b.id)))})">⭐ Rate</button>`:'';
+    const rateBtn=b.status===CONSTANTS.BOOKING_STATUS.COMPLETED&&!b.rated?`<button class="btn qf-rate-action qf-static-font-size-padding-5" onclick="openReview(${escHtml(JSON.stringify(String(b.id)))})">⭐ Rate</button>`:'';
     const disputeBtn=b.status===CONSTANTS.BOOKING_STATUS.COMPLETED?`<button class="btn bo qf-static-font-size-padding-4" onclick="openDisputeModal(${escHtml(JSON.stringify(String(b.id)))})">⚠️ Report Issue</button>`:'';
     const photosHtml = (b.arrival_photo_url || b.completion_photo_url) ? `
       <div class="qf-static-display-gap-6">
@@ -8464,7 +8486,7 @@ async function renderBookings(){
     </div>`;
   }).join('')}</div>`;
   qfApplyFavouritePulse();
-  document.querySelectorAll('.qf-price').forEach(el=>{
+  document.querySelectorAll('[data-qf-price]').forEach(el=>{
     if(openPrices.has(el.dataset.qfPrice)) el.open=true;
   });
   /* Restore any timelines that were open before the re-render */
@@ -9757,7 +9779,7 @@ function qfFinalPriceDialog(b,r,approve){
     const row=(label,value,cls)=>'<div class="qffp-row'+(cls||'')+'"><span>'+label+'</span><span>'+value+'</span></div>';
     d.className='qffp';
     d.innerHTML='<div class="qffp-body"><h2>Price Adjustment</h2><p class="qffp-note">'+escHtml(r.reason)+'</p>'+
-      qfFpRows(r,'qffp-row')+row('Earlier estimate','\u20b9'+Number(r.old_price))+row('Final total','\u20b9'+Number(r.new_price),' total')+
+      qfFpRows(r,'qffp-row',false,b.is_emergency)+row('Earlier estimate','\u20b9'+Number(r.old_price))+row('Final total','\u20b9'+Number(r.new_price),' total')+
       row('Payment',b.payment_method==='gpay'?'GPay (pay after work)':'Cash')+
       '<div data-ok><div class="qffp-acts"><button type="button" class="btn bo" data-close>Close</button><button type="button" class="btn bp" data-approve>Approve</button></div><button type="button" class="qffp-link" data-open>Too expensive? Cancel service</button></div>'+
       '<div class="qffp-cancel" data-no><p class="qffp-note">Declining the increased quotation cancels the booking. '+(Number(b.qf_pricing_version)===2?'No visiting fee applies.':'Historical booking compensation rules may apply.')+' Suspicious cases may be reviewed by QuickFix.</p><label for="qffpReason">Why are you cancelling?</label><textarea id="qffpReason" maxlength="500" placeholder="For example: the price is higher than I expected"></textarea><div class="qffp-acts"><button type="button" class="btn bo" data-close>Keep booking</button><button type="button" class="btn bd" data-cancel disabled>Cancel service</button></div></div></div>';
@@ -9785,32 +9807,37 @@ async function qfSaveCancelReason(id,uid,reason){
 }
 
 /* fb-1: initial and final cost breakdown */
-function qfFpRows(r,c){
+function qfFpRows(r,c,finalOnly=false,emergency=false){
   if(!r || !r.breakdown) return '';
   const money=v=>(v<0?'-':'')+'&#8377;'+Math.abs(v);
-  const row=(label,v)=>'<div class="'+c+'"><span>'+label+'</span><span>'+money(v)+'</span></div>';
-  const head=label=>'<div class="'+c+'"><strong>'+label+'</strong></div>';
+  const row=(label,v)=>'<div class="'+c+(/^(Platform fee|Convenience fee)$/.test(label)?' qf-quote-fee':'')+'"><span>'+label+'</span><span>'+money(v)+'</span></div>';
+  const head=(label,v)=>'<div class="qf-quote-heading"><strong>'+label+'</strong><strong>'+money(v)+'</strong></div>';
   const list=p=>[['Labour',Number(p.labour||0)],['Parts &amp; material',Number(p.parts||0)+Number(p.material||0)],['Other',Number(p.other||0)]]
-    .filter(x=>x[1]>0).map(x=>row(x[0],x[1])).join('');
+    .map(x=>row(x[0],x[1])).join('');
   let h='';
   const q=r.quote_breakdown;
-  if(q){
+  if(q&&!finalOnly){
     const off=Number(r.quote_discount)||0;
     const fees=Number(r.old_price)-(Object.values(q).reduce((t,v)=>t+Number(v),0)-off);
-    h+=head('Initial quote')+list(q)+(off?row('Negotiation discount',-off):'')+(fees?row('Fees and discounts',fees):'');
+    const amount=Object.values(q).reduce((t,v)=>t+Number(v),0)-off;
+    h+=head('Initial quotation',amount)+'<div class="qf-quote-items">'+list(q)+(off?row('Negotiation discount',-off):'')+'</div>';
+    if(Number(r.pricing_version)===2&&Number.isSafeInteger(amount)&&amount>0&&amount<=100000){
+      const p=qfPricingV2(amount,Boolean(emergency));
+      h+=row('Platform fee',p.platformFee)+row('Convenience fee',p.convenienceFee);
+      if(fees!==p.base-amount)h+=row('Other fees / discounts',fees-(p.base-amount));
+    }else if(fees)h+=row('Fees and discounts',fees);
   }
   if(Number(r.pricing_version)===2){
     const adjustments=Number(r.new_price)-Number(r.new_base);
 
-    return h+head('Revised quotation')+list(r.breakdown)+
-      row('Quotation total',Number(r.new_earning))+
+    return h+head(finalOnly?'Quotation':'Revised quotation',Number(r.new_earning))+'<div class="qf-quote-items">'+list(r.breakdown)+'</div>'+
       row('Platform fee',Number(r.platform_fee))+
       row('Convenience fee',Number(r.convenience_fee))+
       (adjustments?row('Other fees / discounts',adjustments):'');
   }
 
   const surcharge=Number(r.new_price)-Number(r.extra);
-  return h+head('Final work charges')+list(r.breakdown)+(surcharge?row('Fees and discounts',surcharge):'');
+  return h+head('Final work charges',Number(r.extra))+'<div class="qf-quote-items">'+list(r.breakdown)+'</div>'+(surcharge?row('Fees and discounts',surcharge):'');
 }
 
 /* QuickFix Phase 7 - Loyalty balance in existing Quick Wallet */

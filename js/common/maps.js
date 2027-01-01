@@ -196,12 +196,11 @@ function _qfTrackingCamera(map, worker, target, force=false){
   const to=target && Number.isFinite(target.lat) && Number.isFinite(target.lng)?target:null;
   const now=Date.now();
 
-  const moved=!previous || _metersBetween(previous.worker,worker)>=5;
+  const moved=!previous || _metersBetween(previous.worker,worker)>=2;
   const targetChanged=!previous || (!!previous.target!==!!to) ||
     (!!to && !!previous.target && _metersBetween(previous.target,to)>=5);
 
   if(!force && previous && !moved && !targetChanged) return;
-  if(!force && previous && now-previous.at<550) return;
 
   let center=[worker.lat,worker.lng], zoom=map.getZoom();
 
@@ -209,11 +208,11 @@ function _qfTrackingCamera(map, worker, target, force=false){
     const distance=_metersBetween(worker,to);
     const limit=distance>2000?15:distance>500?16.5:distance>100?18:19;
     const fit=map.getBoundsZoom(
-      [[worker.lat,worker.lng],[to.lat,to.lng]],false,[80,80]
+      [[worker.lat,worker.lng],[to.lat,to.lng]],false,[100,100]
     );
 
     zoom=Math.min(limit,Number.isFinite(fit)?fit:limit);
-    center=[(worker.lat+to.lat)/2,(worker.lng+to.lng)/2];
+    center=[worker.lat*.65+to.lat*.35,worker.lng*.65+to.lng*.35];
   }
 
   const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -221,13 +220,17 @@ function _qfTrackingCamera(map, worker, target, force=false){
   _qfCameraHistory.set(map,{
     worker:{lat:worker.lat,lng:worker.lng},
     target:to?{lat:to.lat,lng:to.lng}:null,
-    at:now
+    at:now,
+    zoomAt:previous?.zoomAt||0
   });
 
-  if(Math.abs(map.getZoom()-zoom)>=.25){
-    map.flyTo(center,zoom,{animate:!reduce,duration:.6});
+  const delta=zoom-map.getZoom();
+  const changeZoom=force||!previous||delta<=-.5||(delta>=.75&&now-(previous.zoomAt||0)>2200);
+  if(changeZoom&&Math.abs(delta)>=.25){
+    _qfCameraHistory.get(map).zoomAt=now;
+    map.flyTo(center,zoom,{animate:!reduce,duration:.9});
   }else{
-    map.panTo(center,{animate:!reduce,duration:.35});
+    map.panTo(center,{animate:!reduce,duration:.9,easeLinearity:.5});
   }
 }
 

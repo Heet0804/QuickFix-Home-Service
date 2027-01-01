@@ -45,7 +45,18 @@
     var ic=o.icon||(job.confirm?'help':guessIcon(job.msg)), ico=root.querySelector('#qfdIco');
     if(ICONS[ic]) ico.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[ic]+'</svg>'; else ico.textContent=ic;
     root.querySelector('#qfdTitle').textContent=o.title||(job.confirm?'Please confirm':'Notice');
-    root.querySelector('#qfdMsg').textContent=job.msg;
+    var msg=root.querySelector('#qfdMsg');
+    msg.classList.toggle('qf-checkout-lines',o.title==='Checkout Summary');
+    msg.textContent=job.msg;
+    if(o.title==='Checkout Summary'){
+      msg.replaceChildren();
+      job.msg.split('\n').forEach(function(line){
+        var i=line.indexOf(':'), label=i<0?line:line.slice(0,i), val=i<0?'':line.slice(i+1).trim();
+        var r=document.createElement('span'), a=document.createElement('span'), b=document.createElement('span');
+        r.className=/^(Quotation|Total payable)$/.test(label)?'qf-quote-heading':/^(Labour|Parts & material|Other|Negotiation discount)$/.test(label)?'qf-checkout-item':/^(Platform fee|Convenience fee)$/.test(label)?'qf-quote-fee':'';
+        a.textContent=label;b.textContent=val;r.append(a,b);msg.append(r);
+      });
+    }
     ok.textContent=o.okText||(job.confirm?'Confirm':'OK');
     cancel.textContent=o.cancelText||'Cancel';
     cancel.style.display=job.confirm?'':'none';

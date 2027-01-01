@@ -78,6 +78,7 @@
 
     const panel=el(role==='admin'?'section':'details');
     if(role==='admin')panel.className='qf-admin-warranty';
+    if(role==='worker')panel.className='qf-worker-warranty';
     panel.id=id;
     panel.dataset.owner=userId;
     panel.style.margin='16px 0';
@@ -90,10 +91,10 @@
     const intro=el('p',role==='customer'
       ?'Request support within 7 days of completing an eligible QuickFix booking. Approved rework of the original service issue has no additional labour or visiting fee.'
       :role==='worker'
-        ?'Complete approved rework of the original service issue without collecting an additional labour or visiting fee.'
+        ?'Approved rework of the original issue is free of additional labour charges.'
         :'Review original service defects and coordinate approved rework without additional labour or visiting charges.');
 
-    const controls=el('div',null,role==='admin'?'fbar qf-case-controls':'actionrow');
+    const controls=el('div',null,role==='admin'?'fbar qf-case-controls':role==='worker'?'qf-warranty-controls':'actionrow');
     controls.style.display='flex';
     controls.style.flexWrap='wrap';
     controls.style.gap='8px';
@@ -183,6 +184,7 @@
       refresh.disabled=filter.disabled=loading||actionBusy;
       prev.disabled=loading||actionBusy||offset===0;
       next.disabled=loading||actionBusy||offset+limit>=total;
+      if(role==='worker'){prev.hidden=offset===0;next.hidden=offset+limit>=total;}
     }
 
     async function mutate(rpc,args,feedback,submit){
@@ -438,12 +440,12 @@
             empty.append(el('div','No matching warranty claims','empty-title'));
             wrap.append(empty);
             list.append(wrap);
-          }else list.append(el('p','No matching warranty claims.'));
+          }else list.append(el('p',role==='worker'?'No warranty claims for this filter.':'No matching warranty claims.',role==='worker'?'qf-warranty-empty':''));
         }
 
         await loadCandidates();
 
-        status.textContent=records.length+' shown / '+total+' claims';
+        status.textContent=role==='worker'?(total?total+' claim'+(total===1?'':'s'):''):records.length+' shown / '+total+' claims';
         summary.textContent=(role==='admin'?'Warranty claims':'7-day rework warranty')+
           (total?' ('+total+')':'');
 
