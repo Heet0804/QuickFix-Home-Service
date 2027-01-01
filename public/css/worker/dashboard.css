@@ -2395,3 +2395,21 @@ body:has(#qfLeaveDialog[open]){
 @media(max-width:360px){
     .qf-cost-fields .qb-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* QuickFix professional warranty */
+.qf-worker-warranty{margin:1rem 0;padding:.85rem 1rem;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text)}
+.qf-worker-warranty>summary{font:inherit;font-weight:700;min-height:36px;line-height:36px;cursor:pointer;color:var(--text)}
+.qf-worker-warranty>p{margin:.55rem 0;color:var(--text2);font-size:.82rem;line-height:1.45}
+.qf-worker-warranty>.qf-warranty-controls{display:grid!important;grid-template-columns:1fr auto;gap:.5rem!important;margin:.75rem 0}
+.qf-worker-warranty .qf-warranty-controls :is(button,select){font:inherit;font-size:.83rem;min-height:42px;padding:.5rem .7rem;border:1px solid var(--border);border-radius:10px;background:var(--surface2);color:var(--text);min-width:0}
+.qf-worker-warranty .qf-warranty-controls button:disabled{opacity:.5}
+.qf-worker-warranty .qf-warranty-controls [hidden]{display:none!important}
+.qf-worker-warranty .qf-warranty-empty{padding:.65rem;border-radius:10px;background:var(--surface2);color:var(--text2);font-size:.82rem;text-align:center;margin:.5rem 0}
+.qb-block .qf-quote-heading,.qb-block>summary>strong,.qb-block>summary>span{font-weight:800;color:var(--text)}
+.qb-block .qf-quote-heading{display:flex;justify-content:space-between;gap:.6rem;margin:.5rem 0;padding:.5rem 0;border-bottom:1px solid var(--border)}
+.qb-block .qb-row:not(.qf-quote-heading){padding-left:.65rem}
+
+
+.qf-worker-warranty>p:empty{display:none}
+.qf-worker-warranty .qf-warranty-controls button:focus-visible,.qf-worker-warranty .qf-warranty-controls select:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
