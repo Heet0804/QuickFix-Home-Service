@@ -8454,15 +8454,17 @@ async function renderBookings(){
         <span>View Service Media</span><span aria-hidden="true">&#8250;</span>
       </button>
       <template>
-        ${[['Before',b.arrival_photo_url,b.qfBookingVideos?.arrival],['After',b.completion_photo_url,b.qfBookingVideos?.completion]].filter(([,photo,video])=>photo||video).map(([label,photo,video])=>`
-          <section style="margin-bottom:1rem">
-            <strong>${label}</strong>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-top:8px;align-items:start">
-              ${photo?`<img src="${escHtml(photo)}" alt="${label} photo" style="width:100%;height:160px;object-fit:contain;border:1px solid var(--border);border-radius:9px">`:''}
-              ${video?`<video controls playsinline preload="metadata" src="${escHtml(video)}" style="width:100%;height:160px;object-fit:contain;border-radius:9px;background:#111"></video>`:''}
-            </div>
-          </section>`).join('')}
-      </template>`:'';
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start">
+    ${[['Before',b.arrival_photo_url,b.qfBookingVideos?.arrival],['After',b.completion_photo_url,b.qfBookingVideos?.completion]].map(([label,photo,video])=>`
+      <section style="min-width:0;display:flex;flex-direction:column;gap:8px">
+        <strong style="display:block;text-align:center;background:var(--surface2);color:var(--brand);padding:10px 4px;border-radius:9px;font-size:.85rem">${label} Service</strong>
+        ${photo?`<img src="${escHtml(photo)}" alt="${label} service photo" style="display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--surface2);border-radius:10px">`:`<div style="aspect-ratio:4/3;background:var(--surface2);border-radius:10px;display:grid;place-items:center;color:var(--text2);font-size:.75rem">No photo</div>`}
+        <div style="text-align:center;font-size:.75rem;color:var(--text2)">Photo</div>
+        ${video?`<video controls playsinline preload="metadata" src="${escHtml(video)}" style="display:block;width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:10px;background:#111"></video>`:`<div style="aspect-ratio:4/3;background:var(--surface2);border-radius:10px;display:grid;place-items:center;color:var(--text2);font-size:.75rem">No video</div>`}
+        <div style="text-align:center;font-size:.75rem;color:var(--text2)">Video</div>
+      </section>`).join('')}
+  </div>
+</template>`:'';
 
     return `<div class="bkitem ${
       b.status===CONSTANTS.BOOKING_STATUS.COMPLETED
@@ -10036,8 +10038,14 @@ function qfOpenServiceMedia(button){
     close.className='btn bo';
     close.textContent='Close';
     close.onclick=()=>dialog.close();
-    head.append(title,close);
-    dialog.append(head,template.content.cloneNode(true));
+    title.style.cssText='font-size:1.15rem;font-weight:700';
+    head.style.cssText='margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border)';
+    const subtitle=document.createElement('div');
+    subtitle.textContent='Photos and videos of your service';
+    subtitle.style.cssText='font-size:.8rem;color:var(--text2);margin-top:5px';
+    head.append(title,subtitle);
+    close.style.cssText='width:100%;min-height:42px;margin-top:16px;display:flex;align-items:center;justify-content:center';
+    dialog.append(head,template.content.cloneNode(true),close);
     dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
     dialog.onclose=()=>{
         dialog.querySelectorAll('video').forEach(v=>v.pause());
