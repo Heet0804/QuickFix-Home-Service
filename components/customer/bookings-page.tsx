@@ -847,6 +847,54 @@ export default function BookingsPage({
     const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
     const [error,setError]=useState('');
     const [tab,setTab]=useState<BookingTab>('all');
+
+    const bookingTabsRef=useRef<HTMLDivElement>(null);
+
+    useEffect(()=>{
+        const bar=bookingTabsRef.current;
+        if(!bar)return;
+
+        function updateIndicator(){
+            if(!bar)return;
+
+            const active=bar.querySelector<HTMLElement>('.tab.on');
+            if(!active||!bar.clientWidth)return;
+
+            bar.style.setProperty(
+                '--qf-booking-indicator-x',
+                active.offsetLeft+'px'
+            );
+
+            bar.style.setProperty(
+                '--qf-booking-indicator-width',
+                active.offsetWidth+'px'
+            );
+        }
+
+        const observer=new MutationObserver(updateIndicator);
+
+        observer.observe(bar,{
+            subtree:true,
+            attributes:true,
+            attributeFilter:['class']
+        });
+
+        const resize=typeof ResizeObserver==='function'
+            ?new ResizeObserver(updateIndicator):null;
+
+        resize?.observe(bar);
+        bar.querySelectorAll('.tab').forEach(tab=>resize?.observe(tab));
+
+        window.addEventListener('resize',updateIndicator);
+        updateIndicator();
+
+        return ()=>{
+            observer.disconnect();
+            resize?.disconnect();
+            window.removeEventListener('resize',updateIndicator);
+        };
+    },[favouritesOnly]);
+
     const [detail,setDetail]=useState<string|null>(null);
     const [retry,setRetry]=useState(0);
     const [pending,setPending]=useState<Pending|null>(null);
@@ -1451,7 +1499,7 @@ export default function BookingsPage({
                 </button>
             </div>
 
-            <div className="bktabs">
+            <div className="bktabs" ref={bookingTabsRef}>
                 {qfSvgText(((['all','upcoming','completed','cancelled'] as const)
                     .map(value=>
                         <button type="button" key={value}
