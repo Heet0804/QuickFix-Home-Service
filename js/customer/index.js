@@ -8490,9 +8490,21 @@ async function renderBookings(){
           </div>
         `:''}
         ${Number(b.preference_fee||0)>0?`<div class="qf-static-font-size-color-32">Preferred professional fee: ₹${Number(b.preference_fee)}</div>`: ''}
-        ${qfV2BookingDetails(b)}
-        ${qfCustomerWorkloadPanel(b)}
-        ${payHtml}
+        ${b.status==="Completed"?`
+          <div class="qf-completed-payment-card" style="background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:.75rem .95rem;margin:.15rem 0;display:flex;flex-direction:column;gap:0">
+            <style>
+              .qf-completed-payment-card>.qf-final-quote{margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+              .qf-completed-payment-card>.qf-final-quote>summary{padding:.2rem 0!important;margin:0!important;min-height:28px;font-size:.88rem}
+              .qf-completed-payment-card>.qf-final-quote>summary>strong{font-size:1.12rem;color:var(--brand)}
+            </style>
+            ${qfV2BookingDetails(b)}
+            ${qfCustomerWorkloadPanel(b)}
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;border-top:1px solid var(--border);padding-top:.65rem;margin-top:.55rem;font-size:.8rem">
+              <span style="color:var(--text2)">Payment method</span>
+              <strong style="color:var(--text);font-weight:600;text-align:right">${payLabel}</strong>
+            </div>
+          </div>`:
+          `${qfV2BookingDetails(b)}${qfCustomerWorkloadPanel(b)}${payHtml}`}
         ${Number(b.milestone_discount||0)>0&&!['Cancelled','Rejected'].includes(b.status)
           ? '<div class="qf-static-font-size-color-32">Loyalty Discount: -\u20B9'+Number(b.milestone_discount)+'</div>'
           : ''}
