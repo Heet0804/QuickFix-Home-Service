@@ -361,6 +361,7 @@ function BookingPhotos({
     }>({arrival:'',completion:''});
 
     const [lightbox,setLightbox]=useState('');
+    const [videos,setVideos]=useState<Record<string,string>>({});
 
     useEffect(()=>{
         let active=true;
@@ -388,16 +389,33 @@ function BookingPhotos({
             try{
                 await verifyUser(userId);
 
-                const [arrival,completion]=await Promise.all([
+                async function loadVideos(){
+                    try{
+                        const bucket=sb.storage.from('booking-videos');
+                        const {data,error}=await bucket.list(String(booking.id));
+                        if(error||!data)return {};
+                        const result:Record<string,string>={};
+                        await Promise.all(['arrival','completion'].map(async kind=>{
+                            const item=data.find(f=>new RegExp('^'+kind+'[.](mp4|webm|mov)$').test(f.name));
+                            if(!item)return;
+                            const signed=await bucket.createSignedUrl(String(booking.id)+'/'+item.name,300);
+                            if(!signed.error&&signed.data?.signedUrl)result[kind]=signed.data.signedUrl;
+                        }));
+                        return result;
+                    }catch{return {};}
+                }
+
+                const [arrival,completion,bookingVideos]=await Promise.all([
                     sign(booking.arrival_photo_url,'arrival'),
-                    sign(booking.completion_photo_url,'completion')
+                    sign(booking.completion_photo_url,'completion'),
+                    loadVideos()
                 ]);
 
                 await verifyUser(userId);
 
-                if(active)setPhotos({arrival,completion});
+                if(active){setPhotos({arrival,completion});setVideos(bookingVideos);}
             }catch{
-                if(active)setPhotos({arrival:'',completion:''});
+                if(active){setPhotos({arrival:'',completion:''});setVideos({});}
             }
         }
 
@@ -438,6 +456,16 @@ function BookingPhotos({
                     </div>:null
                 )))}
             </div>))}
+
+        {Object.entries(videos).map(([kind,url])=>
+            <div key={kind} style={{marginTop:'.65rem'}}>
+                <div className="qf-static-font-size-color-36">
+                    {kind==='arrival'?'Before video':'After video'}
+                </div>
+                <video src={url} controls playsInline preload="metadata"
+                    style={{display:'block',width:'100%',maxWidth:240,maxHeight:180,borderRadius:9,background:'var(--bg)'}}/>
+            </div>
+        )}
 
         {qfSvgText((lightbox&&
             <Modal id="photoLightbox"
@@ -793,6 +821,11 @@ function BookingDetail({
                 <div className={'tl-wrap'+(timeline?' open':'')}>
                     <Timeline booking={booking}/>
                 </div>
+
+                {booking.status==='Completed'&&
+                    <QfWarrantyPanel key={'warranty-'+userId+'-'+booking.id}
+                        role="customer" userId={userId} bookingId={booking.id}/>}
+
 
                 {qfSvgText((canTrack&&
                     <div className={'trk-wrap'+(tracking?' open':'')}>
@@ -1627,9 +1660,6 @@ export default function BookingsPage({
                             })))}
                         </div>))}
             </div>
-            {!error&&detail!==null&&current?.status==='Completed'&&
-                <QfWarrantyPanel key={'warranty-'+userId+'-'+current.id}
-                    role="customer" userId={userId} bookingId={current.id}/>}
         </div>}
 
         {qfSvgText((pending&&
