@@ -794,7 +794,7 @@ export default function QuotationFlow({
             }));
         }
 
-        const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?350:3000;
+        const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?350:2350;
 
         const timer=window.setTimeout(
             ()=>setShowBookingConfirmation(false),delay
