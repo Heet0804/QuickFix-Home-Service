@@ -244,7 +244,6 @@ async function authCheck(initialSessionPresent?:boolean){const run=++authRun.cur
    children=[...children,<QfWarrantyPanel key={'warranty-'+uid} role="admin" userId={uid}/>];
  }
  if(id in slots)children=[slots[id]];
- if(id==='tab-pricing')children=[<p key="pricing-v2">Pricing V2: Professionals receive the agreed quotation in full. Platform and convenience fees vary by amount and booking type. No visiting fee applies to new bookings. Historical settings are retained for existing records.</p>,...children];
  if(cls.split(' ').includes('overlay')&&typeof document!=='undefined'){const host=document.getElementById('qfAdminDetailHost');if(host)return createPortal(createElement(tag,props,...qfSvgTreeChildren(tag,props,children)),host);}
  return createElement(tag,props,...qfSvgTreeChildren(tag, props, children));
  };

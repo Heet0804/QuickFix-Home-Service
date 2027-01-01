@@ -2066,3 +2066,60 @@ tbody tr:hover td{
         grid-column:1;
     }
 }
+
+/* QuickFix admin spacing v1 */
+#app > .wrap > .pghdr{margin-bottom:1.15rem}
+#app .tabpane .fbar{gap:.6rem;margin-bottom:.9rem}
+#app .tabpane .fbar > :is(input,select,.btn){min-height:38px}
+#app .tabpane .empty{padding:2.5rem 1.25rem}
+#app .tabpane .empty .empty-ic{margin-bottom:.75rem}
+#app .tabpane .statgrid{gap:1rem;margin-bottom:1.25rem}
+#app #tab-pricing .sec-title{margin:0 0 .65rem}
+#app #tab-pricing .sec-title-spaced{margin:1.5rem 0 .65rem}
+#app #tab-pricing .svc-search{margin-bottom:.8rem}
+#app .tabpane .em-heading{margin-bottom:.9rem}
+#app .tabpane .em-heading > p:first-child{margin-top:0}
+#app .tabpane .em-summary{gap:1rem;margin-bottom:1rem}
+#app .tabpane .em-panel{margin-bottom:1rem}
+#app #tab-leaves .em-panel:has(> #qfLeaveFilter){padding:1rem}
+#app #tab-leaves #qfLeaveFilter,
+#app #tab-leaves .em-panel:has(> #qfLeaveFilter) > .btn{min-height:44px}
+#app #tab-leaves td[colspan="7"]{
+  text-align:center;
+  padding:1.5rem 1rem;
+  color:var(--text2)
+}
+#app .tabpane .qf-case-status{margin:0 0 .75rem}
+#app #tab-media .qfm-list:not(:has(> *)):not(:empty){
+  padding:2.5rem 1.25rem;
+  text-align:center;
+  color:var(--text2);
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow-sm)
+}
+@media(min-width:901px) and (max-height:1000px){
+  #app > .wrap > .admin-sidebar{
+    padding:8px;
+    scrollbar-width:thin;
+    scrollbar-color:var(--brand-mid) transparent
+  }
+  #app > .wrap > .admin-sidebar::-webkit-scrollbar{
+    display:block;
+    width:5px
+  }
+  #app .admin-sidebar .admin-sidebar-group{padding:3px 0}
+  #app .admin-sidebar .admin-sidebar-label{padding:4px 10px 5px}
+  #app .admin-sidebar .tab{
+    min-height:32px;
+    padding:5px 10px;
+    margin:0
+  }
+}
+@media(max-width:640px){
+  #app > .wrap > .pghdr{margin-bottom:1rem}
+  #app .tabpane .fbar > :is(input,select,.btn){min-height:44px}
+  #app .tabpane .empty{padding:2rem 1rem}
+  #app .tabpane .em-summary{gap:.75rem}
+}
