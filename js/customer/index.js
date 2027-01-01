@@ -6005,7 +6005,7 @@ function qfV2BookingDetails(b){
     if(b.pass_used)
         rows.push('<div class="quotation-cost-row">QuickPass: Booking covered</div>');
 
-    rows.push('<div class="quotation-cost-row quotation-cost-total"><strong>Total payable</strong><strong>'+qfV2Money(Number(b.price))+'</strong></div>');
+    rows.push('<div class="quotation-cost-row quotation-cost-total"><strong>Net payable</strong><strong>'+qfV2Money(Number(b.price))+'</strong></div>');
 
     return '<details class="quotation-cost-breakdown qf-quote-price-card qf-quote-v2-flat qf-final-quote" data-qf-price="'+escHtml(String(b.id))+'"><summary class="quotation-breakdown-toggle">'+(b.status==='Completed'?'Final quote':'Price details')+'<strong>'+qfV2Money(Number(b.price))+'</strong></summary><div class="quotation-cost-content">'+rows.join('')+'</div></details>';
 }
@@ -6125,7 +6125,7 @@ var quotationStats=new Map(); function qfQuoteRating(request,quote){ const s=quo
           ${qfV2Row('Platform fee',priceV2.platformFee)}
   ${qfV2Row('Convenience fee',priceV2.convenienceFee)}
   ${preferenceFee?qfV2Row('Preferred professional fee',preferenceFee):''}
-  <div class="quotation-cost-row quotation-cost-total"><strong>Total payable</strong><strong>${qfQuotePriceMoney(total)}</strong></div>
+  <div class="quotation-cost-row quotation-cost-total"><strong>Net payable</strong><strong>${qfQuotePriceMoney(total)}</strong></div>
   <div class="qf-included-benefits"><strong>Included benefits</strong><ul>
   <li>7-day service warranty on eligible bookings</li><li>Customer complaint support</li><li>OTP-verified job completion</li></ul></div>
 <small class="qf-quote-price-note">Eligible discounts and benefits are applied at checkout.</small>
@@ -6921,7 +6921,7 @@ async function openQuotationCheckout(quoteId,btn){
     }
 
     summary.push(
-      'Total payable: ₹'+prepared.price
+      'Net payable: ₹'+prepared.price
     );
 
     if(prepared.loyaltyDiscount>0){
@@ -7968,7 +7968,7 @@ function qfCustomerWorkloadPanel(b){
   return '<details class="qf-price'+(finalOnly?' qf-final-quote':'')+'" data-qf-price="'+escHtml(String(b.id))+'"><summary><span>'+(finalOnly?'Final quote':'Price adjustment'+state)+'</span><strong>&#8377;'+Number(cancelled?(r.visit_charge||0):(r.new_price||0))+'</strong></summary>'+
     '<div class="qf-price-body"><p>'+escHtml(r.reason||'')+'</p>'+
     evidence+qfFpRows(r,'qf-price-row',finalOnly,b.is_emergency)+
-    (validPrices?(!finalOnly?'<div class="qf-price-row"><span>Earlier estimate</span><span>&#8377;'+Number(r.old_price)+'</span></div>':'')+'<div class="qf-price-row total"><span>Total payable</span><span>&#8377;'+Number(r.new_price)+'</span></div>':'')+
+    (validPrices?(!finalOnly?'<div class="qf-price-row"><span>Earlier estimate</span><span>&#8377;'+Number(r.old_price)+'</span></div>':'')+'<div class="qf-price-row total"><span>Net payable</span><span>&#8377;'+Number(r.new_price)+'</span></div>':'')+
     compensation+
     (pending?'<div class="bkacts"><button class="btn bp" onclick="qfRespondWorkload('+key+','+id+',true)">Review & approve</button><button class="btn bd" onclick="qfRespondWorkload('+key+','+id+',false)">Decline</button></div>':'')+'</div></details>';
 }
@@ -9779,7 +9779,7 @@ function qfFinalPriceDialog(b,r,approve){
     const row=(label,value,cls)=>'<div class="qffp-row'+(cls||'')+'"><span>'+label+'</span><span>'+value+'</span></div>';
     d.className='qffp';
     d.innerHTML='<div class="qffp-body"><h2>Price Adjustment</h2><p class="qffp-note">'+escHtml(r.reason)+'</p>'+
-      qfFpRows(r,'qffp-row',false,b.is_emergency)+row('Earlier estimate','\u20b9'+Number(r.old_price))+row('Final total','\u20b9'+Number(r.new_price),' total')+
+      qfFpRows(r,'qffp-row',false,b.is_emergency)+row('Earlier estimate','\u20b9'+Number(r.old_price))+row('Net payable','\u20b9'+Number(r.new_price),' total')+
       row('Payment',b.payment_method==='gpay'?'GPay (pay after work)':'Cash')+
       '<div data-ok><div class="qffp-acts"><button type="button" class="btn bo" data-close>Close</button><button type="button" class="btn bp" data-approve>Approve</button></div><button type="button" class="qffp-link" data-open>Too expensive? Cancel service</button></div>'+
       '<div class="qffp-cancel" data-no><p class="qffp-note">Declining the increased quotation cancels the booking. '+(Number(b.qf_pricing_version)===2?'No visiting fee applies.':'Historical booking compensation rules may apply.')+' Suspicious cases may be reviewed by QuickFix.</p><label for="qffpReason">Why are you cancelling?</label><textarea id="qffpReason" maxlength="500" placeholder="For example: the price is higher than I expected"></textarea><div class="qffp-acts"><button type="button" class="btn bo" data-close>Keep booking</button><button type="button" class="btn bd" data-cancel disabled>Cancel service</button></div></div></div>';

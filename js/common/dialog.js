@@ -53,7 +53,7 @@
       job.msg.split('\n').forEach(function(line){
         var i=line.indexOf(':'), label=i<0?line:line.slice(0,i), val=i<0?'':line.slice(i+1).trim();
         var r=document.createElement('span'), a=document.createElement('span'), b=document.createElement('span');
-        r.className=/^(Quotation|Total payable)$/.test(label)?'qf-quote-heading':/^(Labour|Parts & material|Other|Negotiation discount)$/.test(label)?'qf-checkout-item':/^(Platform fee|Convenience fee)$/.test(label)?'qf-quote-fee':'';
+        r.className=/^(Quotation|(?:Net|Total) payable)$/.test(label)?'qf-quote-heading':/^(Labour|Parts & material|Other|Negotiation discount)$/.test(label)?'qf-checkout-item':/^(Platform fee|Convenience fee)$/.test(label)?'qf-quote-fee':'';
         a.textContent=label;b.textContent=val;r.append(a,b);msg.append(r);
       });
     }
