@@ -201,7 +201,22 @@
             close.textContent='Close';
             close.style.cssText='width:100%;margin-top:12px';
             close.onclick=()=>dialog.close();
-            dialog.append(title,form,close);
+            
+            const submit=form.querySelector('button[type="submit"]');
+            const actions=document.createElement('div');
+            actions.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px';
+
+            if(submit){
+              submit.textContent='Request Rework';
+              submit.style.cssText='width:100%;min-height:42px;margin:0;padding:10px 6px;font-size:.85rem;text-align:center';
+              close.style.cssText='width:100%;min-height:42px;margin:0;padding:10px 6px;font-size:.85rem;text-align:center';
+              actions.append(close,submit);
+              form.append(actions);
+              dialog.append(title,form);
+            }else{
+              dialog.append(title,form,close);
+            }
+
             dialog.onclose=()=>{
               card.append(form);
               dialog.remove();
