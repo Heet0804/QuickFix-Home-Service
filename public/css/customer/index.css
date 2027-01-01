@@ -6400,3 +6400,9 @@ dialog.qffp{max-width:calc(100% - 2rem)}
         transition: none;
     }
 }
+
+
+/* qf-uniform-customer-subtitles-22 */
+:is(#page-bookings,#page-requests,#page-favourites,#page-offers,#page-account) .wrap > .pghdr p {
+    font-size: .78rem;
+}

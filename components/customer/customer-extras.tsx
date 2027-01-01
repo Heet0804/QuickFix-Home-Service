@@ -171,10 +171,10 @@ function PassCard({p,title}:{p:PassRow;title?:string}){
     </div>;
 }
 
-function AccountPage({a,onHome}:{a:Extras;onHome:()=>void}){
+function AccountPage({a}:{a:Extras}){
     return <div id="page-account" className={"page on"}>
   <div className="wrap">
-    <div className="bc"><a href="#" onClick={e=>{e.preventDefault();onHome()}}>Home</a> / <span>My Account</span></div>
+    
     <div className="pghdr"><h2><svg className="qf-svg-icon" data-qf-icon="user" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span data-qf-raw-icon="" hidden={true} aria-hidden="true">&#128100;</span> My Account</h2><p>Your details, booking history, and password.</p></div>
 
     <div className="csec">
@@ -387,7 +387,7 @@ function RewardPopup({a,reward}:{a:Extras;reward:Reward}){
 }
 
 export default function CustomerExtras({
-    userId,view,onHome,notify
+    userId,view,notify
 }:{
     userId:string;
     view:string;
@@ -459,7 +459,7 @@ export default function CustomerExtras({
     },[modalId]);
 
     return <>
-        {qfSvgText((view==='account'&&<AccountPage a={a} onHome={onHome}/>))}
+        {qfSvgText((view==='account'&&<AccountPage a={a}/>))}
         {qfSvgText((view==='offers'&&<OffersPage a={a}/>))}
         {qfSvgText((view==='passes'&&<PassesPage a={a}/>))}
         {view==='wallet'&&<Wallet a={a}/>}
