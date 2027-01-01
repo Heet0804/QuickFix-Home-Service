@@ -5975,7 +5975,7 @@ function qfV2Money(n){
 }
 
 function qfV2Row(label,value){
-    return '<div class="quotation-cost-row"><span>'+escHtml(label)+'</span><strong>'+escHtml(qfV2Money(value))+'</strong></div>';
+    return '<div class="quotation-cost-row'+(/^(Platform fee|Convenience fee|Preferred professional fee)$/.test(label)?' qf-quote-fee':'')+'"><span>'+escHtml(label)+'</span><strong>'+escHtml(qfV2Money(value))+'</strong></div>';
 }
 
 const qfDisplayQuoteCache=new Map();

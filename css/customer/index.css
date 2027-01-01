@@ -6226,3 +6226,33 @@ dialog.qffp{max-width:calc(100% - 2rem)}
 .qf-checkout-lines > span.qf-quote-heading:last-child > span:last-child {
     color: var(--brand);
 }
+
+
+/* qf-fee-hierarchy-13 */
+.qf-quote-v2-flat :is(.qf-quote-v2-items,.qf-quote-items),
+:is(.qf-price-body,.qffp-body) .qf-quote-items,
+.qf-checkout-lines > span.qf-checkout-item {
+    padding-right: 0;
+}
+
+.qf-quote-v2-flat .quotation-cost-row.qf-quote-fee > span:first-child,
+:is(.qf-price-body,.qffp-body) .qf-quote-fee > span:first-child,
+.qf-checkout-lines > span.qf-quote-fee > span:first-child {
+    font-size: 1.08rem;
+    font-weight: 800 !important;
+    color: var(--text);
+}
+
+.qf-quote-v2-flat .quotation-cost-row.qf-quote-fee > strong,
+:is(.qf-price-body,.qffp-body) .qf-quote-fee > span:last-child,
+.qf-checkout-lines > span.qf-quote-fee > span:last-child {
+    font-size: clamp(1.25rem,1.8cqi,1.6rem);
+    font-weight: 800 !important;
+    color: var(--brand);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.qf-quote-v2-flat .quotation-cost-row.qf-quote-fee {
+    align-items: baseline;
+}
