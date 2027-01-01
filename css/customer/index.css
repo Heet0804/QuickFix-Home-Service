@@ -6350,3 +6350,17 @@ dialog.qffp{max-width:calc(100% - 2rem)}
     outline: 2px solid var(--brand);
     outline-offset: 3px;
 }
+
+
+/* qf-compact-booking-header-20 */
+#page-bookings .pghdr {
+    margin-bottom: .65rem;
+}
+
+#page-bookings .pghdr p {
+    font-size: .78rem;
+}
+
+#page-bookings .bktabs .tab {
+    font-size: .8rem;
+}
