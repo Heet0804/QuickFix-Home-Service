@@ -887,6 +887,9 @@ function switchAdminTab(name){
     return;
   }
 
+  const adminScroll = document.querySelector('#app > .wrap');
+  if (adminScroll) adminScroll.scrollTop = 0;
+
   document.querySelectorAll('.admin-sidebar .tab')
     .forEach(t=>{
       const active = t.dataset.tab===name;

@@ -2351,3 +2351,61 @@ tbody tr:hover td{
   #app .tabpane .empty{padding:2rem 1rem}
   #app .tabpane .em-summary{gap:.75rem}
 }
+
+/* QuickFix admin fixed shell v1 */
+
+html:has(#app:is([style*="display: block"],[style*="display:block"]) > .wrap > .admin-sidebar),
+body:has(#app:is([style*="display: block"],[style*="display:block"]) > .wrap > .admin-sidebar){
+    overflow:hidden;
+    overscroll-behavior-y:none!important;
+}
+
+#app:has(> .wrap > .admin-sidebar){
+    box-sizing:border-box;
+    height:100vh;
+    height:100dvh;
+    padding-top:64px;
+    overflow:hidden;
+    overscroll-behavior-y:none;
+}
+
+#app:has(> .wrap > .admin-sidebar) > nav{
+    position:fixed;
+    inset:0 0 auto;
+    width:100%;
+    height:64px;
+}
+
+#app:has(> .wrap > .admin-sidebar) > .wrap{
+    height:calc(100vh - 64px);
+    height:calc(100dvh - 64px);
+    min-height:0;
+    overflow-y:auto;
+    overflow-x:hidden;
+    overscroll-behavior-y:none;
+    scroll-behavior:auto;
+}
+
+#app > .wrap > .admin-sidebar{
+    overscroll-behavior-y:none!important;
+}
+
+@media(min-width:901px){
+    #app > .wrap > .admin-sidebar{
+        position:fixed;
+        top:calc(64px + 2rem);
+        left:max(1.75rem,calc((100% - 1680px) / 2 + 1.75rem));
+        width:235px;
+        height:auto;
+        max-height:calc(100vh - 64px - 2rem - 20px);
+        max-height:calc(100dvh - 64px - 2rem - 20px);
+        overflow-y:auto;
+        overflow-x:hidden;
+    }
+}
+
+@media(max-width:900px){
+    body.admin-menu-open #app > .wrap{
+        overflow-y:hidden;
+    }
+}
