@@ -5723,6 +5723,9 @@ dialog.qffp::backdrop{background:rgba(30,18,5,.5)}
 }
 
 .qf-confirming .qf-confirm-ring{
+    transform-box:fill-box;
+    transform-origin:center;
+    transform:rotate(-90deg);
     animation:qfConfirmDraw 1s ease-out forwards
 }
 
