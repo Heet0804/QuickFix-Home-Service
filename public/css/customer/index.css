@@ -6134,3 +6134,190 @@ dialog.qffp{max-width:calc(100% - 2rem)}
 .qf-final-quote.qf-quote-price-card>.quotation-breakdown-toggle::after{content:"";align-self:center;padding:0}
 .qf-final-quote.qf-quote-price-card:not([open])>.quotation-cost-content{display:none}
 .quotation-summary-total>small{display:block!important}
+
+
+/* qf-price-sections-10 */
+.qf-quote-price-card.qf-quote-v2-flat > .quotation-cost-content {
+    gap: 0;
+}
+
+.qf-quote-v2-flat .quotation-cost-row:not(.quotation-cost-total) > strong {
+    font-weight: 400 !important;
+    color: var(--text);
+}
+
+.qf-quote-v2-flat .quotation-cost-content > .quotation-cost-row:not(.quotation-cost-total) > span:first-child {
+    font-weight: 500 !important;
+}
+
+.qf-quote-v2-flat :is(.qf-quote-v2-items,.qf-quote-items) .quotation-cost-row > span {
+    font-weight: 400;
+}
+
+/* Section 1: Quotation */
+.qf-quote-v2-flat > .quotation-cost-content > :is(.qf-quote-price-head,.qf-quote-heading),
+:is(.qf-price-body,.qffp-body) .qf-quote-heading {
+    margin: 0;
+    padding: .65rem .75rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-weight: 800;
+}
+
+.qf-quote-v2-flat > .quotation-cost-content > :is(.qf-quote-price-head,.qf-quote-heading):has(+ :is(.qf-quote-v2-items,.qf-quote-items):has(>.quotation-cost-row)),
+:is(.qf-price-body,.qffp-body) .qf-quote-heading:has(+ .qf-quote-items) {
+    border-bottom: 0;
+    border-radius: 10px 10px 0 0;
+}
+
+.qf-quote-v2-flat :is(.qf-quote-v2-items,.qf-quote-items),
+:is(.qf-price-body,.qffp-body) .qf-quote-items {
+    padding: .15rem .75rem .7rem;
+    margin: 0;
+    border: 1px solid var(--border);
+    border-top: 0;
+    background: var(--surface2);
+    border-radius: 0 0 10px 10px;
+}
+
+.qf-quote-v2-flat .qf-quote-items:empty {
+    display: none;
+}
+
+:is(.qf-price-body,.qffp-body) .qf-quote-items :is(.qf-price-row,.qffp-row) {
+    font-weight: 400;
+    padding: .24rem 0;
+    border: 0;
+    background: transparent;
+}
+
+/* Section 2: Fees */
+.qf-quote-v2-flat > .quotation-cost-content > .quotation-cost-row:not(.quotation-cost-total),
+:is(.qf-price-body,.qffp-body) .qf-quote-items ~ :is(.qf-price-row,.qffp-row):not(.total) {
+    padding: .32rem .75rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-block: 0;
+    border-radius: 0;
+    font-weight: 400;
+}
+
+.qf-quote-v2-flat > .quotation-cost-content > :is(.qf-quote-price-head,.qf-quote-heading,.qf-quote-v2-items,.qf-quote-items) + .quotation-cost-row:not(.quotation-cost-total),
+:is(.qf-price-body,.qffp-body) .qf-quote-items + :is(.qf-price-row,.qffp-row):not(.total) {
+    margin-top: .65rem;
+    padding-top: .6rem;
+    border-top: 1px solid var(--border);
+    border-radius: 10px 10px 0 0;
+}
+
+.qf-quote-v2-flat > .quotation-cost-content > .quotation-cost-row:not(.quotation-cost-total):not(:has(+ .quotation-cost-row:not(.quotation-cost-total))),
+:is(.qf-price-body,.qffp-body) .qf-quote-items ~ :is(.qf-price-row,.qffp-row):not(.total):not(:has(+ :is(.qf-price-row,.qffp-row):not(.total))) {
+    padding-bottom: .6rem;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0 0 10px 10px;
+    margin-bottom: .65rem;
+}
+
+:is(.qf-price-body,.qffp-body) .qf-quote-fee > span:first-child {
+    font-weight: 500;
+}
+
+:is(.qf-price-body,.qffp-body) .qf-quote-heading:not(:first-child) {
+    margin-top: .65rem;
+}
+
+/* Section 3: Net payable */
+.qf-quote-v2-flat > .quotation-cost-content > .quotation-cost-total,
+:is(.qf-price-body,.qffp-body):has(.qf-quote-heading) :is(.qf-price-row,.qffp-row).total {
+    padding: .75rem;
+    margin: 0;
+    background: var(--surface2);
+    background: color-mix(in srgb,var(--brand) 8%,var(--surface));
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-weight: 800;
+    color: var(--text);
+}
+
+.qf-quote-v2-flat .quotation-cost-total > strong,
+.qf-quote-v2-flat .qf-quote-price-value {
+    font-weight: 800;
+}
+
+.qf-quote-v2-flat > .quotation-cost-content > :is(.qf-included-benefits,.qf-quote-price-note) {
+    margin-top: .65rem;
+}
+
+:is(.qf-price-body,.qffp-body) :is(.qf-price-row,.qffp-row).total > span:last-child {
+    color: var(--brand);
+    font-weight: 800;
+}
+
+/* Checkout summary consistency */
+.qfd #qfdMsg.qf-checkout-lines {
+    gap: 0;
+}
+
+.qf-checkout-lines > span {
+    padding: .36rem .75rem;
+    font-weight: 400;
+}
+
+.qf-checkout-lines > span.qf-quote-heading {
+    padding: .65rem .75rem;
+    margin-top: .65rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface2);
+    font-weight: 800;
+}
+
+.qf-checkout-lines > span.qf-quote-heading:has(+ .qf-checkout-item) {
+    border-bottom: 0;
+    border-radius: 10px 10px 0 0;
+}
+
+.qf-checkout-lines > span.qf-checkout-item {
+    padding: .28rem .75rem;
+    background: var(--surface2);
+    border-inline: 1px solid var(--border);
+    font-weight: 400;
+}
+
+.qf-checkout-lines > span.qf-checkout-item:not(:has(+ .qf-checkout-item)) {
+    padding-bottom: .65rem;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0 0 10px 10px;
+}
+
+.qf-checkout-lines > span.qf-quote-fee,
+.qf-checkout-lines > span.qf-quote-fee ~ span:not(.qf-quote-heading) {
+    padding: .32rem .75rem;
+    background: var(--surface);
+    border-inline: 1px solid var(--border);
+    font-weight: 400;
+}
+
+.qf-checkout-lines > span.qf-quote-fee:not(.qf-quote-fee ~ .qf-quote-fee) {
+    margin-top: .65rem;
+    padding-top: .6rem;
+    border-top: 1px solid var(--border);
+    border-radius: 10px 10px 0 0;
+}
+
+.qf-checkout-lines > span:not(.qf-quote-heading):has(+ .qf-quote-heading:last-child) {
+    padding-bottom: .6rem;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0 0 10px 10px;
+}
+
+.qf-checkout-lines > span.qf-quote-heading:last-child {
+    background: var(--surface2);
+    background: color-mix(in srgb,var(--brand) 8%,var(--surface));
+}
+
+.qf-checkout-lines > span.qf-quote-heading:last-child > span:last-child {
+    color: var(--brand);
+}

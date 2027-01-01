@@ -179,7 +179,7 @@ type QfStat={worker_id:string;rating:number|null;review_count:number|null;comple
                     </div>}
 
                     <div className="quotation-cost-row quotation-cost-total">
-                        <strong>Total payable</strong>
+                        <strong>Net payable</strong>
                         <strong>{money(total)}</strong>
                     </div>
 

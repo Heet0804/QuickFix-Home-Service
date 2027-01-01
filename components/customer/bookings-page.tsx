@@ -651,7 +651,7 @@ function BookingDetail({
                             }
 
                             <div className="quotation-cost-row quotation-cost-total">
-                                <strong>Total payable</strong>
+                                <strong>Net payable</strong>
                                 <strong>{money(Number(booking.price))}</strong>
                             </div>
 
@@ -681,7 +681,7 @@ function BookingDetail({
                                 <span>{money(Number(revision.old_price))}</span>
                             </div>}
                             <div className="qf-price-row total">
-                                <span>Total payable</span>
+                                <span>Net payable</span>
                                 <span>{money(Number(revision.new_price))}</span>
                             </div>
                             {revision.compensation_status==='pending_review'&&
@@ -1695,7 +1695,7 @@ export default function BookingsPage({
                             <span>{money(Number(pending.booking?.workload_revision?.old_price))}</span>
                         </div>
                         <div className="qffp-row total">
-                            <span>Final total</span>
+                            <span>Net payable</span>
                             <span>{money(Number(pending.booking?.workload_revision?.new_price))}</span>
                         </div>
                         <div className="qffp-row">
@@ -1743,7 +1743,7 @@ export default function BookingsPage({
                                 <p>Reason: {qfSvgText((pending.booking?.workload_revision?.reason))}</p>
                                 <FinalRows r={pending.booking?.workload_revision} cls="qf-price-row" emergency={pending.booking?.is_emergency}/>
                                 <p>Earlier estimate: {qfSvgText((money(Number(pending.booking?.workload_revision?.old_price))))}</p>
-                                <p>Final total: {qfSvgText((money(Number(pending.booking?.workload_revision?.new_price))))}</p>
+                                <p>Net payable: {qfSvgText((money(Number(pending.booking?.workload_revision?.new_price))))}</p>
                                 <p>Payment: {qfSvgText((pending.booking?.payment_method==='gpay'
                                     ?'Simulated GPay (no real payment)':'Cash'))}</p>
                             </div>))}

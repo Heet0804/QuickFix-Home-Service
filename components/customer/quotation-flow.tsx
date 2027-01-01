@@ -451,7 +451,7 @@ function Popup({
                 {title==='Checkout Summary'?message.split('\n').map((line,i)=>{
                     const at=line.indexOf(':');
                     const label=at<0?line:line.slice(0,at),value=at<0?'':line.slice(at+1).trim();
-                    const cls=/^(Quotation|Total payable)$/.test(label)?'qf-quote-heading':/^(Labour|Parts & material|Other|Negotiation discount)$/.test(label)?'qf-checkout-item':/^(Platform fee|Convenience fee)$/.test(label)?'qf-quote-fee':'';
+                    const cls=/^(Quotation|(?:Net|Total) payable)$/.test(label)?'qf-quote-heading':/^(Labour|Parts & material|Other|Negotiation discount)$/.test(label)?'qf-checkout-item':/^(Platform fee|Convenience fee)$/.test(label)?'qf-quote-fee':'';
                     return <span key={i} className={cls}><span>{label}</span><span>{value}</span></span>;
                 }):qfSvgText(message)}
             </p>
@@ -1572,7 +1572,7 @@ export default function QuotationFlow({
             );
         }
 
-        lines.push('Total payable: '+money(payable));
+        lines.push('Net payable: '+money(payable));
 
         return <Popup
             title="Checkout Summary"
