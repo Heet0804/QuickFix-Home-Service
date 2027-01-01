@@ -1346,7 +1346,7 @@ footer strong{color:#fff;font-family:'Sora',sans-serif;font-size:.9rem}
   #page-bookings .bktabs .tab{
     min-height:44px;
     padding:12px 2px;
-    font-size:clamp(.65rem,2.8vw,.845rem);
+    font-size:.845rem;
   }
   /* Prevent sticky pricebox going off-screen */
   .pricebox{position:static}
