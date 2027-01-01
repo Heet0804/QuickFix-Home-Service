@@ -8449,11 +8449,20 @@ async function renderBookings(){
     const bookAgainBtn=b.status===CONSTANTS.BOOKING_STATUS.CANCELLED?`<button class="btn bp qf-static-font-size-padding-4" onclick="goPage('services')">🔄 Book Again</button>`:'';
     const rateBtn=b.status===CONSTANTS.BOOKING_STATUS.COMPLETED&&!b.rated?`<button class="btn qf-rate-action qf-static-font-size-padding-5" onclick="openReview(${escHtml(JSON.stringify(String(b.id)))})">⭐ Rate</button>`:'';
     const disputeBtn=b.status===CONSTANTS.BOOKING_STATUS.COMPLETED?`<button class="btn bo qf-static-font-size-padding-4" onclick="openDisputeModal(${escHtml(JSON.stringify(String(b.id)))})">⚠️ Report Issue</button>`:'';
-    const photosHtml = (b.arrival_photo_url || b.completion_photo_url) ? `
-      <div class="qf-static-display-gap-6">
-        ${b.arrival_photo_url?`<div><div class="qf-static-font-size-color-36">Before</div><img src="${escHtml(b.arrival_photo_url)}" onclick="openPhotoLightbox(${escHtml(JSON.stringify(b.arrival_photo_url))})" class="qf-static-width-height-6"></div>`:''}
-        ${b.completion_photo_url?`<div><div class="qf-static-font-size-color-36">After</div><img src="${escHtml(b.completion_photo_url)}" onclick="openPhotoLightbox(${escHtml(JSON.stringify(b.completion_photo_url))})" class="qf-static-width-height-6"></div>`:''}
-      </div>` : '';
+    const photosHtml = (b.arrival_photo_url||b.completion_photo_url||Object.keys(b.qfBookingVideos||{}).length) ?
+      `<button type="button" class="btn bo" style="width:100%;margin:.6rem 0;display:flex;justify-content:space-between;align-items:center" onclick="qfOpenServiceMedia(this)">
+        <span>View Service Media</span><span aria-hidden="true">?</span>
+      </button>
+      <template>
+        ${[['Before',b.arrival_photo_url,b.qfBookingVideos?.arrival],['After',b.completion_photo_url,b.qfBookingVideos?.completion]].filter(([,photo,video])=>photo||video).map(([label,photo,video])=>`
+          <section style="margin-bottom:1rem">
+            <strong>${label}</strong>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-top:8px;align-items:start">
+              ${photo?`<img src="${escHtml(photo)}" alt="${label} photo" style="width:100%;height:160px;object-fit:contain;border:1px solid var(--border);border-radius:9px">`:''}
+              ${video?`<video controls playsinline preload="metadata" src="${escHtml(video)}" style="width:100%;height:160px;object-fit:contain;border-radius:9px;background:#111"></video>`:''}
+            </div>
+          </section>`).join('')}
+      </template>`:'';
 
     return `<div class="bkitem ${
       b.status===CONSTANTS.BOOKING_STATUS.COMPLETED
@@ -8491,7 +8500,6 @@ async function renderBookings(){
           ? '<div class="qf-static-font-size-color-32">Loyalty credit returned: \u20B9'+Number(b.workload_revision.loyalty_credit_released)+'</div>'
           : ''}
         ${photosHtml}
-        ${Object.entries(b.qfBookingVideos||{}).map(([kind,url])=>`<div style="margin-top:.65rem"><div class="qf-static-font-size-color-36">${kind==='arrival'?'Before video':'After video'}</div><video controls playsinline preload="metadata" src="${escHtml(url)}" style="display:block;width:100%;max-width:240px;max-height:180px;border-radius:9px;background:var(--bg)"></video></div>`).join('')}
         <div class="bk-action-row">
           <div class="bkacts">${trackBtn}${compBtn}${cancelBtn}${bookAgainBtn}${rateBtn}${disputeBtn}</div>
 
@@ -9999,3 +10007,31 @@ async function qfLoadLoyaltyWallet(){
     window.addEventListener('resize',updateIndicator);
     updateIndicator();
 })();
+
+function qfOpenServiceMedia(button){
+    const template=button.nextElementSibling;
+    if(!template||template.tagName!=='TEMPLATE')return;
+    const dialog=document.createElement('dialog');
+    dialog.className='qfp-dialog';
+    dialog.setAttribute('aria-label','Service Media');
+    dialog.style.cssText='width:min(92vw,520px);max-height:85dvh;overflow:auto;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--bg);color:var(--text)';
+    const head=document.createElement('div');
+    head.style.cssText='display:flex;align-items:center;justify-content:space-between;margin-bottom:16px';
+    const title=document.createElement('strong');
+    title.textContent='Service Media';
+    const close=document.createElement('button');
+    close.type='button';
+    close.className='btn bo';
+    close.textContent='Close';
+    close.onclick=()=>dialog.close();
+    head.append(title,close);
+    dialog.append(head,template.content.cloneNode(true));
+    dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
+    dialog.onclose=()=>{
+        dialog.querySelectorAll('video').forEach(v=>v.pause());
+        dialog.remove();
+        button.focus();
+    };
+    document.body.append(dialog);
+    dialog.showModal();
+}

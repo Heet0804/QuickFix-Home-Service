@@ -86,7 +86,7 @@
     if(scoped){panel.hidden=true;panel.className='cbox';}
     panel.style.margin='16px 0';
 
-    const summary=el('summary',role==='admin'?'Warranty claims':'7-day rework warranty',
+    const summary=el('summary',role==='admin'?'Warranty claims':(scoped?'7-Day Service Warranty':'7-day rework warranty'),
       role==='admin'?'sec-title':'');
     summary.style.cursor='pointer';
     if(role==='admin')summary.hidden=true;
@@ -155,9 +155,15 @@
       void load(true);
     });
 
-    if(scoped)controls.append(refresh);
+    if(scoped){controls.hidden=true;controls.style.display='none';}
     else controls.append(filter,refresh,prev,next);
     panel.append(summary,intro,controls,status,newClaims,list);
+    if(scoped){
+        intro.hidden=true;
+        intro.style.display='none';
+        panel.style.margin='10px 0 0';
+        panel.style.padding='10px 12px';
+    }
 
     if(placement==='before')anchor.before(panel);
     else if(placement==='after')anchor.after(panel);
@@ -354,11 +360,11 @@
 
       if(!available.length)return;
 
-      newClaims.append(el('strong','Eligible completed bookings'));
+      if(!scoped)newClaims.append(el('strong','Eligible completed bookings'));
 
       for(const b of available){
         const card=el('details',null,'cbox');
-        card.append(el('summary',(b.service||'Service')+' - Request rework'));
+        card.append(el('summary',scoped?'Request Rework':(b.service||'Service')+' - Request rework'));
         line(card,'Warranty deadline',date(new Date(Date.parse(b.completed_at)+168*3600000)));
 
         const form=el('form');
@@ -454,7 +460,7 @@
         if(scoped)panel.hidden=!records.length&&!newClaims.childElementCount;
 
         status.textContent=scoped?'':role==='worker'?(total?total+' claim'+(total===1?'':'s'):''):records.length+' shown / '+total+' claims';
-        summary.textContent=(role==='admin'?'Warranty claims':'7-day rework warranty')+
+        summary.textContent=(role==='admin'?'Warranty claims':(scoped?'7-Day Service Warranty':'7-day rework warranty'))+
           (total?' ('+total+')':'');
 
       }catch(e){
