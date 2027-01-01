@@ -275,6 +275,7 @@ function RequestCard({booking:b,onSaved}:{
  onSaved:()=>void;
 }){
  const [description,setDescription]=useState('');
+ const [requestOpen,setRequestOpen]=useState(false);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const lock=useRef(false);
@@ -308,11 +309,24 @@ function RequestCard({booking:b,onSaved}:{
 
  const expires=new Date(Date.parse(b.completed_at||'')+168*3600000).toISOString();
 
- return <details className="cbox">
-   <summary>Request Rework</summary>
-   <Line label="Warranty deadline" value={when(expires)}/>
+ return <div style={{marginTop:6}}>
+   <p style={{fontSize:'.8rem',color:'var(--text2)',margin:'4px 0 12px'}}>
+     Valid until {new Date(expires).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}
+   </p>
 
-   <form onSubmit={submit}>
+   <button type="button" className="btn bo"
+     style={{width:'100%',fontSize:'.85rem',padding:'11px'}}
+     onClick={()=>setRequestOpen(true)}>
+     Request Rework
+   </button>
+
+   {requestOpen&&
+     <div className="modal-bg on"
+       onClick={e=>{if(e.target===e.currentTarget&&!busy)setRequestOpen(false);}}>
+       <div role="dialog" aria-modal="true" aria-label="Request Rework"
+         style={{width:'min(90vw,440px)',maxHeight:'85dvh',overflow:'auto',background:'var(--bg)',color:'var(--text)',border:'1px solid var(--border)',borderRadius:14,padding:20}}>
+         <h3 style={{margin:'0 0 16px',fontSize:'1.1rem'}}>Request Rework</h3>
+         <form onSubmit={submit}>
      <div className="fg">
        <label className="flabel">Describe the original service issue
          <textarea className="finput" required
@@ -328,7 +342,12 @@ function RequestCard({booking:b,onSaved}:{
 
      {error&&<p role="alert">{error}</p>}
    </form>
- </details>;
+         <button type="button" className="btn bo"
+           style={{width:'100%',marginTop:12}}
+           disabled={busy} onClick={()=>setRequestOpen(false)}>Close</button>
+       </div>
+     </div>}
+ </div>;
 }
 
 export default function QfWarrantyPanel({
@@ -469,15 +488,16 @@ export default function QfWarrantyPanel({
  if(scoped&&!error&&!claims.length&&!candidates.length)return null;
 
  return <details
-   className={scoped?'cbox':role==='admin'?'qf-admin-warranty':role==='worker'?'qf-worker-warranty':undefined}
-   open={role==='admin'?true:undefined}
-   style={scoped?{margin:'10px 0 0',padding:'10px 12px'}:{margin:'16px 0'}}
+   className={scoped?'qf-scoped-warranty-ui':role==='admin'?'qf-admin-warranty':role==='worker'?'qf-worker-warranty':undefined}
+   open={role==='admin'||scoped?true:undefined}
+   style={scoped?{margin:'14px 0 0',padding:'14px 0 0',border:0,borderTop:'1px solid var(--border)',background:'transparent',color:'var(--text)',fontSize:'.88rem',lineHeight:1.5}:{margin:'16px 0'}}
    onToggle={e=>setOpen(e.currentTarget.open)}>
 
    <summary
      hidden={role==='admin'}
      className={role==='admin'?'sec-title':undefined}
-     style={{cursor:'pointer'}}>
+     style={scoped?{cursor:'default',listStyle:'none',fontSize:'.95rem',fontWeight:700,color:'var(--text)'}:{cursor:'pointer'}}
+     onClick={e=>{if(scoped)e.preventDefault();}}>
      {role==='admin'?'Warranty claims':scoped?'7-Day Service Warranty':'7-day rework warranty'}
      {total>0?' ('+total+')':''}
    </summary>

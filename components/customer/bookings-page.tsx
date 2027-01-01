@@ -449,10 +449,10 @@ function BookingPhotos({
                 <span style={{textAlign:'left'}}>
                     View Service Media
                     <small style={{display:'block',fontWeight:400,opacity:.75}}>
-                        {photoCount} {photoCount===1?'photo':'photos'} ? {videoCount} {videoCount===1?'video':'videos'}
+                        {photoCount} {photoCount===1?'photo':'photos'} &middot; {videoCount} {videoCount===1?'video':'videos'}
                     </small>
                 </span>
-                <span aria-hidden="true">?</span>
+                <span aria-hidden="true">&#8250;</span>
             </button>
         }
 
