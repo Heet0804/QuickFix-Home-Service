@@ -457,29 +457,124 @@ function BookingPhotos({
         }
 
         {mediaOpen&&
-            <Modal id="photoLightbox" busy={false}
-                close={()=>setMediaOpen(false)}>
-                <h2 id="bookingActionTitle">Service Media</h2>
+    <Modal id="photoLightbox" busy={false}
+        close={()=>setMediaOpen(false)}>
 
-                {media.map(item=>
-                    <section key={item.label} style={{marginBottom:'1rem'}}>
-                        <strong>{item.label}</strong>
-                        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(110px,1fr))',gap:10,marginTop:8,alignItems:'start'}}>
-                            {item.photo&&
-                                <img src={item.photo} alt={item.label+' service photo'}
-                                    style={{width:'100%',height:160,objectFit:'contain',border:'1px solid var(--border)',borderRadius:9}}/>
-                            }
-                            {item.video&&
-                                <video src={item.video} controls playsInline preload="metadata"
-                                    style={{width:'100%',height:160,objectFit:'contain',borderRadius:9,background:'#111'}}/>
-                            }
-                        </div>
-                    </section>
-                )}
+        <div style={{paddingBottom:12,marginBottom:16,borderBottom:'1px solid var(--border)'}}>
+            <h2 id="bookingActionTitle" style={{margin:'0 0 5px',fontSize:'1.15rem'}}>
+                Service Media
+            </h2>
+            <div style={{fontSize:'.8rem',color:'var(--text2)'}}>
+                Photos and videos of your service
+            </div>
+        </div>
 
-                <button type="button" className="btn bo bfull"
-                    onClick={()=>setMediaOpen(false)}>Close</button>
-            </Modal>
+        <div style={{
+            display:'grid',
+            gridTemplateColumns:'repeat(2,minmax(0,1fr))',
+            gap:12,
+            alignItems:'start'
+        }}>
+            {[
+                {label:'Before',photo:photos.arrival,video:videos.arrival},
+                {label:'After',photo:photos.completion,video:videos.completion}
+            ].map(item=>
+                <section key={item.label} style={{
+                    minWidth:0,
+                    display:'flex',
+                    flexDirection:'column',
+                    gap:8
+                }}>
+                    <strong style={{
+                        display:'block',
+                        textAlign:'center',
+                        background:'var(--surface2)',
+                        color:'var(--brand)',
+                        padding:'10px 4px',
+                        borderRadius:9,
+                        fontSize:'.85rem'
+                    }}>
+                        {item.label} Service
+                    </strong>
+
+                    {item.photo?
+                        <img
+                            src={item.photo}
+                            alt={item.label+' service photo'}
+                            style={{
+                                display:'block',
+                                width:'100%',
+                                aspectRatio:'4/3',
+                                objectFit:'contain',
+                                background:'var(--surface2)',
+                                borderRadius:10
+                            }}
+                        />:
+                        <div style={{
+                            aspectRatio:'4/3',
+                            background:'var(--surface2)',
+                            borderRadius:10,
+                            display:'grid',
+                            placeItems:'center',
+                            color:'var(--text2)',
+                            fontSize:'.75rem'
+                        }}>No photo</div>
+                    }
+
+                    <div style={{
+                        textAlign:'center',
+                        fontSize:'.75rem',
+                        color:'var(--text2)'
+                    }}>Photo</div>
+
+                    {item.video?
+                        <video
+                            src={item.video}
+                            controls
+                            playsInline
+                            preload="metadata"
+                            style={{
+                                display:'block',
+                                width:'100%',
+                                aspectRatio:'4/3',
+                                objectFit:'contain',
+                                borderRadius:10,
+                                background:'#111'
+                            }}
+                        />:
+                        <div style={{
+                            aspectRatio:'4/3',
+                            background:'var(--surface2)',
+                            borderRadius:10,
+                            display:'grid',
+                            placeItems:'center',
+                            color:'var(--text2)',
+                            fontSize:'.75rem'
+                        }}>No video</div>
+                    }
+
+                    <div style={{
+                        textAlign:'center',
+                        fontSize:'.75rem',
+                        color:'var(--text2)'
+                    }}>Video</div>
+                </section>
+            )}
+        </div>
+
+        <button type="button" className="btn bo bfull"
+            style={{
+                width:'100%',
+                minHeight:42,
+                marginTop:16,
+                display:'flex',
+                alignItems:'center',
+                justifyContent:'center'
+            }}
+            onClick={()=>setMediaOpen(false)}>
+            Close
+        </button>
+    </Modal>
         }
     </>;
 }
