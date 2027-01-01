@@ -1531,6 +1531,7 @@ async function openWorkerNegotiation(
       ? document.getElementById('workerRevisedAmount')
       : null;
 
+    if(previousInput)previousInput.dataset.qfWasFocused=previousInput===document.activeElement?'1':'0';
     const previousDraft=previousInput?.value ?? null;
     const previousMinimum=previousInput?.min ?? null;
     const previousMaximum=previousInput?.max ?? null;
@@ -1539,6 +1540,11 @@ async function openWorkerNegotiation(
       !liveRefresh
     );
 
+    if(liveRefresh && previousInput===document.activeElement &&
+       quote.status==='countered' &&
+       previousInput?.dataset.qfRevision===quote.id+':'+quote.round+':'+quote.amount+':'+quote.customer_offer){
+      return;
+    }
     renderWorkerNegotiationActions(quote);
 
     if(liveRefresh && previousDraft!==null){
@@ -1550,9 +1556,13 @@ async function openWorkerNegotiation(
         input &&
         quote.status==='countered' &&
         input.min===previousMinimum &&
-        input.max===previousMaximum
+        input.max===previousMaximum &&
+        input.dataset.qfRevision===previousInput?.dataset.qfRevision
       ){
         input.value=previousDraft;
+        input.dispatchEvent(new Event('input'));
+        if(previousInput===document.activeElement || previousInput?.dataset.qfWasFocused==='1')
+          input.focus({preventScroll:true});
       }
     }
   }catch(err){
@@ -1777,8 +1787,10 @@ function renderWorkerNegotiationActions(quote){
     quote.round||0
   );
 
-  const minAmount=customerOffer+1;
-  const maxAmount=currentAmount;
+  const saved=qfQbSaved(quote);
+  const fixed=saved?Number(saved.labour)+Number(saved.other):0;
+  const minAmount=Math.max(customerOffer+1,fixed);
+  const maxAmount=saved?100000:currentAmount;
   const canRevise=
     round<3 &&
     minAmount<=maxAmount;
@@ -1859,6 +1871,7 @@ function renderWorkerNegotiationActions(quote){
         <button
           type="button"
           class="mbtn-primary negotiation-accept-btn"
+          ${customerOffer<fixed?'disabled title="Offer is below fixed labour and other costs"':''}
           onclick="submitWorkerNegotiationResponse(
             ${quoteId},
             'accept',
@@ -1938,6 +1951,10 @@ async function submitWorkerNegotiationResponse(
   }
 
   let newAmount=null;
+  if(action==='accept' && expectedOffer<qfQbFixed(quote)){
+    showToast('This offer is below your fixed labour and other costs.');
+    return;
+  }
   if(action==='requote'){
     if(Number(quote.round)>=3){
       showToast(
@@ -1955,13 +1972,14 @@ async function submitWorkerNegotiationResponse(
     if(
       !Number.isInteger(newAmount) ||
       newAmount<=expectedOffer ||
-      newAmount>Number(quote.amount)
+      newAmount<Math.max(expectedOffer+1,qfQbFixed(quote)) ||
+      newAmount>(qfQbSaved(quote)?100000:Number(quote.amount))
     ){
       showToast(
         '⚠️ Enter an amount between ₹'+
-        (expectedOffer+1)+
+        Math.max(expectedOffer+1,qfQbFixed(quote))+
         ' and ₹'+
-        Number(quote.amount)+'.'
+        (qfQbSaved(quote)?100000:Number(quote.amount))+'.'
       );
 
       return;
@@ -1984,13 +2002,7 @@ async function submitWorkerNegotiationResponse(
   );
 
   try{
-    const {data:result,error}=action==='requote'
-      ? await sb.rpc('requote_itemized',{
-          p_quote_id:quoteId,
-          p_expected_offer:expectedOffer,
-          p_breakdown:qfQbRead('rq:'+quoteId+':'+Number(quote.amount))
-        })
-      : await sb.rpc('worker_respond_quote',{
+    const {data:result,error}=await sb.rpc('worker_respond_quote',{
           p_quote_id:quoteId,
           p_action:action,
           p_expected_offer:expectedOffer,
@@ -2010,6 +2022,7 @@ async function submitWorkerNegotiationResponse(
         ? {
             ...q,
             amount:result.amount,
+            breakdown:result.breakdown,
             customer_offer:result.customer_offer,
             agreed_amount:result.agreed_amount,
             status:result.status,
@@ -5120,7 +5133,11 @@ function _setWorkerRouteStatusW(bkId,status){
   if(message)message.textContent=status||'📍 Live tracking';
 
   if(status){
-    if(status.startsWith('Route changed'))st.routeLine?.setLatLngs([]);
+    if(status.startsWith('Route changed')){
+      st.routeLine?.setLatLngs([]);
+      if(st.autoFollow&&st.customerMarker)
+        _qfTrackingCamera(st.map,st.workerMarker.getLatLng(),st.customerMarker.getLatLng(),false,[]);
+    }
     st.routeLine?.setStyle({opacity:0.35});
     _updateEtaPanelW(bkId,null,null);
   }
@@ -5191,6 +5208,8 @@ function qfTrimWorkerRoute(id,position){
     st.routeProgress=r.progress;
     st.remainingPoints=r.points;
     st.routeLine.setLatLngs(r.points);
+    if(st.autoFollow&&st.customerMarker)
+      _qfTrackingCamera(st.map,position,st.customerMarker.getLatLng(),false,r.points);
 
     let passed=(st.fullDistance||0)*(1-r.ratio);
 
@@ -5321,6 +5340,7 @@ async function _drawOrUpdateRouteW(bkId,workerPt,customerPt){
     st.routeLine.setStyle({opacity:0.85});
   }
 
+  if(st.autoFollow) _qfTrackingCamera(st.map,workerPt,customerPt,false,result);
   _setWorkerRouteStatusW(bkId,'');
   _updateEtaPanelW(bkId,result.distance,result.duration);
   if(_isValidGPSFix(_gpsLastFix))
@@ -5496,7 +5516,8 @@ async function _buildCustomerTrackMap(b){
     if(!st) return;
     st.autoFollow = true;
     recenterBtnW.style.display = 'none';
-    _qfTrackingCamera(map,st.workerMarker.getLatLng(),st.customerMarker.getLatLng(),true);
+    _qfTrackingCamera(map,st.workerMarker.getLatLng(),st.customerMarker.getLatLng(),true,
+      (st.routeLine?.getLatLngs()||[]).map(pt=>[pt.lat,pt.lng]));
   });
   const pauseFollow = ()=>{
     const st = _trkStateW[b.id];
@@ -6135,6 +6156,10 @@ function qfQbToggle(el){if(el.open) qfQbOpen.add(el.dataset.key); else qfQbOpen.
 const qfQbDrafts=new Map();
 function qfQbSum(p){return ['labour','parts','material','other'].reduce((t,k)=>t+Number(p?.[k]||0),0);}
 function qfQbSaved(q){return q?.breakdown && qfQbSum(q.breakdown)===Number(q.amount) ? qfQbMerge(q.breakdown) : null;}
+function qfQbFixed(q){
+  const b=qfQbSaved(q);
+  return b?Number(b.labour)+Number(b.other):0;
+}
 function qfQbParts(key,q){return qfQbDrafts.get(key) ?? qfQbSaved(q) ?? {};}
 function qfQbTotal(key,fallback){
   const q=workerQuotes.find(x=>x.request_id===key);
@@ -6203,11 +6228,27 @@ renderWorkerNegotiationActions=function(quote){
   actions.insertAdjacentHTML('afterbegin',qfQbView(quote));
   const total=document.getElementById('workerRevisedAmount');
   if(total){
-    const key='rq:'+quote.id+':'+Number(quote.amount);
-    total.closest('form').insertAdjacentHTML('afterbegin',qfQbFields(key,quote));
-    total.readOnly=true;
-    total.value=qfQbSum(qfQbRead(key)) || '';
-    total.placeholder='Total';
+    total.readOnly=false;
+    total.value=String(quote.amount);
+    total.placeholder='Enter revised price';
+    total.inputMode='numeric';
+    total.dataset.qfRevision=quote.id+':'+quote.round+':'+quote.amount+':'+quote.customer_offer;
+    const b=qfQbSaved(quote);
+    if(b){
+      const preview=document.createElement('p');
+      preview.className='negotiation-amount-hint';
+      preview.style.gridColumn='1 / -1';
+      preview.setAttribute('aria-live','polite');
+      const update=()=>{
+        const amount=Number(total.value);
+        preview.textContent=Number.isInteger(amount)&&amount>=qfQbFixed(quote)&&total.value
+          ? 'Labour ₹'+b.labour+' · Parts ₹'+(amount-qfQbFixed(quote))+' · Other ₹'+b.other
+          : 'Labour and other costs are fixed.';
+      };
+      total.addEventListener('input',update);
+      total.closest('form').append(preview);
+      update();
+    }
   }
   if(focused?.startsWith('qb-')) document.getElementById(focused)?.focus({preventScroll:true});
 };

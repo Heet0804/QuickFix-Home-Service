@@ -186,7 +186,7 @@ const _animateMarkerToW = _animateMarkerTo;
 /* QuickFix adaptive tracking camera */
 const _qfCameraHistory = new WeakMap();
 
-function _qfTrackingCamera(map, worker, target, force=false){
+function _qfTrackingCamera(map, worker, target, force=false, route){
   if(!map || !worker || !Number.isFinite(worker.lat) || !Number.isFinite(worker.lng)) return;
 
   const size=map.getSize();
@@ -200,19 +200,21 @@ function _qfTrackingCamera(map, worker, target, force=false){
   const targetChanged=!previous || (!!previous.target!==!!to) ||
     (!!to && !!previous.target && _metersBetween(previous.target,to)>=5);
 
-  if(!force && previous && !moved && !targetChanged) return;
+  const points=route===undefined?previous?.route||[]:route;
+  const routeChanged=route!==undefined;
+  if(!force && previous && !moved && !targetChanged && !routeChanged) return;
 
   let center=[worker.lat,worker.lng], zoom=map.getZoom();
 
   if(to){
     const distance=_metersBetween(worker,to);
     const limit=distance>2000?15:distance>500?16.5:distance>100?18:19;
-    const fit=map.getBoundsZoom(
-      [[worker.lat,worker.lng],[to.lat,to.lng]],false,[100,100]
-    );
-
-    zoom=Math.min(limit,Number.isFinite(fit)?fit:limit);
-    center=[worker.lat*.65+to.lat*.35,worker.lng*.65+to.lng*.35];
+    const bounds=L.latLngBounds([[worker.lat,worker.lng],[to.lat,to.lng]]);
+    for(const pt of points) if(Number.isFinite(pt[0])&&Number.isFinite(pt[1]))bounds.extend(pt);
+    const fit=map.getBoundsZoom(bounds,false,[105,105]);
+    zoom=Math.min(points.length?limit:Math.min(limit,17.5),Number.isFinite(fit)?fit:limit);
+    const mid=bounds.getCenter();
+    center=[mid.lat,mid.lng];
   }
 
   const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -220,10 +222,13 @@ function _qfTrackingCamera(map, worker, target, force=false){
   _qfCameraHistory.set(map,{
     worker:{lat:worker.lat,lng:worker.lng},
     target:to?{lat:to.lat,lng:to.lng}:null,
+    route:points,
     at:now,
-    zoomAt:previous?.zoomAt||0
+    zoomAt:previous?.zoomAt||0,center:previous?.center
   });
 
+  if(!force&&!moved&&!targetChanged&&Math.abs(zoom-map.getZoom())<.25&&previous&&_metersBetween(previous.center||worker,{lat:center[0],lng:center[1]})<3)return;
+  _qfCameraHistory.get(map).center={lat:center[0],lng:center[1]};
   const delta=zoom-map.getZoom();
   const changeZoom=force||!previous||delta<=-.5||(delta>=.75&&now-(previous.zoomAt||0)>2200);
   if(changeZoom&&Math.abs(delta)>=.25){

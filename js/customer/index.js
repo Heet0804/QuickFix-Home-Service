@@ -3695,7 +3695,13 @@ async function _initiateBookingInner(){
 
   let ok=true;
   if(!date){markErr('bkDate');ok=false;}
-  if(!time&&!e){markErr('bkTime');ok=false;}
+  if(!e&&date&&(!time||(date===istDateStr()&&
+      Number(time.split(':')[0])*60+Number(time.split(':')[1])<=getIST().getHours()*60+getIST().getMinutes()))){
+    buildSlots();
+    markErr('bkTime');
+    showToast('Choose an available time slot. Your previous slot may have expired.');
+    return;
+  }
   if(!addr){markErr('bkAddr');ok=false;}
   if(!areaId){markErr('bkArea');ok=false;}
 
@@ -4596,6 +4602,8 @@ async function _drawOrUpdateRoute(bkId,workerPt,customerPt){
     st.qfRouteProgress=0;
     st.routePt=null;
     st.routeLine?.setLatLngs([]);
+    if(st.autoFollow&&st.customerMarker)
+      _qfTrackingCamera(st.map,st.qfLatestPoint,st.customerMarker.getLatLng(),false,[]);
     _updateEtaPanel(bkId,null,null);
   }
 
@@ -4623,6 +4631,8 @@ async function _drawOrUpdateRoute(bkId,workerPt,customerPt){
     }else{
       st.routeLine?.setLatLngs(r.points);
     }
+    if(st.autoFollow&&st.customerMarker)
+      _qfTrackingCamera(st.map,from,st.customerMarker.getLatLng(),false,r.points);
 
     _updateEtaPanel(
       bkId,
@@ -4872,7 +4882,8 @@ async function _buildTrackingMap(b){
     if(!st) return;
     st.autoFollow = true;
     recenterBtn.style.display = 'none';
-    _qfTrackingCamera(map,st.marker.getLatLng(),st.customerMarker?.getLatLng(),true);
+    _qfTrackingCamera(map,st.marker.getLatLng(),st.customerMarker?.getLatLng(),true,
+      (st.routeLine?.getLatLngs()||[]).map(pt=>[pt.lat,pt.lng]));
   });
   const cleanupGestures=_qfTrackingGestures(map,()=>{
     const st=_trkState[b.id];
@@ -6424,6 +6435,18 @@ function showQuotationResult(checkout,result,method,outcome){
         : 'See My Bookings'
     );
 
+    const payment=booking?.payment_method??
+      (!hasExisting?method:null);
+
+    add(
+      'Payment method',
+      ({
+        cash:'Cash - Yet to be paid',gpay:'GPay - Yet to be paid',
+        'Service Pass':'QuickPass',
+        QuickCoins:'QuickCoins'
+      })[payment]??payment
+    );
+
     if(!hasExisting){
       add('Quotation',money(result.agreed_amount??checkout.agreedAmount));
       for(const [label,value] of checkout.quoteBreakdown||[])add(label,qfV2Money(value));
@@ -6455,20 +6478,9 @@ function showQuotationResult(checkout,result,method,outcome){
       );
     }
 
-    const payment=booking?.payment_method??
-      (!hasExisting?method:null);
 
     add(
-      'Payment method',
-      ({
-        cash:'Cash - Yet to be paid',gpay:'GPay - Yet to be paid',
-        'Service Pass':'QuickPass',
-        QuickCoins:'QuickCoins'
-      })[payment]??payment
-    );
-
-    add(
-      'Estimated total',
+      'Net payable',
       money(result.final_price??booking?.price)??'See My Bookings'
     );
   }
@@ -6497,7 +6509,7 @@ function showQuotationResult(checkout,result,method,outcome){
 
     document.getElementById('quoteResultContinue')?.focus();
 
-  },matchMedia('(prefers-reduced-motion: reduce)').matches?350:1650);
+  },matchMedia('(prefers-reduced-motion: reduce)').matches?350:3000);
 }
 
 async function confirmQuotationBooking(method){
@@ -7461,7 +7473,10 @@ function renderCustomerNegotiationActions(
     return;
   }
 
-  const minOffer=Math.max(1,previousCustomerOffer);
+  const fixed=qfV2QuoteRows(quote,Number(quote.amount))
+    .filter(([label])=>label==='Labour'||label==='Other')
+    .reduce((total,[,value])=>total+value,0);
+  const minOffer=Math.max(1,previousCustomerOffer,fixed);
   const maxOffer=amount-1;
   const canCounter=
     round<3 &&
