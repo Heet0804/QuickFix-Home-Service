@@ -5340,7 +5340,7 @@ async function _drawOrUpdateRouteW(bkId,workerPt,customerPt){
     st.routeLine.setStyle({opacity:0.85});
   }
 
-  if(st.autoFollow) _qfTrackingCamera(st.map,workerPt,customerPt,false,result);
+  if(st.autoFollow) _qfTrackingCamera(st.map,workerPt,customerPt,false,(st.routeLine?.getLatLngs()||[]).map(pt=>[pt.lat,pt.lng]));
   _setWorkerRouteStatusW(bkId,'');
   _updateEtaPanelW(bkId,result.distance,result.duration);
   if(_isValidGPSFix(_gpsLastFix))
