@@ -208,8 +208,8 @@
 
             if(submit){
               submit.textContent='Request Rework';
-              submit.style.cssText='width:100%;min-height:42px;margin:0;padding:10px 6px;font-size:.85rem;text-align:center';
-              close.style.cssText='width:100%;min-height:42px;margin:0;padding:10px 6px;font-size:.85rem;text-align:center';
+              submit.style.cssText='width:100%;min-height:42px;margin:0;padding:10px 6px;font-size:.85rem;text-align:center;display:flex;align-items:center;justify-content:center';
+              close.style.cssText='width:100%;min-height:42px;margin:0;padding:10px 6px;font-size:.85rem;text-align:center;display:flex;align-items:center;justify-content:center';
               actions.append(close,submit);
               form.append(actions);
               dialog.append(title,form);
