@@ -627,6 +627,38 @@ function BookingDetail({
                         Preferred professional fee: {qfSvgText((money(Number(booking.preference_fee))))}
                     </div>))}
 
+                <div className={booking.status==='Completed'?'qf-completed-payment-card':undefined}
+                    style={booking.status==='Completed'?{
+                        background:'var(--surface2)',
+                        border:'1px solid var(--border)',
+                        borderRadius:14,
+                        padding:'.75rem .95rem',
+                        margin:'.15rem 0',
+                        display:'flex',
+                        flexDirection:'column',
+                        gap:0
+                    }:{display:'contents'}}>
+                    {booking.status==='Completed'&&
+                        <style>{`
+                            .qf-completed-payment-card>.qf-final-quote{
+                                margin:0!important;
+                                padding:0!important;
+                                background:transparent!important;
+                                border:0!important;
+                                box-shadow:none!important
+                            }
+                            .qf-completed-payment-card>.qf-final-quote>summary{
+                                padding:.2rem 0!important;
+                                margin:0!important;
+                                min-height:28px;
+                                font-size:.88rem
+                            }
+                            .qf-completed-payment-card>.qf-final-quote>summary>strong{
+                                font-size:1.12rem;
+                                color:var(--brand)
+                            }
+                        `}</style>}
+
                 {booking.qf_pricing_version===2&&Number(booking.worker_earning)>0&&!finalOnly&&!['Cancelled','Rejected'].includes(booking.status)&&
                     <details className="quotation-cost-breakdown qf-quote-price-card qf-quote-v2-flat qf-final-quote">
                         <summary className="quotation-breakdown-toggle">{booking.status==='Completed'?'Final quote':'Price details'}<strong>{money(Number(booking.price))}</strong></summary>
@@ -742,6 +774,28 @@ function BookingDetail({
                         </div>
                     </details>}
 
+
+                    {booking.status==='Completed'?
+                        <div style={{
+                            display:'flex',
+                            alignItems:'center',
+                            justifyContent:'space-between',
+                            gap:'.6rem',
+                            borderTop:'1px solid var(--border)',
+                            paddingTop:'.65rem',
+                            marginTop:'.55rem',
+                            fontSize:'.8rem'
+                        }}>
+                            <span style={{color:'var(--text2)'}}>Payment method</span>
+                            <strong style={{color:'var(--text)',fontWeight:600,textAlign:'right'}}>
+                                {qfSvgText((booking.pass_used?'QuickPass':
+                            booking.payment_method==='gpay'?(booking.status==='Completed'||booking.qf_paid_at?'GPay (Paid)':'GPay (Yet to be paid)'):
+                            (booking.payment_method==='QuickCoins'||
+                                (booking.price===0&&Number(booking.coins_redeemed)>0))?'QuickCoins':
+                            (booking.status==='Completed'?'Cash (Paid)':'Cash (Yet to be paid)')))}
+                            </strong>
+                        </div>:
+                        <>
                 {qfSvgText(((show||booking.status==='Scheduled')&&
                     <div style={{
                         fontSize:'.72rem',
@@ -754,6 +808,9 @@ function BookingDetail({
                                 (booking.price===0&&Number(booking.coins_redeemed)>0))?'QuickCoins':
                             (booking.status==='Completed'?'Cash (Paid)':'Cash (Yet to be paid)')))}
                     </div>))}
+                        </>
+                    }
+                </div>
 
                 {Number(booking.milestone_discount||0)>0&&
                     !['Cancelled','Rejected'].includes(booking.status)&&
