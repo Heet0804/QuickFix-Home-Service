@@ -6092,3 +6092,37 @@ dialog.qffp{max-width:calc(100% - 2rem)}
 .qf-trk-eta-stack .qf-trk-speed[hidden] {
     display: none;
 }
+
+
+/* QuickFix consistent quotation hierarchy and completed actions */
+.qf-quote-price-head .qf-quote-price-label>strong{font-size:1.08rem;font-weight:800}
+.qf-quote-heading{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;padding:.65rem 0;color:var(--text);border-bottom:1px solid var(--border);font-weight:800;font-size:1.05rem}
+.qf-quote-heading>strong:last-child{color:var(--brand);white-space:nowrap;font-variant-numeric:tabular-nums}
+.qf-quote-items{padding:.25rem 0 .5rem .7rem;border-bottom:1px solid var(--border);margin-bottom:.4rem}
+.qf-quote-fee>span:first-child{font-weight:700;color:var(--text)}
+.qf-final-quote>summary{display:flex;justify-content:space-between;align-items:center;gap:.7rem;font-weight:800}
+.qf-final-quote>summary>strong{color:var(--brand);white-space:nowrap}
+.qf-final-quote>summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-left:auto;flex:none}
+.qf-final-quote[open]>summary::after{transform:rotate(225deg)}
+.qfd #qfdMsg.qf-checkout-lines{text-align:left;display:grid;gap:.4rem;white-space:normal}
+.qf-checkout-lines>span{display:flex;justify-content:space-between;gap:.5rem;font-size:.85rem}
+.qf-checkout-lines>span.qf-quote-heading{font-size:1.04rem;padding:.45rem 0}
+.qf-checkout-lines>span.qf-checkout-item{padding-left:.65rem;color:var(--text2)}
+.qf-checkout-lines>span.qf-quote-fee{font-weight:700;color:var(--text)}
+#page-bookings .bkitem.bkitem-completed>.bkdet>.bk-action-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem!important}
+#page-bookings .bkitem.bkitem-completed>.bkdet>.bk-action-row>.bkacts{display:contents!important}
+#page-bookings .bkitem.bkitem-completed>.bkdet>.bk-action-row>.bkacts>.btn,#page-bookings .bkitem.bkitem-completed>.bkdet>.bk-action-row>.tl-toggle{width:100%!important;min-width:0!important;min-height:46px!important;white-space:normal!important;justify-content:center;text-align:center;font-size:.83rem!important;padding:.6rem!important;border-radius:10px!important}
+#page-bookings .bkitem.bkitem-completed>.bkdet>.bk-action-row>.tl-toggle{grid-column:1/-1}
+#page-bookings .bkitem.bkitem-completed>.bkdet>.bk-action-row>.bkacts>.qf-rate-action{background:var(--brand)!important;color:#fff!important;border-color:var(--brand)!important;font-weight:800}
+#page-bookings .bkitem.bkitem-completed>.bkdet>.bk-action-row>.bkacts:has(>.btn:only-child)>.btn{grid-column:1/-1}
+
+
+.qf-price-row.qf-quote-fee>span:first-child,.qffp-row.qf-quote-fee>span:first-child{font-weight:700;color:var(--text)}
+.qf-final-quote>summary>strong{margin-left:auto}
+.qf-final-quote>summary::after{margin-left:.25rem}
+.qf-quote-v2-flat .quotation-cost-content>.quotation-cost-row:has(>span:first-child):not(.quotation-cost-total)>span:first-child{font-weight:700}
+
+.qf-final-quote.qf-quote-price-card>.quotation-breakdown-toggle{display:flex;align-items:center;gap:.5rem}
+.qf-final-quote.qf-quote-price-card>.quotation-breakdown-toggle::after{content:"";align-self:center;padding:0}
+.qf-final-quote.qf-quote-price-card:not([open])>.quotation-cost-content{display:none}
+.quotation-summary-total>small{display:block!important}
