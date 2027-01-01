@@ -6364,3 +6364,31 @@ dialog.qffp{max-width:calc(100% - 2rem)}
 #page-bookings .bktabs .tab {
     font-size: .8rem;
 }
+
+
+/* qf-balanced-booking-tabs-21 */
+#page-bookings .bktabs {
+    display: flex;
+    justify-content: space-between;
+    gap: 0;
+}
+
+#page-bookings .bktabs .tab {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    padding-inline: 2px;
+}
+
+#page-bookings .bktabs::after {
+    width: var(--qf-booking-indicator-width, 25%);
+    transform: translateX(var(--qf-booking-indicator-x, 0px));
+    transition: transform .28s cubic-bezier(.22,.61,.36,1),
+                width .28s cubic-bezier(.22,.61,.36,1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #page-bookings .bktabs::after {
+        transition: none;
+    }
+}

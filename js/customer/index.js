@@ -9927,3 +9927,42 @@ async function qfLoadLoyaltyWallet(){
 
   }
 }
+
+
+/* qf-balanced-booking-tabs-21 */
+(function(){
+    const bar=document.querySelector('#page-bookings .bktabs');
+    if(!bar)return;
+
+    function updateIndicator(){
+        const active=bar.querySelector('.tab.on');
+        if(!active||!bar.clientWidth)return;
+
+        bar.style.setProperty(
+            '--qf-booking-indicator-x',
+            active.offsetLeft+'px'
+        );
+
+        bar.style.setProperty(
+            '--qf-booking-indicator-width',
+            active.offsetWidth+'px'
+        );
+    }
+
+    const observer=new MutationObserver(updateIndicator);
+
+    observer.observe(bar,{
+        subtree:true,
+        attributes:true,
+        attributeFilter:['class']
+    });
+
+    if(typeof ResizeObserver==='function'){
+        const resize=new ResizeObserver(updateIndicator);
+        resize.observe(bar);
+        bar.querySelectorAll('.tab').forEach(tab=>resize.observe(tab));
+    }
+
+    window.addEventListener('resize',updateIndicator);
+    updateIndicator();
+})();
