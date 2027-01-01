@@ -58,13 +58,14 @@
       (b.payment_method==='Service Pass'&&(b.pass_used===true||b.pass_id!=null));
   }
 
-  window.qfMountWarranty=function(role,userId,anchor,placement){
+  window.qfMountWarranty=function(role,userId,anchor,placement,bookingId){
+    const scoped=role==='customer'?String(bookingId||''):'';
     if(!anchor)return;
     const id='qfWarrantyPanel-'+role;
 
     let existing=document.getElementById(id);
 
-    if(existing&&existing.dataset.owner!==userId){
+    if(existing&&(existing.dataset.owner!==userId||(existing.dataset.bookingId||'')!==scoped)){
       existing.remove();
       existing=null;
     }
@@ -81,6 +82,8 @@
     if(role==='worker')panel.className='qf-worker-warranty';
     panel.id=id;
     panel.dataset.owner=userId;
+    panel.dataset.bookingId=scoped;
+    if(scoped){panel.hidden=true;panel.className='cbox';}
     panel.style.margin='16px 0';
 
     const summary=el('summary',role==='admin'?'Warranty claims':'7-day rework warranty',
@@ -89,7 +92,7 @@
     if(role==='admin')summary.hidden=true;
 
     const intro=el('p',role==='customer'
-      ?'Request support within 7 days of completing an eligible QuickFix booking. Approved rework of the original service issue has no additional labour or visiting fee.'
+      ?(scoped?'Request rework for an eligible service issue within 7 days. Approved rework has no additional labour charge.':'Request support within 7 days of completing an eligible QuickFix booking. Approved rework of the original service issue has no additional labour or visiting fee.')
       :role==='worker'
         ?'Approved rework of the original issue is free of additional labour charges.'
         :'Review original service defects and coordinate approved rework without additional labour or visiting charges.');
@@ -152,7 +155,8 @@
       void load(true);
     });
 
-    controls.append(filter,refresh,prev,next);
+    if(scoped)controls.append(refresh);
+    else controls.append(filter,refresh,prev,next);
     panel.append(summary,intro,controls,status,newClaims,list);
 
     if(placement==='before')anchor.before(panel);
@@ -324,13 +328,15 @@
       newClaims.replaceChildren();
       if(role!=='customer')return;
 
-      const {data,error}=await sb.from('bookings')
+      let bookingQuery=sb.from('bookings')
         .select('id,service,status,worker_id,completed_at,payment_method,price,qf_paid_at,pass_used,pass_id,workload_revision')
         .eq('user_id',userId)
         .eq('status','Completed')
         .gte('completed_at',new Date(Date.now()-168*3600000).toISOString())
         .order('completed_at',{ascending:false})
         .limit(100);
+      if(scoped)bookingQuery=bookingQuery.eq('id',scoped);
+      const {data,error}=await bookingQuery;
 
       if(error)throw error;
 
@@ -393,6 +399,7 @@
         let query=sb.from('qf_warranty_claims').select('*',{count:'exact'});
 
         if(role==='customer')query=query.eq('customer_id',userId);
+        if(scoped)query=query.eq('booking_id',scoped);
         if(role==='worker')query=query.eq('worker_id',userId);
 
         if(filter.value==='open'){
@@ -433,7 +440,7 @@
 
         list.replaceChildren(...records.map(c=>makeClaimCard(c,names)));
 
-        if(!records.length){
+        if(!records.length&&!scoped){
           if(role==='admin'){
             const wrap=el('div',null,'tablewrap');
             const empty=el('div',null,'empty');
@@ -444,14 +451,16 @@
         }
 
         await loadCandidates();
+        if(scoped)panel.hidden=!records.length&&!newClaims.childElementCount;
 
-        status.textContent=role==='worker'?(total?total+' claim'+(total===1?'':'s'):''):records.length+' shown / '+total+' claims';
+        status.textContent=scoped?'':role==='worker'?(total?total+' claim'+(total===1?'':'s'):''):records.length+' shown / '+total+' claims';
         summary.textContent=(role==='admin'?'Warranty claims':'7-day rework warranty')+
           (total?' ('+total+')':'');
 
       }catch(e){
         list.replaceChildren();
         newClaims.replaceChildren();
+        if(scoped)panel.hidden=false;
         status.textContent=e.message||'Unable to load warranty claims.';
       }finally{
         loading=false;

@@ -6485,6 +6485,8 @@ function showQuotationResult(checkout,result,method,outcome){
 
   if(!modal.open)modal.showModal();
 
+  if(animate)window.QFSound?.notifyQuote('booking-confirmed:'+String(result.booking_id));
+
   if(animate)modal._qfConfirmTimer=setTimeout(()=>{
     modal.classList.remove('qf-confirming');
 
@@ -7840,6 +7842,7 @@ function qfSetBookingView(id){
 
   if(qfBookingDetailId===next) return;
 
+  document.getElementById('qfWarrantyPanel-customer')?.remove();
   qfBookingDetailId=next;
   ++qfBookingRenderVersion;
 
@@ -8214,9 +8217,7 @@ document.getElementById('bkList').addEventListener('click',event=>{
 });
 
 async function renderBookings(){
-  if(customerReady && CURRENT_SESSION?.user?.id && isActivePage('bookings')){
-    qfMountWarranty('customer',CURRENT_SESSION.user.id,document.getElementById('bkList'),'before');
-  }
+  if(qfBookingDetailId===null)document.getElementById('qfWarrantyPanel-customer')?.remove();
   if(!customerReady || !CURRENT_SESSION?.user || !isActivePage('bookings')) return;
 
   const renderVersion=++qfBookingRenderVersion;
@@ -8485,6 +8486,13 @@ async function renderBookings(){
       <div class="bkst${favouriteBtn ? ' qf-favourite-top' : ''}"><span class="bdg ${cls}">${escHtml(b.status)}</span>${favouriteBtn}</div>
     </div>`;
   }).join('')}</div>`;
+  const warrantyBooking=list.find(b=>String(b.id)===qfBookingDetailId && b.status==='Completed');
+  if(warrantyBooking){
+    qfMountWarranty('customer',bookingUser,c,'after',String(warrantyBooking.id));
+  }else{
+    document.getElementById('qfWarrantyPanel-customer')?.remove();
+  }
+
   qfApplyFavouritePulse();
   document.querySelectorAll('[data-qf-price]').forEach(el=>{
     if(openPrices.has(el.dataset.qfPrice)) el.open=true;
