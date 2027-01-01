@@ -38,6 +38,8 @@ export type Quote={
     agreed_amount?:number;
     customer_offer?:number;
     round:number;
+    breakdown?:Parts|null;
+    initial_breakdown?:Parts|null;
 };
 
 export type Achievement={

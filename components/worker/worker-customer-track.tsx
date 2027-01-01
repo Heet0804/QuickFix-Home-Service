@@ -643,6 +643,7 @@ function TrackingMap({
 
         if(!route){
             lineRef.current?.setLatLngs([]);
+            if(followRef.current)trackingCamera(mapRef.current,latestWorker.current,customerRef.current?.getLatLng(),false,[]);
             return;
         }
 
@@ -658,6 +659,8 @@ function TrackingMap({
                 lineJoin:'round'
             }).addTo(mapRef.current);
         }
+        if(followRef.current)trackingCamera(mapRef.current,latestWorker.current,
+            customerRef.current?.getLatLng(),false,route.coordinates);
     },[ready,route]);
 
     return <>
@@ -675,7 +678,7 @@ function TrackingMap({
                         mapRef.current,
                         latestWorker.current,
                         customerRef.current?.getLatLng(),
-                        true
+                        true,route?.coordinates??[]
                     );
                 }}>
                 ⦿ Re-center

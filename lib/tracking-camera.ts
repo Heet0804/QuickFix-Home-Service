@@ -16,14 +16,15 @@ export type TrackingCameraMap={
 
 const history=new WeakMap<
     TrackingCameraMap,
-    {worker:Point;target:Point|null;at:number;zoomAt:number}
+    {worker:Point;target:Point|null;at:number;zoomAt:number;route:Pair[];center?:Point}
 >();
 
 export function trackingCamera(
     map:TrackingCameraMap|null,
     worker:Point,
     target?:Point|null,
-    force=false
+    force=false,
+    route?:Pair[]
 ){
     if(!map||!Number.isFinite(worker.lat)||!Number.isFinite(worker.lng))return;
 
@@ -39,7 +40,9 @@ export function trackingCamera(
     const targetChanged=!previous||!!previous.target!==!!to||
         (!!to&&!!previous.target&&distanceMeters(previous.target,to)>=5);
 
-    if(!force&&previous&&!moved&&!targetChanged)return;
+    const points=route??previous?.route??[];
+    const routeChanged=route!==undefined;
+    if(!force&&previous&&!moved&&!targetChanged&&!routeChanged)return;
 
     let center:Pair=[worker.lat,worker.lng],zoom=map.getZoom();
 
@@ -47,14 +50,17 @@ export function trackingCamera(
         const distance=distanceMeters(worker,to);
         const limit=distance>2000?15:distance>500?16.5:distance>100?18:19;
 
-        const fit=map.getBoundsZoom(
-            [[worker.lat,worker.lng],[to.lat,to.lng]],
-            false,
-            [100,100]
-        );
+        let south=Math.min(worker.lat,to.lat),north=Math.max(worker.lat,to.lat);
+        let west=Math.min(worker.lng,to.lng),east=Math.max(worker.lng,to.lng);
+        for(const [lat,lng] of points){
+            if(!Number.isFinite(lat)||!Number.isFinite(lng))continue;
+            south=Math.min(south,lat);north=Math.max(north,lat);
+            west=Math.min(west,lng);east=Math.max(east,lng);
+        }
+        const fit=map.getBoundsZoom([[south,west],[north,east]],false,[105,105]);
 
-        zoom=Math.min(limit,Number.isFinite(fit)?fit:limit);
-        center=[worker.lat*.65+to.lat*.35,worker.lng*.65+to.lng*.35];
+        zoom=Math.min(points.length?limit:Math.min(limit,17.5),Number.isFinite(fit)?fit:limit);
+        center=[(south+north)/2,(west+east)/2];
     }
 
     const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -63,9 +69,12 @@ export function trackingCamera(
         worker:{...worker},
         target:to?{...to}:null,
         at:now,
-        zoomAt:previous?.zoomAt||0
+        zoomAt:previous?.zoomAt||0,route:points,center:previous?.center
     });
 
+    const nextCenter={lat:center[0],lng:center[1]};
+    if(!force&&!moved&&!targetChanged&&Math.abs(zoom-map.getZoom())<.25&&previous?.center&&distanceMeters(previous.center,nextCenter)<3)return;
+    history.get(map)!.center=nextCenter;
     const delta=zoom-map.getZoom();
     const changeZoom=force||!previous||delta<=-.5||(delta>=.75&&now-(previous.zoomAt||0)>2200);
     if(changeZoom&&Math.abs(delta)>=.25){

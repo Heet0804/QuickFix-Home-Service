@@ -2765,6 +2765,8 @@ AS $function$
 DECLARE
     v_q quotes%ROWTYPE;
     v_req service_requests%ROWTYPE;
+    v_b jsonb;
+    v_fixed integer := 0;
 BEGIN
     IF auth.uid() IS NULL THEN
         RETURN jsonb_build_object(
@@ -2844,6 +2846,20 @@ BEGIN
             'Your offer must be lower than the quoted price ('
             || v_q.amount || ')'
         );
+    END IF;
+
+    v_b := public.qf_clean_breakdown(v_q.breakdown);
+    IF v_b IS NOT NULL AND
+        ((v_b->>'labour')::integer + (v_b->>'parts')::integer
+         + (v_b->>'material')::integer + (v_b->>'other')::integer) = v_q.amount THEN
+        v_fixed := (v_b->>'labour')::integer + (v_b->>'other')::integer;
+    ELSE
+        v_b := NULL;
+    END IF;
+
+    IF v_b IS NOT NULL AND p_offer < v_fixed THEN
+        RETURN jsonb_build_object('success', false, 'error',
+            'Minimum offer is Rs. ' || greatest(1, v_fixed) || ' (fixed labour and other costs).');
     END IF;
 
     UPDATE quotes
@@ -3846,7 +3862,25 @@ BEGIN
     -- Worker cannot increase an existing quotation.
     -- Also covers withdrawn quotations being resubmitted.
     IF NEW.status = 'quoted'
-       AND NEW.amount > OLD.amount THEN
+       AND NEW.amount > OLD.amount
+       AND NOT COALESCE((
+           OLD.status = 'countered'
+           AND NEW.round = OLD.round
+           AND NEW.customer_offer IS NULL
+           AND NEW.agreed_amount IS NULL
+           AND NEW.amount <= 100000
+           AND public.qf_clean_breakdown(OLD.breakdown) IS NOT NULL
+           AND public.qf_clean_breakdown(NEW.breakdown) IS NOT NULL
+           AND (public.qf_clean_breakdown(OLD.breakdown)->>'labour')::integer =
+               (public.qf_clean_breakdown(NEW.breakdown)->>'labour')::integer
+           AND (public.qf_clean_breakdown(OLD.breakdown)->>'other')::integer =
+               (public.qf_clean_breakdown(NEW.breakdown)->>'other')::integer
+           AND NEW.amount =
+               (public.qf_clean_breakdown(NEW.breakdown)->>'labour')::integer +
+               (public.qf_clean_breakdown(NEW.breakdown)->>'parts')::integer +
+               (public.qf_clean_breakdown(NEW.breakdown)->>'material')::integer +
+               (public.qf_clean_breakdown(NEW.breakdown)->>'other')::integer
+       ), false) THEN
 
         RAISE EXCEPTION
             'Your quotation cannot exceed your previous price of Rs. %.',
@@ -11023,10 +11057,8 @@ begin
   end if;
   total := (b->>'labour')::int + (b->>'parts')::int + (b->>'material')::int + (b->>'other')::int;
   res := public.worker_respond_quote(p_quote_id, 'requote', p_expected_offer, total);
-  if coalesce((res->>'success')::boolean, false) then
-    update public.quotes set breakdown = b where id = p_quote_id;
-    res := res || jsonb_build_object('breakdown', b);
-  end if;
+  -- worker_respond_quote calculates the authoritative itemization atomically.
+  -- Never overwrite the server-calculated fixed labour and other costs.
   return res;
 end $function$;
 
@@ -12389,6 +12421,8 @@ AS $function$
 DECLARE
     v_q quotes%ROWTYPE;
     v_req service_requests%ROWTYPE;
+    v_b jsonb;
+    v_fixed integer := 0;
 BEGIN
     IF auth.uid() IS NULL THEN
         RETURN jsonb_build_object(
@@ -12508,12 +12542,34 @@ BEGIN
 
     END IF;
 
+    v_b := public.qf_clean_breakdown(v_q.breakdown);
+    IF v_b IS NOT NULL AND
+        ((v_b->>'labour')::integer + (v_b->>'parts')::integer
+         + (v_b->>'material')::integer + (v_b->>'other')::integer) = v_q.amount THEN
+        v_fixed := (v_b->>'labour')::integer + (v_b->>'other')::integer;
+    ELSE
+        v_b := NULL;
+    END IF;
+
     -- Accept customer counteroffer.
     IF p_action = 'accept' THEN
+
+        IF v_b IS NOT NULL AND v_q.customer_offer < v_fixed THEN
+            RETURN jsonb_build_object('success', false, 'error',
+                'This offer is below the fixed labour and other costs.');
+        END IF;
 
         UPDATE quotes
         SET status = 'agreed',
             agreed_amount = v_q.customer_offer,
+            amount = CASE WHEN v_b IS NOT NULL THEN v_q.customer_offer ELSE v_q.amount END,
+            breakdown = CASE WHEN v_b IS NULL THEN breakdown ELSE
+                jsonb_build_object(
+                    'labour', (v_b->>'labour')::integer,
+                    'parts', v_q.customer_offer - v_fixed,
+                    'material', 0,
+                    'other', (v_b->>'other')::integer
+                ) END,
             updated_at = now()
         WHERE id = p_quote_id
         RETURNING * INTO v_q;
@@ -12541,19 +12597,28 @@ BEGIN
 
         IF p_new_amount IS NULL
            OR p_new_amount <= v_q.customer_offer
-           OR p_new_amount > v_q.amount THEN
+           OR p_new_amount < v_fixed
+           OR p_new_amount > 100000
+           OR (v_b IS NULL AND p_new_amount > v_q.amount) THEN
             RETURN jsonb_build_object(
                 'success', false,
                 'error',
                 'Your new price must be between '
-                || v_q.customer_offer
+                || greatest(v_fixed, v_q.customer_offer + 1)
                 || ' and '
-                || v_q.amount
+                || CASE WHEN v_b IS NULL THEN v_q.amount ELSE 100000 END
             );
         END IF;
 
         UPDATE quotes
         SET amount = p_new_amount,
+            breakdown = CASE WHEN v_b IS NULL THEN breakdown ELSE
+                jsonb_build_object(
+                    'labour', (v_b->>'labour')::integer,
+                    'parts', p_new_amount - v_fixed,
+                    'material', 0,
+                    'other', (v_b->>'other')::integer
+                ) END,
             customer_offer = NULL,
             agreed_amount = NULL,
             status = 'quoted',

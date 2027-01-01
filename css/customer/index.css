@@ -5723,15 +5723,15 @@ dialog.qffp::backdrop{background:rgba(30,18,5,.5)}
 }
 
 .qf-confirming .qf-confirm-ring{
-    animation:qfConfirmDraw .65s ease-out forwards
+    animation:qfConfirmDraw 1s ease-out forwards
 }
 
 .qf-confirming .qf-confirm-check{
-    animation:qfConfirmDraw .45s .6s ease-out forwards
+    animation:qfConfirmDraw .7s .9s ease-out forwards
 }
 
 .qf-confirming .qf-booking-confirm-stage h2{
-    animation:qfConfirmAppear .35s .9s both
+    animation:qfConfirmAppear .4s 1.35s both
 }
 
 @keyframes qfConfirmDraw{
@@ -6152,3 +6152,23 @@ dialog.qffp::backdrop{background:rgba(30,18,5,.5)}
 :is(#page-bookings,#page-requests,#page-favourites,#page-offers,#page-account) .wrap > .pghdr p {
     font-size: .78rem;
 }
+
+/* QuickFix booking-result price hierarchy (only the summary). */
+#quoteResultModal #quoteResultDetails .mrow[data-summary-field="Quotation"],
+#quoteResultModal #quoteResultDetails .mrow[data-summary-field="Net payable"],
+#quoteResultModal #quoteResultDetails .mrow[data-summary-field="Platform fee"],
+#quoteResultModal #quoteResultDetails .mrow[data-summary-field="Convenience fee"]{
+    font-weight:600;
+    font-size:.88rem;
+}
+#quoteResultModal #quoteResultDetails .mrow:is([data-summary-field="Quotation"],[data-summary-field="Platform fee"],[data-summary-field="Net payable"]){
+    border-top:1px solid var(--border);
+    padding-top:.5rem;
+    margin-top:.35rem;
+}
+#quoteResultModal #quoteResultDetails .mrow:is([data-summary-field="Quotation"],[data-summary-field="Platform fee"],[data-summary-field="Convenience fee"],[data-summary-field="Net payable"]) :is(.ml,.mv){font-weight:600;font-size:.88rem;}
+#quoteResultModal #quoteResultDetails .mrow:is([data-summary-field="Quotation"],[data-summary-field="Platform fee"],[data-summary-field="Convenience fee"],[data-summary-field="Net payable"]) .mv{color:var(--brand);}
+#quoteResultModal #quoteResultDetails .mrow:is([data-summary-field="Labour"],[data-summary-field="Parts & material"],[data-summary-field="Other"],[data-summary-field="Negotiation discount"]) .ml{padding-left:.55rem;}
+#quoteResultModal #quoteResultDetails .mrow:is([data-summary-field="Labour"],[data-summary-field="Parts & material"],[data-summary-field="Other"],[data-summary-field="Negotiation discount"]) :is(.ml,.mv){font-weight:400;}
+
+#quoteResultModal #quoteResultDetails .mrow:is([data-summary-field="Quotation"],[data-summary-field="Platform fee"],[data-summary-field="Convenience fee"],[data-summary-field="Net payable"]) .ml{color:var(--text);}

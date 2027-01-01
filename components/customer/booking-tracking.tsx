@@ -389,6 +389,7 @@ function TrackingMap({
             origin=null;
             progress=0;
             lineRef.current?.setLatLngs([]);
+            if(followRef.current)trackingCamera(mapRef.current,latestWorker.current,customerRef.current?.getLatLng(),false,[]);
             setRoute(null);
         }
 
@@ -416,6 +417,7 @@ function TrackingMap({
             }
             progress=r.progress;
             draw(r.points);
+            if(followRef.current)trackingCamera(mapRef.current,from,destination,false,r.points);
             setRoute({
                 ...full,
                 coordinates:r.points,
@@ -490,7 +492,7 @@ function TrackingMap({
                         mapRef.current,
                         latestWorker.current,
                         customerRef.current?.getLatLng(),
-                        true
+                        true,route?.coordinates??[]
                     );
                 }}>
                 ⦿ Re-center

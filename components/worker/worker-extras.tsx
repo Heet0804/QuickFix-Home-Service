@@ -5,11 +5,11 @@ import { qfSvgText } from "@/lib/original-svg-icons";
 import {useEffect,useRef,useState} from 'react';
 import {getBrowserClient} from '../../lib/supabase';
 import {money,type Booking} from './dashboard-logic';
-import {BreakdownFields,BreakdownView,savedParts,sumParts,type Parts} from './quote-breakdown';
+import {BreakdownView,savedParts,type Parts} from './quote-breakdown';
 import type {ServiceRequest,Quote,Achievement} from './dashboard-views';
 
 import {
- validQuote,canWithdraw,validResponse,retryDelay,
+ validQuote,canWithdraw,validResponse,negotiationFixed,retryDelay,
  workloadText,whole,ACHIEVEMENTS,achievementUnlocked,
  type AchievementStats
 } from './worker-extra-logic';
@@ -257,7 +257,7 @@ export function useWorkerQuotations(
 
  async function respond(
   action:'accept'|'decline'|'requote',
-  expected:number,n:unknown,parts?:Parts
+  expected:number,n:unknown
  ){
   const shown=data?.quote;
 
@@ -278,12 +278,9 @@ export function useWorkerQuotations(
     Number(fresh.data.amount)!==Number(shown.amount))
      throw Error('Customer offer changed. Review the latest offer.');
 
-   const result=action==='requote'
-    ?await sb.rpc('requote_itemized',{
-     p_quote_id:shown.id,p_expected_offer:expected,p_breakdown:parts
-    })
-    :await sb.rpc('worker_respond_quote',{
-     p_quote_id:shown.id,p_action:action,p_expected_offer:expected,p_new_amount:null
+   const result=await sb.rpc('worker_respond_quote',{
+     p_quote_id:shown.id,p_action:action,p_expected_offer:expected,
+     p_new_amount:action==='requote'?Number(n):null
     });
 
    if(result.error||!result.data?.success)
@@ -557,7 +554,7 @@ export function NegotiationDialog({
 }){
  const q=flow.data?.quote;
  const events=flow.data?.events;
- const [edit,setEdit]=useState<Parts|null>(null);
+ const [edit,setEdit]=useState<string|null>(null);
  const history=useRef<HTMLDivElement>(null);
  const nearBottom=useRef(true);
 
@@ -573,12 +570,13 @@ export function NegotiationDialog({
 
  if(!flow.selected)return null;
 
- const parts:Parts=edit??savedParts(q)??{};
- const draft=String(sumParts(parts)||'');
+ const parts=savedParts(q);
+ const draft=edit??String(q?.amount??'');
 
  const request=requests.find(r=>r.id===q?.request_id);
  const offer=Number(q?.customer_offer);
- const min=offer+1,max=Number(q?.amount);
+ const fixed=q?negotiationFixed(q):null;
+ const min=Math.max(offer+1,fixed??0),max=fixed===null?Number(q?.amount):100000;
 
  return <div className="modal-bg on" id="workerNegotiationModal"
   onClick={e=>{if(e.target===e.currentTarget)flow.close();}}>
@@ -681,9 +679,8 @@ export function NegotiationDialog({
      {qfSvgText((Number(q.round)<3&&whole(offer)&&min<=max&&
       <form className="negotiation-counter-form" onSubmit={e=>{
        e.preventDefault();
-       void flow.respond('requote',offer,draft,parts);
+       void flow.respond('requote',offer,draft);
       }}>
-       <BreakdownFields id="rq" parts={parts} disabled={flow.busy} onChange={setEdit}/>
        <div className="negotiation-input-heading">
         <label htmlFor="workerRevisedAmount">Your revised quotation</label>
         <span id="workerRevisedRange" className="negotiation-amount-hint">
@@ -694,19 +691,24 @@ export function NegotiationDialog({
        <input type="number" id="workerRevisedAmount"
         className="negotiation-counter-input"
         min={min} max={max} step={1}
-        placeholder="Total" readOnly
+        placeholder="Enter revised price" inputMode="numeric"
         aria-describedby="workerRevisedRange"
         required value={draft} disabled={flow.busy}
-        />
+        onChange={e=>setEdit(e.currentTarget.value)}/>
 
        <button type="submit"
         disabled={flow.busy||!validResponse(q,'requote',offer,draft)}
         className="mbtn-primary negotiation-send-btn"
         aria-label="Send revised quotation">➤</button>
+       {parts&&fixed!==null&&<p className="negotiation-amount-hint" style={{gridColumn:'1 / -1'}} aria-live="polite">
+        {qfSvgText((draft&&Number.isInteger(Number(draft))&&Number(draft)>=fixed?
+            'Labour '+money(Number(parts.labour||0))+' · Parts '+money(Number(draft)-fixed)+' · Other '+money(Number(parts.other||0)):
+            'Labour and other costs are fixed.'))}
+       </p>}
       </form>))}
 
      <div className="negotiation-decision-row">
-      <button type="button" disabled={flow.busy||!whole(offer)}
+      <button type="button" disabled={flow.busy||!validResponse(q,'accept',offer,null)}
        className="mbtn-primary negotiation-accept-btn"
        onClick={()=>void flow.respond('accept',offer,null)}>
        ✓ Accept {qfSvgText((money(offer)))}

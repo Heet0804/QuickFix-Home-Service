@@ -289,7 +289,10 @@ export function useBooking({
             !buildSlots(date).includes(time)||
             !workingHours(time)
         )){
-            mark('Please select a valid date and time.',['bkDate','bkTime']);
+            if(date<today||date>maxDate)
+                mark('Choose a booking date within the available range.',['bkDate']);
+            else
+                mark('Choose an available time slot. Your previous slot may have expired.',['bkTime']);
             return;
         }
 

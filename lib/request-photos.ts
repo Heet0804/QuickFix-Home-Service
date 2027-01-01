@@ -34,8 +34,24 @@ export async function showRequestPhotos(sb:SupabaseClient,requestId:string){
       grid.append(video);
     });
     photos.forEach((url,i)=>{
-      const link=document.createElement("a"); link.href=url; link.target="_blank"; link.rel="noopener noreferrer";
+      const link=document.createElement("button"); link.type="button";
+      link.setAttribute("aria-label","Open problem photo "+(i+1));
+      link.style.cssText="border:0;padding:0;background:transparent;cursor:zoom-in;width:100%";
       const img=document.createElement("img"); img.src=url; img.alt="Problem photo "+(i+1);
+      link.onclick=()=>{
+        grid.querySelectorAll("video").forEach(video=>video.pause());
+        const viewer=document.createElement("dialog"); viewer.className="qfp-dialog";
+        viewer.setAttribute("aria-label",img.alt);
+        const bar=head.cloneNode(true) as HTMLElement;
+        const title=bar.querySelector("strong"); if(title)title.textContent=img.alt;
+        const back=bar.querySelector("button"); if(back)back.onclick=()=>viewer.close();
+        const large=document.createElement("img"); large.src=url; large.alt=img.alt;
+        large.style.cssText="display:block;width:100%;max-height:75dvh;object-fit:contain";
+        viewer.append(bar,large);
+        viewer.onclick=e=>{if(e.target===viewer)viewer.close();};
+        viewer.onclose=()=>{viewer.remove();link.focus();};
+        document.body.append(viewer); viewer.showModal();
+      };
       link.append(img); grid.append(link);
     });
   }catch(err){

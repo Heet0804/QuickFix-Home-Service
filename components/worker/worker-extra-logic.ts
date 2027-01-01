@@ -3,6 +3,7 @@ export type QuoteShape={
  amount:number;
  round:number;
  customer_offer?:number;
+ breakdown?:Partial<Record<string,string|number>>|null;
 };
 
 export function whole(n:unknown){
@@ -25,15 +26,25 @@ export function canWithdraw(q:QuoteShape){
  !(q.status==='countered'&&Number(q.round)>=3);
 }
 
+export function negotiationFixed(q:QuoteShape){
+ const b=q.breakdown;
+ if(!b)return null;
+ const values=['labour','parts','material','other'].map(k=>Number(b[k]||0));
+ if(!values.every(v=>Number.isSafeInteger(v)&&v>=0)||
+    values.reduce((a,b)=>a+b,0)!==Number(q.amount))return null;
+ return values[0]+values[3];
+}
+
 export function validResponse(
  q:QuoteShape,action:string,expected:number,n:unknown
 ){
  return q.status==='countered'&&whole(expected)&&
  Number(q.customer_offer)===expected&&(
-  action==='accept'||action==='decline'||
+  (action==='accept'&&expected>=(negotiationFixed(q)??0))||action==='decline'||
   (
    action==='requote'&&Number(q.round)<3&&whole(n)&&
-   Number(n)>expected&&Number(n)<=Number(q.amount)
+   Number(n)>expected&&Number(n)>=(negotiationFixed(q)??0)&&
+   Number(n)<=(negotiationFixed(q)===null?Number(q.amount):100000)
   )
  );
 }

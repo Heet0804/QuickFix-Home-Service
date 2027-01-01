@@ -225,6 +225,12 @@ async function historyFor(quoteId:string){
     return (response.data || []) as HistoryEvent[];
 }
 
+function fixedQuoteCost(q:ActionQuote){
+    return quotationItemRows(q,Number(q.amount))
+        .filter(([label])=>label==='Labour'||label==='Other')
+        .reduce((sum,[,value])=>sum+value,0);
+}
+
 function previousOffer(events:HistoryEvent[]){
     const previous = [...events].reverse().find(
         event =>
@@ -788,7 +794,7 @@ export default function QuotationFlow({
             }));
         }
 
-        const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?350:1650;
+        const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?350:3000;
 
         const timer=window.setTimeout(
             ()=>setShowBookingConfirmation(false),delay
@@ -976,7 +982,7 @@ export default function QuotationFlow({
                     value,
                     expected,
                     Number(current.quote.round),
-                    previousOffer(latestHistory)
+                    Math.max(previousOffer(latestHistory),fixedQuoteCost(current.quote))
                 )) throw new Error('Enter an offer within the permitted range.');
 
                 await verifyUser(userId);
@@ -1215,7 +1221,7 @@ export default function QuotationFlow({
         const bounds=offerBounds(
             Number(quote.amount),
             Number(quote.round),
-            previousOffer(events)
+            Math.max(previousOffer(events),fixedQuoteCost(quote))
         );
 
         return <Overlay
@@ -1726,7 +1732,12 @@ export default function QuotationFlow({
                 String(detail.date??checkout.request.scheduled_date)+
                 ' | '+String(detail.time??checkout.request.scheduled_time)],
             ['Address',detail.address??checkout.request.address],
-            ['Professional','See My Bookings'],
+            ['Professional',detail.is_advance===false&&
+                ['Accepted','Confirmed','Worker on Way','Arrived','Scheduled','Completed'].includes(String(detail.status))&&
+                typeof detail.worker_name==='string'&&detail.worker_name
+                    ?detail.worker_name:'See My Bookings'],
+            ['Payment method',
+                outcome.alreadyBooked?'See My Bookings':outcome.method==='cash'?'Cash - Yet to be paid':outcome.method==='gpay'?'GPay - Yet to be paid':outcome.method==='Service Pass'?'QuickPass':'QuickCoins'],
             ['Quotation',
                 detail.agreed_amount!=null
                     ?money(Number(detail.agreed_amount)):null],
@@ -1756,9 +1767,7 @@ export default function QuotationFlow({
             ['Loyalty discount',
                 Number(detail.milestone_discount)>0
                     ?money(Number(detail.milestone_discount)):null],
-            ['Payment method',
-                outcome.alreadyBooked?'See My Bookings':outcome.method==='cash'?'Cash - Yet to be paid':outcome.method==='gpay'?'GPay - Yet to be paid':outcome.method==='Service Pass'?'QuickPass':'QuickCoins'],
-            ['Estimated total',
+            ['Net payable',
                 detail.final_price!=null
                     ?money(Number(detail.final_price)):'See My Bookings']
         ]:[];
