@@ -6295,3 +6295,25 @@ dialog.qffp{max-width:calc(100% - 2rem)}
     color: var(--brand) !important;
     font-variant-numeric: tabular-nums;
 }
+
+/* QF_STATIC_SUMMARY_TICK */
+#quoteResultModal #quoteResultTitle > .qf-summary-static-tick {
+    display: none;
+}
+
+#quoteResultModal[data-outcome="success"]:not(.qf-confirming)
+#quoteResultTitle > .qf-summary-static-tick {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    margin: 0 auto 8px;
+    border-radius: 50%;
+    background: var(--teal-light, #e8f5ed);
+    color: var(--teal, #358468);
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1;
+    animation: none !important;
+    transition: none !important;
+}

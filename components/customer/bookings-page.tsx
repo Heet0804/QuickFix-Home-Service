@@ -1473,7 +1473,6 @@ export default function BookingsPage({
                 <h2>Booking Details</h2>
             </div>
 
-            <QfWarrantyPanel key={'warranty-'+userId} role="customer" userId={userId}/>
             <div id="bkList">
                 {qfSvgText((error?
                     <div className="empty">
@@ -1580,6 +1579,9 @@ export default function BookingsPage({
                             })))}
                         </div>))}
             </div>
+            {!error&&detail!==null&&current?.status==='Completed'&&
+                <QfWarrantyPanel key={'warranty-'+userId+'-'+current.id}
+                    role="customer" userId={userId} bookingId={current.id}/>}
         </div>}
 
         {qfSvgText((pending&&

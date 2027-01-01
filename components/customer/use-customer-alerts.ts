@@ -91,6 +91,14 @@ export function useCustomerAlerts(userId:string){
             }catch{}
         }
 
+        function bookingConfirmed(event:Event){
+            const detail=(event as CustomEvent<{bookingId?:string;userId?:string}>).detail;
+            if(detail?.userId!==userId||!detail.bookingId)return;
+            sound('booking-confirmed:'+detail.bookingId);
+        }
+
+        window.addEventListener('qf:booking-confirmed',bookingConfirmed);
+
         const sb=getBrowserClient();
 
         const channel=sb.channel(
@@ -172,6 +180,7 @@ export function useCustomerAlerts(userId:string){
 
         return ()=>{
             alive=false;
+            window.removeEventListener('qf:booking-confirmed',bookingConfirmed);
 
             void sb.removeChannel(channel);
 

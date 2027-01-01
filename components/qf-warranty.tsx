@@ -332,11 +332,13 @@ function RequestCard({booking:b,onSaved}:{
 }
 
 export default function QfWarrantyPanel({
- role,userId
+ role,userId,bookingId
 }:{
  role:Role;
  userId:string;
+ bookingId?:string;
 }){
+ const scoped=role==='customer'?bookingId:undefined;
  const [open,setOpen]=useState(false);
  const [filter,setFilter]=useState(role==='customer'?'all':'open');
  const [offset,setOffset]=useState(0);
@@ -365,6 +367,7 @@ export default function QfWarrantyPanel({
        let query=sb.from('qf_warranty_claims').select('*',{count:'exact'});
 
        if(role==='customer')query=query.eq('customer_id',userId);
+       if(scoped)query=query.eq('booking_id',scoped);
        if(role==='worker')query=query.eq('worker_id',userId);
 
        if(filter==='open'){
@@ -408,13 +411,15 @@ export default function QfWarrantyPanel({
        }
 
        if(role==='customer'){
-         const bookingResult=await sb.from('bookings')
+         let bookingQuery=sb.from('bookings')
            .select('id,service,status,worker_id,completed_at,payment_method,price,qf_paid_at,pass_used,pass_id,workload_revision')
            .eq('user_id',userId)
            .eq('status','Completed')
            .gte('completed_at',new Date(Date.now()-168*3600000).toISOString())
            .order('completed_at',{ascending:false})
            .limit(100);
+         if(scoped)bookingQuery=bookingQuery.eq('id',scoped);
+         const bookingResult=await bookingQuery;
 
          if(bookingResult.error)throw bookingResult.error;
 
@@ -448,7 +453,7 @@ export default function QfWarrantyPanel({
    void load();
 
    return()=>{current=false};
- },[role,userId,filter,offset,revision]);
+ },[role,userId,filter,offset,revision,scoped]);
 
  useEffect(()=>{
    if(open)return;
@@ -461,8 +466,10 @@ export default function QfWarrantyPanel({
    setRevision(v=>v+1);
  }
 
+ if(scoped&&!error&&!claims.length&&!candidates.length)return null;
+
  return <details
-   className={role==='admin'?'qf-admin-warranty':role==='worker'?'qf-worker-warranty':undefined}
+   className={scoped?'cbox':role==='admin'?'qf-admin-warranty':role==='worker'?'qf-worker-warranty':undefined}
    open={role==='admin'?true:undefined}
    style={{margin:'16px 0'}}
    onToggle={e=>setOpen(e.currentTarget.open)}>
@@ -477,7 +484,7 @@ export default function QfWarrantyPanel({
 
    <p>
      {role==='customer'
-       ?'Request support within 7 days of completing an eligible QuickFix booking. Approved rework of the original service issue has no additional labour or visiting fee.'
+       ?(scoped?'Request rework for an eligible service issue within 7 days. Approved rework has no additional labour charge.':'Request support within 7 days of completing an eligible QuickFix booking. Approved rework of the original service issue has no additional labour or visiting fee.')
        :role==='worker'
          ?'Approved rework of the original issue is free of additional labour charges.'
          :'Review original service defects and coordinate approved rework without additional labour or visiting charges.'}
@@ -486,6 +493,7 @@ export default function QfWarrantyPanel({
    <div className={role==='admin'?'fbar qf-case-controls':role==='worker'?'qf-warranty-controls':'actionrow'} style={{display:'flex',flexWrap:'wrap',gap:8}}>
      <select
        className={role==='worker'?'qreq-input':'fselect'}
+       hidden={!!scoped}
        aria-label="Filter warranty claims"
        disabled={loading}
        value={filter}
@@ -499,18 +507,18 @@ export default function QfWarrantyPanel({
        onClick={refresh}>Refresh</button>
 
      <button type="button" className={secondary}
-       hidden={role==='worker'&&offset===0}
+       hidden={!!scoped||(role==='worker'&&offset===0)}
        disabled={loading||offset===0}
        onClick={()=>setOffset(v=>Math.max(0,v-limit))}>Previous</button>
 
      <button type="button" className={secondary}
-       hidden={role==='worker'&&offset+limit>=total}
+       hidden={!!scoped||(role==='worker'&&offset+limit>=total)}
        disabled={loading||offset+limit>=total}
        onClick={()=>setOffset(v=>v+limit)}>Next</button>
    </div>
 
    <p className={role==='admin'?'qf-case-status':undefined} role="status">
-     {loading?'Loading warranty claims...':error||(role==='worker'?(total?total+' claim'+(total===1?'':'s'):''):`${claims.length} shown / ${total} claims`)}
+     {loading?'Loading warranty claims...':error||(scoped?'':role==='worker'?(total?total+' claim'+(total===1?'':'s'):''):`${claims.length} shown / ${total} claims`)}
    </p>
 
    {!error&&role==='customer'&&!!candidates.length&&<section>
@@ -528,7 +536,7 @@ export default function QfWarrantyPanel({
      workerName={workers[c.worker_id]}
      onSaved={refresh}/>)}
 
-   {!loading&&!error&&!claims.length&&(
+   {!scoped&&!loading&&!error&&!claims.length&&(
         role==='admin'
         ? <div className="tablewrap">
             <div className="empty">

@@ -782,6 +782,12 @@ export default function QuotationFlow({
     useEffect(()=>{
         if(!showBookingConfirmation)return;
 
+        if(outcome?.kind==='success'&&outcome.bookingId){
+            window.dispatchEvent(new CustomEvent('qf:booking-confirmed',{
+                detail:{bookingId:outcome.bookingId,userId}
+            }));
+        }
+
         const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?350:1650;
 
         const timer=window.setTimeout(
@@ -789,7 +795,7 @@ export default function QuotationFlow({
         );
 
         return ()=>window.clearTimeout(timer);
-    },[showBookingConfirmation]);
+    },[showBookingConfirmation,outcome,userId]);
 
     const inFlight = useRef(false);
     const alive = useRef(false);
@@ -1792,7 +1798,7 @@ export default function QuotationFlow({
                     </svg>
                 </div>
 
-                <h2 id="quoteResultTitle">
+                <h2 id="quoteResultTitle"><span className="qf-summary-static-tick" aria-hidden="true">&#10003;</span>
                     {qfSvgText((success
                         ?outcome.alreadyBooked?'Existing Booking':'Booking Summary'
                         :outcome.kind==='failure'
