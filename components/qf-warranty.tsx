@@ -462,7 +462,7 @@ export default function QfWarrantyPanel({
  }
 
  return <details
-   className={role==='admin'?'qf-admin-warranty':undefined}
+   className={role==='admin'?'qf-admin-warranty':role==='worker'?'qf-worker-warranty':undefined}
    open={role==='admin'?true:undefined}
    style={{margin:'16px 0'}}
    onToggle={e=>setOpen(e.currentTarget.open)}>
@@ -479,11 +479,11 @@ export default function QfWarrantyPanel({
      {role==='customer'
        ?'Request support within 7 days of completing an eligible QuickFix booking. Approved rework of the original service issue has no additional labour or visiting fee.'
        :role==='worker'
-         ?'Complete approved rework without collecting an additional labour or visiting fee.'
+         ?'Approved rework of the original issue is free of additional labour charges.'
          :'Review original service defects and coordinate approved rework without additional labour or visiting charges.'}
    </p>
 
-   <div className={role==='admin'?'fbar qf-case-controls':'actionrow'} style={{display:'flex',flexWrap:'wrap',gap:8}}>
+   <div className={role==='admin'?'fbar qf-case-controls':role==='worker'?'qf-warranty-controls':'actionrow'} style={{display:'flex',flexWrap:'wrap',gap:8}}>
      <select
        className={role==='worker'?'qreq-input':'fselect'}
        aria-label="Filter warranty claims"
@@ -499,16 +499,18 @@ export default function QfWarrantyPanel({
        onClick={refresh}>Refresh</button>
 
      <button type="button" className={secondary}
+       hidden={role==='worker'&&offset===0}
        disabled={loading||offset===0}
        onClick={()=>setOffset(v=>Math.max(0,v-limit))}>Previous</button>
 
      <button type="button" className={secondary}
+       hidden={role==='worker'&&offset+limit>=total}
        disabled={loading||offset+limit>=total}
        onClick={()=>setOffset(v=>v+limit)}>Next</button>
    </div>
 
    <p className={role==='admin'?'qf-case-status':undefined} role="status">
-     {loading?'Loading warranty claims...':error||`${claims.length} shown / ${total} claims`}
+     {loading?'Loading warranty claims...':error||(role==='worker'?(total?total+' claim'+(total===1?'':'s'):''):`${claims.length} shown / ${total} claims`)}
    </p>
 
    {!error&&role==='customer'&&!!candidates.length&&<section>
@@ -533,7 +535,7 @@ export default function QfWarrantyPanel({
                 <div className="empty-title">No matching warranty claims</div>
             </div>
           </div>
-        : <p>No matching warranty claims.</p>
+        : <p className={role==='worker'?'qf-warranty-empty':undefined}>{role==='worker'?'No warranty claims for this filter.':'No matching warranty claims.'}</p>
     )}
 
  </details>;

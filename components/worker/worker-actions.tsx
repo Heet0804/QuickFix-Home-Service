@@ -347,7 +347,7 @@ export function useWorkerActions(
 
         // Active bookings receive more frequent server updates.
         // Idle online workers retain the existing 15-second interval.
-        const publishInterval=activeIds?5000:15000;
+        const publishInterval=activeIds?3500:15000;
 
         let failures=0;
         let nextAttempt=0;

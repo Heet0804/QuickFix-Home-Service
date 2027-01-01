@@ -1,7 +1,7 @@
 
 'use client';
 import {FinalRows} from '../worker/quote-breakdown';
-import {quotePricingV2,signedMoney} from './quotation-logic';
+import {quotePricingV2,signedMoney,quotationItemRows} from './quotation-logic';
 import JobWatchFollowup from '../job-watch-followup';
 import { qfSvgText } from "@/lib/original-svg-icons";
 
@@ -476,6 +476,25 @@ function BookingDetail({
 
     const code=otpFor(booking,otp);
     const revision=booking.workload_revision;
+    const finalOnly=revision?.state==='approved'&&booking.status!=='Cancelled';
+    const [displayQuote,setDisplayQuote]=useState<{id:string;amount:unknown;breakdown?:Record<string,unknown>|null}|null>(null);
+    useEffect(()=>{
+        let active=true;
+        if(booking.qf_pricing_version===2&&!finalOnly){
+            const sb=getBrowserClient();
+            void (async()=>{
+                try{
+                    const {data:request,error}=await sb.from('service_requests')
+                        .select('accepted_quote_id').eq('user_id',userId).eq('booking_id',String(booking.id)).maybeSingle();
+                    if(error||!request?.accepted_quote_id)return;
+                    const {data:quote,error:quoteError}=await sb.from('quotes')
+                        .select('amount,breakdown').eq('id',request.accepted_quote_id).maybeSingle();
+                    if(active&&!quoteError&&quote)setDisplayQuote({id:String(booking.id),amount:quote.amount,breakdown:quote.breakdown});
+                }catch(e){console.warn('Quotation details unavailable',e);}
+            })();
+        }
+        return ()=>{active=false};
+    },[booking.id,booking.qf_pricing_version,userId,finalOnly]);
 
     const phone=show?safePhone(profile?.phone):'';
     const photo=show?safePhoto(profile?.profile_photo_url):'';
@@ -580,16 +599,21 @@ function BookingDetail({
                         Preferred professional fee: {qfSvgText((money(Number(booking.preference_fee))))}
                     </div>))}
 
-                {booking.qf_pricing_version===2&&Number(booking.worker_earning)>0&&!['Cancelled','Rejected'].includes(booking.status)&&
-                    <details className="quotation-cost-breakdown qf-quote-price-card">
-                        <summary className="quotation-breakdown-toggle">Price details</summary>
+                {booking.qf_pricing_version===2&&Number(booking.worker_earning)>0&&!finalOnly&&!['Cancelled','Rejected'].includes(booking.status)&&
+                    <details className="quotation-cost-breakdown qf-quote-price-card qf-quote-v2-flat qf-final-quote">
+                        <summary className="quotation-breakdown-toggle">{booking.status==='Completed'?'Final quote':'Price details'}<strong>{money(Number(booking.price))}</strong></summary>
 
                         <div className="quotation-cost-content">
 
-                            <div className="quotation-cost-row">
-                                <span>Quotation</span>
+                            <div className="qf-quote-heading">
+                                <strong>Quotation</strong>
                                 <strong>{money(Number(booking.worker_earning))}</strong>
                             </div>
+                            {displayQuote?.id===String(booking.id)&&
+                                <div className="qf-quote-v2-items">
+                                    {quotationItemRows(displayQuote,Number(booking.worker_earning)).map(([label,value])=>
+                                        <div className="quotation-cost-row" key={label}><span>{label}</span><strong>{signedMoney(value)}</strong></div>)}
+                                </div>}
 
                             <div className="quotation-cost-row">
                                 <span>Platform fee</span>
@@ -639,11 +663,11 @@ function BookingDetail({
                 {booking.status==='Arrived'&&!code&&!revision&&booking.payment_method!=='gpay'&&
                     <div className="cbox">Completion OTP will appear when the booking is ready for completion.</div>}
 
-                {revision&&
-                    <details className="qf-price" key={revision.id}>
+                {revision&&(booking.status!=='Completed'||finalOnly)&&
+                    <details className={'qf-price'+(finalOnly?' qf-final-quote':'')} key={revision.id}>
                         <summary>
-                            <span>Price adjustment
-                                {revision.state!=='pending'&&
+                            <span>{finalOnly?'Final quote':'Price adjustment'}
+                                {!finalOnly&&revision.state!=='pending'&&
                                     <span className="qf-price-state">{revision.state==='approved'&&Number(revision.new_price)<Number(revision.old_price)?'Price reduced':revision.state}</span>}
                             </span>
                             <strong>{money(Number(booking.status==='Cancelled'?(revision.visit_charge||0):(revision.new_price||0)))}</strong>
@@ -651,13 +675,13 @@ function BookingDetail({
                         <div className="qf-price-body">
                             <p>{qfSvgText((revision.reason||''))}</p>
                             {revision.evidence_path&&<PriceEvidence path={revision.evidence_path}/>}
-                            <FinalRows r={revision} cls="qf-price-row"/>
-                            <div className="qf-price-row">
+                            <FinalRows r={revision} cls="qf-price-row" finalOnly={finalOnly} emergency={booking.is_emergency}/>
+                            {!finalOnly&&<div className="qf-price-row">
                                 <span>Earlier estimate</span>
                                 <span>{money(Number(revision.old_price))}</span>
-                            </div>
+                            </div>}
                             <div className="qf-price-row total">
-                                <span>Final total</span>
+                                <span>Total payable</span>
                                 <span>{money(Number(revision.new_price))}</span>
                             </div>
                             {revision.compensation_status==='pending_review'&&
@@ -741,7 +765,7 @@ function BookingDetail({
 
                         {qfSvgText((booking.status==='Completed'&&!booking.rated&&
                             <button type="button"
-                                className="btn qf-static-font-size-padding-5"
+                                className="btn qf-rate-action qf-static-font-size-padding-5"
                                 onClick={()=>onAction('review',booking)}>{qfSvgText("⭐ Rate")}</button>))}
 
                         {qfSvgText((booking.status==='Completed'&&
@@ -1665,7 +1689,7 @@ export default function BookingsPage({
                     <div className="qffp-body">
                         <h2 id="bookingActionTitle">Price Adjustment</h2>
                         <p className="qffp-note">{pending.booking?.workload_revision?.reason}</p>
-                        <FinalRows r={pending.booking?.workload_revision} cls="qffp-row"/>
+                        <FinalRows r={pending.booking?.workload_revision} cls="qffp-row" emergency={pending.booking?.is_emergency}/>
                         <div className="qffp-row">
                             <span>Earlier estimate</span>
                             <span>{money(Number(pending.booking?.workload_revision?.old_price))}</span>
@@ -1717,7 +1741,7 @@ export default function BookingsPage({
                                 Start a normal request instead?</p>:
                             <div className="cbox">
                                 <p>Reason: {qfSvgText((pending.booking?.workload_revision?.reason))}</p>
-                                <FinalRows r={pending.booking?.workload_revision} cls="qf-price-row"/>
+                                <FinalRows r={pending.booking?.workload_revision} cls="qf-price-row" emergency={pending.booking?.is_emergency}/>
                                 <p>Earlier estimate: {qfSvgText((money(Number(pending.booking?.workload_revision?.old_price))))}</p>
                                 <p>Final total: {qfSvgText((money(Number(pending.booking?.workload_revision?.new_price))))}</p>
                                 <p>Payment: {qfSvgText((pending.booking?.payment_method==='gpay'

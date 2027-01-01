@@ -1,5 +1,6 @@
 'use client';
 
+import {quotePricingV2} from '../customer/quotation-logic';
 const QB_PARTS=[['labour','Labour'],['parts','Parts & material'],['other','Other']] as const;
 const QB_KEYS=['labour','parts','material','other'] as const;
 function mergeParts(p:Parts):Parts{return {labour:Number(p.labour||0),parts:Number(p.parts||0)+Number(p.material||0),material:0,other:Number(p.other||0)};}
@@ -47,10 +48,9 @@ export function BreakdownFields({id,parts,disabled,onChange,inline=false}:{
 function Block({title,p,discount}:{title:string;p:Parts;discount:number}){
  return <details className="qb-block qb-drop">
   <summary><strong>{title}</strong><span>{'\u20B9'+(sumParts(p)-discount)}</span></summary>
-  {QB_PARTS.filter(([k])=>Number(p[k])>0).map(([k,label])=>
-   <div className="qb-row" key={k}><span>{label}</span><span>{'\u20B9'+Number(p[k])}</span></div>)}
+  {QB_PARTS.map(([k,label])=>
+   <div className="qb-row" key={k}><span>{label}</span><span>{'\u20B9'+Number(p[k]||0)}</span></div>)}
   {discount>0&&<div className="qb-row"><span>Negotiation discount</span><span>{'-\u20B9'+discount}</span></div>}
-  <div className="qb-row qb-total"><span>Total</span><span>{'\u20B9'+(sumParts(p)-discount)}</span></div>
  </details>;
 }
 
@@ -68,31 +68,35 @@ export function BreakdownView({quote}:{quote:QuoteLike}){
 }
 type FinalRev={pricing_version?:number;new_base?:number;new_earning?:number;platform_fee?:number;convenience_fee?:number;breakdown?:Parts|null;quote_breakdown?:Parts|null;quote_discount?:number;old_price?:number;new_price?:number;extra?:number};
 
-export function FinalRows({r,cls,box}:{r?:FinalRev|null;cls:string;box?:string}){
+export function FinalRows({r,cls,box,finalOnly=false,emergency=false}:{r?:FinalRev|null;cls:string;box?:string;finalOnly?:boolean;emergency?:boolean}){
  if(!r?.breakdown)return null;
  const money=(v:number)=>(v<0?'-':'')+'\u20B9'+Math.abs(v);
- const row=(label:string,v:number)=><div className={cls} key={label}><span>{label}</span><span>{money(v)}</span></div>;
- const list=(p:Parts)=>{const m=mergeParts(p);return QB_PARTS.filter(([k])=>Number(m[k])>0).map(([k,label])=>row(label,Number(m[k])));};
+ const row=(label:string,v:number)=><div className={cls+(/^(Platform fee|Convenience fee)$/.test(label)?' qf-quote-fee':'')} key={label}><span>{label}</span><span>{money(v)}</span></div>;
+ const list=(p:Parts)=>{const m=mergeParts(p);return QB_PARTS.map(([k,label])=>row(label,Number(m[k])));};
  const q=r.quote_breakdown;
  const off=Number(r.quote_discount)||0;
  const fees=q?Number(r.old_price)-(sumParts(q)-off):0;
+ const initial=q?sumParts(q)-off:0;
+ const initialPricing=r.pricing_version===2&&Number.isSafeInteger(initial)&&initial>0&&initial<=100000?quotePricingV2(initial,emergency):null;
  const surcharge=Number(r.new_price)-Number(r.extra);
  const col=(c:any)=>box?<div className="qb-col">{c}</div>:<>{c}</>;
  return <div className={box}>
-  {q&&col(<>
-   <div className={cls}><strong>Initial quote</strong></div>
-   {list(q)}
-   {off!==0&&row('Negotiation discount',-off)}
-   {fees!==0&&row('Fees and discounts',fees)}
+  {q&&!finalOnly&&!(box&&r.pricing_version===2)&&col(<>
+   <div className="qf-quote-heading"><strong>Initial quotation</strong><strong>{money(sumParts(q)-off)}</strong></div>
+   <div className="qf-quote-items">{list(q)}
+   {off!==0&&row('Negotiation discount',-off)}</div>
+   {initialPricing?<>
+    {row('Platform fee',initialPricing.platformFee)}
+    {row('Convenience fee',initialPricing.convenienceFee)}
+    {fees!==initialPricing.totalFee&&row('Other fees / discounts',fees-initialPricing.totalFee)}
+   </>:fees!==0&&row('Fees and discounts',fees)}
   </>)}
   {col(<>
-  <div className={cls}><strong>Revised quotation</strong></div>
+  <div className="qf-quote-heading"><strong>{finalOnly||box?'Quotation':'Revised quotation'}</strong><strong>{money(r.pricing_version===2?Number(r.new_earning):Number(r.extra))}</strong></div>
 
-        {list(r.breakdown)}
+        <div className="qf-quote-items">{list(r.breakdown)}</div>
 
         {r.pricing_version===2?<>
-
-            {row(box?'Your earnings':'Quotation total',Number(r.new_earning))}
 
             {!box&&row('Platform fee',Number(r.platform_fee))}
 

@@ -447,7 +447,14 @@ function Popup({
             </div>
 
             <h3 id="qfdTitle">{qfSvgText((title))}</h3>
-            <p id="qfdMsg">{qfSvgText((message))}</p>
+            <p id="qfdMsg" className={title==='Checkout Summary'?'qf-checkout-lines':undefined}>
+                {title==='Checkout Summary'?message.split('\n').map((line,i)=>{
+                    const at=line.indexOf(':');
+                    const label=at<0?line:line.slice(0,at),value=at<0?'':line.slice(at+1).trim();
+                    const cls=/^(Quotation|Total payable)$/.test(label)?'qf-quote-heading':/^(Labour|Parts & material|Other|Negotiation discount)$/.test(label)?'qf-checkout-item':/^(Platform fee|Convenience fee)$/.test(label)?'qf-quote-fee':'';
+                    return <span key={i} className={cls}><span>{label}</span><span>{value}</span></span>;
+                }):qfSvgText(message)}
+            </p>
 
             <div className="qfd-acts">
                 <button

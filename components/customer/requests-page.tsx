@@ -149,7 +149,6 @@ type QfStat={worker_id:string;rating:number|null;review_count:number|null;comple
         </summary>
 
         <div className="quotation-expanded-content">
-            <QuotationRoadDetails key={quote.id} quoteId={quote.id} userId={userId}/>
             <div className="quotation-cost-breakdown qf-quote-price-card qf-quote-v2-flat">
                 <div className="quotation-cost-content">
                     <div className="qf-quote-price-head">
@@ -198,8 +197,7 @@ type QfStat={worker_id:string;rating:number|null;review_count:number|null;comple
                     </small>
                 </div>
             </div>
-
-
+            <QuotationRoadDetails key={quote.id} quoteId={quote.id} userId={userId}/>
             </div>
       </details>
       <div className="quotation-expanded-content qf-quote-always-actions">

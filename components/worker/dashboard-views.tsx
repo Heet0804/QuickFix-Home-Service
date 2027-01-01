@@ -229,8 +229,8 @@ export function JobList({jobs,tab,pricing,actions,workerId}:{
                         {b.workload_revision.state==='approved'&&b.payment_method==='gpay'&&
                             <p><strong>Payment: {b.qf_paid_at?'Paid':'Pending'}</strong></p>}
                         {Boolean((b.workload_revision as any).breakdown)&&<details className="qf-fp-drop">
-                            <summary>Price breakdown</summary>
-                            <FinalRows r={b.workload_revision} cls="qb-row" box="qb-view qb-block"/>
+                            <summary>{b.workload_revision.state==='approved'?'Final quote':'Quotation breakdown'}</summary>
+                            <FinalRows r={b.workload_revision} cls="qb-row" box="qb-view qb-block" finalOnly={b.workload_revision.state==='approved'}/>
                         </details>}
                         {b.workload_revision.compensation_status==='pending_review'&&
                             <p><strong>Cancellation case under admin review.</strong></p>}
