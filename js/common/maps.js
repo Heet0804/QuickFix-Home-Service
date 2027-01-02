@@ -241,6 +241,15 @@ function _qfTrackingCamera(map, worker, target, force=false, route){
 
 function _qfTrackingGestures(map,pause){
   const el=map.getContainer();
+  const rotation=map.touchGestures;
+  if(rotation?.enabled()){
+    rotation._ROTATION_THRESHOLD=5*Math.PI/180;
+    rotation._ROT_DECAY=.008;
+    rotation._ROT_MAX_VELOCITY=.18;
+    rotation._ROT_MIN_VELOCITY=.008;
+    rotation._ROT_VELOCITY_SMOOTH=.3;
+    rotation._ROT_STALE_MS=100;
+  }
 
   const touch=e=>{if(e.touches.length>=2)pause();};
 
@@ -255,7 +264,7 @@ function _qfTrackingGestures(map,pause){
 
   map.on('dragstart rotatestart',pause);
 
-  el.addEventListener('touchstart',touch,{passive:true});
+  el.addEventListener('touchstart',touch,{passive:true,capture:true});
   el.addEventListener('pointerdown',control,true);
   el.addEventListener('wheel',pause,{passive:true,capture:true});
   el.addEventListener('dblclick',pause,true);
@@ -263,7 +272,7 @@ function _qfTrackingGestures(map,pause){
 
   return ()=>{
     map.off('dragstart rotatestart',pause);
-    el.removeEventListener('touchstart',touch);
+    el.removeEventListener('touchstart',touch,true);
     el.removeEventListener('pointerdown',control,true);
     el.removeEventListener('wheel',pause,true);
     el.removeEventListener('dblclick',pause,true);

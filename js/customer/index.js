@@ -4612,9 +4612,10 @@ async function _drawOrUpdateRoute(bkId,workerPt,customerPt){
 
     const r=qfRemainingRoute(st.qfFullRoute,from,st.qfRouteProgress||0);
 
-    if(!r||r.offset>45){
+    if(!r||r.offset>35){
       clear();
-      return;
+      st.qfFastReroute=true;
+      return false;
     }
 
     st.qfRouteProgress=r.progress;
@@ -4639,6 +4640,7 @@ async function _drawOrUpdateRoute(bkId,workerPt,customerPt){
       st.qfFullRoute.distance==null?null:Math.round(st.qfFullRoute.distance*r.ratio),
       st.qfFullRoute.duration==null?null:Math.round(st.qfFullRoute.duration*r.ratio)
     );
+    return true;
   }
 
   trim(workerPt);
@@ -4647,34 +4649,49 @@ async function _drawOrUpdateRoute(bkId,workerPt,customerPt){
 
   if(st.gpsFresh===false){
     clear();
+    st.qfFastReroute=false;
     return;
   }
 
-  if(st.qfRoutePending||now-(st.lastRouteFetch||0)<8000)return;
+  if(st.qfRoutePending){
+    if(st.qfFastReroute&&!st.qfRequestDetour&&_metersBetween(st.lastWorkerPt,workerPt)>=15)
+      st.qfRouteController?.abort();
+    return;
+  }
+  if(now<(st.qfRetryAt||0)||now-(st.lastRouteFetch||0)<(st.qfFastReroute?1500:8000))return;
   if(st.qfFullRoute&&st.lastWorkerPt&&_metersBetween(st.lastWorkerPt,workerPt)<10)return;
 
   st.qfRoutePending=true;
   st.lastRouteFetch=now;
   st.lastWorkerPt=workerPt;
+  const controller=new AbortController();
+  st.qfRouteController=controller;
+  st.qfRequestDetour=Boolean(st.qfFastReroute);
 
   try{
-    const points=await _fetchRoadRoute(workerPt,customerPt,AbortSignal.timeout(12000));
+    const points=await _fetchRoadRoute(workerPt,customerPt,AbortSignal.any([controller.signal,AbortSignal.timeout(12000)]));
 
-    if(_trkState[bkId]!==st||!st.map)return;
+    if(_trkState[bkId]!==st||!st.map||controller.signal.aborted)return;
 
     if(st.gpsFresh===false||!points||points.length<2){
       clear();
+      st.qfRouteFailures=(st.qfRouteFailures||0)+1;
+      st.qfRetryAt=Date.now()+Math.min(30000,3000*2**(st.qfRouteFailures-1));
       return;
     }
+    st.qfRouteFailures=0;
+    st.qfRetryAt=0;
 
     st.qfFullRoute=points;
     st.qfRouteProgress=0;
-    trim(st.qfLatestPoint);
+    const latest=st.qfLatestPoint;
+    st.qfFastReroute=!trim(latest)&&_metersBetween(workerPt,latest)>=15;
 
   }catch(e){
-    if(_trkState[bkId]===st)clear();
+    if(_trkState[bkId]===st&&!controller.signal.aborted)clear();
   }finally{
     st.qfRoutePending=false;
+    st.qfRouteController=null;
   }
 }
 
@@ -4887,12 +4904,23 @@ async function _buildTrackingMap(b){
   });
   const cleanupGestures=_qfTrackingGestures(map,()=>{
     const st=_trkState[b.id];
-    if(!st)return;
+    if(!st||!st.autoFollow)return;
     st.autoFollow=false;
     map.stop();
     recenterBtn.style.display='block';
   });
   map.once('unload',cleanupGestures);
+  const routeTimer=setInterval(()=>{
+    const st=_trkState[b.id];
+    if(document.hidden||!st||st.map!==map||!st.gpsFresh||!st.qfFastReroute||
+        !st.qfLatestPoint||!st.customerMarker||
+        !document.getElementById('trk-wrap-'+b.id)?.classList.contains('open'))return;
+    void _drawOrUpdateRoute(b.id,st.qfLatestPoint,st.customerMarker.getLatLng());
+  },1000);
+  map.once('unload',()=>{
+    clearInterval(routeTimer);
+    _trkState[b.id]?.qfRouteController?.abort();
+  });
 
   setTimeout(()=>{ map.invalidateSize(); }, CONSTANTS.MAP_INVALIDATE_DELAY_MS);
   if(msgEl && !_hasFreshWorkerGPS(b)) msgEl.textContent = _lastKnownText(b);

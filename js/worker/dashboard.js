@@ -5237,8 +5237,7 @@ async function _drawOrUpdateRouteW(bkId,workerPt,customerPt){
   const st=_trkStateW[bkId];
 
   if(!st||!st.map||document.hidden)return;
-  qfTrimWorkerRoute(bkId,workerPt);
-  if(st.routeFetching)return;
+  st.latestRoutePoint=workerPt;
 
   const wrap=document.getElementById('trkc-wrap-'+bkId);
   if(!wrap?.classList.contains('open'))return;
@@ -5260,9 +5259,9 @@ async function _drawOrUpdateRouteW(bkId,workerPt,customerPt){
         lng:fix.coords.longitude
       },st.remainingPoints?.length>=2?st.remainingPoints:st.routePoints);
 
-      const threshold=Math.max(35,accuracy*1.5);
-
-      st.offRouteCount=deviation>threshold
+      const threshold=Math.max(18,accuracy*1.2);
+      const confident=accuracy<=20&&deviation>Math.max(22,accuracy*1.5);
+      st.offRouteCount=confident?2:deviation>threshold
         ?(st.offRouteCount||0)+1
         :0;
     }else{
@@ -5270,13 +5269,20 @@ async function _drawOrUpdateRouteW(bkId,workerPt,customerPt){
     }
   }
 
-  const detour=(st.offRouteCount||0)>=2;
+  const detour=(st.offRouteCount||0)>=2||Boolean(st.routeStatus?.startsWith('Route changed'));
 
   if(detour&&!st.routeStatus){
     _setWorkerRouteStatusW(bkId,'Route changed - recalculating...');
   }
+  if(!detour)qfTrimWorkerRoute(bkId,workerPt);
 
-  const interval=detour?5000:8000;
+  if(st.routeFetching){
+    if(detour&&!st.routeRequestDetour&&_metersBetweenW(st.lastWorkerPt,workerPt)>=15)
+      st.routeController?.abort();
+    return;
+  }
+
+  const interval=detour?1500:8000;
 
   if(st.lastRouteFetch&&now-st.lastRouteFetch<interval)return;
   if(st.retryAt&&now<st.retryAt)return;
@@ -5291,27 +5297,43 @@ async function _drawOrUpdateRouteW(bkId,workerPt,customerPt){
   st.routeFetching=true;
 
   let result=null;
+  const initial=st.initialRoutePromise;
+  const controller=initial?st.initialRouteController:new AbortController();
+  st.initialRoutePromise=null;
+  st.initialRouteController=null;
+  st.routeController=controller;
+  st.routeRequestDetour=detour;
 
   try{
-    const initial=st.initialRoutePromise;
-    st.initialRoutePromise=null;
     result=initial?await initial:await _fetchRoadRouteW(
-        workerPt,customerPt,AbortSignal.timeout(12000)
+        workerPt,customerPt,AbortSignal.any([controller.signal,AbortSignal.timeout(12000)])
     );
   }catch(error){
     console.warn('Worker route refresh failed:',error);
   }finally{
     st.routeFetching=false;
+    st.routeController=null;
   }
 
-  if(_trkStateW[bkId]!==st||!st.map)return;
+  if(_trkStateW[bkId]!==st||!st.map||controller.signal.aborted)return;
 
   if(!result||result.length<2){
     st.routeFailures=(st.routeFailures||0)+1;
     st.retryAt=Date.now()+
-      Math.min(60000,15000*Math.pow(2,st.routeFailures-1));
+      Math.min(30000,3000*Math.pow(2,st.routeFailures-1));
 
     _setWorkerRouteStatusW(bkId,'Route unavailable - retrying...');
+    return;
+  }
+
+  const latest=st.latestRoutePoint||workerPt;
+  const freshFix=_gpsLastFix;
+  const accuracy=Number(freshFix?.coords?.accuracy);
+  if(_metersBetweenW(workerPt,latest)>=15&&_isValidGPSFix(freshFix)&&
+      Date.now()-freshFix.timestamp<=12000&&Number.isFinite(accuracy)&&accuracy<=50&&
+      _workerRouteDeviationW(latest,result)>Math.max(24,accuracy*1.5)){
+    st.offRouteCount=2;
+    _setWorkerRouteStatusW(bkId,'Route changed - recalculating...');
     return;
   }
 
@@ -5437,10 +5459,11 @@ async function _buildCustomerTrackMap(b){
 
   if(msgEl)msgEl.textContent='Loading route...';
 
+  const initialRouteController=new AbortController();
   const initialRoutePromise=_fetchRoadRouteW(
       {lat:wLat,lng:wLng},
       customer,
-      AbortSignal.timeout(12000)
+      AbortSignal.any([initialRouteController.signal,AbortSignal.timeout(12000)])
   ).catch(()=>null);
 
   slot.innerHTML = '';
@@ -5492,7 +5515,7 @@ async function _buildCustomerTrackMap(b){
 
   /* Requirement 6/8: same autoFollow + lastWorkerPt fields as
      index.html's _trkState. */
-  _trkStateW[b.id] = { map, workerMarker, customerMarker, container:mapEl, routeLine:null, initialized:false, lastRouteFetch:0, autoFollow:true, lastWorkerPt:null, initialRoutePromise };
+  _trkStateW[b.id] = { map, workerMarker, customerMarker, container:mapEl, routeLine:null, initialized:false, lastRouteFetch:0, autoFollow:true, lastWorkerPt:null, initialRoutePromise, initialRouteController };
 
   /* Phase 4.7: same destination building name the customer sees on
      their side, resolved once from the same customer_lat/customer_lng
@@ -5521,7 +5544,7 @@ async function _buildCustomerTrackMap(b){
   });
   const pauseFollow = ()=>{
     const st = _trkStateW[b.id];
-    if(!st) return;
+    if(!st||!st.autoFollow) return;
     st.autoFollow = false;
     map.stop();
     recenterBtnW.style.display = 'block';
@@ -5529,6 +5552,18 @@ async function _buildCustomerTrackMap(b){
 
   const cleanupGestures=_qfTrackingGestures(map,pauseFollow);
   map.once('unload',cleanupGestures);
+  const routeTimer=setInterval(()=>{
+    const st=_trkStateW[b.id];
+    if(!st||st.map!==map||!st.latestRoutePoint)return;
+    if((st.offRouteCount||0)>=2||st.routeStatus)
+      void _drawOrUpdateRouteW(b.id,st.latestRoutePoint,customer);
+  },1000);
+  map.once('unload',()=>{
+    clearInterval(routeTimer);
+    const st=_trkStateW[b.id];
+    st?.routeController?.abort();
+    st?.initialRouteController?.abort();
+  });
 
   if(msgEl) msgEl.textContent = 'Loading route...';
   setTimeout(()=>{ map.invalidateSize(); }, CONSTANTS.MAP_INVALIDATE_DELAY_MS);
