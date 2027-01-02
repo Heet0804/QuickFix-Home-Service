@@ -282,6 +282,7 @@ function TrackingMap({
             ).addTo(map);
 
             gestureCleanup=trackingGestures(map,()=>{
+                if(!followRef.current)return;
                 followRef.current=false;
                 map?.stop();
                 setFollow(false);
@@ -381,6 +382,8 @@ function TrackingMap({
     useEffect(()=>{
         if(!ready)return;
         let active=true,running=false,lastAttempt=0,progress=0;
+        let fastReroute=false,runningDetour=false,failures=0,retryAt=0;
+        let requestOrigin:Point|null=null;
         let controller:AbortController|null=null;
         let full:Route|null=null,origin:Point|null=null;
 
@@ -411,7 +414,7 @@ function TrackingMap({
         function trim(from:Point){
             if(!full||!origin)return false;
             const r=qfRemainingRoute(full.coordinates,from,progress);
-            if(!r||r.offset>45){
+            if(!r||r.offset>35){
                 clear();
                 return false;
             }
@@ -431,11 +434,18 @@ function TrackingMap({
         async function refresh(){
             if(!active||!destination||!live||document.hidden)return;
             const from=latestWorker.current;
-            if(full)trim(from);
-            if(running||Date.now()-lastAttempt<8000)return;
-            if(full&&origin&&distanceMeters(origin,from)<10)return;
+            if(full&&!trim(from))fastReroute=true;
+            if(running){
+                if(fastReroute&&!runningDetour&&requestOrigin&&distanceMeters(requestOrigin,from)>=15)
+                    controller?.abort();
+                return;
+            }
+            if(Date.now()<retryAt||Date.now()-lastAttempt<(fastReroute?1500:8000))return;
+            if(full&&origin&&!fastReroute&&distanceMeters(origin,from)<10)return;
 
             running=true;
+            runningDetour=fastReroute;
+            requestOrigin=from;
             lastAttempt=Date.now();
             controller=new AbortController();
 
@@ -445,19 +455,28 @@ function TrackingMap({
                     AbortSignal.any([controller.signal,AbortSignal.timeout(12000)])
                 );
 
-                if(!active)return;
+                if(!active||controller.signal.aborted)return;
 
                 if(!result||result.coordinates.length<2){
                     clear();
+                    failures++;
+                    retryAt=Date.now()+Math.min(30000,3000*2**(failures-1));
                     return;
                 }
+                failures=0;
+                retryAt=0;
 
                 full=result;
                 origin=from;
                 progress=0;
-                trim(latestWorker.current);
+                const latest=latestWorker.current;
+                fastReroute=!trim(latest)&&distanceMeters(from,latest)>=15;
             }catch{
-                if(active)clear();
+                if(active&&!controller?.signal.aborted){
+                    clear();
+                    failures++;
+                    retryAt=Date.now()+Math.min(30000,3000*2**(failures-1));
+                }
             }finally{
                 running=false;
             }

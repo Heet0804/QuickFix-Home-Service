@@ -362,6 +362,7 @@ function TrackingMap({
             ).addTo(map);
 
             const pauseFollow=()=>{
+                if(!followRef.current)return;
                 followRef.current=false;
                 map?.stop();
                 setFollow(false);
@@ -517,6 +518,8 @@ function TrackingMap({
         let lastOrigin:Point|null=null;
         let lastDeviationFix=0;
         let offRouteCount=0;
+        let rerouteNeeded=false;
+        let runningDetour=false;
 
         let failures=0;
         let retryAt=0;
@@ -531,9 +534,6 @@ function TrackingMap({
 
         async function refresh(){
             if(!active||!destination||document.hidden)return;
-            if(!failures&&offRouteCount<2)trimRoute(latestWorker.current);
-            if(running)return;
-
             const now=Date.now();
             const from=latestWorker.current;
             const currentFix=latestFix.current;
@@ -553,9 +553,10 @@ function TrackingMap({
                         lng:currentFix.lng
                     },remainingPoints&&remainingPoints.length>=2?remainingPoints:routePoints);
 
-                    const threshold=Math.max(35,currentFix.accuracy*1.5);
-
-                    offRouteCount=deviation>threshold
+                    const accuracy=currentFix.accuracy;
+                    const threshold=Math.max(18,accuracy*1.2);
+                    const confident=accuracy<=20&&deviation>Math.max(22,accuracy*1.5);
+                    offRouteCount=confident?2:deviation>threshold
                         ?offRouteCount+1
                         :0;
                 }else{
@@ -563,13 +564,23 @@ function TrackingMap({
                 }
             }
 
-            const detour=offRouteCount>=2;
+            const detour=offRouteCount>=2||rerouteNeeded;
 
-            if(detour&&!failures){
-                markUpdating('Route changed - recalculating...');
+            if(detour){
+                if(!rerouteNeeded&&!failures)
+                    markUpdating('Route changed - recalculating...');
+                rerouteNeeded=true;
+            }else if(!failures){
+                trimRoute(from);
             }
 
-            const interval=detour?5000:8000;
+            if(running){
+                if(detour&&!runningDetour&&lastOrigin&&distanceMeters(lastOrigin,from)>=15)
+                    controller?.abort();
+                return;
+            }
+
+            const interval=detour?1500:8000;
 
             if(lastAttempt&&now-lastAttempt<interval)return;
             if(now<retryAt)return;
@@ -578,6 +589,7 @@ function TrackingMap({
                 distanceMeters(lastOrigin,from)<10)return;
 
             running=true;
+            runningDetour=detour;
             lastAttempt=now;
             lastOrigin=from;
 
@@ -593,10 +605,22 @@ function TrackingMap({
                     userId,from,destination,signal
                 );
 
-                if(!active)return;
+                if(!active||controller.signal.aborted)return;
 
                 if(!result||result.coordinates.length<2){
                     throw Error('Road route unavailable.');
+                }
+
+                const latest=latestWorker.current;
+                const freshFix=latestFix.current;
+                if(distanceMeters(from,latest)>=15&&freshFix&&
+                    Date.now()-freshFix.timestamp<=12000&&freshFix.timestamp<=Date.now()+5000&&
+                    Number.isFinite(freshFix.accuracy)&&freshFix.accuracy<=50&&
+                    workerRouteDeviation(latest,result.coordinates)>Math.max(24,freshFix.accuracy*1.5)){
+                    rerouteNeeded=true;
+                    offRouteCount=2;
+                    markUpdating('Route changed - recalculating...');
+                    return;
                 }
 
                 routePoints=result.coordinates;
@@ -605,6 +629,7 @@ function TrackingMap({
                 routeOrigin=from;
                 routeProgress=0;
                 offRouteCount=0;
+                rerouteNeeded=false;
                 failures=0;
                 retryAt=0;
 
@@ -613,11 +638,11 @@ function TrackingMap({
                 setRouteStatus('');
 
             }catch{
-                if(active){
+                if(active&&!controller?.signal.aborted){
                     failures++;
 
                     retryAt=Date.now()+
-                        Math.min(60000,15000*Math.pow(2,failures-1));
+                        Math.min(30000,3000*Math.pow(2,failures-1));
 
                     markUpdating('Route unavailable - retrying...');
                 }

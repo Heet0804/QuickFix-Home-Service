@@ -7,6 +7,15 @@ export type TrackingCameraMap={
     getZoom():number;
     getBoundsZoom(bounds:Pair[],inside:boolean,padding:Pair):number;
     getContainer():HTMLElement;
+    touchGestures?:{
+        enabled():boolean;
+        _ROTATION_THRESHOLD:number;
+        _ROT_DECAY:number;
+        _ROT_MAX_VELOCITY:number;
+        _ROT_MIN_VELOCITY:number;
+        _ROT_VELOCITY_SMOOTH:number;
+        _ROT_STALE_MS:number;
+    };
     flyTo(center:Pair,zoom:number,options:Record<string,unknown>):void;
     panTo(center:Pair,options:Record<string,unknown>):void;
     stop():void;
@@ -87,6 +96,15 @@ export function trackingCamera(
 
 export function trackingGestures(map:TrackingCameraMap,pause:()=>void){
     const el=map.getContainer();
+    const rotation=map.touchGestures;
+    if(rotation?.enabled()){
+        rotation._ROTATION_THRESHOLD=5*Math.PI/180;
+        rotation._ROT_DECAY=.008;
+        rotation._ROT_MAX_VELOCITY=.18;
+        rotation._ROT_MIN_VELOCITY=.008;
+        rotation._ROT_VELOCITY_SMOOTH=.3;
+        rotation._ROT_STALE_MS=100;
+    }
 
     const touch=(e:TouchEvent)=>{
         if(e.touches.length>=2)pause();
@@ -103,7 +121,7 @@ export function trackingGestures(map:TrackingCameraMap,pause:()=>void){
 
     map.on('dragstart rotatestart',pause);
 
-    el.addEventListener('touchstart',touch,{passive:true});
+    el.addEventListener('touchstart',touch,{passive:true,capture:true});
     el.addEventListener('pointerdown',control,true);
     el.addEventListener('wheel',pause,{passive:true,capture:true});
     el.addEventListener('dblclick',pause,true);
@@ -111,7 +129,7 @@ export function trackingGestures(map:TrackingCameraMap,pause:()=>void){
 
     return ()=>{
         map.off('dragstart rotatestart',pause);
-        el.removeEventListener('touchstart',touch);
+        el.removeEventListener('touchstart',touch,true);
         el.removeEventListener('pointerdown',control,true);
         el.removeEventListener('wheel',pause,true);
         el.removeEventListener('dblclick',pause,true);
