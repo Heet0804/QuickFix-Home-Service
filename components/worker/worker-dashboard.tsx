@@ -418,7 +418,7 @@ export default function WorkerDashboard(){
         }
 
         function resize(){
-            const small=window.innerWidth<=1023;
+            const small=window.innerWidth<=1280;
             setMobile(small);
             if(!small)setMenu(false);
         }

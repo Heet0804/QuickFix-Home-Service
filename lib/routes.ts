@@ -37,3 +37,10 @@ export function themePage(pathname: string): ThemePage {
 
     return '404';
 }
+export function themePreferenceKeys(page: ThemePage): string[] {
+    if (page === 'landing' || page === 'auth' || page === 'customer') {
+        return ['qf_theme_shared', 'qf_theme_' + page,
+            'qf_theme_landing', 'qf_theme_customer', 'qf_theme_auth'];
+    }
+    return ['qf_theme_' + page];
+}

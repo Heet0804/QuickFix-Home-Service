@@ -120,6 +120,11 @@ const num=(n:number|null)=>
 const pct=(n:number|null)=>
     n==null?'—':Number(n).toFixed(0)+'%';
 
+const experienceLabel=(value:unknown)=>{
+    const exp=String(value??'').trim();
+    return exp?(/^\d+(?:\.\d+)?$/.test(exp)?exp+(Number(exp)===1?' year':' years'):exp):'—';
+};
+
 const grade=(n:number|null)=>
     n==null?'':n>=75?' good':n>=50?' warn':' bad';
 
@@ -659,7 +664,7 @@ export default function WorkerProfile(){
       <div className="perf-card good"><strong id="pCompleted">{(qfSvgText((stats.completed_jobs??0)))}</strong><span>Completed Jobs</span></div>
       <div className="perf-card bad"><strong id="pCancelled">{(qfSvgText((stats.cancelled_jobs??0)))}</strong><span>Cancelled Jobs</span></div>
       <div className="perf-card bad"><strong id="pNoShow">{(qfSvgText((stats.no_show_count??0)))}</strong><span>No-Show Count</span></div>
-      <div className={"perf-card"+grade(rel)} id="pReliabilityCard"><strong id="pReliability">{(qfSvgText((pct(rel))))}</strong><span>Reliability Score</span></div>
+      <div className={"perf-card"+grade(rel)} id="pReliabilityCard"><strong id="pReliability">{(qfSvgText((num(rel))))}</strong><span>Reliability Score</span></div>
       <div className={"perf-card"+grade(comp)} id="pCompletionCard"><strong id="pCompletion">{(qfSvgText((pct(comp))))}</strong><span>Completion Rate</span></div>
       <div className={"perf-card"+grade(act)} id="pActivityCard"><strong id="pActivity">{(qfSvgText((num(act))))}</strong><span>Activity Score</span></div>
       <div className={"perf-card"+grade(score)} id="pWorkerScoreCard"><strong id="pWorkerScore">{(qfSvgText((num(score))))}</strong><span>Professional Score</span></div>
@@ -726,7 +731,7 @@ export default function WorkerProfile(){
           </div>
           <div className="irow">
             <div className="ilbl">Experience</div>
-            <div className="ival" id="vExperience">{qfSvgText(((w.exp)??"—"))}</div>
+            <div className="ival" id="vExperience">{qfSvgText(experienceLabel(w.exp))}</div>
           </div>
           <div className="irow">
             <div className="ilbl">Service Area</div>

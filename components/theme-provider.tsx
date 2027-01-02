@@ -9,7 +9,7 @@ import {
     type ReactNode
 } from 'react';
 
-import type { ThemePage } from '../lib/routes';
+import { themePreferenceKeys, type ThemePage } from '../lib/routes';
 
 type Theme = 'dark' | 'light';
 
@@ -73,7 +73,7 @@ export function ThemeProvider({
     page: ThemePage;
     children: ReactNode;
 }) {
-    const key = 'qf_theme_' + page;
+    const key = themePreferenceKeys(page)[0];
 
     const [theme, updateTheme] =
         useState<Theme>('dark');
@@ -86,9 +86,14 @@ export function ThemeProvider({
             let theme: Theme = 'dark';
 
             try {
-                theme = localStorage.getItem(key) === 'light'
-                    ? 'light'
-                    : 'dark';
+                for (const candidate of themePreferenceKeys(page)) {
+                    const value = localStorage.getItem(candidate);
+                    if (value === 'light' || value === 'dark') {
+                        theme = value;
+                        if (candidate !== key) localStorage.setItem(key, value);
+                        break;
+                    }
+                }
             } catch {}
 
             applyTheme(theme);
@@ -121,7 +126,7 @@ export function ThemeProvider({
 
             document.documentElement.classList.remove('qf-no-tr');
         };
-    }, [key]);
+    }, [key, page]);
 
     function setTheme(value: Theme) {
         const root = document.documentElement;

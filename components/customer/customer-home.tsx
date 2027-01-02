@@ -543,6 +543,7 @@ export default function CustomerHome({initialTime}:{initialTime:string}){
                 userId={a.customerId}
                 view={a.view}
                 onHome={()=>a.goPage('home')}
+                onOffers={()=>a.goPage('offers')}
                 notify={a.notify}
             />))}
 </main><dialog id="guestAuthDialog" className="guest-auth-dialog" aria-labelledby="guestAuthTitle" ref={a.guestRef}>

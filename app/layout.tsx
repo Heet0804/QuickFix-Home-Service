@@ -2,7 +2,7 @@ import { headers } from 'next/headers';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { ThemeProvider } from '../components/theme-provider';
-import { themePage } from '../lib/routes';
+import { themePage, themePreferenceKeys } from '../lib/routes';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,12 +26,13 @@ export default async function RootLayout({
         requestHeaders.get('x-qf-path') ?? ''
     );
 
-    const key = JSON.stringify('qf_theme_' + page);
+    const keys = JSON.stringify(themePreferenceKeys(page));
 
     const bootstrap =
         "(function(){" +
         "var t='dark';" +
-        "try{t=localStorage.getItem(" + key + ")==='light'?'light':'dark'}catch(e){};" +
+        "var ks=" + keys + ";" +
+        "try{for(var i=0;i<ks.length;i++){var v=localStorage.getItem(ks[i]);if(v==='light'||v==='dark'){t=v;if(i>0)localStorage.setItem(ks[0],v);break;}}}catch(e){};" +
         "var r=document.documentElement;" +
         "r.setAttribute('data-theme',t);" +
         "r.style.colorScheme=t;" +

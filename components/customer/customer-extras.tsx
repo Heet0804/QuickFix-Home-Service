@@ -217,7 +217,7 @@ function OffersPage({a}:{a:Extras}){
 </div>;
 }
 
-function PassesPage({a}:{a:Extras}){
+function PassesPage({a,onOffers}:{a:Extras;onOffers:()=>void}){
     return <div id="page-passes" className={"page on"}>
   <div className="wrap">
     <div className="pghdr"><h2><svg className="qf-svg-icon" data-qf-icon="ticket" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M3 9a2 2 0 0 0 0 6v2.5A1.5 1.5 0 0 0 4.5 19h15a1.5 1.5 0 0 0 1.5-1.5V15a2 2 0 0 1 0-6V6.5A1.5 1.5 0 0 0 19.5 5h-15A1.5 1.5 0 0 0 3 6.5Z"/><path d="M14 5v14" strokeDasharray="2 2.5"/></svg><span data-qf-raw-icon="" hidden={true} aria-hidden="true">&#127915;</span> My Passes</h2></div>
@@ -225,7 +225,7 @@ function PassesPage({a}:{a:Extras}){
     <div className="offers-empty" id="passesEmpty" style={{display:a.loading||a.error||a.passes.length?"none":"flex"}}>
       <div className="offers-empty-icon"><svg className="qf-svg-icon" data-qf-icon="ticket" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M3 9a2 2 0 0 0 0 6v2.5A1.5 1.5 0 0 0 4.5 19h15a1.5 1.5 0 0 0 1.5-1.5V15a2 2 0 0 1 0-6V6.5A1.5 1.5 0 0 0 19.5 5h-15A1.5 1.5 0 0 0 3 6.5Z"/><path d="M14 5v14" strokeDasharray="2 2.5"/></svg><span data-qf-raw-icon="" hidden={true} aria-hidden="true">&#127915;</span></div>
       <p className="offers-empty-title">You haven't purchased any passes yet.</p>
-      <p className="offers-empty-sub">Browse Offers to get started!</p>
+      <button type="button" className="btn bo" onClick={onOffers}>Browse Offers</button>
     </div>
   </div>
 </div>;
@@ -387,11 +387,12 @@ function RewardPopup({a,reward}:{a:Extras;reward:Reward}){
 }
 
 export default function CustomerExtras({
-    userId,view,notify
+    userId,view,notify,onOffers
 }:{
     userId:string;
     view:string;
     onHome:()=>void;
+    onOffers:()=>void;
     notify:(message:string)=>void;
 }){
     const a=useCustomerExtras(userId,view,view==='wallet',notify);
@@ -461,7 +462,7 @@ export default function CustomerExtras({
     return <>
         {qfSvgText((view==='account'&&<AccountPage a={a}/>))}
         {qfSvgText((view==='offers'&&<OffersPage a={a}/>))}
-        {qfSvgText((view==='passes'&&<PassesPage a={a}/>))}
+        {qfSvgText((view==='passes'&&<PassesPage a={a} onOffers={onOffers}/>))}
         {view==='wallet'&&<Wallet a={a}/>}
 
         {qfSvgText((modalId&&typeof document!=='undefined'&&createPortal(

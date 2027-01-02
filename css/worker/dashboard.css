@@ -127,7 +127,7 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 .nav-close .ic{width:16px;height:16px}
 
 /* ── PERFORMANCE GRID ── */
-.perf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.75rem;margin-bottom:1.5rem}
+.perf-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem;margin-bottom:1.5rem}
 .perf-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.9rem 1rem;box-shadow:var(--sh0)}
 .perf-card strong{display:block;font-family:'Sora',sans-serif;font-size:1.3rem;font-weight:800;color:var(--text)}
 .perf-card span{font-size:.7rem;color:var(--text3);font-weight:600}
@@ -1976,3 +1976,22 @@ nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.
 
 .qf-worker-warranty>p:empty{display:none}
 .qf-worker-warranty .qf-warranty-controls button:focus-visible,.qf-worker-warranty .qf-warranty-controls select:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+/* qf-final-desktop-nav */
+@media(min-width:1281px){
+  .navi .nav-profile{min-width:0;flex-shrink:1}
+  .navi .nav-who{min-width:0}
+  .navi .nav-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .navi .nav-tools{flex-shrink:0}
+}
+@media(min-width:1281px) and (max-width:1500px){
+  nav{padding-inline:.75rem}
+  .navi{gap:4px}
+  .navi>.logo{margin-right:0}
+  .navi .nav-right>.nl:not(.nl-signout){padding:8px 6px;gap:5px;white-space:nowrap;font-size:.8rem}
+  .navi .nav-right>.nl .ic{width:15px;height:15px}
+  .navi .nav-profile{gap:5px;padding:4px 7px 4px 4px}
+  .navi .nav-name{max-width:80px}
+  .navi .nav-right>.nl-signout{margin-left:0;padding:7px 9px;white-space:nowrap}
+  .navi .nav-tools{gap:6px;margin-left:0;padding-left:6px}
+  .navi .clock{padding:5px 9px;gap:4px}
+}
