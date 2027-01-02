@@ -31,7 +31,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
 <noscript><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/></noscript>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
-<script src="/js/common/theme.js?v=theme-browser-scheme-2" data-page="customer"></script>
+<script src="/js/common/theme.js?v=qf-shared-theme-1" data-page="customer"></script>
 <link rel="stylesheet" href="/css/customer/index.css?v=qf-customer-subtitles-22">
 <link rel="stylesheet" href="/css/common/theme.css?v=map-layer-1">
 </head>
@@ -851,7 +851,7 @@
     <div class="offers-empty" id="passesEmpty">
       <div class="offers-empty-icon"><svg class="qf-svg-icon" data-qf-icon="ticket" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9a2 2 0 0 0 0 6v2.5A1.5 1.5 0 0 0 4.5 19h15a1.5 1.5 0 0 0 1.5-1.5V15a2 2 0 0 1 0-6V6.5A1.5 1.5 0 0 0 19.5 5h-15A1.5 1.5 0 0 0 3 6.5Z"/><path d="M14 5v14" stroke-dasharray="2 2.5"/></svg><span data-qf-raw-icon hidden aria-hidden="true">&#127915;</span></div>
       <p class="offers-empty-title">You haven't purchased any passes yet.</p>
-      <p class="offers-empty-sub">Browse Offers to get started!</p>
+      <button type="button" class="btn bo" onclick="goPage('offers')">Browse Offers</button>
     </div>
   </div>
 </div>

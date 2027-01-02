@@ -256,7 +256,7 @@ function renderPerf(){
   const relShown=rel==null?null:(qualified?rel:0);
   const wscShown=wsc==null?null:(qualified?wsc:0);
 
-  document.getElementById('pReliability').textContent=relShown==null?'—':Number(relShown).toFixed(0)+'%';
+  document.getElementById('pReliability').textContent=relShown==null?'—':Number(relShown).toFixed(0);
   document.getElementById('pCompletion').textContent=comp!=null?comp+'%':'—';
   document.getElementById('pActivity').textContent=act!=null?Number(act).toFixed(0):'—';
   document.getElementById('pWorkerScore').textContent=wscShown==null?'—':Number(wscShown).toFixed(0);
@@ -281,7 +281,10 @@ function renderDetails(){
   document.getElementById('vName').textContent=W.name||'—';
   document.getElementById('vPhone').textContent=W.phone||'—';
   document.getElementById('vSkill').textContent=W.skill||'—';
-  document.getElementById('vExperience').textContent=W.exp||'—';
+  {
+    const exp=String(W.exp??'').trim();
+    document.getElementById('vExperience').textContent=exp?(/^\d+(?:\.\d+)?$/.test(exp)?exp+(Number(exp)===1?' year':' years'):exp):'—';
+  }
   document.getElementById('vArea').textContent=W.area||'—';
   document.getElementById('vRadius').textContent=W.radius!=null?`${W.radius} km`:'—';
 }

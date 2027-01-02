@@ -1,13 +1,14 @@
 /* QuickFix — Unified theme controller.
-   One shared script, one independent saved preference per page
-   (localStorage key: qf_theme_<data-page>). Dark is the default.
+   Landing, auth and customer share a saved theme. Worker and admin remain independent.
    Runs synchronously in <head>, before any stylesheet, so there is no flash. */
 (function(){
   'use strict';
   var root = document.documentElement;
   var cs = document.currentScript;
   var page = (cs && cs.getAttribute('data-page')) || 'default';
-  var KEY = 'qf_theme_' + page;
+  var shared = ['landing','auth','customer'].indexOf(page) !== -1;
+  var KEY = shared ? 'qf_theme_shared' : 'qf_theme_' + page;
+  var legacy = ['qf_theme_' + page,'qf_theme_landing','qf_theme_customer','qf_theme_auth'];
   var COLORS = { dark:'#121212', light:'#faf8f3' };
 
   try {
@@ -17,7 +18,16 @@
 
   function read(){
     var v = null;
-    try { v = localStorage.getItem(KEY); } catch(e){}
+    try {
+      v = localStorage.getItem(KEY);
+      if (shared && v !== 'light' && v !== 'dark') {
+        for (var j=0;j<legacy.length;j++) {
+          var old = localStorage.getItem(legacy[j]);
+          if (old === 'light' || old === 'dark') { v=old; break; }
+        }
+        if (v === 'light' || v === 'dark') localStorage.setItem(KEY,v);
+      }
+    } catch(e){}
     return v === 'light' ? 'light' : 'dark';
   }
 
